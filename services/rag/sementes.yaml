@@ -57,6 +57,25 @@ sementes:
     dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, nivel_urgencia: preventivo, data_referencia_normativa: "2026-01-01"}
   - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/v4_modulo_3_caderno_educacao_financeira_430206_2026.pdf
     dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, nivel_urgencia: preventivo, data_referencia_normativa: "2026-01-01"}
+  # Biblioteca de Cidadania Financeira do BCB: a página monta a lista por JavaScript, então os PDFs
+  # entram direto. Lidos da página renderizada em 2026-11-24; ficaram de fora os infantis, os de
+  # cédulas, os Relatórios de Cidadania antigos e os módulos 1-3 (já contidos no Caderno completo).
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/v4_modulo_6_caderno_educacao_financeira_430206_2026.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, nivel_urgencia: preventivo, data_referencia_normativa: "2026-01-01"}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Folhetos_Serie_II_Financas_Pessoais/folder_serie_II_orcamento_pessoal.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, nivel_urgencia: preventivo, titulo: "Folheto BCB: orçamento pessoal"}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Folhetos_Serie_II_Financas_Pessoais/folder_serie_II_pagar_contas.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, titulo: "Folheto BCB: como pagar as contas"}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Folhetos_Serie_II_Financas_Pessoais/folder_serie_II_elimine_desperdicio_faca_dinheiro_valer.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, nivel_urgencia: preventivo, titulo: "Folheto BCB: elimine o desperdício"}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Informacoes_gerais/glossario_cidadania_financeira.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: educacao_orcamento, titulo: "Glossário de Cidadania Financeira (BCB)"}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/serie_cidadania/S%C3%A9rie_cidadania_financeira_n9.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: estudo, camada_dominio: comportamental_vieses}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/guia_de_excelencia/guia_de_excelencia_oferta_de_produtos_servi%C3%A7os_financeiros.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: cartilha, camada_dominio: regulatorio_bancario, titulo: "Guia de excelência na oferta de produtos e serviços financeiros (BCB)"}
+  - url: https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/letramento/relatorio-de-letramento-financeiro.pdf
+    dica: {orgao: Banco Central do Brasil, tipo: estudo, camada_dominio: comportamental_vieses, titulo: "Relatório de letramento financeiro (BCB)"}
   - url: https://atos.cnj.jus.br/files/compilado1456382022010761d854a688a41.pdf
     dica: {orgao: Conselho Nacional de Justiça, tipo: resolucao, camada_dominio: juridico_superendividamento}
   - url: https://www.mpce.mp.br/wp-content/uploads/2024/02/Cartilha-Educativa-Direito-do-Consumidor-Super-Endividamento-da-Pessoa-Idosa.pdf

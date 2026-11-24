@@ -44,8 +44,17 @@ class Relatorio:
                 f"corpus {self.versao_antes} -> {self.versao_depois}")
 
 
+IGNORADOS = {
+    "versao_corpus",  # muda sempre que qualquer fonte muda
+    # `norma` é derivado pelo código (título + "trecho inserido em <alvo>"); mudar só ele não é mudança de
+    # conteúdo. Medido em 2026-11-24: re-embedar 77 trechos só por esse rótulo derrubou o recall@5 de 0,711
+    # para 0,678 no golden. Para mudar o rótulo de propósito, use `indexar` e avalie à parte.
+    "norma",
+}
+
+
 def assinatura(registros: list[Registro]) -> str:
-    linhas = sorted(r.model_dump_json(exclude={"versao_corpus"}) for r in registros)
+    linhas = sorted(r.model_dump_json(exclude=IGNORADOS) for r in registros)
     return hashlib.sha256("\n".join(linhas).encode("utf-8")).hexdigest()
 
 

@@ -163,6 +163,21 @@ def data_de(titulo: str, blocos: list[dict], url: str) -> tuple[str | None, str]
     return None, "sem data"
 
 
+def data_do_pdf(conteudo: bytes) -> str | None:
+    """creationDate do PDF (formato D:AAAAMMDD...), ou modDate; None se ausente ou implausível."""
+    try:
+        import pymupdf
+
+        meta = pymupdf.open(stream=conteudo, filetype="pdf").metadata or {}
+    except (RuntimeError, ValueError):
+        return None
+    for chave in ("creationDate", "modDate"):
+        m = re.match(r"D:(\d{4})(\d{2})(\d{2})", meta.get(chave) or "")
+        if m and 1990 <= int(m.group(1)) <= date.today().year and 1 <= int(m.group(2)) <= 12:
+            return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    return None
+
+
 def tipo_de(url: str, titulo: str) -> str:
     alvo = sem_acento(f"{url} {titulo}")
     if re.search(r"\bsumula", alvo):
@@ -239,6 +254,10 @@ def montar_candidata(
     confianca_data = "dica"
     if not data:
         data, confianca_data = data_de(titulo, blocos, url)
+        if not data and formato == "pdf" and tipo in ("cartilha", "estudo"):
+            # cartilha e estudo: a data de referência é a da edição; o PDF guarda quando foi gerado
+            data = data_do_pdf(conteudo)
+            confianca_data = "data de criação do PDF" if data else confianca_data
         motivos.append(f"data: {confianca_data}")
     meta = {k: dica[k] for k in ("camada_dominio", "modalidade_divida", "nivel_urgencia", "elegivel_lei_14181") if k in dica}
     usou_llm = False
@@ -259,7 +278,7 @@ def montar_candidata(
     if faltas:
         confianca = "baixa"
         motivos.append(f"falta {', '.join(faltas)}")
-    elif confianca_data in ("dica", "data por extenso", "data dd/mm/aaaa") and palavras >= MIN_PALAVRAS:
+    elif confianca_data in ("dica", "data por extenso", "data dd/mm/aaaa", "data de criação do PDF") and palavras >= MIN_PALAVRAS:
         confianca = "alta"
     else:
         confianca = "media"
@@ -315,6 +334,7 @@ def rastrear(
     classificar=None,
     max_paginas: int = 150,
     raiz: Path = CRAWL_DIR,
+    quase: QuaseDuplicatas | None = None,
 ) -> ResultadoDescoberta:
     res = ResultadoDescoberta()
     conhecidas = {canonica(u) for u in urls_conhecidas}
@@ -364,6 +384,12 @@ def rastrear(
         if sha in hashes_conhecidos:
             res.repetidas += 1
             continue
+        if quase is not None:
+            dono, fracao = quase.contido_em(blocos)
+            if dono:
+                res.repetidas += 1
+                res.pulos[url] = f"quase duplicata de {dono} ({fracao:.0%} do texto já está no corpus)"
+                continue
         d = dominio_de(final, cliente.dominios)
         c = montar_candidata(final, formato, resp.conteudo, blocos, dica, d.orgao if d else "?", ids_usados, classificar, pai)
         if c is None:
@@ -371,9 +397,55 @@ def rastrear(
             continue
         hashes_conhecidos.add(sha)
         conhecidas.add(final)
+        if quase is not None:
+            quase.acrescentar(c.id, blocos)
         guardar(c, resp.conteudo, blocos, raiz)
         res.candidatas.append(c)
     return res
+
+
+class QuaseDuplicatas:
+    """Detecta documento cujo texto já está quase todo numa fonte conhecida (ex.: um módulo de cartilha
+    que é capítulo da cartilha completa). Compara sequências de 5 palavras (shingles) com hash."""
+
+    def __init__(self, limiar: float = 0.8, n: int = 5):
+        self.limiar, self.n = limiar, n
+        self.dono: dict[int, str] = {}  # shingle -> primeira fonte que o tem
+        self.tamanho: dict[str, int] = {}
+
+    def _shingles(self, blocos: list[dict]) -> set[int]:
+        w = re.findall(r"\w+", " ".join(b["t"] for b in blocos).lower())
+        return {hash(tuple(w[i : i + self.n])) for i in range(max(0, len(w) - self.n + 1))}
+
+    def acrescentar(self, fonte_id: str, blocos: list[dict]) -> None:
+        s = self._shingles(blocos)
+        self.tamanho[fonte_id] = len(s)
+        for h in s:
+            self.dono.setdefault(h, fonte_id)
+
+    def contido_em(self, blocos: list[dict]) -> tuple[str | None, float]:
+        s = self._shingles(blocos)
+        if not s:
+            return None, 0.0
+        cont: dict[str, int] = {}
+        for h in s:
+            f = self.dono.get(h)
+            if f:
+                cont[f] = cont.get(f, 0) + 1
+        if not cont:
+            return None, 0.0
+        melhor = max(cont, key=cont.get)
+        fracao = cont[melhor] / len(s)
+        return (melhor, fracao) if fracao >= self.limiar else (None, fracao)
+
+    @classmethod
+    def do_corpus(cls, texto_dirs: list[Path], limiar: float = 0.8) -> "QuaseDuplicatas":
+        q = cls(limiar)
+        for pasta in texto_dirs:
+            for arq in sorted(pasta.glob("*.jsonl")) if pasta.exists() else []:
+                blocos = [json.loads(x) for x in arq.read_text(encoding="utf-8").splitlines() if x.strip()]
+                q.acrescentar(arq.stem, blocos)
+        return q
 
 
 # --- API de normativos do BCB --------------------------------------------------------------

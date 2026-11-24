@@ -24,6 +24,7 @@ from pandora_rag.index.registro import Registro
 
 METRICAS = ("recall@5", "mrr", "artigo_top3")
 TOLERANCIA = 0.01  # 1 ponto percentual
+TOLERANCIA_ANTIGO = 0.02  # com perguntas de ampliação, o golden antigo sozinho pode cair até 2 p.p.
 ARTIGOS_CENTRAIS = {"lei-14181#c54-A", "lei-14181#c104-A", "lei-14181#c104-B", "lei-14181#c104-C",
                     "stj-sumulas#548", "stj-sumulas#385", "cpc#833"}
 GOLDEN = REPO_ROOT / "evals" / "golden"
@@ -107,6 +108,48 @@ def julgar(atual: dict[str, float] | None, candidata: dict[str, float], toleranc
                             if q in por_pergunta_cand and por_pergunta_cand[q]["recall@5"] < m["recall@5"])
     if v.passou:
         v.motivos.append("nenhuma métrica caiu além da tolerância")
+    return v
+
+
+def carregar_ampliacao(incluir_pendentes: bool = False) -> list[dict]:
+    """Perguntas que só as fontes candidatas respondem (evals/golden/ampliacao.v1.jsonl).
+
+    Por padrão só entram as revisadas (`status_revisao: aprovado`)."""
+    caminho = GOLDEN / "ampliacao.v1.jsonl"
+    if not caminho.exists():
+        return []
+    itens = [json.loads(x) for x in caminho.read_text(encoding="utf-8").splitlines() if x.strip()]
+    validos = ("aprovado", "pendente") if incluir_pendentes else ("aprovado",)
+    return [x for x in itens if x.get("status_revisao") in validos and not x.get("deve_abster")]
+
+
+def _media(pp: dict[str, dict], ids: set[str]) -> dict[str, float]:
+    linhas = [m for q, m in pp.items() if q in ids]
+    return _evals().media(linhas) if linhas else {m: float("nan") for m in METRICAS}
+
+
+def julgar_ampliado(pp_atual: dict | None, pp_cand: dict, ids_antigos: set[str], ids_novos: set[str],
+                    tolerancia: float = TOLERANCIA, tolerancia_antigo: float = TOLERANCIA_ANTIGO) -> Veredito:
+    """Com perguntas de ampliação, a trava mede ganho e perda.
+
+    Passa se o conjunto completo (golden + ampliação) não cair mais que `tolerancia` E o golden antigo
+    sozinho não cair mais que `tolerancia_antigo`. Uma fonte nova pode trocar uma perda pequena no
+    antigo por um ganho real nas perguntas que ela responde; uma perda grande nunca passa.
+    """
+    if not ids_novos:
+        return julgar(_media(pp_atual, ids_antigos) if pp_atual else None, _media(pp_cand, ids_antigos), tolerancia,
+                      pp_atual, pp_cand)
+    todos = ids_antigos | ids_novos
+    if pp_atual is None:
+        return julgar(None, _media(pp_cand, todos))
+    v_todos = julgar(_media(pp_atual, todos), _media(pp_cand, todos), tolerancia, pp_atual, pp_cand)
+    v_antigo = julgar(_media(pp_atual, ids_antigos), _media(pp_cand, ids_antigos), tolerancia_antigo)
+    novos_a, novos_c = _media(pp_atual, ids_novos), _media(pp_cand, ids_novos)
+    ganho = f"ampliação: recall@5 {novos_a['recall@5']:.3f} -> {novos_c['recall@5']:.3f} ({len(ids_novos)} perguntas)"
+    v = Veredito(v_todos.passou and v_antigo.passou, atual=v_todos.atual, candidata=v_todos.candidata,
+                 pioraram=[q for q in v_todos.pioraram if q in ids_antigos])
+    v.motivos = ([f"completo: {m}" for m in v_todos.motivos] + [f"antigo: {m}" for m in v_antigo.motivos if not v_antigo.passou]
+                 + [ganho])
     return v
 
 

@@ -48,25 +48,27 @@ uv run pandora-rag lacunas       # perguntas sem resposta viram consultas (--bus
   - a `dica` da semente vale primeiro;
   - `tipo` sai por regra de URL e título;
   - `camada_dominio`, `modalidade_divida` e `nivel_urgencia` são sugeridos pelo LLM local, que só pode responder valores da lista fechada. O texto raspado entra como dado, nunca como instrução;
-  - a data vem do texto (por extenso ou dd/mm/aaaa), ou só do ano.
+  - a data vem do texto (por extenso ou dd/mm/aaaa). Em cartilha e estudo em PDF, a reserva é a data de criação do arquivo (a data de referência é a da edição); em lei e resolução, não.
+- **Quase duplicatas:** um documento com 80% ou mais das sequências de 5 palavras já presentes numa fonte do corpus (ou noutra candidata) é pulado. Foi o caso dos módulos do Caderno de Educação Financeira, que são capítulos do Caderno completo já indexado (95% a 97% iguais).
 - **Confiança:**
   - `alta` exige camada, data explícita e pelo menos 200 palavras;
   - título de navegação ("Notícias", "Portal"…) nunca é alta;
   - só `alta` é testada pela reindexação. As outras ficam em `fontes.candidatas.yaml` com o motivo.
 
 Limites conhecidos:
-- As páginas índice do BCB (Biblioteca de Cidadania Financeira, Estudos Especiais) montam a lista de links por JavaScript, então o crawler não vê links nelas. Os PDFs entram como sementes diretas.
+- As páginas índice do BCB (Biblioteca de Cidadania Financeira, Estudos Especiais) montam a lista de links por JavaScript, então o crawler não vê links nelas. Os PDFs da Biblioteca foram lidos da página renderizada no navegador e entram em `sementes.yaml` como sementes diretas. A página de superendividamento do MJ só aponta para sites fora da lista oficial.
 - PDF escaneado, sem camada de texto, fica de fora (não há OCR).
 - O LexML exige verificação anti-robô, por isso não é usado.
 
 ### Reindexação com trava (`ingest/pipeline.py`, `ingest/trava.py`, `index/incremental.py`)
 
-1. Junta o manifesto e as candidatas testáveis: confiança alta e nenhuma recusa da trava nos últimos 30 dias (`--retestar` ignora o prazo).
-2. Avalia o índice atual com o golden (as 149 perguntas com trecho-ouro). Essa é a régua de todos os testes.
+1. Junta o manifesto e as candidatas testáveis: confiança alta e nenhuma recusa da trava nos últimos 30 dias (`--retestar` ignora o prazo). `--no-promover` testa só as fontes atuais.
+2. Avalia o índice atual com o golden (as 149 perguntas com trecho-ouro) e com as perguntas de ampliação das candidatas em teste. Essa é a régua de todos os testes.
 3. Testa em lotes. Cada teste:
    - confere o corpus (ids únicos, link https, data, artigos centrais, sem cabeçalho vazado);
-   - copia `chunks` para `chunks_candidato` e atualiza só as fontes cuja assinatura mudou. A assinatura é o hash dos registros sem `versao_corpus`, então metadado novo, como uma ressalva, também conta;
-   - passa se nenhuma métrica (recall@5, MRR, `artigo_top3`) cair mais de 1 ponto percentual em relação ao índice atual.
+   - copia `chunks` para `chunks_candidato` e atualiza só as fontes cuja assinatura mudou. A assinatura é o hash dos registros sem `versao_corpus` e sem `norma`. Metadado novo do manifesto, como uma ressalva, conta; o rótulo `norma`, que o código deriva, não conta (ver abaixo);
+   - sem perguntas de ampliação, passa se nenhuma métrica (recall@5, MRR, `artigo_top3`) cair mais de 1 ponto percentual em relação ao índice atual;
+   - com perguntas de ampliação, passa se o conjunto completo (golden + ampliação) não cair mais de 1 p.p. **e** o golden antigo sozinho não cair mais de 2 p.p. Uma fonte nova pode trocar uma perda pequena no antigo por um ganho real nas perguntas que só ela responde; uma perda grande nunca passa.
 4. A ordem dos lotes:
    1. Só as mudanças das fontes atuais. Se pioram a busca, ficam retidas: os trechos delas continuam como estão no índice, e as candidatas são testadas por cima.
    2. Cada grupo de candidatas (por origem: `crawler`, `bcb_busca`, `lacuna`), por cima do que já passou. O grupo que falha é dividido ao meio até isolar a candidata culpada.
@@ -79,15 +81,22 @@ Limites conhecidos:
    - o serviço recebe `POST /recarregar`.
 
    Se nada passar, nada muda.
-6. O relatório, com cada lote, vai para `evals/runs/AAAA-MM-DD-reindexacao/`.
+6. O relatório, com cada lote, vai para `evals/runs/AAAA-MM-DD-reindexacao/`. Com `--simular`, tudo roda e o relatório sai em `…-simulacao/`, mas nada é promovido nem trocado.
 
-**Limite da trava:** o golden só tem perguntas sobre o corpus antigo. Uma fonte nova não ganha ponto por responder perguntas novas, só perde se empurrar um trecho-ouro para fora do top-5. Por isso cartilhas longas e gerais (como os módulos do Caderno do BCB) tendem a ser barradas. Para elas entrarem, o golden precisa de perguntas que só elas respondem.
+**Golden de ampliação** (`evals/golden/ampliacao.v1.jsonl`, gerado por `evals/golden/ampliacao.py`). O golden.v1 só mede o corpus antigo: uma fonte nova nunca ganha ponto nele, só perde. A ampliação tem perguntas que só as candidatas respondem, geradas com o mesmo prompt e as mesmas checagens automáticas do golden.v1. Saem com `status_revisao: pendente`, e a trava só usa as `aprovado`. `--incluir-pendentes` usa também as pendentes, para ver o efeito antes da revisão.
+
+```bash
+PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --fonte ID --por-fonte 4
+```
+
+**O rótulo `norma` não reindexa.** Em 77 trechos citados das fontes originais, o código atual monta o `norma` como "Título, trecho inserido em <norma alterada>", e o índice tem só o título. O texto é o mesmo. Re-embedar só por causa do rótulo derrubou o recall@5 do golden de 0,711 para 0,678, então a assinatura ignora esse campo. Para mudar o rótulo de propósito, use `indexar` e avalie à parte.
 
 Na primeira execução real (2026-11-24):
 - o crawler e a API do BCB acharam 20 candidatas, 16 delas de confiança alta;
 - a trava aceitou 10, todas resoluções do BCB e do CMN, mais a Recomendação CNJ 125;
 - o índice foi de 1.183 para 1.292 trechos;
-- ficaram retidas as mudanças de 10 fontes atuais. O texto delas não mudou; o índice foi gerado antes de uma mudança no rótulo `norma` dos artigos citados, e reindexar com o código atual derruba o `artigo_top3` de 0,804 para 0,794.
+- ficaram retidas as mudanças de 10 fontes atuais. Era só o rótulo `norma` (ver acima), que deixou de contar como mudança;
+- os 3 módulos do Caderno foram barrados com razão: são quase duplicatas do Caderno completo.
 
 O serviço recarrega sem reiniciar: `POST /recarregar` monta o índice novo com os modelos já carregados e troca sob a trava. Ele só aceita chamadas da própria máquina, ou com o cabeçalho `x-pandora-admin` igual a `PANDORA_RAG_TOKEN_ADMIN`. O `/saude` mostra a `versao_corpus`.
 

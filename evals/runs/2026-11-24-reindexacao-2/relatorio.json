@@ -1,0 +1,77 @@
+{
+ "data": "2026-11-24",
+ "trocou": false,
+ "motivo": "as mudanças das fontes atuais pioram a busca: nada foi trocado",
+ "incremental": "",
+ "promovidas": [],
+ "barradas": {
+  "bcb-caderno-de-educacao-financeira": "recusada pela trava em 2026-11-24; volta a ser testada em 30 dias (ou com --retestar)",
+  "bcb-caderno-de-educacao-financeira-2": "recusada pela trava em 2026-11-24; volta a ser testada em 30 dias (ou com --retestar)",
+  "bcb-caderno-de-educacao-financeira-3": "recusada pela trava em 2026-11-24; volta a ser testada em 30 dias (ou com --retestar)",
+  "bcb-relatorio-de-cidadania-financeira-2025": "recusada pela trava em 2026-11-24; volta a ser testada em 30 dias (ou com --retestar)",
+  "defensoria-perfil-do-consumidor-superendividado-e-a-atuacao": "confiança baixa: data: sem data; falta data_referencia_normativa",
+  "mj-noticias-destaque": "confiança media: data: data por extenso; título de página de navegação",
+  "mj-portal-defesa-do-consumidor": "confiança baixa: data: sem data; falta data_referencia_normativa",
+  "mj-produto-2-cenario-superendividamento-no-brasil-e": "confiança baixa: data: sem data; falta data_referencia_normativa",
+  "mj-superendividamento": "recusada pela trava em 2026-11-24; volta a ser testada em 30 dias (ou com --retestar)",
+  "stj-prazo-para-devedor-fiduciante-quitar-divida-apos": "recusada pela trava em 2026-11-24; volta a ser testada em 30 dias (ou com --retestar)"
+ },
+ "retidas": "novas=0 alteradas=10 removidas=0 iguais=33 embedados=369 total=1292 corpus 4038efcb2eb6 -> 4038efcb2eb6 | recall@5 caiu de 0.7114 para 0.6779 (tolerância 0.01); artigo_top3 caiu de 0.8043 para 0.7935 (tolerância 0.01)",
+ "lotes": [
+  {
+   "lote": "fontes atuais",
+   "passou": false,
+   "mudou": true,
+   "resumo": "novas=0 alteradas=10 removidas=0 iguais=33 embedados=369 total=1292 corpus 4038efcb2eb6 -> 4038efcb2eb6 | recall@5 caiu de 0.7114 para 0.6779 (tolerância 0.01); artigo_top3 caiu de 0.8043 para 0.7935 (tolerância 0.01)"
+  }
+ ],
+ "veredito": {
+  "passou": false,
+  "motivos": [
+   "recall@5 caiu de 0.7114 para 0.6779 (tolerância 0.01)",
+   "artigo_top3 caiu de 0.8043 para 0.7935 (tolerância 0.01)"
+  ],
+  "atual": {
+   "recall@1": 0.5234899328859061,
+   "precision@1": 0.5234899328859061,
+   "hit@1": 0.5234899328859061,
+   "recall@3": 0.6442953020134228,
+   "precision@3": 0.2348993288590604,
+   "hit@3": 0.6442953020134228,
+   "recall@5": 0.7114093959731543,
+   "precision@5": 0.15436241610738255,
+   "hit@5": 0.7114093959731543,
+   "recall@10": 0.7516778523489933,
+   "precision@10": 0.08590604026845639,
+   "hit@10": 0.7516778523489933,
+   "mrr": 0.5935948652391605,
+   "ndcg@10": 0.6315862812306764,
+   "artigo_top3": 0.8043478260869565
+  },
+  "candidata": {
+   "recall@1": 0.5234899328859061,
+   "precision@1": 0.5234899328859061,
+   "hit@1": 0.5234899328859061,
+   "recall@3": 0.6442953020134228,
+   "precision@3": 0.2348993288590604,
+   "hit@3": 0.6442953020134228,
+   "recall@5": 0.6778523489932886,
+   "precision@5": 0.1476510067114094,
+   "hit@5": 0.6778523489932886,
+   "recall@10": 0.7516778523489933,
+   "precision@10": 0.08523489932885907,
+   "hit@10": 0.7516778523489933,
+   "mrr": 0.5902657931181421,
+   "ndcg@10": 0.62872361149142,
+   "artigo_top3": 0.7934782608695652
+  },
+  "pioraram": [
+   "g-013",
+   "g-017",
+   "g-019",
+   "g-026",
+   "g-126"
+  ]
+ },
+ "recarga": ""
+}

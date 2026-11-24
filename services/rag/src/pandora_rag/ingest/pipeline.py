@@ -103,7 +103,10 @@ def reindexar(
     token: str | None = None,
     eco=print,
     retestar: bool = False,
+    incluir_pendentes: bool = False,
+    simular: bool = False,
 ) -> ResultadoReindexacao:
+    """`simular` roda todos os testes e o relatório, mas não promove candidatas nem troca o índice."""
     import numpy as np
 
     from pandora_rag.index.embedder import Embedder
@@ -151,13 +154,19 @@ def reindexar(
 
         cand = PgVectorStore(DB_URL, CANDIDATA, emb.dim)
         tem_atual = cand.conn.execute("SELECT to_regclass(%s) IS NOT NULL", [TABELA]).fetchone()[0]
-        itens = trava.carregar_golden()
-        atual_m = atual_pp = None
+        antigos = trava.carregar_golden()
+        ampliacao = [x for x in trava.carregar_ampliacao(incluir_pendentes) if x.get("fonte_nova") in {c.id for c in prontas}]
+        itens = antigos + ampliacao
+        ids_antigos, ids_novos = {x["id"] for x in antigos}, {x["id"] for x in ampliacao}
+        if ampliacao:
+            situacao = "aprovadas e pendentes" if incluir_pendentes else "aprovadas"
+            eco(f"golden de ampliação: {len(ampliacao)} pergunta(s) {situacao} sobre as candidatas")
+        atual_pp = None
         if tem_atual:
-            eco(f"avaliando o índice atual com {len(itens)} perguntas do golden…")
+            eco(f"avaliando o índice atual com {len(itens)} perguntas…")
             pg_atual = PgVectorStore(DB_URL, TABELA, emb.dim)
             regs_atual = pg_atual.carregar_registros()
-            atual_m, atual_pp = trava.avaliar_retriever(Retriever(pg_atual, IndiceBM25(regs_atual), emb, rr), itens)
+            _, atual_pp = trava.avaliar_retriever(Retriever(pg_atual, IndiceBM25(regs_atual), emb, rr), itens)
             pg_atual.conn.close()
 
         congelar = {"ativo": False}  # modo de reserva: fontes atuais ficam como estão no índice
@@ -178,8 +187,8 @@ def reindexar(
             if not rel.mudou:
                 return Teste(True, False, None, rel.resumo())
             regs_cand = cand.carregar_registros()
-            cand_m, cand_pp = trava.avaliar_retriever(Retriever(cand, IndiceBM25(regs_cand), emb, rr), itens)
-            v = trava.julgar(atual_m, cand_m, tolerancia, atual_pp, cand_pp)
+            _, cand_pp = trava.avaliar_retriever(Retriever(cand, IndiceBM25(regs_cand), emb, rr), itens)
+            v = trava.julgar_ampliado(atual_pp, cand_pp, ids_antigos, ids_novos, tolerancia)
             return Teste(v.passou, True, v, rel.resumo() + " | " + "; ".join(v.motivos))
 
         grupos: dict[str, list] = {}
@@ -200,7 +209,7 @@ def reindexar(
             base, aceitas, barradas, lotes = selecionar(testar, list(grupos.values()), eco)
             res.lotes += lotes
         res.barradas.update(barradas)
-        recusadas = [c for c in prontas if c.id in barradas and barradas[c.id].startswith("piora a busca")]
+        recusadas = [] if simular else [c for c in prontas if c.id in barradas and barradas[c.id].startswith("piora a busca")]
         for c in recusadas:
             c.barrada_em = hoje
             c.motivos = [m for m in c.motivos if not m.startswith("trava:")] + [f"trava: {barradas[c.id][:160]}"]
@@ -217,6 +226,11 @@ def reindexar(
         if not final.passou:  # não deveria acontecer: cada lote aceito já passou contra o atual
             res.motivo = "o conjunto final não passou na trava: nada foi trocado"
             return _fim(res, prontas)
+        if simular:
+            cand.conn.execute(f"DROP TABLE IF EXISTS {CANDIDATA}")
+            res.promovidas = [c.id for c in aceitas]
+            res.motivo = f"simulação: {len(aceitas)} candidata(s) passariam; nada foi promovido nem trocado"
+            return _fim(res, prontas, nome="simulacao")
         rejeitadas = [c for c in prontas if c not in aceitas]
         if aceitas:
             _promover(aceitas, candidatas)
@@ -254,7 +268,7 @@ def _desfazer(prontas) -> None:
     salvar_lock(lock, LOCK_PATH)
 
 
-def _fim(res: ResultadoReindexacao, desfazer, salvar: bool = True) -> ResultadoReindexacao:
+def _fim(res: ResultadoReindexacao, desfazer, salvar: bool = True, nome: str = "reindexacao") -> ResultadoReindexacao:
     if desfazer and not res.trocou:
         _desfazer(desfazer)
     if not salvar:
@@ -264,6 +278,6 @@ def _fim(res: ResultadoReindexacao, desfazer, salvar: bool = True) -> ResultadoR
         "promovidas": res.promovidas, "barradas": res.barradas, "retidas": res.retidas, "lotes": res.lotes,
         "veredito": res.veredito,
         "recarga": res.recarga,
-    })
+    }, nome)
     res.relatorio = str(pasta)
     return res

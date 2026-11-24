@@ -205,3 +205,41 @@ def test_lotes_param_se_as_fontes_atuais_ja_falham():
     base, aceitas, barradas, _ = selecionar(lambda lote: Teste(False, True, None, "caiu"), [[SimpleNamespace(id="a")]],
                                             eco=lambda *_: None)
     assert not base.passou and aceitas == [] and "não testada" in barradas["a"]
+
+
+def test_trava_ampliada_troca_perda_pequena_por_ganho_mas_nunca_perda_grande():
+    from pandora_rag.ingest.trava import julgar_ampliado
+
+    def pp(valores):
+        return {q: {"recall@5": v, "mrr": v, "artigo_top3": float("nan")} for q, v in valores.items()}
+
+    antigos = {f"g{i}" for i in range(50)}
+    novos = {f"a{i}" for i in range(10)}
+    atual = pp({**{q: 1.0 for q in antigos}, **{q: 0.0 for q in novos}})
+    # perde 1 de 50 no antigo (2 p.p. no limite), ganha 8 de 10 nas novas: passa
+    cand = pp({**{q: (0.0 if q == "g0" else 1.0) for q in antigos}, **{q: (1.0 if q not in ("a0", "a1") else 0.0) for q in novos}})
+    v = julgar_ampliado(atual, cand, antigos, novos)
+    assert v.passou and "ampliação: recall@5 0.000 -> 0.800" in v.motivos[-1]
+    # perde 3 de 50 no antigo (6 p.p.): barra, mesmo com todo o ganho
+    cand2 = pp({**{q: (0.0 if q in ("g0", "g1", "g2") else 1.0) for q in antigos}, **{q: 1.0 for q in novos}})
+    assert not julgar_ampliado(atual, cand2, antigos, novos).passou
+    # sem perguntas novas vale a regra antiga
+    assert not julgar_ampliado(atual, cand, antigos, set()).passou
+
+
+def test_rotulo_norma_derivado_nao_conta_como_mudanca():
+    r1, r2 = reg("lei-14181", 1), reg("lei-14181", 1)
+    r2.norma = "N, trecho inserido em Lei 8.078/1990"
+    assert assinatura([r1]) == assinatura([r2])
+    r2.texto = "texto novo"
+    assert assinatura([r1]) != assinatura([r2])
+
+
+def test_quase_duplicata_detecta_modulo_contido_na_cartilha_completa():
+    completa = [{"p": 1, "t": f"Capítulo {i}. " + " ".join(f"palavra{i}x{j}" for j in range(40))} for i in range(10)]
+    modulo = completa[2:5]
+    q = d.QuaseDuplicatas()
+    q.acrescentar("bcb-caderno", completa)
+    assert q.contido_em(modulo)[0] == "bcb-caderno"
+    outro = [{"p": 1, "t": " ".join(f"novo{j}" for j in range(200))}]
+    assert q.contido_em(outro)[0] is None

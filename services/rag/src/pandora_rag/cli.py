@@ -175,7 +175,10 @@ def descobrir(
     novas, pulos = [], {}
     with ClienteEducado() as cli:
         if crawler:
-            r = d.rastrear(config, cli, urls, hashes, ids, classificador, max_paginas)
+            from pandora_rag.config import CRAWL_DIR, TEXT_DIR
+
+            quase = d.QuaseDuplicatas.do_corpus([TEXT_DIR, CRAWL_DIR / "text"])
+            r = d.rastrear(config, cli, urls, hashes, ids, classificador, max_paginas, quase=quase)
             novas += r.candidatas
             pulos.update(r.pulos)
             typer.echo(f"crawler: {r.visitadas} páginas, {len(r.candidatas)} candidatas, {r.repetidas} já conhecidas")
@@ -234,6 +237,8 @@ def reindexar(
     tolerancia: float = typer.Option(0.01, help="queda máxima aceita em cada métrica"),
     recarregar: bool = typer.Option(True, help="pede ao serviço no ar para recarregar o índice"),
     retestar: bool = typer.Option(False, help="testa de novo candidatas recusadas pela trava há menos de 30 dias"),
+    incluir_pendentes: bool = typer.Option(False, help="usa também as perguntas de ampliação ainda não revisadas"),
+    simular: bool = typer.Option(False, help="roda os testes e o relatório sem promover nem trocar o índice"),
 ) -> None:
     """Indexa o que mudou numa tabela sombra, passa pela trava do golden e só então troca o índice."""
     import os
@@ -242,7 +247,8 @@ def reindexar(
 
     logging.basicConfig(level=logging.WARNING)
     r = _reindexar(modelo, promover=promover, rerank=rerank, tolerancia=tolerancia, recarregar_servico=recarregar,
-                   token=os.environ.get("PANDORA_RAG_TOKEN_ADMIN"), eco=typer.echo, retestar=retestar)
+                   token=os.environ.get("PANDORA_RAG_TOKEN_ADMIN"), eco=typer.echo, retestar=retestar,
+                   incluir_pendentes=incluir_pendentes, simular=simular)
     typer.echo(f"\n{r.motivo}")
     if r.promovidas:
         typer.echo(f"promovidas: {', '.join(r.promovidas)}")
