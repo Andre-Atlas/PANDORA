@@ -192,6 +192,13 @@ class ExtratosPostgres:
             return None
         return Extrato(**{**linha, "status": StatusExtrato(linha["status"]), "avisos": tuple(linha["avisos"])})
 
+    def interromper_pendentes(self, aviso: str) -> int:
+        with self._banco.conexao() as con:
+            return con.execute(
+                "UPDATE extratos SET status = %s, transacoes_importadas = 0, avisos = %s WHERE status = %s",
+                (StatusExtrato.FALHOU.value, [aviso], StatusExtrato.PROCESSANDO.value),
+            ).rowcount
+
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         with self._banco.conexao() as con:
             con.execute("DELETE FROM extratos WHERE usuario_id = %s", (usuario_id,))

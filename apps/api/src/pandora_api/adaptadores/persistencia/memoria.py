@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from pandora_api.dominio.consentimento import Consentimento
-from pandora_api.dominio.extrato import Extrato
+from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.transacao import Categoria, Transacao
 from pandora_api.dominio.usuario import Sessao, Usuario
 
@@ -76,6 +76,12 @@ class ExtratosEmMemoria:
     def por_id(self, usuario_id: UUID, extrato_id: UUID) -> Extrato | None:
         extrato = self.dados.get(extrato_id)
         return extrato if extrato and extrato.usuario_id == usuario_id else None
+
+    def interromper_pendentes(self, aviso: str) -> int:
+        pendentes = [e for e in self.dados.values() if e.status == StatusExtrato.PROCESSANDO]
+        for extrato in pendentes:
+            self.dados[extrato.id] = extrato.falhar((aviso,))
+        return len(pendentes)
 
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [k for k, e in self.dados.items() if e.usuario_id == usuario_id]:

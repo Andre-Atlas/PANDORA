@@ -55,9 +55,13 @@ class Transacao:
     """FITID do OFX, quando existe. Entra na chave de deduplicação."""
     chave: str = field(default="", compare=False)
     """Identificador estável para não duplicar entre importações (ver `deduplicar.py`)."""
+    descricao_original: str = field(default="", compare=False, repr=False)
+    """Texto como veio no arquivo, só em memória, para o classificador local (RF02).
+    Tem PII: nunca vai para banco, arquivo, log ou modelo externo."""
 
     def como_dict(self) -> dict:
         dados = asdict(self)
+        del dados["descricao_original"]  # PII: não é serializada junto com a transação
         dados["data_hora"] = self.data_hora.isoformat()
         dados["forma_pagamento"] = self.forma_pagamento.value
         dados["origem"] = self.origem.value

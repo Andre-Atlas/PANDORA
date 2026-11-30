@@ -50,6 +50,7 @@ _DATA = re.compile(r"^(\d{2})/(\d{2})(?:/(\d{4}|\d{2}))?$")
 _VALOR = re.compile(r"^\(?-?R?\$?\d{1,3}(?:\.\d{3})*,\d{2}\)?-?$|^-?R?\$?\d+,\d{2}-?$")
 _PERIODO = re.compile(r"(\d{2}/\d{2}/\d{4})\s*(?:a|até|ate|-|–)\s*(\d{2}/\d{2}/\d{4})", re.IGNORECASE)
 _VENCIMENTO = re.compile(r"vencimento\D{0,12}(\d{2}/\d{2}/\d{4})", re.IGNORECASE)
+_VALOR_COM_NATUREZA = re.compile(r"^(.*,\d{2})([DC])$")
 _CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 _CABECALHO = {
@@ -168,6 +169,24 @@ def _cabecalho(linhas: list[list[_Palavra]]) -> tuple[int, dict[str, _Palavra]] 
     return None
 
 
+def _com_sinal(linha: list[_Palavra]) -> list[_Palavra]:
+    """Extrato com natureza depois do valor ("150,35 D", "1.000,00C"): vira o valor com o sinal."""
+    resultado: list[_Palavra] = []
+    for palavra in linha:
+        texto, natureza = palavra.texto, None
+        grudada = _VALOR_COM_NATUREZA.match(texto)
+        if grudada and _VALOR.match(grudada[1]):
+            texto, natureza = grudada[1], grudada[2]
+        elif texto in ("D", "C") and resultado and _VALOR.match(resultado[-1].texto):
+            anterior = resultado.pop()
+            palavra, texto, natureza = anterior, anterior.texto, texto
+        if natureza:
+            texto = texto.strip("()").strip("-")
+            texto = f"-{texto}" if natureza == "D" else texto
+        resultado.append(_Palavra(texto, palavra.x0, palavra.x1))
+    return resultado
+
+
 def _coluna(palavra: _Palavra, ancoras: dict[str, _Palavra]) -> str:
     def distancia(campo: str) -> float:
         a = ancoras[campo]
@@ -229,9 +248,14 @@ def _montar(data: datetime, valor: int, bruta: str, nomes, cartao: bool) -> Tran
         valor_centavos=valor,
         forma_pagamento=forma,
         descricao_mascarada=descricao,
+        descricao_original=bruta,
         origem=Origem.PDF,
         parcela=parcela_da_descricao(descricao),
     )
+
+
+def _eh_saldo(linha: list[_Palavra]) -> bool:
+    return "saldo" in _sem_acento(" ".join(p.texto for p in linha))
 
 
 def _reconciliar_saldos(
@@ -289,6 +313,8 @@ def _processar_linhas_pdf(
     cabecalho = _cabecalho(todas)
     if cabecalho is None and not contexto.fatura:
         raise ArquivoIlegivel("Não reconhecemos o layout do PDF: sem cabeçalho de colunas nem fatura de cartão.")
+    if cabecalho and not contexto.fatura:
+        todas = [_com_sinal(linha) if i > cabecalho[0] or _eh_saldo(linha) else linha for i, linha in enumerate(todas)]
 
     transacoes: list[Transacao] = []
     avisos: list[str] = []

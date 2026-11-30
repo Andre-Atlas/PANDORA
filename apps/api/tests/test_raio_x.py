@@ -124,9 +124,9 @@ def test_raio_x_sem_transacoes_vem_zerado(autenticado):
 @pytest.mark.parametrize(
     ("nome", "conteudo", "trecho"),
     [
-        ("extrato.ofx", b"OFXHEADER:100", "#57"),
-        ("fatura.pdf", b"%PDF-1.7", "#66"),
-        ("planilha.xlsx", b"PK", "CSV, OFX ou PDF"),
+        ("extrato.ofx", b"OFXHEADER:100", "não parece um OFX"),
+        ("fatura.pdf", b"%PDF-1.7", "Não foi possível"),
+        ("planilha.xlsx", b"PK", "OFX, CSV ou PDF"),
         ("extrato.csv", b"coluna_a,coluna_b\n1,2\n", "data, valor, descricao"),
         ("extrato.csv", b"data,valor,descricao\nontem,abc,LOJA\n", "Nenhuma transação"),
     ],

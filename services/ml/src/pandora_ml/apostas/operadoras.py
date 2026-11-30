@@ -135,12 +135,7 @@ def carregar_operadoras(caminho=None):
     """
 
     if caminho is None:
-        caminho = (
-            Path(__file__).resolve().parents[3]
-            / "data"
-            / "operadoras"
-            / "operadoras_spa.csv"
-        )
+        caminho = Path(__file__).resolve().parent / "dados" / "operadoras_spa.csv"
 
     operadoras = []
 

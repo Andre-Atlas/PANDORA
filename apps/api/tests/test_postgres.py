@@ -10,13 +10,14 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from falsos import ClassificadorFalso
 
 from pandora_api.adaptadores.http.conteiner import Financeiro, montar
-from pandora_api.adaptadores.ingestao.classificador_provisorio import ClassificadorProvisorio
-from pandora_api.adaptadores.ingestao.csv_provisorio import LeitorCsvProvisorio
+from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.contas import hash_do_token
 from pandora_api.dominio.consentimento import Finalidade
+from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria
 
 URL = os.environ.get("PANDORA_TEST_DB_URL")
@@ -81,7 +82,7 @@ def test_fluxo_completo_e_exclusao(banco):
 
     usuarios, sessoes, consentimentos = UsuariosPostgres(banco), SessoesPostgres(banco), ConsentimentosPostgres(banco)
     extratos, transacoes = ExtratosPostgres(banco), TransacoesPostgres(banco)
-    financeiro = Financeiro(extratos, transacoes, LeitorCsvProvisorio(), ClassificadorProvisorio())
+    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso())
     c = montar(
         usuarios,
         sessoes,
@@ -125,6 +126,12 @@ def test_fluxo_completo_e_exclusao(banco):
     assert transacoes.por_id(usuario.id, corrigida.id).origem_categoria == OrigemCategoria.PESSOA
     raio_x = c.transacoes.raio_x(usuario.id, "2026-10")
     assert (raio_x.renda_centavos, raio_x.minimo_existencial_centavos) == (285000, 95000)
+
+    pendente = Extrato(uuid4(), usuario.id, "foto.pdf", StatusExtrato.PROCESSANDO, datetime.now(UTC))
+    extratos.salvar(pendente)
+    assert extratos.interromper_pendentes("interrompido") >= 1
+    interrompido = extratos.por_id(usuario.id, pendente.id)
+    assert (interrompido.status, interrompido.avisos) == (StatusExtrato.FALHOU, ("interrompido",))
 
     assert c.consentimentos.revogar(usuario.id, consentimento.id).ativo is False
     assert consentimentos.por_id(consentimento.id).revogado_em is not None

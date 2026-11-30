@@ -3,12 +3,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from falsos import AgendadorNaMao, ClassificadorFalso, OcrFalso
 from fastapi.testclient import TestClient
 
 from pandora_api.adaptadores.http.app import criar_app
 from pandora_api.adaptadores.http.conteiner import Conteiner, Financeiro, montar
-from pandora_api.adaptadores.ingestao.classificador_provisorio import ClassificadorProvisorio
-from pandora_api.adaptadores.ingestao.csv_provisorio import LeitorCsvProvisorio
+from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.persistencia.memoria import (
     ConsentimentosEmMemoria,
     ExtratosEmMemoria,
@@ -92,9 +92,19 @@ def repos():
 
 
 @pytest.fixture
-def conteiner(repos, relogio, assistente) -> Conteiner:
+def ocr() -> OcrFalso:
+    return OcrFalso()
+
+
+@pytest.fixture
+def agendador() -> AgendadorNaMao:
+    return AgendadorNaMao()
+
+
+@pytest.fixture
+def conteiner(repos, relogio, assistente, ocr, agendador) -> Conteiner:
     usuarios, sessoes, consentimentos, extratos, transacoes = repos
-    financeiro = Financeiro(extratos, transacoes, LeitorCsvProvisorio(), ClassificadorProvisorio())
+    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
     return montar(
         usuarios,
         sessoes,

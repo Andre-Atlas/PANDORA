@@ -4,6 +4,8 @@ A API do PANDORA chama este serviço; o front nunca fala com ele direto.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import hmac
 import logging
 import threading
@@ -13,6 +15,8 @@ from typing import Callable, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from pandora_ingestion.erros import ArquivoIlegivel
+from pandora_ingestion.esquema import Leitura
 from pydantic import BaseModel, Field
 
 from pandora_rag.generate.answer import Resposta, responder
@@ -22,6 +26,7 @@ logger = logging.getLogger("pandora.servico")
 
 MAX_PERGUNTA = 2000
 MAX_CONTEXTO = 4000
+MAX_PDF_BASE64 = 7_000_000  # os 5 MB que a API aceita, em base64
 
 
 class PerguntaEntrada(BaseModel):
@@ -69,6 +74,34 @@ class Recarga(BaseModel):
     versao_corpus: str | None = None
 
 
+class OcrEntrada(BaseModel):
+    conteudo_base64: str = Field(min_length=1, max_length=MAX_PDF_BASE64)
+
+
+class ParcelaOcr(BaseModel):
+    numero: int
+    total: int
+
+
+class TransacaoOcr(BaseModel):
+    conta_id: str
+    data_hora: str
+    valor_centavos: int
+    forma_pagamento: str
+    descricao_mascarada: str
+    descricao_original: str = Field(
+        "", repr=False, description="Com PII: a API usa só em memória, para classificar. Nunca guardar."
+    )
+    parcela: ParcelaOcr | None = None
+
+
+class OcrSaida(BaseModel):
+    transacoes: list[TransacaoOcr]
+    avisos: list[str]
+    reconciliado: bool | None
+    divergencia_centavos: int
+
+
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
@@ -100,11 +133,13 @@ def criar_app(
     registrar_lacuna: Callable[[str, str, float | None], None] | None = None,
     consulta=None,
     limiar_alto: float | None = None,
+    ler_escaneado: Callable[[bytes], Leitura] | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina."""
     estado: dict = {"retriever": None, "gateway": None, "erro": None, "recarregando": False}
     trava = threading.Lock()  # a conexão com o pgvector é única
+    trava_ocr = threading.Lock()  # um modelo visual na memória: uma leitura por vez
 
     def carregar() -> None:
         try:
@@ -224,6 +259,37 @@ def criar_app(
         except Exception as exc:
             raise HTTPException(502, f"falha ao gerar a resposta: {type(exc).__name__}") from exc
 
+    @app.post("/ocr/extrato", response_model=OcrSaida)
+    async def ler_extrato_escaneado(entrada: OcrEntrada) -> OcrSaida:
+        """PDF sem texto: transcrito pelo modelo visual em quarentena. Nada do arquivo é guardado ou registrado."""
+        if ler_escaneado is None:
+            raise HTTPException(501, "leitura de imagem não configurada")
+        try:
+            conteudo = base64.b64decode(entrada.conteudo_base64, validate=True)
+        except binascii.Error:
+            raise HTTPException(422, "conteúdo não está em base64") from None
+
+        def _ler() -> Leitura:
+            with trava_ocr:
+                return ler_escaneado(conteudo)
+
+        try:
+            leitura = await run_in_threadpool(_ler)
+        except ArquivoIlegivel as erro:
+            raise HTTPException(422, str(erro)) from None
+        except Exception as exc:
+            logger.warning("leitura de imagem falhou: %s", type(exc).__name__)
+            raise HTTPException(502, f"falha ao ler a imagem: {type(exc).__name__}") from exc
+        return OcrSaida(
+            transacoes=[
+                TransacaoOcr.model_validate(t.como_dict() | {"descricao_original": t.descricao_original})
+                for t in leitura.transacoes
+            ],
+            avisos=list(leitura.avisos),
+            reconciliado=leitura.reconciliado,
+            divergencia_centavos=leitura.divergencia_centavos,
+        )
+
     return app
 
 
@@ -231,6 +297,7 @@ def app_padrao() -> FastAPI:
     """Fábrica para `uvicorn --factory`: monta o serviço com os componentes reais."""
     import os
 
+    from pandora_rag.agents.ingestao_adapter import ler_pdf_escaneado
     from pandora_rag.config import LIMIAR_ABSTENCAO
     from pandora_rag.montagem import LLM_PADRAO, montar_gateway, montar_retriever, recarregar_retriever
 
@@ -246,4 +313,4 @@ def app_padrao() -> FastAPI:
     consulta = ConsultaMonitorada(cfg) if cfg.ligada else None
     return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
                      token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
-                     consulta=consulta, limiar_alto=LIMIAR_ALTO)
+                     consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado)

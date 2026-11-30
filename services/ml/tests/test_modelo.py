@@ -1,0 +1,94 @@
+"""Treina uma vez, com o dataset gerado na hora, e confere o que a API vai pedir ao modelo."""
+
+import sys
+
+import pytest
+
+pytestmark = pytest.mark.modelo
+
+
+@pytest.fixture(scope="module")
+def dados(tmp_path_factory):
+    import subprocess
+    from pathlib import Path
+
+    from pandora_ml.classificador.treino import carregar
+
+    pasta = Path(__file__).resolve().parents[1] / "sintetico"
+    destino = tmp_path_factory.mktemp("sintetico")
+    for fonte in pasta.glob("*.py"):
+        (destino / fonte.name).write_bytes(fonte.read_bytes())
+    subprocess.run([sys.executable, "gerar_dataset.py"], cwd=destino, check=True, capture_output=True)
+    return carregar(destino / "saida" / "transacoes.csv"), destino / "saida" / "transacoes.csv"
+
+
+@pytest.fixture(scope="module")
+def modelo(dados, tmp_path_factory):
+    from pandora_ml.classificador.modelo import Classificador
+    from pandora_ml.classificador.treino import treinar_arquivo
+
+    destino = tmp_path_factory.mktemp("modelo") / "classificador.joblib"
+    treinar_arquivo(dados[1], destino)
+    return Classificador.carregar(destino)
+
+
+def _tx(descricao, valor=-120.0, mcc=None, forma="DEBIT_CARD"):
+    return {
+        "description_masked": descricao,
+        "mcc": mcc,
+        "amount": valor,
+        "payment_method": forma,
+        "posted_at": "2026-10-10T12:00:00",
+    }
+
+
+def test_atinge_as_metas_do_escopo_nas_personas_nunca_vistas(dados):
+    from pandora_ml.classificador.avaliacao import META_F1_CONSUMO, META_RECALL_ESSENCIAL, holdout
+    from pandora_ml.classificador.treino import personas_de_treino
+
+    treino, fora = personas_de_treino(dados[1].with_name("split.json"))
+    medida = holdout(dados[0], treino, fora)["com_mcc"]
+    assert medida["f1_macro_consumo"] >= META_F1_CONSUMO, medida
+    assert medida["recall_essencial"] >= META_RECALL_ESSENCIAL, medida
+
+
+def test_classifica_casos_do_dia_a_dia(modelo):
+    mercado, farmacia, salario = modelo.classificar(
+        [
+            _tx("COMPRA DEBITO SUPERMERCADO BOM PRECO", mcc="5411"),
+            _tx("PIX ENVIADO FARMACIA POPULAR", mcc="5912", forma="PIX"),
+            _tx("CREDITO SALARIO", valor=2800.0, forma="OTHER"),
+        ]
+    )
+    assert (mercado.categoria, mercado.essencial) == ("ALIMENTACAO", True)
+    assert (farmacia.categoria, farmacia.essencial) == ("SAUDE", True)
+    assert (salario.categoria, salario.essencial) == ("RENDA", False)
+    assert 0 < mercado.confianca <= 1
+
+
+def test_lazer_e_entrada_de_dinheiro_nunca_sao_essenciais(modelo):
+    assert modelo.essencial(_tx("CINEMA", mcc="7832"), "LAZER") is False
+    assert modelo.essencial(_tx("ESTORNO SUPERMERCADO", valor=50.0), "ALIMENTACAO") is False
+
+
+def test_texto_desconhecido_nao_vira_aposta_nem_fraude_so_pelo_modelo(modelo):
+    previsoes = modelo.classificar(
+        [_tx(d, forma="PIX") for d in ("AQUISICAO DE ITEM DECORATIVO", "SESSAO DE FISIOTERAPIA INTEGRADA")]
+    )
+    assert not {p.categoria for p in previsoes} & {"APOSTAS_BETS", "FRAUDE_SUSPEITA"}
+
+
+def test_mcc_de_aposta_continua_marcando_aposta(modelo):
+    [previsao] = modelo.classificar([_tx("PIX ENVIADO SORTEBET", mcc="7995", forma="PIX")])
+    assert previsao.categoria == "APOSTAS_BETS"
+
+
+def test_lista_vazia(modelo):
+    assert modelo.classificar([]) == []
+
+
+def test_modelo_ausente_explica_como_gerar(tmp_path):
+    from pandora_ml.classificador.modelo import Classificador
+
+    with pytest.raises(FileNotFoundError, match="pandora-ml treinar"):
+        Classificador.carregar(tmp_path / "nao-existe.joblib")

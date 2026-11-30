@@ -10,7 +10,7 @@ from pandora_ingestion.armazem import ArmazemJsonl
 from pandora_ingestion.erros import ArquivoIlegivel
 from pandora_ingestion.esquema import FormaPagamento, Origem
 from pandora_ingestion.importador import importar, ler
-from pandora_ingestion.pdf import PrecisaDeOcr
+from pandora_ingestion.pdf import PrecisaDeOcr, ler_linhas_ocr
 
 FIXTURES = Path(__file__).parent / "fixtures"
 EXTRATOS = ["layout_a_grade.pdf", "layout_b_debito_credito.pdf"]
@@ -179,3 +179,27 @@ def test_pdf_escaneado_com_extrator_ocr_e_reconciliacao_em_centavos(tmp_path):
     leitura_div = ler("divergente.pdf", divergente.read_bytes())
     assert leitura_div.reconciliado is False
     assert leitura_div.divergencia_centavos == -40000
+
+
+@pytest.mark.parametrize(
+    "marca", [lambda valor, n: f"{valor} {n}", lambda valor, n: f"{valor}{n}"], ids=["separada", "grudada"]
+)
+def test_natureza_depois_do_valor_da_o_sinal(marca):
+    linhas = [
+        f"SALDO ANTERIOR {marca('1.000,00', 'C')}",
+        "Data Descricao Valor",
+        f"03/10/2026 COMPRA MERCADO {marca('150,35', 'D')}",
+        f"05/10/2026 CREDITO SALARIO {marca('2.000,00', 'C')}",
+        f"SALDO FINAL {marca('2.849,65', 'C')}",
+    ]
+    leitura = ler_linhas_ocr(linhas)
+    assert [t.valor_centavos for t in leitura.transacoes] == [-15035, 200000]
+    assert leitura.reconciliado is True
+
+
+def test_descricao_original_fica_so_em_memoria():
+    leitura = ler_linhas_ocr(["Data Descricao Valor", "06/10/2026 PIX ENVIADO JOAO PEREIRA -950,00"])
+    (t,) = leitura.transacoes
+    assert t.descricao_original == "PIX ENVIADO JOAO PEREIRA"
+    assert t.descricao_mascarada == "PIX ENVIADO ***"
+    assert "JOAO" not in repr(t) and "JOAO" not in str(t.como_dict())

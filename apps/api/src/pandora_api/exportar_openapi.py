@@ -8,8 +8,6 @@ from pathlib import Path
 
 from pandora_api.adaptadores.http.app import criar_app
 from pandora_api.adaptadores.http.conteiner import Financeiro, montar
-from pandora_api.adaptadores.ingestao.classificador_provisorio import ClassificadorProvisorio
-from pandora_api.adaptadores.ingestao.csv_provisorio import LeitorCsvProvisorio
 from pandora_api.adaptadores.persistencia.memoria import (
     ConsentimentosEmMemoria,
     ExtratosEmMemoria,
@@ -28,6 +26,10 @@ class _SemAssistente:
         raise NotImplementedError
 
 
+class _SemIngestao:
+    """Leitor e classificador não aparecem no contrato: nada aqui é chamado."""
+
+
 class _SemTrilha:
     def etapas(self):
         return []
@@ -43,7 +45,7 @@ def gerar() -> str:
         timedelta(hours=1),
         _SemAssistente(),
         _SemTrilha(),
-        Financeiro(ExtratosEmMemoria(), TransacoesEmMemoria(), LeitorCsvProvisorio(), ClassificadorProvisorio()),
+        Financeiro(ExtratosEmMemoria(), TransacoesEmMemoria(), _SemIngestao(), _SemIngestao()),
     )
     return json.dumps(criar_app(conteiner).openapi(), ensure_ascii=False, indent=2) + "\n"
 

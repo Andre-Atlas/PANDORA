@@ -1,9 +1,4 @@
-"""Portas para a ingestão (#57, #66) e o classificador (#68).
-
-Enquanto essas issues não chegam, a API usa adaptadores provisórios
-(`adaptadores/ingestao`). Quem entregar o adaptador de verdade só precisa
-cumprir estes contratos e trocar a montagem em `principal.py`.
-"""
+"""Portas da ingestão de extratos (RF01) e do classificador (RF02)."""
 
 from __future__ import annotations
 
@@ -23,7 +18,19 @@ class LeituraExtrato:
 
 class LeitorExtrato(Protocol):
     def ler(self, nome_arquivo: str, conteudo: bytes) -> LeituraExtrato:
-        """Lê o arquivo. Levanta `FormatoNaoSuportado` ou `ArquivoIlegivel`."""
+        """Lê o arquivo, já com a descrição mascarada (RNF01).
+
+        Levanta `FormatoNaoSuportado`, `ArquivoIlegivel` ou `PrecisaDeOcr`.
+        """
+        ...
+
+
+class LeitorOcr(Protocol):
+    def ler(self, conteudo: bytes) -> LeituraExtrato:
+        """Lê um PDF escaneado. Demora minutos: não chamar dentro da requisição.
+
+        Levanta `ArquivoIlegivel` ou `OcrIndisponivel`.
+        """
         ...
 
 

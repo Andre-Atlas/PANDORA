@@ -17,4 +17,5 @@
 **/.env.*
 **/tests
 **/*.tsbuildinfo
+services/ml/sintetico/saida
 **/.DS_Store

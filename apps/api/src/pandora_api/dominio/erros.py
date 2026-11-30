@@ -59,3 +59,11 @@ class FormatoNaoSuportado(ErroDominio):
 
 class ArquivoIlegivel(ErroDominio):
     """O arquivo tem um formato conhecido, mas o conteúdo não dá para ler."""
+
+
+class PrecisaDeOcr(ArquivoIlegivel):
+    """O arquivo é uma imagem (PDF escaneado ou foto): só dá para ler com reconhecimento de texto."""
+
+
+class OcrIndisponivel(ErroDominio):
+    """O serviço que lê imagens não respondeu a tempo ou devolveu algo inesperado."""

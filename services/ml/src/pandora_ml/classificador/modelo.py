@@ -1,0 +1,101 @@
+"""Modelo treinado, pronto para servir.
+
+O LightGBM aprendeu o vocabulário do dataset sintético. Quando a descrição é quase toda desconhecida para
+ele, a previsão não é confiável e valem as regras de base (`baseline.py`), quando alguma casa.
+
+Marcar alguém por engano é o pior erro aqui: o modelo sozinho só marca aposta ou fraude quando conhece a
+descrição e tem confiança alta. Sem isso, precisa de outro indício (MCC 7995 ou termo de aposta no texto).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import joblib
+import pandas as pd
+
+from pandora_ml.classificador import baseline
+from pandora_ml.classificador.config import NUNCA_ESSENCIAIS
+from pandora_ml.classificador.features import quadro
+
+SENSIVEIS = frozenset({"APOSTAS_BETS", "FRAUDE_SUSPEITA"})
+_PARTE_CONHECIDA_MINIMA = 0.6
+# No holdout, 0,7 não tira nenhum acerto de aposta e elimina os falsos positivos (medição no README).
+_CONFIANCA_MINIMA_SENSIVEL = 0.7
+_INDICIO_DE_APOSTA = re.compile(r"\b(?:\w*BET|BETS?|APOSTAS?|CASSINO|BINGO)\b")
+
+
+@dataclass(frozen=True)
+class Previsao:
+    categoria: str
+    confianca: float
+    essencial: bool
+    versao: str
+
+
+class Classificador:
+    def __init__(self, artefato: dict) -> None:
+        self.versao: str = artefato["versao"]
+        self._categorias = artefato["categorias"]
+        self._essencial = artefato["essencial"]
+        palavras = self._categorias.named_steps["preprocessamento"].named_transformers_["palavras"]
+        self._vocabulario = frozenset(t for t in palavras.vocabulary_ if " " not in t)
+
+    @classmethod
+    def carregar(cls, caminho: Path) -> Classificador:
+        """Carrega um artefato gerado por `pandora-ml treinar`.
+
+        O formato é pickle: só carregue arquivos gerados por este projeto.
+        """
+        if not Path(caminho).is_file():
+            raise FileNotFoundError(f"modelo não encontrado em {caminho}. Gere com `pandora-ml treinar`.")
+        return cls(joblib.load(caminho))
+
+    def classificar(self, transacoes: Sequence[Mapping[str, object]]) -> list[Previsao]:
+        return self.classificar_quadro(quadro(transacoes)) if transacoes else []
+
+    def classificar_quadro(self, X: pd.DataFrame) -> list[Previsao]:
+        classes = [str(c) for c in self._categorias.classes_]
+        decisoes = [
+            self._decidir(descricao, mcc, dict(zip(classes, linha, strict=True)))
+            for descricao, mcc, linha in zip(X["descricao"], X["mcc"], self._categorias.predict_proba(X), strict=True)
+        ]
+        essenciais = self._avaliar_essencial(X, [categoria for categoria, _, _ in decisoes])
+        return [
+            Previsao(categoria, confianca, essencial, versao)
+            for (categoria, confianca, versao), essencial in zip(decisoes, essenciais, strict=True)
+        ]
+
+    def conhece(self, descricao: str) -> bool:
+        """A maior parte das palavras da descrição apareceu no treino?"""
+        palavras = [p for p in descricao.split() if len(p) > 1]
+        if not palavras:
+            return False
+        return sum(p.lower() in self._vocabulario for p in palavras) / len(palavras) >= _PARTE_CONHECIDA_MINIMA
+
+    def _decidir(self, descricao: str, mcc: str, probabilidades: dict[str, float]) -> tuple[str, float, str]:
+        categoria = max(probabilidades, key=probabilidades.__getitem__)
+        conhecida = self.conhece(descricao)
+        if not conhecida:
+            regra = baseline.classificar_transacao({"description_masked": descricao, "mcc": mcc})
+            if regra["saida"]["categoria"] != "NAO_CLASSIFICADO":
+                return regra["saida"]["categoria"], float(regra["confianca"]), f"regras-{regra['versao']}"
+        firme = conhecida and probabilidades[categoria] >= _CONFIANCA_MINIMA_SENSIVEL
+        indicio = mcc == "7995" or _INDICIO_DE_APOSTA.search(descricao) is not None
+        if categoria in SENSIVEIS and not firme and not indicio:
+            categoria = max(probabilidades.keys() - SENSIVEIS, key=probabilidades.__getitem__)
+        return categoria, float(probabilidades[categoria]), self.versao
+
+    def essencial(self, transacao: Mapping[str, object], categoria: str) -> bool:
+        """Reavalia o Mínimo Existencial com a categoria informada (correção da pessoa)."""
+        return self._avaliar_essencial(quadro([transacao]), [categoria])[0]
+
+    def _avaliar_essencial(self, X, categorias: list[str]) -> list[bool]:
+        previsto = self._essencial.predict(X.assign(categoria=categorias))
+        return [
+            bool(p) and categoria not in NUNCA_ESSENCIAIS and saida > 0
+            for p, categoria, saida in zip(previsto, categorias, X["saida"], strict=True)
+        ]

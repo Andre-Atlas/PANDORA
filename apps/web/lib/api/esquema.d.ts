@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar extrato ou fatura (OFX, CSV ou PDF)
-         * @description Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. Hoje só CSV é lido: OFX (#57) e PDF (#66) voltam com `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.
+         * @description Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado volta com `status = processando` e é lido em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.
          */
         post: operations["enviar_extrato"];
         delete?: never;
@@ -924,9 +924,7 @@ export interface components {
         StatusExtrato: "recebido" | "processando" | "concluido" | "falhou";
         /**
          * TransacaoSaida
-         * @description RASCUNHO: segue o dataset sintético da #51; falta fechar com a ingestão (#57).
-         *
-         *     Enquanto o classificador da #68 não é servido, `versao_modelo` começa com `provisorio-`.
+         * @description `versao_modelo` diz quem categorizou: `lightgbm-…` (modelo) ou `regras-…` (descrição desconhecida).
          */
         TransacaoSaida: {
             /**

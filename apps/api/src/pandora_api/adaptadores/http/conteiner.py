@@ -13,7 +13,7 @@ from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.trilha import Trilha
 from pandora_api.portas.assistente import AssistenteElpis
-from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato
+from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr
 from pandora_api.portas.repositorios import (
     RepositorioConsentimentos,
     RepositorioExtratos,
@@ -21,7 +21,7 @@ from pandora_api.portas.repositorios import (
     RepositorioTransacoes,
     RepositorioUsuarios,
 )
-from pandora_api.portas.servicos import HasherSenha, Relogio
+from pandora_api.portas.servicos import Agendador, HasherSenha, Relogio
 from pandora_api.portas.trilha import RepositorioTrilha
 
 
@@ -45,6 +45,8 @@ class Financeiro:
     transacoes: RepositorioTransacoes
     leitor: LeitorExtrato
     classificador: ClassificadorTransacoes
+    ocr: LeitorOcr | None = None
+    agendador: Agendador | None = None
 
 
 def montar(
@@ -75,6 +77,8 @@ def montar(
             financeiro.classificador,
             casos_consentimento,
             relogio,
+            financeiro.ocr,
+            financeiro.agendador,
         ),
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
         limites=Limites(Limite(limite_auth_por_minuto, relogio), Limite(limite_chat_por_minuto, relogio)),

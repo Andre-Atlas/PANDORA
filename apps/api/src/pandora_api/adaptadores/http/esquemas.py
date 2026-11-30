@@ -97,10 +97,7 @@ class ParcelaSaida(Esquema):
 
 
 class TransacaoSaida(Esquema):
-    """RASCUNHO: segue o dataset sintético da #51; falta fechar com a ingestão (#57).
-
-    Enquanto o classificador da #68 não é servido, `versao_modelo` começa com `provisorio-`.
-    """
+    """`versao_modelo` diz quem categorizou: `lightgbm-…` (modelo) ou `regras-…` (descrição desconhecida)."""
 
     id: UUID
     conta_id: str

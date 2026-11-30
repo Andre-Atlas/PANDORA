@@ -1,5 +1,5 @@
 
-from services.ml.apostas.detector import detectar_aposta
+from pandora_ml.apostas.detector import detectar_aposta
 
 
 def test_mcc_7995_identifica_aposta():

@@ -11,6 +11,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Modelos treinados localmente (a imagem da API treina o dela)
+services/ml/modelos/
+services/ml/sintetico/saida/transacoes.csv
+
 # Dados e pesos: reproduzíveis por corpus.lock e publicados em GitHub Releases
 services/rag/data/
 training/**/saida/

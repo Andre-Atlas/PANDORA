@@ -45,6 +45,10 @@ class RepositorioExtratos(ApagaDadosDoUsuario, Protocol):
 
     def por_id(self, usuario_id: UUID, extrato_id: UUID) -> Extrato | None: ...
 
+    def interromper_pendentes(self, aviso: str) -> int:
+        """Marca como falha o que ficou `processando` quando o serviço parou. Devolve quantos eram."""
+        ...
+
 
 class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
     def adicionar(self, usuario_id: UUID, transacoes: list[Transacao]) -> None: ...

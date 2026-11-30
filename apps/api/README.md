@@ -27,6 +27,8 @@ cp ../../.env.example .env   # ajuste o que precisar
 uv run --env-file .env uvicorn pandora_api.principal:app --reload
 ```
 
+Defina `PANDORA_MODELO_CLASSIFICADOR` com o arquivo gerado por `pandora-ml treinar` (veja [`services/ml`](../../services/ml/README.md)); sem ele a API não sobe. A imagem Docker já treina o modelo no build. O LightGBM precisa do OpenMP do sistema.
+
 ## Testes
 
 ```bash
@@ -51,7 +53,7 @@ src/pandora_api/
   adaptadores/
     http/        FastAPI: rotas, esquemas (o contrato) e erros
     persistencia/  Postgres (psycopg), migrações e memória (testes)
-    ingestao/    leitor de CSV e classificador PROVISÓRIOS (trocar pelos da #57 e da #68)
+    ingestao/    leitor (workers/ingestion), OCR pelo serviço do RAG e classificador (services/ml)
     seguranca/   scrypt e relógio do sistema
   principal.py   monta tudo para o uvicorn
 ```
@@ -93,7 +95,7 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 | Sistema | `GET /saude` | Pronta |
 | Conta | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | Pronta |
 | Privacidade | `POST/GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | Pronta |
-| Raio-X | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x` | Pronta (#72), **só CSV** e com leitor e classificador provisórios (abaixo). |
+| Raio-X | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x` | Pronta: OFX, CSV e PDF (com ou sem texto), classificados pelo LightGBM. |
 | Dívidas | `GET /dividas`, `GET /score` | Contrato pronto, 501 → #72 (motor da #65) |
 | Plano | `POST /plano` | Contrato pronto, 501 → #71 (motor da #65) |
 | Previsão | `GET /previsao` | Contrato pronto, 501 → #84 |
@@ -104,15 +106,15 @@ As rotas que respondem 501 já validam a sessão e a entrada, e a resposta diz q
 
 ### Raio-X (#72)
 
-Fluxo: `POST /consentimentos` (`diagnostico_financeiro`) → `POST /extratos` com um CSV → `GET /raio-x?mes=2026-10`.
+Fluxo: `POST /consentimentos` (`diagnostico_financeiro`) → `POST /extratos` com OFX, CSV ou PDF → `GET /raio-x?mes=2026-10`.
 
-- **Envio** é síncrono: responde 202 já com `status = concluido` ou `falhou`. Linhas com problema viram `avisos` e as outras entram. Linhas já importadas (mesma conta, data, valor e descrição) não entram de novo; duas linhas iguais no mesmo arquivo são duas transações. Até 5 MB (413 acima disso).
-- **Leitor provisório** (`adaptadores/ingestao/csv_provisorio.py`): lê o formato do dataset sintético da #51 (`posted_at`, `amount`, `description_masked`, `category`...) e CSVs simples com `data`, `valor` e `descricao`, com `,` ou `;`, UTF-8 ou Latin-1, valor em `1.234,56` ou `1234.56`. Data sem fuso é tratada como horário de Brasília. OFX e PDF voltam com `falhou` e o motivo, apontando para #57 e #66. A descrição passa por `mascarar_descricao` (CPF, CNPJ, e-mail e sequências longas de dígitos viram `***`). **Nomes de pessoas não são mascarados.**
-- **Classificador provisório** (`adaptadores/ingestao/classificador_provisorio.py`): não é modelo. Usa a categoria do arquivo quando existe (só o dataset sintético traz) e, sem ela, uma tabela pequena de MCC. O que não casa vira `TRANSFERENCIA`, que fica fora dos gastos, para não inflar categoria nenhuma. `versao_modelo` começa com `provisorio-`. Essencial = categoria em Moradia, Utilidades, Alimentação, Saúde ou Educação, a menos que o arquivo traga `is_essential`.
+- **Envio**: responde 202 já com `status = concluido` ou `falhou`. PDF escaneado responde `processando` e termina em segundo plano; consulte `GET /extratos/{id}`. Linhas com problema viram `avisos` e as outras entram. Linhas já importadas (mesma conta, data, valor e descrição mascarada) não entram de novo; duas linhas iguais no mesmo arquivo são duas transações. Até 5 MB (413 acima disso).
+- **Leitor** (`adaptadores/ingestao/leitor.py`): usa o pacote [`pandora_ingestion`](../../workers/ingestion/README.md), que mascara CPF, CNPJ, e-mail, telefone, conta e nomes de pessoa. Se a soma dos lançamentos não fecha com o saldo do documento, um aviso diz a diferença.
+- **PDF escaneado** (`adaptadores/ingestao/ocr_http.py`): o serviço do RAG transcreve até 10 páginas com o modelo visual local, em quarentena, e o código confere datas, centavos e saldos (`POST /ocr/extrato`). Leva de segundos a alguns minutos, uma leitura por vez. Se o consentimento for revogado ou os dados excluídos no meio do caminho, nada é importado. Leitura interrompida por reinício da API é marcada como `falhou` na subida.
+- **Classificador** (`adaptadores/ingestao/classificador.py`): o LightGBM de [`services/ml`](../../services/ml/README.md). `versao_modelo` diz quem decidiu (`lightgbm-…` ou `regras-…`, quando o texto é desconhecido do modelo).
+- **Texto original e privacidade**: para a categoria sair certa, o classificador lê a descrição como veio no arquivo. Ela existe só em memória (`TransacaoLida.descricao_original`, fora do `repr` e da serialização) e trafega apenas entre a API e o serviço do RAG na própria máquina, no caso do OCR. O banco, as respostas e os logs têm só a descrição mascarada.
 - **Raio-X**: o mês é o do horário de Brasília. Renda = entradas `RENDA`. Gastos = saídas, menos `TRANSFERENCIA` (inclui pagar a fatura inteira), `INVESTIMENTO` e `RENDA`. Mínimo Existencial = soma das saídas essenciais. Folga = renda − Mínimo Existencial (pode ser negativa).
 - **Correção** (`PATCH /transacoes/{id}/categoria`): grava `origem_categoria = pessoa`, zera a confiança e recalcula se é essencial.
-
-Para trocar pelos adaptadores de verdade, implemente `LeitorExtrato` ou `ClassificadorTransacoes` (`portas/ingestao.py`) e troque a montagem em `principal.py`.
 
 ### Exclusão total (RNF01)
 
@@ -126,10 +128,7 @@ O RAG roda como serviço próprio na máquina (MPS e Ollama não existem no cont
 
 ## Pendências
 
-- **Raio-X com adaptadores provisórios.** OFX e PDF esperam #57 e #66; o classificador de verdade espera #68 e #83. As correções de categoria ainda não voltam para o classificador como rótulo de treino.
+- **Correções não retreinam o modelo.** A categoria corrigida pela pessoa fica na transação, mas ainda não volta como rótulo de treino.
 - **Mapa de dívidas e score** (`GET /dividas`, `GET /score`) continuam em 501: precisam do motor da #65 (CET, média do BCB) e de uma fonte para as dívidas (extrato não traz saldo devedor nem CET).
-- **Envio síncrono.** Bom para CSV pequeno; PDF com OCR (#66) vai pedir fila e `status = processando`.
-
-- **Esquema de transação em rascunho.** Os campos seguem o dataset sintético da #51 (`services/ml/sintetico`, na branch `dev/rayssa`). Falta fechar com a ingestão da Luana (#57), que é o passo 3 da #62. Os nomes estão em português (`valor_centavos`, `descricao_mascarada`); o dataset usa inglês (`amount`, `description_masked`).
+- **Leitura em segundo plano no próprio processo.** Vale para uma instância da API; com várias, precisa de fila.
 - **Chat sem streaming.** O RAG de hoje devolve a resposta inteira. Se o chat passar a usar streaming, o contrato de `POST /chat` muda.
-- **Sem limite de tentativas de login.** Bom acrescentar antes do deploy (#88).

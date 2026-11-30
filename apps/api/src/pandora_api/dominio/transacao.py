@@ -7,8 +7,7 @@ que o classificador da Mariana consome. Falta fechar com a ingestão da Luana
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
@@ -121,23 +120,12 @@ class TransacaoLida:
     mcc: str | None = None
     parcela: Parcela | None = None
     categoria_no_arquivo: Categoria | None = None
-    """Só o dataset sintético (#51) traz rótulo. Extrato de banco de verdade não traz."""
+    """Só o dataset sintético (#51) traz rótulo. O classificador real ignora este campo."""
     essencial_no_arquivo: bool | None = None
+    descricao_original: str = field(default="", repr=False, compare=False)
+    """Texto como veio na fonte, com PII. Vive só até a classificação (RF02): `Transacao` não tem este
+    campo, então ele não é guardado, devolvido nem registrado (RNF01)."""
 
 
 def mes_local(momento: datetime) -> str:
     return momento.astimezone(FUSO_DA_PESSOA).strftime("%Y-%m")
-
-
-# CPF, CNPJ e qualquer sequência longa de dígitos (conta, cartão, telefone).
-_CPF = re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b")
-_CNPJ = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
-_DIGITOS_LONGOS = re.compile(r"\d[\d .-]{5,}\d")
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-
-
-def mascarar_descricao(texto: str) -> str:
-    """RNF01: tira da descrição o que identifica alguém. Nomes de pessoas ainda passam (ver README)."""
-    for padrao in (_EMAIL, _CNPJ, _CPF, _DIGITOS_LONGOS):
-        texto = padrao.sub("***", texto)
-    return " ".join(texto.split())[:200]

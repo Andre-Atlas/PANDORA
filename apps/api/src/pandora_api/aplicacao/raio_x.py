@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
+from dataclasses import replace
+from functools import partial
 from typing import Protocol
 from uuid import UUID, uuid4
 
@@ -10,16 +13,32 @@ from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.erros import (
     ArquivoGrandeDemais,
     ArquivoIlegivel,
+    ConsentimentoNecessario,
     ExtratoNaoEncontrado,
     FormatoNaoSuportado,
+    OcrIndisponivel,
+    PrecisaDeOcr,
     TransacaoNaoEncontrada,
 )
 from pandora_api.dominio.extrato import TAMANHO_MAXIMO_BYTES, Extrato, StatusExtrato
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria, Transacao, TransacaoLida, mes_local
-from pandora_api.portas.ingestao import Classificacao, ClassificadorTransacoes, LeitorExtrato
+from pandora_api.portas.ingestao import (
+    Classificacao,
+    ClassificadorTransacoes,
+    LeitorExtrato,
+    LeitorOcr,
+    LeituraExtrato,
+)
 from pandora_api.portas.repositorios import RepositorioExtratos, RepositorioTransacoes
-from pandora_api.portas.servicos import Relogio
+from pandora_api.portas.servicos import Agendador, Relogio
+
+logger = logging.getLogger("pandora.extratos")
+
+AVISO_LENDO_IMAGEM = "Este PDF é uma imagem. A leitura leva alguns minutos."
+AVISO_FALHA_NA_IMAGEM = "Não conseguimos ler a imagem agora. Tente de novo mais tarde ou envie o OFX ou CSV do banco."
+AVISO_CONSENTIMENTO_REVOGADO = "O consentimento foi revogado durante a leitura. Nada foi importado."
+AVISO_INTERROMPIDO = "A leitura foi interrompida. Envie o arquivo de novo."
 
 
 class ExigeConsentimento(Protocol):
@@ -37,6 +56,8 @@ class Extratos:
         classificador: ClassificadorTransacoes,
         consentimentos: ExigeConsentimento,
         relogio: Relogio,
+        ocr: LeitorOcr | None = None,
+        agendador: Agendador | None = None,
     ) -> None:
         self._extratos = extratos
         self._transacoes = transacoes
@@ -44,9 +65,11 @@ class Extratos:
         self._classificador = classificador
         self._consentimentos = consentimentos
         self._relogio = relogio
+        self._ocr = ocr
+        self._agendador = agendador
 
     def enviar(self, usuario_id: UUID, nome_arquivo: str, conteudo: bytes) -> Extrato:
-        """Lê, classifica e guarda. Hoje é síncrono; o status já prevê o processamento em fila."""
+        """Lê, classifica e guarda. PDF escaneado fica `processando` e termina depois."""
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
         if len(conteudo) > TAMANHO_MAXIMO_BYTES:
             raise ArquivoGrandeDemais(TAMANHO_MAXIMO_BYTES)
@@ -55,15 +78,49 @@ class Extratos:
         self._extratos.salvar(extrato)
         try:
             leitura = self._leitor.ler(nome_arquivo, conteudo)
-        except (FormatoNaoSuportado, ArquivoIlegivel) as erro:
-            extrato = extrato.falhar((str(erro),))
+        except PrecisaDeOcr as erro:
+            if self._ocr is None or self._agendador is None:
+                return self._falhar(extrato, str(erro))
+            extrato = replace(extrato, avisos=(AVISO_LENDO_IMAGEM,))
             self._extratos.salvar(extrato)
+            self._agendador.agendar(partial(self._ler_imagem, extrato, conteudo))
             return extrato
+        except (FormatoNaoSuportado, ArquivoIlegivel) as erro:
+            return self._falhar(extrato, str(erro))
+        return self._importar(extrato, leitura)
 
-        novas, repetidas = self._sem_repetidas(usuario_id, leitura.transacoes)
+    def situacao(self, usuario_id: UUID, extrato_id: UUID) -> Extrato:
+        extrato = self._extratos.por_id(usuario_id, extrato_id)
+        if extrato is None:
+            raise ExtratoNaoEncontrado()
+        return extrato
+
+    def _ler_imagem(self, extrato: Extrato, conteudo: bytes) -> None:
+        """A leitura leva minutos: a pessoa pode ter excluído os dados ou revogado o consentimento."""
+        assert self._ocr is not None
+        try:
+            leitura = self._ocr.ler(conteudo)
+            if self._extratos.por_id(extrato.usuario_id, extrato.id) is None:
+                return
+            self._consentimentos.exigir(extrato.usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+            self._importar(extrato, leitura)
+        except ConsentimentoNecessario:
+            self._falhar_se_existir(extrato, AVISO_CONSENTIMENTO_REVOGADO)
+        except ArquivoIlegivel as erro:
+            self._falhar_se_existir(extrato, str(erro))
+        except OcrIndisponivel as erro:
+            logger.warning("leitura de imagem indisponível: %s", erro)
+            self._falhar_se_existir(extrato, AVISO_FALHA_NA_IMAGEM)
+        except Exception as erro:  # sem isto o extrato ficaria "processando" para sempre
+            # Só o tipo: a mensagem pode carregar conteúdo do extrato.
+            logger.error("falha ao importar extrato lido por imagem: %s", type(erro).__name__)
+            self._falhar_se_existir(extrato, AVISO_FALHA_NA_IMAGEM)
+
+    def _importar(self, extrato: Extrato, leitura: LeituraExtrato) -> Extrato:
+        novas, repetidas = self._sem_repetidas(extrato.usuario_id, leitura.transacoes)
         classificacoes = self._classificador.classificar(novas)
         transacoes = [_transacao(lida, c) for lida, c in zip(novas, classificacoes, strict=True)]
-        self._transacoes.adicionar(usuario_id, transacoes)
+        self._transacoes.adicionar(extrato.usuario_id, transacoes)
 
         avisos = list(leitura.avisos)
         if repetidas:
@@ -72,11 +129,15 @@ class Extratos:
         self._extratos.salvar(extrato)
         return extrato
 
-    def situacao(self, usuario_id: UUID, extrato_id: UUID) -> Extrato:
-        extrato = self._extratos.por_id(usuario_id, extrato_id)
-        if extrato is None:
-            raise ExtratoNaoEncontrado()
+    def _falhar(self, extrato: Extrato, motivo: str) -> Extrato:
+        extrato = extrato.falhar((motivo,))
+        self._extratos.salvar(extrato)
         return extrato
+
+    def _falhar_se_existir(self, extrato: Extrato, motivo: str) -> None:
+        """Não recria o registro de quem excluiu os dados no meio do caminho."""
+        if self._extratos.por_id(extrato.usuario_id, extrato.id) is not None:
+            self._falhar(extrato, motivo)
 
     def _sem_repetidas(self, usuario_id: UUID, lidas: tuple[TransacaoLida, ...]) -> tuple[list[TransacaoLida], int]:
         """Descarta o que já foi importado, contando repetições.

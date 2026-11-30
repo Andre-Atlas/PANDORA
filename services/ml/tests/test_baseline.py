@@ -1,7 +1,7 @@
 
 import pytest
 
-from services.ml.classificador.baseline import (
+from pandora_ml.classificador.baseline import (
     classificar_transacao,
     normalizar,
     VERSAO,
