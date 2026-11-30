@@ -1,6 +1,6 @@
 # 06 · Arquitetura Multimodal dos Agentes PANDORA
 
-> **ADR de Referência:** [ADR-0004: Arquitetura Multimodal em Quarentena (*Perceiver–Executor*)](../../adr/0004-agentes-multimodais-perceiver-quarentena.md)
+> **ADR de Referência:** [ADR-0004: Arquitetura Multimodal em Quarentena (*Perceiver–Executor*)](../adr/0004-agentes-multimodais-perceiver-quarentena.md)
 > **Requisitos Cobertos:** `RF01`, `RF07`, `RF09`, `RNF01–RNF07`, Issues `#73` e `#74`
 
 ---

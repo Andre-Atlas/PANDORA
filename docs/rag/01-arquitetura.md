@@ -20,7 +20,7 @@ flowchart LR
     RR --> G{portão de abstenção<br/>nota ≥ 0,02?}
     G -- não --> A[mensagem de abstenção]
     G -- sim --> L[LLM local qwen2.5:14b, top-3]
-    L --> S[resposta com [n] + fontes]
+    L --> S["resposta com [n] + fontes"]
 ```
 
 - **Ingestão** ([02](02-pipeline-ingestao.md)): 33 fontes oficiais versionadas em `services/rag/corpus.lock`.
