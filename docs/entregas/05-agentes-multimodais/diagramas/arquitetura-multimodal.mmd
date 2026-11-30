@@ -1,0 +1,12 @@
+flowchart TD
+    IN["Entrada Multimodal<br/>(Texto, Imagem PNG/JPEG/WEBP, PDF, Extrato, Áudio PT-BR, QR Pix)"] --> ST["ArtifactStore Efêmero<br/>(0o700 · Remove EXIF fail-closed · 25 MB · TTL 15m)"]
+    ST -->|"possui mídia ou QR Pix"| PERC["0. PerceiverNode (Quarentena · tools=[])<br/>qwen2.5vl:7b (num_ctx=2048) · zxing-cpp ITF-25/BRCode · PyAV+Whisper · 2 Estágios Ingestion"]
+    ST -->|"somente texto"| O1
+    PERC -->|"Extração sanitizada + PII mascarada"| O1["1. OrquestradorAgent (planejar · qwen2.5:7b)"]
+    O1 --> AN["2. AnalistaAgent (Raio-X + Extrato Reconciliado)"]
+    AN --> ESP["3. Estrategista / Coach / Guardião (Auditoria Cross-Modal + MED BCB 147)"]
+    ESP --> ED["4. EducadorAgent (RAG Híbrido BGE-M3 + BM25 + Portão RNF04)"]
+    ED --> O2["5. OrquestradorAgent (sintetizar Texto + resumo_falado_tts)"]
+    O2 --> CG["6. ComplianceAgent (Audita Rascunho + resumo_falado_tts · Fail-Closed)"]
+    CG -->|"REPROVADO (<= 1 revisão)"| O2
+    CG -->|"APROVADO / Fail-Closed"| OUT["ResultadoMultiagente + Áudio WAV (Luciana / PCM)"]
