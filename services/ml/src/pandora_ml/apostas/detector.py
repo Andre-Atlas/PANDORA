@@ -27,6 +27,27 @@ def normalizar_texto(texto):
     return texto.strip()
 
 
+# Marcas que também são palavras do dia a dia: sozinhas, acusariam compras comuns de serem apostas.
+_PALAVRAS_COMUNS = frozenset({
+    "BIG", "BLAZE", "BRAVO", "ENERGIA", "FREE", "HILGARDO", "JOGA LIMPO", "JOGAO", "JOGO ONLINE", "JOGOS",
+    "LANCE DE SORTE", "MERIDIAN", "PITACO", "PLAY", "REALS", "RECEBA", "SORTE ONLINE", "STAKE", "SUPER",
+    "TRADICIONAL", "VERA", "VERT",
+})
+_INDICIO_NO_TEXTO = re.compile(r"\b(?:\w*BET|BETS?|APOSTAS?|CASSINO|CASINO)\b")
+_CURTA = 4
+_MINIMO_PARA_APROXIMAR = 8
+"""Em nomes menores, uma letra de diferença já é outra palavra (7GAMES ≈ GAMES)."""
+# Casas lotéricas usam o mesmo MCC, mas recebem contas e jogos da Caixa, não aposta de quota fixa.
+_CASA_LOTERICA = re.compile(r"\bLOTERIC[AO]S?\b")
+
+
+def marca_ambigua(nome_normalizado):
+    """Curta demais (BZ, ICE, AI) ou palavra comum (SUPER, PLAY): precisa de outro indício."""
+    if "BET" in nome_normalizado:
+        return False
+    return len(nome_normalizado.replace(" ", "")) <= _CURTA or nome_normalizado in _PALAVRAS_COMUNS
+
+
 def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
     """
     Identifica possíveis transações de apostas.
@@ -47,11 +68,20 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
     evidencias = []
 
     # Regra 1: MCC associado a apostas
-    if mcc == "7995":
+    if mcc == "7995" and not _CASA_LOTERICA.search(descricao_normalizada):
         evidencias.append({
             "tipo": "mcc",
             "valor": "7995",
             "motivo": "MCC associado a apostas e jogos de azar."
+        })
+
+    # Endereço .bet.br na descrição: o domínio é reservado a casas de aposta.
+    if re.search(r"\bBET BR\b", descricao_normalizada):
+        evidencias.append({
+            "tipo": "dominio_na_descricao",
+            "valor": ".bet.br",
+            "pontuacao": 100,
+            "motivo": "Endereço .bet.br na descrição."
         })
 
     # Regra 2: Identificação por CNPJ
@@ -76,6 +106,8 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
                 break
 
     # Regra 3: Identificação por nome ou marca
+    com_indicio = mcc == "7995" or _INDICIO_NO_TEXTO.search(descricao_normalizada) is not None
+
     for operadora in operadoras:
 
         # Compatibilidade com listas de strings usadas nos testes
@@ -95,6 +127,9 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
             if not nome_normalizado or not descricao_normalizada:
                 continue
 
+            if marca_ambigua(nome_normalizado) and not com_indicio:
+                continue
+
             # Correspondência exata
             if re.search(
                 rf"\b{re.escape(nome_normalizado)}\b",
@@ -108,7 +143,10 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
                 })
                 break
 
-            # Correspondência aproximada
+            # Correspondência aproximada (nomes curtos e palavras comuns só valem exatos)
+            if len(nome_normalizado) < _MINIMO_PARA_APROXIMAR or marca_ambigua(nome_normalizado):
+                continue
+
             palavras_descricao = descricao_normalizada.split()
             palavras_marca = nome_normalizado.split()
 
