@@ -1,0 +1,272 @@
+"""Pluggy (https://docs.pluggy.ai), o agregador de Open Finance usado em homologação.
+
+Cliente HTTP próprio, só com o que o PANDORA usa. As chaves ficam no servidor: o front recebe apenas
+a chave de conexão, que dura 30 minutos. Nenhuma mensagem de erro daqui carrega chave ou dado do extrato.
+"""
+
+from __future__ import annotations
+
+import time as relogio_monotonico
+from collections.abc import Callable
+from datetime import UTC, date, datetime, time
+from decimal import ROUND_HALF_UP, Decimal
+from threading import Lock
+from uuid import UUID
+
+import httpx
+from pandora_ingestion.mascara import mascarar
+from pandora_ingestion.normalizar import forma_de_pagamento, mcc_valido, parcela_da_descricao
+
+from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Parcela, TransacaoLida
+from pandora_api.portas.ingestao import LeituraExtrato
+from pandora_api.portas.open_finance import ItemNoAgregador, SituacaoNoBanco
+
+URL = "https://api.pluggy.ai"
+VALIDADE_DA_CHAVE_S = 110 * 60
+"""A chave de API vale 2 h; renova um pouco antes."""
+PAGINAS_NO_MAXIMO = 200
+"""500 lançamentos por página: bem acima de um ano de qualquer pessoa. Evita laço sem fim."""
+
+_SITUACOES = {
+    "UPDATING": SituacaoNoBanco.ATUALIZANDO,
+    "UPDATED": SituacaoNoBanco.PRONTA,
+    "OUTDATED": SituacaoNoBanco.DESATUALIZADA,
+    "WAITING_USER_INPUT": SituacaoNoBanco.AGUARDANDO_PESSOA,
+    "LOGIN_ERROR": SituacaoNoBanco.RECUSADA,
+}
+
+
+class PluggyHttp:
+    def __init__(
+        self,
+        client_id: str,
+        client_secret: str,
+        url_webhook: str | None = None,
+        cliente: httpx.Client | None = None,
+        segundos: Callable[[], float] = relogio_monotonico.monotonic,
+        agora: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self._client_id = client_id
+        self._client_secret = client_secret
+        self._url_webhook = url_webhook
+        self._cliente = cliente or httpx.Client(base_url=URL, timeout=httpx.Timeout(30.0, connect=5.0))
+        self._segundos = segundos
+        self._agora = agora
+        self._chave: str | None = None
+        self._chave_expira = 0.0
+        self._trava = Lock()
+
+    def __repr__(self) -> str:  # nunca mostrar as chaves em log ou traceback
+        return "PluggyHttp(***)"
+
+    # --- porta BancoAberto ---
+
+    def token_de_conexao(self, dono: str, item_id: UUID | None = None) -> str:
+        opcoes = {"clientUserId": dono, "avoidDuplicates": True}
+        if self._url_webhook:
+            opcoes["webhookUrl"] = self._url_webhook
+        corpo: dict = {"options": opcoes}
+        if item_id:
+            corpo["itemId"] = str(item_id)
+        return _texto(self._json("POST", "/connect_token", json=corpo), "accessToken")
+
+    def item(self, item_id: UUID) -> ItemNoAgregador | None:
+        d = self._json("GET", f"/items/{item_id}", ausente_ok=True)
+        if d is None:
+            return None
+        try:
+            conector = d.get("connector") or {}
+            execucao = d.get("executionStatus")
+            situacao = _SITUACOES.get(d["status"], SituacaoNoBanco.ATUALIZANDO)
+            return ItemNoAgregador(
+                id=UUID(d["id"]),
+                dono=d.get("clientUserId"),
+                instituicao=str(conector.get("name") or "Instituição")[:100],
+                ambiente_de_testes=bool(conector.get("isSandbox")),
+                situacao=situacao,
+                incompleto=execucao == "PARTIAL_SUCCESS",
+            )
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise OpenFinanceIndisponivel("resposta inesperada ao consultar a conexão") from exc
+
+    def transacoes(self, item_id: UUID, desde: date) -> LeituraExtrato:
+        contas = self._json("GET", "/accounts", params={"itemId": str(item_id)})
+        lidas: list[TransacaoLida] = []
+        ignoradas = {"futuras": 0, "ilegiveis": 0, "moeda": 0}
+        try:
+            for conta in contas["results"]:
+                if conta.get("type") not in ("BANK", "CREDIT"):
+                    continue
+                titular = conta.get("owner")
+                for d in self._paginas(str(UUID(conta["id"])), desde):
+                    lida = self._converter(item_id, conta, titular, d, ignoradas)
+                    if lida:
+                        lidas.append(lida)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise OpenFinanceIndisponivel("resposta inesperada ao listar os lançamentos") from exc
+        return LeituraExtrato(tuple(lidas), _avisos(ignoradas))
+
+    def apagar_item(self, item_id: UUID) -> None:
+        self._pedir("DELETE", f"/items/{item_id}", ausente_ok=True)
+
+    # --- conversão ---
+
+    def _paginas(self, conta_id: str, desde: date):
+        caminho = "/v2/transactions"
+        params: dict | None = {"accountId": conta_id, "dateFrom": desde.isoformat()}
+        for _ in range(PAGINAS_NO_MAXIMO):
+            d = self._json("GET", caminho, params=params)
+            yield from d["results"]
+            proxima = d.get("next")
+            if not proxima:
+                return
+            if not isinstance(proxima, str) or not proxima.startswith("?"):
+                raise OpenFinanceIndisponivel("paginação inesperada")
+            # `next` é a continuação pronta da consulta: só se junta ao mesmo caminho.
+            caminho, params = f"/v2/transactions{proxima}", None
+        raise OpenFinanceIndisponivel("lançamentos demais para uma conexão")
+
+    def _converter(
+        self, item_id: UUID, conta: dict, titular: str | None, d: dict, ignoradas: dict[str, int]
+    ) -> TransacaoLida | None:
+        cartao = conta["type"] == "CREDIT"
+        try:
+            data_hora = _data_hora(d["date"])
+            valor = _valor_em_reais(d)
+            if valor is None:
+                ignoradas["moeda"] += 1
+                return None
+            centavos = int((valor * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+            identificador = str(d["id"])
+        except (KeyError, TypeError, ValueError, ArithmeticError):
+            ignoradas["ilegiveis"] += 1
+            return None
+        # Parcela a vencer e débito agendado ainda não aconteceram.
+        if data_hora.date() > self._agora().astimezone(FUSO_DA_PESSOA).date():
+            ignoradas["futuras"] += 1
+            return None
+        if cartao:
+            centavos = -centavos  # no cartão, a Pluggy manda a compra positiva e o pagamento negativo
+        elif d.get("type") == "DEBIT":
+            centavos = -abs(centavos)
+        elif d.get("type") == "CREDIT":
+            centavos = abs(centavos)
+
+        original = " ".join(str(d.get("descriptionRaw") or d.get("description") or "").split())
+        pagamento = d.get("paymentData") or {}
+        metodo = str(pagamento.get("paymentMethod") or "")
+        fatura = d.get("creditCardMetadata") or {}
+        forma = FormaPagamento.CARTAO_CREDITO if cartao else _forma(metodo, original)
+        return TransacaoLida(
+            conta_id=f"openfinance:{item_id}:{conta['id']}",
+            data_hora=data_hora,
+            valor_centavos=centavos,
+            forma_pagamento=forma,
+            descricao_mascarada=mascarar(original, _nomes_de_pessoas(titular, pagamento)),
+            mcc=mcc_valido(str(fatura.get("payeeMCC") or "").zfill(4)),
+            parcela=_parcela(fatura) or parcela_da_descricao(original),
+            descricao_original=original[:200],
+            id_externo=f"pluggy:{identificador}",
+        )
+
+    # --- HTTP ---
+
+    def _chave_de_api(self, renovar: bool = False) -> str:
+        with self._trava:
+            if renovar or self._chave is None or self._segundos() >= self._chave_expira:
+                corpo = {"clientId": self._client_id, "clientSecret": self._client_secret}
+                r = self._enviar("POST", "/auth", json=corpo)
+                if r.status_code != 200:
+                    self._chave = None
+                    raise OpenFinanceIndisponivel(f"as chaves do agregador não foram aceitas ({r.status_code})")
+                self._chave = _texto(_corpo(r), "apiKey")
+                self._chave_expira = self._segundos() + VALIDADE_DA_CHAVE_S
+            return self._chave
+
+    def _enviar(self, metodo: str, caminho: str, **kw) -> httpx.Response:
+        try:
+            return self._cliente.request(metodo, caminho, **kw)
+        except httpx.HTTPError as exc:
+            raise OpenFinanceIndisponivel(f"sem resposta do agregador ({type(exc).__name__})") from None
+
+    def _pedir(self, metodo: str, caminho: str, ausente_ok: bool = False, **kw) -> httpx.Response | None:
+        r = self._enviar(metodo, caminho, headers={"X-API-KEY": self._chave_de_api()}, **kw)
+        if r.status_code in (401, 403):  # chave vencida antes da hora: renova uma vez
+            r = self._enviar(metodo, caminho, headers={"X-API-KEY": self._chave_de_api(renovar=True)}, **kw)
+        if r.status_code == 404 and ausente_ok:
+            return None
+        if not r.is_success:
+            raise OpenFinanceIndisponivel(f"o agregador respondeu {r.status_code}")
+        return r
+
+    def _json(self, metodo: str, caminho: str, ausente_ok: bool = False, **kw):
+        r = self._pedir(metodo, caminho, ausente_ok, **kw)
+        return None if r is None else _corpo(r)
+
+
+def _corpo(r: httpx.Response) -> dict:
+    try:
+        d = r.json(parse_float=Decimal)  # dinheiro nunca passa por float
+    except ValueError:
+        raise OpenFinanceIndisponivel("resposta ilegível do agregador") from None
+    if not isinstance(d, dict):
+        raise OpenFinanceIndisponivel("resposta inesperada do agregador")
+    return d
+
+
+def _texto(d: dict, campo: str) -> str:
+    valor = d.get(campo)
+    if not isinstance(valor, str) or not valor:
+        raise OpenFinanceIndisponivel("resposta inesperada do agregador")
+    return valor
+
+
+def _data_hora(texto: str) -> datetime:
+    momento = datetime.fromisoformat(texto)
+    if momento.tzinfo is None:
+        momento = momento.replace(tzinfo=UTC)
+    # Meia-noite em ponto de UTC é só a data: convertida, cairia no dia anterior em Brasília.
+    if momento.astimezone(UTC).time() == time(0):
+        return datetime.combine(momento.astimezone(UTC).date(), time(0), FUSO_DA_PESSOA)
+    return momento.astimezone(FUSO_DA_PESSOA)
+
+
+def _valor_em_reais(d: dict) -> Decimal | None:
+    if d.get("currencyCode", "BRL") == "BRL":
+        return Decimal(str(d["amount"]))
+    convertido = d.get("amountInAccountCurrency")  # compra internacional já convertida pelo banco
+    return None if convertido is None else Decimal(str(convertido))
+
+
+def _forma(metodo: str, descricao: str) -> FormaPagamento:
+    if metodo.upper() in ("TED", "DOC"):
+        return FormaPagamento.OUTRA
+    return forma_de_pagamento(metodo, descricao)
+
+
+def _parcela(fatura: dict) -> Parcela | None:
+    numero, total = fatura.get("installmentNumber"), fatura.get("totalInstallments")
+    if isinstance(numero, int) and isinstance(total, int) and 0 < numero <= total and total > 1:
+        return Parcela(numero, total)
+    return None
+
+
+def _nomes_de_pessoas(titular: str | None, pagamento: dict) -> list[str]:
+    """O titular e a outra parte do pagamento, quando não é empresa (CNPJ)."""
+    nomes = [titular] if titular else []
+    for lado in ("payer", "receiver"):
+        parte = pagamento.get(lado) or {}
+        documento = (parte.get("documentNumber") or {}).get("type")
+        if parte.get("name") and documento != "CNPJ":
+            nomes.append(parte["name"])
+    return nomes
+
+
+def _avisos(ignoradas: dict[str, int]) -> tuple[str, ...]:
+    textos = {
+        "futuras": "lançamento(s) com data futura (parcelas ou agendamentos) ficaram de fora.",
+        "ilegiveis": "lançamento(s) vieram sem data ou valor legível e ficaram de fora.",
+        "moeda": "lançamento(s) em outra moeda, sem conversão do banco, ficaram de fora.",
+    }
+    return tuple(f"{n} {textos[chave]}" for chave, n in ignoradas.items() if n)

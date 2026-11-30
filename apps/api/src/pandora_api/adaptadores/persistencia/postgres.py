@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from uuid import UUID
 
@@ -13,6 +13,7 @@ from psycopg_pool import ConnectionPool
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
 from pandora_api.dominio.transacao import (
     FUSO_DA_PESSOA,
     Categoria,
@@ -262,11 +263,28 @@ class TransacoesPostgres:
 
     def atualizar(self, usuario_id: UUID, t: Transacao) -> None:
         with self._banco.conexao() as con:
+            # Os dois primeiros valores são id e usuario_id, que não mudam.
             con.execute(
-                """UPDATE transacoes SET categoria = %s, origem_categoria = %s, confianca_categoria = %s,
-                    essencial = %s WHERE id = %s AND usuario_id = %s""",
-                (t.categoria.value, t.origem_categoria.value, t.confianca_categoria, t.essencial, t.id, usuario_id),
+                """UPDATE transacoes SET conta_id = %s, data_hora = %s, mes = %s, valor_centavos = %s,
+                    forma_pagamento = %s, descricao_mascarada = %s, mcc = %s, categoria = %s, origem_categoria = %s,
+                    confianca_categoria = %s, versao_modelo = %s, essencial = %s, parcela_numero = %s,
+                    parcela_total = %s WHERE id = %s AND usuario_id = %s""",
+                (*self._valores(usuario_id, t)[2:], t.id, usuario_id),
             )
+
+    def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND id = ANY(%s)",
+                (usuario_id, list(ids)),
+            ).fetchall()
+        return [self._de_linha(linha) for linha in linhas]
+
+    def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
+        with self._banco.conexao() as con:
+            return con.execute(
+                "DELETE FROM transacoes WHERE usuario_id = %s AND starts_with(conta_id, %s)", (usuario_id, prefixo)
+            ).rowcount
 
     def por_id(self, usuario_id: UUID, transacao_id: UUID) -> Transacao | None:
         with self._banco.conexao() as con:
@@ -301,3 +319,70 @@ class TransacoesPostgres:
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         with self._banco.conexao() as con:
             con.execute("DELETE FROM transacoes WHERE usuario_id = %s", (usuario_id,))
+
+
+class ConexoesPostgres:
+    _COLUNAS = (
+        "id, usuario_id, item_id, instituicao, ambiente_de_testes, status, criada_em, sincronizada_em, "
+        "transacoes_importadas, avisos"
+    )
+
+    def __init__(self, banco: BancoPostgres) -> None:
+        self._banco = banco
+
+    def salvar(self, c: ConexaoOpenFinance) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                f"""INSERT INTO conexoes_open_finance ({self._COLUNAS})
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, sincronizada_em = EXCLUDED.sincronizada_em,
+                    transacoes_importadas = EXCLUDED.transacoes_importadas, avisos = EXCLUDED.avisos""",
+                (
+                    c.id,
+                    c.usuario_id,
+                    c.item_id,
+                    c.instituicao,
+                    c.ambiente_de_testes,
+                    c.status.value,
+                    c.criada_em,
+                    c.sincronizada_em,
+                    c.transacoes_importadas,
+                    list(c.avisos),
+                ),
+            )
+
+    def _buscar(self, filtro: str, parametros: tuple) -> list[ConexaoOpenFinance]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {self._COLUNAS} FROM conexoes_open_finance WHERE {filtro}", parametros
+            ).fetchall()
+        return [
+            ConexaoOpenFinance(**{**x, "status": StatusConexao(x["status"]), "avisos": tuple(x["avisos"])})
+            for x in linhas
+        ]
+
+    def por_id(self, usuario_id: UUID, conexao_id: UUID) -> ConexaoOpenFinance | None:
+        return next(iter(self._buscar("id = %s AND usuario_id = %s", (conexao_id, usuario_id))), None)
+
+    def por_item(self, item_id: UUID) -> ConexaoOpenFinance | None:
+        return next(iter(self._buscar("item_id = %s", (item_id,))), None)
+
+    def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
+        return self._buscar("usuario_id = %s", (usuario_id,))
+
+    def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "DELETE FROM conexoes_open_finance WHERE id = %s AND usuario_id = %s", (conexao_id, usuario_id)
+            )
+
+    def interromper_pendentes(self, aviso: str) -> int:
+        with self._banco.conexao() as con:
+            return con.execute(
+                "UPDATE conexoes_open_finance SET status = %s, avisos = %s WHERE status = %s",
+                (StatusConexao.FALHOU.value, [aviso], StatusConexao.SINCRONIZANDO.value),
+            ).rowcount
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM conexoes_open_finance WHERE usuario_id = %s", (usuario_id,))

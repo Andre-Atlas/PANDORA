@@ -7,12 +7,14 @@ from contextlib import asynccontextmanager
 from pandora_api.adaptadores.agendador import AgendadorEmThread
 from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmArquivo
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, montar
 from pandora_api.adaptadores.ingestao.classificador import ClassificadorLightGBM
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.ingestao.ocr_http import OcrHttp
+from pandora_api.adaptadores.open_finance.pluggy import PluggyHttp
 from pandora_api.adaptadores.persistencia.postgres import (
     BancoPostgres,
+    ConexoesPostgres,
     ConsentimentosPostgres,
     ExtratosPostgres,
     SessoesPostgres,
@@ -21,6 +23,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
 )
 from pandora_api.adaptadores.rag.http import AssistenteHttp
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
+from pandora_api.aplicacao.open_finance import AVISO_INTERROMPIDA
 from pandora_api.aplicacao.raio_x import AVISO_INTERROMPIDO
 from pandora_api.config import Config
 
@@ -29,14 +32,24 @@ def criar_app_padrao():
     config = Config.do_ambiente()
     banco = BancoPostgres(config.url_banco)
     extratos = ExtratosPostgres(banco)
+    conexoes = ConexoesPostgres(banco)
+    # Filas separadas: ler um PDF escaneado leva minutos e não pode segurar a importação do banco.
     agendador = AgendadorEmThread()
+    agendador_open_finance = AgendadorEmThread()
+    pluggy = (
+        PluggyHttp(config.pluggy_client_id, config.pluggy_client_secret, config.pluggy_url_webhook)
+        if config.pluggy_client_id and config.pluggy_client_secret
+        else None
+    )
 
     @asynccontextmanager
     async def ciclo(_app):
         banco.migrar()
         extratos.interromper_pendentes(AVISO_INTERROMPIDO)
+        conexoes.interromper_pendentes(AVISO_INTERROMPIDA)
         yield
         agendador.encerrar()
+        agendador_open_finance.encerrar()
         banco.fechar()
 
     conteiner = montar(
@@ -56,6 +69,7 @@ def criar_app_padrao():
             OcrHttp(config.url_rag),
             agendador,
         ),
+        Agregador(conexoes, pluggy, agendador_open_finance, aceita_webhook=bool(config.pluggy_url_webhook)),
         config.limite_auth_por_minuto,
         config.limite_chat_por_minuto,
     )

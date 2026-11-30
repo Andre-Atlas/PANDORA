@@ -294,7 +294,7 @@ def test_classificador_traduz_a_transacao_para_o_formato_do_modelo():
 
 def test_texto_original_serve_so_para_classificar(com_consentimento, repos, conteiner, monkeypatch):
     vistos: list[str] = []
-    classificador = conteiner.extratos._classificador
+    classificador = conteiner.transacoes._classificador
     classificar = classificador.classificar
 
     def espiar(transacoes):

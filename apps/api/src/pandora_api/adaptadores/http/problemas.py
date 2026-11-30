@@ -50,6 +50,8 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.ExtratoNaoEncontrado, 404, "extrato-nao-encontrado", "Extrato não encontrado."),
         (erros.TransacaoNaoEncontrada, 404, "transacao-nao-encontrada", "Transação não encontrada."),
         (erros.ArquivoGrandeDemais, 413, "arquivo-grande-demais", "O arquivo é grande demais."),
+        (erros.ConexaoNaoEncontrada, 404, "conexao-nao-encontrada", "Conexão não encontrada."),
+        (erros.OpenFinanceIndisponivel, 503, "open-finance-indisponivel", "O Open Finance não está disponível agora."),
     ]
     for classe, status, codigo, titulo in tabela:
 

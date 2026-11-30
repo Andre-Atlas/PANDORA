@@ -56,6 +56,9 @@ def test_rotas_protegidas_pedem_bearer():
         ("get", "/trilha"),
         ("get", "/trilha/licoes/{licao_id}"),
         ("post", "/trilha/licoes/{licao_id}/porque"),
+        # Chamado pela Pluggy, que não tem conta aqui. Só existe com URL pública configurada e não lê o corpo
+        # como verdade (ver test_open_finance.py).
+        ("post", "/webhooks/pluggy"),
     }
     for caminho, ops in doc["paths"].items():
         for metodo, op in ops.items():

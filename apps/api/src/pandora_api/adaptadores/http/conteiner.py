@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -9,12 +11,16 @@ from pandora_api.adaptadores.http.limite import Limite, Limites
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
+from pandora_api.aplicacao.importacao import Importador
+from pandora_api.aplicacao.open_finance import OpenFinance
 from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.trilha import Trilha
 from pandora_api.portas.assistente import AssistenteElpis
 from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr
+from pandora_api.portas.open_finance import BancoAberto
 from pandora_api.portas.repositorios import (
+    RepositorioConexoes,
     RepositorioConsentimentos,
     RepositorioExtratos,
     RepositorioSessoes,
@@ -35,6 +41,9 @@ class Conteiner:
     extratos: Extratos
     transacoes: Transacoes
     limites: Limites
+    open_finance: OpenFinance
+    aceita_webhook: bool
+    """Só há webhook quando existe uma URL pública configurada para o agregador."""
 
 
 @dataclass(frozen=True)
@@ -49,6 +58,17 @@ class Financeiro:
     agendador: Agendador | None = None
 
 
+@dataclass(frozen=True)
+class Agregador:
+    """Repositório e adaptadores do Open Finance (RF01). Sem `banco`, as rotas respondem 503."""
+
+    conexoes: RepositorioConexoes
+    banco: BancoAberto | None = None
+    agendador: Agendador | None = None
+    aceita_webhook: bool = False
+    esperar: Callable[[float], None] = time.sleep
+
+
 def montar(
     usuarios: RepositorioUsuarios,
     sessoes: RepositorioSessoes,
@@ -59,15 +79,28 @@ def montar(
     assistente: AssistenteElpis,
     repositorio_trilha: RepositorioTrilha,
     financeiro: Financeiro,
+    agregador: Agregador,
     limite_auth_por_minuto: int = 10,
     limite_chat_por_minuto: int = 20,
 ) -> Conteiner:
     casos_consentimento = Consentimentos(consentimentos, relogio)
+    open_finance = OpenFinance(
+        agregador.conexoes,
+        agregador.banco,
+        Importador(financeiro.transacoes, financeiro.classificador),
+        casos_consentimento,
+        relogio,
+        agregador.agendador,
+        agregador.esperar,
+    )
     return Conteiner(
         contas=Contas(usuarios, sessoes, hasher, relogio, duracao_sessao),
         consentimentos=casos_consentimento,
-        # Todo repositório com dado pessoal entra aqui. O de usuários vai por último.
-        privacidade=Privacidade([financeiro.transacoes, financeiro.extratos, sessoes, consentimentos, usuarios]),
+        # Todo repositório com dado pessoal entra aqui. O Open Finance vai primeiro (depende de serviço
+        # externo: se falhar, nada fica apagado pela metade) e o de usuários, por último.
+        privacidade=Privacidade(
+            [open_finance, financeiro.transacoes, financeiro.extratos, sessoes, consentimentos, usuarios]
+        ),
         chat=Chat(assistente),
         trilha=Trilha(repositorio_trilha, assistente),
         extratos=Extratos(
@@ -82,4 +115,6 @@ def montar(
         ),
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
         limites=Limites(Limite(limite_auth_por_minuto, relogio), Limite(limite_chat_por_minuto, relogio)),
+        open_finance=open_finance,
+        aceita_webhook=agregador.aceita_webhook,
     )

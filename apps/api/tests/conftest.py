@@ -3,13 +3,14 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from falsos import AgendadorNaMao, ClassificadorFalso, OcrFalso
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, OcrFalso
 from fastapi.testclient import TestClient
 
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Conteiner, Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Conteiner, Financeiro, montar
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.persistencia.memoria import (
+    ConexoesEmMemoria,
     ConsentimentosEmMemoria,
     ExtratosEmMemoria,
     SessoesEmMemoria,
@@ -88,6 +89,7 @@ def repos():
         ConsentimentosEmMemoria(),
         ExtratosEmMemoria(),
         TransacoesEmMemoria(),
+        ConexoesEmMemoria(),
     )
 
 
@@ -102,8 +104,13 @@ def agendador() -> AgendadorNaMao:
 
 
 @pytest.fixture
-def conteiner(repos, relogio, assistente, ocr, agendador) -> Conteiner:
-    usuarios, sessoes, consentimentos, extratos, transacoes = repos
+def banco() -> BancoFalso:
+    return BancoFalso()
+
+
+@pytest.fixture
+def conteiner(repos, relogio, assistente, ocr, agendador, banco) -> Conteiner:
+    usuarios, sessoes, consentimentos, extratos, transacoes, conexoes = repos
     financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
     return montar(
         usuarios,
@@ -115,6 +122,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador) -> Conteiner:
         assistente,
         TrilhaFalsa(),
         financeiro,
+        Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
     )
 
 

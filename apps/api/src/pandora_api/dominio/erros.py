@@ -67,3 +67,11 @@ class PrecisaDeOcr(ArquivoIlegivel):
 
 class OcrIndisponivel(ErroDominio):
     """O serviço que lê imagens não respondeu a tempo ou devolveu algo inesperado."""
+
+
+class OpenFinanceIndisponivel(ErroDominio):
+    """O agregador não está configurado, não respondeu ou devolveu algo inesperado."""
+
+
+class ConexaoNaoEncontrada(ErroDominio):
+    pass

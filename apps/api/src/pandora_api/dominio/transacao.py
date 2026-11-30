@@ -125,6 +125,8 @@ class TransacaoLida:
     descricao_original: str = field(default="", repr=False, compare=False)
     """Texto como veio na fonte, com PII. Vive só até a classificação (RF02): `Transacao` não tem este
     campo, então ele não é guardado, devolvido nem registrado (RNF01)."""
+    id_externo: str | None = None
+    """Identificador estável dado pela fonte (Open Finance): reimportar atualiza em vez de duplicar."""
 
 
 def mes_local(momento: datetime) -> str:

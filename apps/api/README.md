@@ -47,13 +47,14 @@ PANDORA_TEST_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora uv
 
 ```
 src/pandora_api/
-  dominio/       tipos e regras puras: usuário, sessão, consentimento, transação, extrato, Raio-X
+  dominio/       tipos e regras puras: usuário, sessão, consentimento, transação, extrato, conexão, Raio-X
   portas/        interfaces: repositórios, hasher de senha, relógio, leitor de extrato, classificador
-  aplicacao/     casos de uso: contas, consentimentos, privacidade, extratos e transações
+  aplicacao/     casos de uso: contas, consentimentos, privacidade, extratos, transações e Open Finance
   adaptadores/
     http/        FastAPI: rotas, esquemas (o contrato) e erros
     persistencia/  Postgres (psycopg), migrações e memória (testes)
     ingestao/    leitor (workers/ingestion), OCR pelo serviço do RAG e classificador (services/ml)
+    open_finance/ cliente da Pluggy
     seguranca/   scrypt e relógio do sistema
   principal.py   monta tudo para o uvicorn
 ```
@@ -96,6 +97,7 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 | Conta | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | Pronta |
 | Privacidade | `POST/GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | Pronta |
 | Raio-X | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x` | Pronta: OFX, CSV e PDF (com ou sem texto), classificados pelo LightGBM. |
+| Open Finance | `POST /open-finance/token`, `POST/GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Pronta na API (Pluggy, ambiente de testes). Falta a tela de conexão no web. |
 | Dívidas | `GET /dividas`, `GET /score` | Contrato pronto, 501 → #72 (motor da #65) |
 | Plano | `POST /plano` | Contrato pronto, 501 → #71 (motor da #65) |
 | Previsão | `GET /previsao` | Contrato pronto, 501 → #84 |
@@ -116,9 +118,24 @@ Fluxo: `POST /consentimentos` (`diagnostico_financeiro`) → `POST /extratos` co
 - **Raio-X**: o mês é o do horário de Brasília. Renda = entradas `RENDA`. Gastos = saídas, menos `TRANSFERENCIA` (inclui pagar a fatura inteira), `INVESTIMENTO` e `RENDA`. Mínimo Existencial = soma das saídas essenciais. Folga = renda − Mínimo Existencial (pode ser negativa).
 - **Correção** (`PATCH /transacoes/{id}/categoria`): grava `origem_categoria = pessoa`, zera a confiança e recalcula se é essencial.
 
+### Open Finance (RF01)
+
+Usa a [Pluggy](https://docs.pluggy.ai) no ambiente de testes. Preencha `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` em `apps/api/.env`; sem elas, as rotas respondem 503 e o resto da API funciona.
+
+1. Com consentimento `diagnostico_financeiro`, o front pede uma chave em `POST /open-finance/token` (vale 30 minutos) e abre a tela da Pluggy (Pluggy Connect). A senha do banco é digitada lá: o PANDORA não a recebe.
+2. No `onSuccess`, o front envia o `item.id` a `POST /open-finance/conexoes`. A API confere na Pluggy se o item foi aberto para aquela conta (item de outra pessoa responde 404) e responde 202.
+3. Em segundo plano, a API espera a Pluggy terminar (até 3 minutos), baixa os lançamentos dos últimos 12 meses de contas e cartões, classifica e grava. O front acompanha por `GET /open-finance/conexoes` (`sincronizando`, `atualizada`, `aguardando_pessoa` ou `falhou`, com `avisos`).
+
+- **Atualizar**: repetir o passo 2 com o mesmo item. Cada lançamento tem identificador estável: o que o banco mudou é atualizado no lugar, e a categoria corrigida pela pessoa é mantida.
+- **Webhook** (opcional): a Pluggy não alcança `localhost`. Com um túnel, ponha em `PLUGGY_WEBHOOK_URL` o endereço https público de `POST /webhooks/pluggy`. O corpo do aviso nunca é tratado como verdade: ele só manda a API reler uma conexão que já existe, e por isso não depende de assinatura. Sem a variável, a rota responde 404.
+- **Privacidade**: como no upload, o classificador lê a descrição original em memória e o banco guarda só a mascarada; nomes do titular e da outra parte (quando pessoa física) também saem. Dados de conta, agência e documento que a Pluggy devolve não são guardados.
+- **Desconectar** (`DELETE /open-finance/conexoes/{id}`): apaga o item na Pluggy e os lançamentos que vieram por ele. O que veio de arquivo fica.
+- **Sinais**: no cartão, a Pluggy manda a compra positiva; a API inverte. Entrada no cartão (pagamento de fatura ou estorno) nunca conta como renda.
+- **Limites conhecidos**: parcelas com data futura ficam de fora; empréstimos e saldos de fatura ainda não são importados (entram com o mapa de dívidas); se a mesma conta for enviada em arquivo e conectada, os lançamentos contam duas vezes e a conexão mostra um aviso; um lançamento que o banco apague e recrie com outro identificador fica repetido.
+
 ### Exclusão total (RNF01)
 
-`DELETE /eu/dados` apaga a conta, as sessões, os consentimentos, os extratos e as transações. Todo repositório com dado pessoal implementa `apagar_do_usuario` e entra na lista de `Privacidade` em `adaptadores/http/conteiner.py`. Quem criar um repositório novo (transações, extratos, conversas) precisa colocá-lo nessa lista.
+`DELETE /eu/dados` apaga as conexões do Open Finance (primeiro na Pluggy), a conta, as sessões, os consentimentos, os extratos e as transações. Se a Pluggy não responder, a exclusão devolve 503 sem apagar nada, para a pessoa tentar de novo. Todo repositório com dado pessoal implementa `apagar_do_usuario` e entra na lista de `Privacidade` em `adaptadores/http/conteiner.py`. Quem criar um repositório novo (transações, extratos, conversas) precisa colocá-lo nessa lista.
 
 ### Elpis e Trilha (públicas por enquanto)
 

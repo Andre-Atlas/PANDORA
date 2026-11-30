@@ -10,14 +10,15 @@ from uuid import uuid4
 
 import psycopg
 import pytest
-from falsos import ClassificadorFalso
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, lancamento
 
-from pandora_api.adaptadores.http.conteiner import Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, montar
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.contas import hash_do_token
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria
 
 URL = os.environ.get("PANDORA_TEST_DB_URL")
@@ -73,6 +74,7 @@ def banco():
 
 def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
+        ConexoesPostgres,
         ConsentimentosPostgres,
         ExtratosPostgres,
         SessoesPostgres,
@@ -83,6 +85,9 @@ def test_fluxo_completo_e_exclusao(banco):
     usuarios, sessoes, consentimentos = UsuariosPostgres(banco), SessoesPostgres(banco), ConsentimentosPostgres(banco)
     extratos, transacoes = ExtratosPostgres(banco), TransacoesPostgres(banco)
     financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso())
+    conexoes = ConexoesPostgres(banco)
+    agregador = BancoFalso()
+    fila = AgendadorNaMao()
     c = montar(
         usuarios,
         sessoes,
@@ -93,6 +98,7 @@ def test_fluxo_completo_e_exclusao(banco):
         None,
         _SemTrilha(),
         financeiro,
+        Agregador(conexoes, agregador, fila, esperar=agregador.esperar),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -133,6 +139,31 @@ def test_fluxo_completo_e_exclusao(banco):
     interrompido = extratos.por_id(usuario.id, pendente.id)
     assert (interrompido.status, interrompido.avisos) == (StatusExtrato.FALHOU, ("interrompido",))
 
+    # Open Finance: importa, atualiza no lugar e desconecta levando só o que veio do banco.
+    item = agregador.criar_item(str(usuario.id), uuid4())
+    agregador.lancamentos = [lancamento("a", -1234, item=item), lancamento("b", -999, dia=6, item=item)]
+    conexao = c.open_finance.conectar(usuario.id, item)
+    fila.rodar()
+    lida = conexoes.por_id(usuario.id, conexao.id)
+    assert (lida.status, lida.transacoes_importadas) == (StatusConexao.ATUALIZADA, 2)
+    assert lida.sincronizada_em.utcoffset() == timedelta(0)
+    assert conexoes.por_item(item).id == conexao.id
+    agregador.lancamentos = [lancamento("a", -1300, "MERCADO ATUALIZADO", item=item)]
+    c.open_finance.conectar(usuario.id, item)
+    assert conexoes.interromper_pendentes("interrompida") >= 1
+    c.open_finance.conectar(usuario.id, item)
+    fila.rodar()
+    _, depois = c.transacoes.listar(usuario.id, "2026-11", None, 1, 10)
+    assert depois == 2
+    valores = {t.valor_centavos for t in transacoes.do_mes(usuario.id, "2026-11")}
+    assert valores == {-1300, -999}
+    c.open_finance.desconectar(usuario.id, conexao.id)
+    assert conexoes.do_usuario(usuario.id) == []
+    assert transacoes.do_mes(usuario.id, "2026-11") == []
+    assert transacoes.listar(usuario.id, "2026-10", None, 1, 10)[1] == 3, "o que veio de arquivo fica"
+    c.open_finance.conectar(usuario.id, agregador.criar_item(str(usuario.id), item))
+    fila.rodar()
+
     assert c.consentimentos.revogar(usuario.id, consentimento.id).ativo is False
     assert consentimentos.por_id(consentimento.id).revogado_em is not None
 
@@ -141,7 +172,8 @@ def test_fluxo_completo_e_exclusao(banco):
     assert sessoes.por_token_hash(hash_do_token(sessao.token)) is None
     assert consentimentos.do_usuario(usuario.id) == []
     with banco.conexao() as con:
-        for tabela in ("usuarios", "sessoes", "consentimentos", "extratos", "transacoes"):
+        tabelas = ("usuarios", "sessoes", "consentimentos", "extratos", "transacoes", "conexoes_open_finance")
+        for tabela in tabelas:
             coluna = "id" if tabela == "usuarios" else "usuario_id"
             restantes = con.execute(f"SELECT count(*) AS n FROM {tabela} WHERE {coluna} = %s", (usuario.id,)).fetchone()
             assert restantes["n"] == 0, tabela

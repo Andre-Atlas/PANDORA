@@ -56,7 +56,9 @@ flowchart TB
     subgraph Camada2["Camada 2 · Aplicação & Domínio (Backend API Hexagonal)"]
         API["API Hexagonal FastAPI (apps/api :8000)<br/>Domínio · Portas · Aplicação · Adaptadores<br/>Contrato: openapi.json <-> esquema.d.ts"]
         ING_PORT["Portas LeitorExtrato e LeitorOcr<br/>(pandora_ingestion · OCR local · Máscara PII)"]
+        OF_PORT["Porta BancoAberto<br/>(Pluggy · ambiente de testes · só leitura)"]
         API --> ING_PORT
+        API --> OF_PORT
     end
 
     subgraph Camada3["Camada 3 · Conhecimento & Recuperação Normativa (services/rag :8010)"]
@@ -78,15 +80,17 @@ flowchart TB
     end
 
     subgraph Camada6["Camada 6 · Infraestrutura, Persistência Dual & Fontes Externas"]
-        DB_APP[("PostgreSQL 17 + pgvector (:5434)<br/>Banco Transacional (pandora)<br/>Contas · Sessões · Consentimentos · Extratos · Transações")]
+        DB_APP[("PostgreSQL 17 + pgvector (:5434)<br/>Banco Transacional (pandora)<br/>Contas · Sessões · Consentimentos · Extratos · Transações · Conexões")]
         DB_RAG[("PostgreSQL 17 + pgvector (:5433)<br/>Banco Vetorial Normativo (pandora_rag)<br/>33 Fontes Oficiais (corpus.lock SHA-256) · HNSW 1024d")]
         OLLAMA["Daemon Ollama no Host (:11434)<br/>qwen2.5:14b (RAG) · qwen2.5:7b (Tool Calling Agentes)"]
         EXT_BCB["Banco Central do Brasil (API SGS)<br/>Séries 22022, 25463, 25467, 25477, 432, 12, 433"]
+        EXT_PLUGGY["Pluggy (Open Finance, sandbox)<br/>api.pluggy.ai"]
         EXT_GOV["Fontes Normativas & Reguladores<br/>Planalto (Leis 14.181, 14.690, 14.790) · BCB (Res. 147 MED) · CVM · SPA/MF"]
     end
 
     WEB <-->|"HTTP JSON / RFC 9457"| API
     API <-->|"psycopg3 (:5434)"| DB_APP
+    OF_PORT <-->|"HTTPS (chave só no servidor)"| EXT_PLUGGY
     API <-->|"AssistenteElpis (AssistenteHttp)<br/>POST /responder (host.docker.internal:8010)"| RAG_SVC
     API -.->|"Porta ClassificadorTransacoes"| ML_CLS
     RAG_SVC -.->|"Evolução do endpoint cognitivo"| GRAPH
@@ -143,13 +147,13 @@ Localizada em `apps/api/` (`pandora_api`, disponível em `origin/main` e `origin
 ```mermaid
 flowchart LR
     subgraph AdaptadoresPrimarios["Adaptadores Primários (Driving / Entrada)"]
-        HTTP["FastAPI HTTP (adaptadores/http/)<br/>rotas/: sistema, conta, privacidade,<br/>raio_x, chat, trilha, contrato<br/>esquemas.py (OpenAPI) · problemas.py (RFC 9457)"]
+        HTTP["FastAPI HTTP (adaptadores/http/)<br/>rotas/: sistema, conta, privacidade,<br/>raio_x, open_finance, chat, trilha, contrato<br/>esquemas.py (OpenAPI) · problemas.py (RFC 9457)"]
     end
 
     subgraph NucleoHexagonal["Núcleo Hexagonal (100% Puro — Zero FastAPI / Pydantic / Banco)"]
-        APP["Camada de Aplicação (aplicacao/)<br/>Casos de Uso: contas.py, consentimentos.py,<br/>privacidade.py, raio_x.py, chat.py, trilha.py"]
-        DOM["Camada de Domínio (dominio/)<br/>Entidades & Regras Puras: usuario.py, consentimento.py,<br/>extrato.py, transacao.py, raio_x.py, citacao.py,<br/>trilha.py, crise.py, erros.py"]
-        PORT["Portas / Interfaces (portas/)<br/>Protocolos: repositorios.py, servicos.py,<br/>ingestao.py (LeitorExtrato, LeitorOcr, ClassificadorTransacoes),<br/>assistente.py (AssistenteElpis), trilha.py (RepositorioTrilha)"]
+        APP["Camada de Aplicação (aplicacao/)<br/>Casos de Uso: contas.py, consentimentos.py,<br/>privacidade.py, raio_x.py, importacao.py,<br/>open_finance.py, chat.py, trilha.py"]
+        DOM["Camada de Domínio (dominio/)<br/>Entidades & Regras Puras: usuario.py, consentimento.py,<br/>extrato.py, transacao.py, open_finance.py,<br/>raio_x.py, citacao.py,<br/>trilha.py, crise.py, erros.py"]
+        PORT["Portas / Interfaces (portas/)<br/>Protocolos: repositorios.py, servicos.py,<br/>ingestao.py (LeitorExtrato, LeitorOcr, ClassificadorTransacoes),<br/>open_finance.py (BancoAberto),<br/>assistente.py (AssistenteElpis), trilha.py (RepositorioTrilha)"]
 
         APP --> DOM
         APP --> PORT
@@ -160,12 +164,14 @@ flowchart LR
         PG["Persistência (adaptadores/persistencia/)<br/>postgres.py (psycopg3 :5434)<br/>memoria.py (Testes Unitários Rápidos)"]
         ING["Ingestão & ML (adaptadores/ingestao/)<br/>leitor.py (OFX, CSV, PDF) · ocr_http.py (:8010)<br/>classificador.py (LightGBM)"]
         RAG_ADP["Adaptador Cognitivo & Trilha<br/>adaptadores/rag/http.py (AssistenteHttp -> POST /responder :8010)<br/>adaptadores/dados/trilha_json.py (TrilhaEmArquivo)"]
+        OF_ADP["Open Finance (adaptadores/open_finance/)<br/>pluggy.py (PluggyHttp)"]
         SEC["Segurança (adaptadores/seguranca/)<br/>scrypt.py (Hash de Senha & Token SHA-256)"]
     end
 
     HTTP --> APP
     PG -.->|"implementa"| PORT
     ING -.->|"implementa"| PORT
+    OF_ADP -.->|"implementa"| PORT
     RAG_ADP -.->|"implementa"| PORT
     SEC -.->|"implementa"| PORT
 ```
@@ -176,7 +182,7 @@ flowchart LR
 2. **Dinheiro em Centavos Inteiros e Posse Canônica do Estado (`RNF03`):** valores monetários trafegam e são armazenados exclusivamente como inteiros em centavos (`valor_centavos: int`). O uso de `float` para dinheiro é proibido em todo o domínio. Taxas anuais (`cet_anual`) são serializadas como `string` decimal. A API Hexagonal (`apps/api` + Postgres `:5434`) é a **dona canônica do estado transacional persistido** das contas de usuário; o serviço cognitivo (`:8010`) nunca acessa o banco `:5434` diretamente.
 3. **Bloco `"Calculado"` Auditável (`esquemas.py`):** todo resultado oriundo do motor determinístico (como o resumo mensal do Raio-X, o Mínimo Existencial e a folga orçamentária) inclui um objeto `calculo` contendo `fonte` (identificação do motor/regra) e `entradas` (dicionário de insumos utilizados); o frontend só exibe o `SeloCalculado` quando esse bloco está presente.
 4. **Padronização de Erros (`RFC 9457`):** todas as falhas retornam `Content-Type: application/problem+json` com `type` estruturado (`urn:pandora:erro:<codigo>`). Rotas cujo motor ainda pertence a issues futuras (`/dividas`, `/score`, `/plano`, `/previsao`) validam autenticação e payload e retornam `501 Not Implemented` explícito, jamais inventando dados falsos.
-5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`, removendo conta, sessões, consentimentos, extratos e transações no banco `:5434`. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
+5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`: primeiro encerra as conexões na Pluggy (se ela não responder, nada é apagado e a pessoa tenta de novo) e depois remove transações, extratos, sessões, consentimentos e conta no banco `:5434`. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
 6. **Interceptação Determinística de Crise no Chat (`dominio/crise.py` — `RF05`):** antes mesmo de encaminhar a pergunta ao serviço RAG (`:8010`), `aplicacao/chat.py` avalia sinais de crise aguda. Se detectados, retorna imediatamente a mensagem fixa de acolhimento com `crise=True` e contatos oficiais (`CVV 188`), sem invocar o modelo gerativo.
 
 ### 4.3. Mapa de Endpoints HTTP (`apps/api`)
@@ -187,6 +193,7 @@ flowchart LR
 | **Autenticação & Conta** | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | `HasherSenha` (`scrypt`) + `RepositorioUsuarios` / `RepositorioSessoes` (token opaco com hash no Postgres `:5434`) | Operacional |
 | **Privacidade (LGPD)** | `POST /consentimentos`, `GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | `RepositorioConsentimentos` + expurgo cascata em todos os repositórios (`RNF01`) | Operacional |
 | **Raio-X Financeiro** | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x?mes=YYYY-MM` | `LeitorExtrato` (`pandora_ingestion`: OFX, CSV e PDF) + `LeitorOcr` (PDF escaneado, em segundo plano) + `ClassificadorTransacoes` (LightGBM de `services/ml`) + cálculo determinístico de Renda, Gastos, Mínimo Existencial e Folga + reclassificação em 1 toque (`RF01`, `RF02`, `RF10`) | Operacional |
+| **Open Finance** | `POST /open-finance/token`, `POST /open-finance/conexoes`, `GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Porta `BancoAberto` (`PluggyHttp`): chave de conexão de 30 min, conferência do dono do item, importação dos últimos 12 meses em segundo plano com identificador estável, mesma classificação e máscara do upload (`RF01`) | API pronta; tela de conexão pendente |
 | **Elpis (Chat RAG)** | `POST /chat` | Detector `dominio/crise.py` + porta `AssistenteElpis` (`AssistenteHttp` com `httpx.Timeout(60.0, connect=3.0)`) → `POST /responder` em `PANDORA_RAG_URL` (`http://host.docker.internal:8010` no Docker ou `http://localhost:8010` no host) (`RF05`, `RF08`) | Operacional |
 | **Trilha Educativa** | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | Porta `RepositorioTrilha` (`TrilhaEmArquivo` lendo `dados/trilha.v1.json` pré-triado) + `AssistenteElpis` ao vivo para explicar *"Por quê?"* com fontes oficiais | Operacional |
 | **Dívidas, Plano e Previsão** | `GET /dividas`, `GET /score`, `POST /plano`, `GET /previsao` | Contrato OpenAPI publicado e validado (`501` apontando para integração com os motores de dívidas e séries temporais) | Contrato pronto |
@@ -337,7 +344,7 @@ Em homologação, um comando sobe tudo e confere as ligações: `scripts/homolog
 | **App Web (PWA)** | `:3000` | Docker ou Host | Next.js 16 + React 19 (`apps/web`) | `docker compose up -d web` ou `npm run dev` | Interface do usuário, fluxo de crise e consumo tipado da API |
 | **API Backend Hexagonal** | `:8000` | Docker ou Host | FastAPI + Python 3.12 (`apps/api`) | `docker compose up api` ou `uv run uvicorn pandora_api.principal:app --port 8000` | Regras de domínio, autenticação, consentimentos LGPD, Raio-X e cliente `AssistenteHttp` para o RAG |
 | **Serviço Cognitivo RAG & Agentes** | `:8010` | Host (MPS / GPU) | Python 3.12 + `sentence-transformers` + `LangGraph` (`services/rag`) | `cd services/rag && uv run pandora-rag servir` | Carrega `BAAI/bge-m3` e `bge-reranker-v2-m3` na GPU/MPS e expõe `GET /saude`, `POST /responder` e `POST /ocr/extrato` |
-| **Banco Transacional da Aplicação** | `:5434` (`-> 5432`) | Docker (`docker-compose.yml` raiz) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora`) | `docker compose up -d db` | Armazena usuários, sessões, consentimentos, extratos e transações (isolado para `DELETE /eu/dados`) |
+| **Banco Transacional da Aplicação** | `:5434` (`-> 5432`) | Docker (`docker-compose.yml` raiz) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora`) | `docker compose up -d db` | Armazena usuários, sessões, consentimentos, extratos, transações e conexões do Open Finance (isolado para `DELETE /eu/dados`) |
 | **Banco Vetorial do RAG** | `:5433` (`-> 5432`) | Docker ([`services/rag/docker-compose.yml`](../services/rag/docker-compose.yml)) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora_rag`) | `docker compose up -d db-rag` | Armazena os chunks das 33 fontes oficiais e o índice vetorial HNSW de 1024 dimensões |
 | **Servidor de Inferência LLM** | `:11434` | Host (Daemon Nativo) | `Ollama` (`qwen2.5:14b` e `qwen2.5:7b`) | `ollama serve` | Executa geração de respostas com citação (`14b`) e *Tool Calling* dos 7 agentes (`7b`) com custo zero |
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
 from pandora_api.dominio.transacao import Categoria, Transacao
 from pandora_api.dominio.usuario import Sessao, Usuario
 
@@ -99,6 +101,17 @@ class TransacoesEmMemoria:
     def atualizar(self, usuario_id: UUID, transacao: Transacao) -> None:
         self.dados[transacao.id] = (usuario_id, transacao)
 
+    def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
+        return [t for i in ids if (t := self.por_id(usuario_id, i)) is not None]
+
+    def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
+        chaves = [
+            k for k, (dono, t) in self.dados.items() if dono == usuario_id and t.conta_id.startswith(prefixo)
+        ]
+        for chave in chaves:
+            del self.dados[chave]
+        return len(chaves)
+
     def por_id(self, usuario_id: UUID, transacao_id: UUID) -> Transacao | None:
         dono, t = self.dados.get(transacao_id, (None, None))
         return t if dono == usuario_id else None
@@ -122,4 +135,36 @@ class TransacoesEmMemoria:
 
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [k for k, (dono, _) in self.dados.items() if dono == usuario_id]:
+            del self.dados[chave]
+
+
+class ConexoesEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict[UUID, ConexaoOpenFinance] = {}
+
+    def salvar(self, conexao: ConexaoOpenFinance) -> None:
+        self.dados[conexao.id] = conexao
+
+    def por_id(self, usuario_id: UUID, conexao_id: UUID) -> ConexaoOpenFinance | None:
+        conexao = self.dados.get(conexao_id)
+        return conexao if conexao and conexao.usuario_id == usuario_id else None
+
+    def por_item(self, item_id: UUID) -> ConexaoOpenFinance | None:
+        return next((c for c in self.dados.values() if c.item_id == item_id), None)
+
+    def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
+        return [c for c in self.dados.values() if c.usuario_id == usuario_id]
+
+    def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
+        if self.por_id(usuario_id, conexao_id):
+            del self.dados[conexao_id]
+
+    def interromper_pendentes(self, aviso: str) -> int:
+        pendentes = [c for c in self.dados.values() if c.status == StatusConexao.SINCRONIZANDO]
+        for conexao in pendentes:
+            self.dados[conexao.id] = conexao.falhou(aviso)
+        return len(pendentes)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        for chave in [k for k, c in self.dados.items() if c.usuario_id == usuario_id]:
             del self.dados[chave]

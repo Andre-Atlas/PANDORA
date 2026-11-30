@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from datetime import date, datetime
+from uuid import UUID
 
-from pandora_api.dominio.transacao import Categoria, Transacao, TransacaoLida
+from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, FormaPagamento, Transacao, TransacaoLida
 from pandora_api.portas.ingestao import Classificacao, LeituraExtrato
+from pandora_api.portas.open_finance import ItemNoAgregador, SituacaoNoBanco
 
 ESSENCIAIS = frozenset(
     {Categoria.MORADIA, Categoria.UTILIDADES, Categoria.ALIMENTACAO, Categoria.SAUDE, Categoria.EDUCACAO}
@@ -61,3 +65,83 @@ class AgendadorNaMao:
     def rodar(self) -> None:
         while self.tarefas:
             self.tarefas.pop(0)()
+
+
+ITEM = UUID("6f1c2d3e-0000-4000-8000-000000000001")
+
+
+def lancamento(
+    identificador: str,
+    valor_centavos: int,
+    descricao: str = "SUPERMERCADO BOM PRECO",
+    dia: int = 5,
+    mcc: str | None = "5411",
+    forma: FormaPagamento = FormaPagamento.PIX,
+    item: UUID = ITEM,
+    categoria: Categoria | None = None,
+) -> TransacaoLida:
+    return TransacaoLida(
+        conta_id=f"openfinance:{item}:conta-1",
+        data_hora=datetime(2026, 11, dia, tzinfo=FUSO_DA_PESSOA),
+        valor_centavos=valor_centavos,
+        forma_pagamento=forma,
+        descricao_mascarada=descricao,
+        mcc=mcc,
+        categoria_no_arquivo=categoria,
+        id_externo=f"pluggy:{identificador}",
+    )
+
+
+class BancoFalso:
+    """Agregador de mentira: um item por id, com a situação que o teste mandar."""
+
+    def __init__(self) -> None:
+        self.itens: dict[UUID, ItemNoAgregador] = {}
+        self.lancamentos: list[TransacaoLida] = []
+        self.avisos: tuple[str, ...] = ()
+        self.situacoes: list[SituacaoNoBanco] = []
+        """Se preenchida, cada consulta ao item consome uma: simula o banco terminando a busca."""
+        self.tokens: list[tuple[str, UUID | None]] = []
+        self.apagados: list[UUID] = []
+        self.esperas: list[float] = []
+        self.desde: date | None = None
+        self.fora_do_ar = False
+        self.antes_de_listar: Callable[[], None] = lambda: None
+
+    def criar_item(
+        self, dono: str | None, item_id: UUID = ITEM, situacao: SituacaoNoBanco = SituacaoNoBanco.PRONTA, **extra
+    ) -> UUID:
+        self.itens[item_id] = ItemNoAgregador(item_id, dono, "Pluggy Bank", True, situacao, **extra)
+        return item_id
+
+    def _conferir(self) -> None:
+        if self.fora_do_ar:
+            raise OpenFinanceIndisponivel("fora do ar")
+
+    def token_de_conexao(self, dono: str, item_id: UUID | None = None) -> str:
+        self._conferir()
+        self.tokens.append((dono, item_id))
+        return "token-de-conexao"
+
+    def item(self, item_id: UUID) -> ItemNoAgregador | None:
+        self._conferir()
+        item = self.itens.get(item_id)
+        if item and self.situacoes:
+            return ItemNoAgregador(
+                item.id, item.dono, item.instituicao, item.ambiente_de_testes, self.situacoes.pop(0), item.incompleto
+            )
+        return item
+
+    def transacoes(self, item_id: UUID, desde: date) -> LeituraExtrato:
+        self._conferir()
+        self.antes_de_listar()
+        self.desde = desde
+        return LeituraExtrato(tuple(self.lancamentos), self.avisos)
+
+    def apagar_item(self, item_id: UUID) -> None:
+        self._conferir()
+        self.apagados.append(item_id)
+        self.itens.pop(item_id, None)
+
+    def esperar(self, segundos: float) -> None:
+        self.esperas.append(segundos)

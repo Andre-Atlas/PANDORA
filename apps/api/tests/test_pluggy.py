@@ -1,0 +1,359 @@
+"""Adaptador da Pluggy contra respostas no formato da documentação (sem rede)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, date, datetime
+from uuid import UUID
+
+import httpx
+import pytest
+
+from pandora_api.adaptadores.open_finance.pluggy import VALIDADE_DA_CHAVE_S, PluggyHttp
+from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Parcela
+from pandora_api.portas.open_finance import SituacaoNoBanco
+
+ITEM = UUID("6f1c2d3e-0000-4000-8000-000000000001")
+CORRENTE = "11111111-1111-4111-8111-111111111111"
+CARTAO = "22222222-2222-4222-8222-222222222222"
+SEGREDO = "segredo-de-teste-que-nao-pode-aparecer"
+
+
+class Pluggy:
+    """Servidor de mentira: responde pelo caminho e guarda o que recebeu."""
+
+    def __init__(self) -> None:
+        self.pedidos: list[httpx.Request] = []
+        self.chaves_emitidas = 0
+        self.chave_valida: str | None = None
+        self.rotas: dict[tuple[str, str], object] = {}
+
+    def __call__(self, pedido: httpx.Request) -> httpx.Response:
+        self.pedidos.append(pedido)
+        if pedido.url.path == "/auth":
+            if json.loads(pedido.content) != {"clientId": "cliente", "clientSecret": SEGREDO}:
+                return httpx.Response(401, json={"codeDescription": "CLIENT_KEYS_UNAUTHORIZED"})
+            self.chaves_emitidas += 1
+            self.chave_valida = f"chave-{self.chaves_emitidas}"
+            return httpx.Response(200, json={"apiKey": self.chave_valida})
+        if pedido.headers.get("X-API-KEY") != self.chave_valida:
+            return httpx.Response(401, json={})
+        alvo = pedido.url.raw_path.decode()
+        for (metodo, caminho), resposta in self.rotas.items():
+            if metodo == pedido.method and caminho == alvo:
+                if isinstance(resposta, httpx.Response):
+                    return resposta
+                return httpx.Response(200, content=json.dumps(resposta))
+        return httpx.Response(404, json={"message": "não achado"})
+
+
+class Tempo:
+    def __init__(self) -> None:
+        self.segundos = 1000.0
+
+    def __call__(self) -> float:
+        return self.segundos
+
+
+@pytest.fixture
+def servidor() -> Pluggy:
+    return Pluggy()
+
+
+@pytest.fixture
+def tempo() -> Tempo:
+    return Tempo()
+
+
+def _cliente(servidor, tempo=None, segredo=SEGREDO, webhook=None) -> PluggyHttp:
+    http = httpx.Client(base_url="https://api.pluggy.ai", transport=httpx.MockTransport(servidor))
+    return PluggyHttp(
+        "cliente",
+        segredo,
+        webhook,
+        cliente=http,
+        segundos=tempo or Tempo(),
+        agora=lambda: datetime(2026, 11, 30, 15, 0, tzinfo=UTC),
+    )
+
+
+def _item(**extra) -> dict:
+    return {
+        "id": str(ITEM),
+        "status": "UPDATED",
+        "executionStatus": "SUCCESS",
+        "clientUserId": "dono",
+        "connector": {"id": 2, "name": "Pluggy Bank", "isSandbox": True},
+        **extra,
+    }
+
+
+# --- autenticação --------------------------------------------------------------
+
+
+def test_a_chave_de_api_e_reaproveitada_ate_perto_de_vencer(servidor, tempo):
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item()
+    pluggy = _cliente(servidor, tempo)
+    pluggy.item(ITEM)
+    pluggy.item(ITEM)
+    assert servidor.chaves_emitidas == 1
+    tempo.segundos += VALIDADE_DA_CHAVE_S
+    pluggy.item(ITEM)
+    assert servidor.chaves_emitidas == 2
+
+
+def test_chave_recusada_antes_da_hora_e_renovada_uma_vez(servidor):
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item()
+    pluggy = _cliente(servidor)
+    pluggy.item(ITEM)
+    servidor.chave_valida = "revogada"
+    assert pluggy.item(ITEM) is not None
+    assert servidor.chaves_emitidas == 2
+
+
+def test_chaves_erradas_viram_erro_sem_mostrar_o_segredo(servidor):
+    pluggy = _cliente(servidor, segredo="outro-segredo")
+    with pytest.raises(OpenFinanceIndisponivel) as erro:
+        pluggy.item(ITEM)
+    assert "outro-segredo" not in str(erro.value) and "401" in str(erro.value)
+    assert "outro-segredo" not in repr(pluggy) and "cliente" not in repr(pluggy)
+
+
+@pytest.mark.parametrize(
+    "resposta",
+    [httpx.Response(500), httpx.Response(200, content=b"<html>"), httpx.Response(200, json=[])],
+    ids=["erro 500", "não é JSON", "JSON de outro formato"],
+)
+def test_respostas_ruins_viram_indisponivel(servidor, resposta):
+    servidor.rotas[("GET", f"/items/{ITEM}")] = resposta
+    with pytest.raises(OpenFinanceIndisponivel):
+        _cliente(servidor).item(ITEM)
+
+
+def test_sem_rede_vira_indisponivel():
+    def cair(_):
+        raise httpx.ConnectError("sem rede")
+
+    with pytest.raises(OpenFinanceIndisponivel, match="ConnectError"):
+        _cliente(cair).item(ITEM)
+
+
+# --- chave de conexão e item ----------------------------------------------------
+
+
+def test_chave_de_conexao_vai_com_o_dono_dentro_de_options(servidor):
+    servidor.rotas[("POST", "/connect_token")] = {"accessToken": "chave-de-conexao"}
+    assert _cliente(servidor).token_de_conexao("dono") == "chave-de-conexao"
+    corpo = json.loads(servidor.pedidos[-1].content)
+    assert corpo == {"options": {"clientUserId": "dono", "avoidDuplicates": True}}
+
+
+def test_chave_para_atualizar_um_item_com_webhook(servidor):
+    servidor.rotas[("POST", "/connect_token")] = {"accessToken": "t"}
+    _cliente(servidor, webhook="https://exemplo.com/webhooks/pluggy").token_de_conexao("dono", ITEM)
+    corpo = json.loads(servidor.pedidos[-1].content)
+    assert corpo["itemId"] == str(ITEM)
+    assert corpo["options"]["webhookUrl"] == "https://exemplo.com/webhooks/pluggy"
+
+
+@pytest.mark.parametrize(
+    ("status", "situacao"),
+    [
+        ("UPDATING", SituacaoNoBanco.ATUALIZANDO),
+        ("UPDATED", SituacaoNoBanco.PRONTA),
+        ("OUTDATED", SituacaoNoBanco.DESATUALIZADA),
+        ("WAITING_USER_INPUT", SituacaoNoBanco.AGUARDANDO_PESSOA),
+        ("LOGIN_ERROR", SituacaoNoBanco.RECUSADA),
+        ("NOVIDADE", SituacaoNoBanco.ATUALIZANDO),
+    ],
+)
+def test_situacoes_do_item(servidor, status, situacao):
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item(status=status)
+    item = _cliente(servidor).item(ITEM)
+    assert item.situacao == situacao
+    assert (item.dono, item.instituicao, item.ambiente_de_testes, item.incompleto) == (
+        "dono",
+        "Pluggy Bank",
+        True,
+        False,
+    )
+
+
+def test_item_com_dados_parciais_e_item_inexistente(servidor):
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item(executionStatus="PARTIAL_SUCCESS")
+    assert _cliente(servidor).item(ITEM).incompleto
+    servidor.rotas.clear()
+    assert _cliente(servidor).item(ITEM) is None
+
+
+def test_apagar_item_que_ja_nao_existe_nao_falha(servidor):
+    _cliente(servidor).apagar_item(ITEM)
+    assert (servidor.pedidos[-1].method, servidor.pedidos[-1].url.path) == ("DELETE", f"/items/{ITEM}")
+    servidor.rotas[("DELETE", f"/items/{ITEM}")] = httpx.Response(500)
+    with pytest.raises(OpenFinanceIndisponivel):
+        _cliente(servidor).apagar_item(ITEM)
+
+
+# --- lançamentos ------------------------------------------------------------------
+
+
+def _lancamento(identificador: str, valor, tipo: str = "DEBIT", quando: str = "2026-11-05T15:00:00.000Z", **extra):
+    return {
+        "id": identificador,
+        "amount": valor,
+        "type": tipo,
+        "date": quando,
+        "description": identificador,
+        "currencyCode": "BRL",
+        **extra,
+    }
+
+
+def _com_contas(servidor, corrente: list[dict], cartao: list[dict] | None = None) -> None:
+    contas = [{"id": CORRENTE, "type": "BANK", "owner": "Maria Souza Lima"}]
+    if cartao is not None:
+        contas.append({"id": CARTAO, "type": "CREDIT"})
+    servidor.rotas[("GET", f"/accounts?itemId={ITEM}")] = {"results": contas}
+    for conta, itens in ((CORRENTE, corrente), (CARTAO, cartao)):
+        if itens is not None:
+            caminho = f"/v2/transactions?accountId={conta}&dateFrom=2025-11-30"
+            servidor.rotas[("GET", caminho)] = {"results": itens, "next": None}
+
+
+def _ler(servidor):
+    return _cliente(servidor).transacoes(ITEM, date(2025, 11, 30))
+
+
+def test_sinais_na_conta_e_no_cartao(servidor):
+    _com_contas(
+        servidor,
+        [_lancamento("saida", -50.10), _lancamento("entrada", 100, "CREDIT"), _lancamento("sem-sinal", 7, "DEBIT")],
+        [_lancamento("compra", 159.2, "CREDIT"), _lancamento("pagamento-fatura", -300, "CREDIT")],
+    )
+    valores = {t.id_externo: (t.valor_centavos, t.forma_pagamento) for t in _ler(servidor).transacoes}
+    assert valores["pluggy:saida"] == (-5010, FormaPagamento.OUTRA)
+    assert valores["pluggy:entrada"][0] == 10000
+    assert valores["pluggy:sem-sinal"][0] == -700
+    assert valores["pluggy:compra"] == (-15920, FormaPagamento.CARTAO_CREDITO)
+    assert valores["pluggy:pagamento-fatura"][0] == 30000
+
+
+def test_centavos_sem_erro_de_ponto_flutuante(servidor):
+    _com_contas(servidor, [_lancamento("a", -0.29), _lancamento("b", -1.005), _lancamento("c", -4570.35)])
+    assert [t.valor_centavos for t in _ler(servidor).transacoes] == [-29, -101, -457035]
+
+
+def test_datas_no_horario_de_brasilia(servidor):
+    _com_contas(
+        servidor,
+        [
+            _lancamento("so-data", -1, quando="2026-11-01T00:00:00.000Z"),
+            _lancamento("meia-noite-brasilia", -1, quando="2026-11-01T03:00:00.000Z"),
+            _lancamento("noite", -1, quando="2026-11-01T01:30:00.000Z"),
+        ],
+    )
+    datas = {t.id_externo: t.data_hora for t in _ler(servidor).transacoes}
+    assert datas["pluggy:so-data"] == datetime(2026, 11, 1, tzinfo=FUSO_DA_PESSOA)
+    assert datas["pluggy:meia-noite-brasilia"] == datetime(2026, 11, 1, tzinfo=FUSO_DA_PESSOA)
+    assert datas["pluggy:noite"] == datetime(2026, 10, 31, 22, 30, tzinfo=FUSO_DA_PESSOA)
+
+
+def test_o_que_nao_aconteceu_ou_nao_da_para_ler_vira_aviso(servidor):
+    _com_contas(
+        servidor,
+        [
+            _lancamento("futura", -1, quando="2026-12-15T12:00:00.000Z"),
+            _lancamento("hoje", -2, quando="2026-11-30T23:00:00.000Z"),
+            _lancamento("sem-data", -1, quando="ontem"),
+            _lancamento("sem-valor", None),
+            _lancamento("dolar", -10, currencyCode="USD"),
+            _lancamento("dolar-convertido", -10, currencyCode="USD", amountInAccountCurrency=-55.5),
+        ],
+    )
+    leitura = _ler(servidor)
+    assert [t.valor_centavos for t in leitura.transacoes] == [-200, -5550]
+    assert leitura.avisos == (
+        "1 lançamento(s) com data futura (parcelas ou agendamentos) ficaram de fora.",
+        "2 lançamento(s) vieram sem data ou valor legível e ficaram de fora.",
+        "1 lançamento(s) em outra moeda, sem conversão do banco, ficaram de fora.",
+    )
+
+
+def test_mascara_nomes_e_documentos_e_guarda_o_original_so_para_classificar(servidor):
+    pix = _lancamento(
+        "pix",
+        -30,
+        description="Transferencia",
+        descriptionRaw="PIX ENVIADO Joao Pereira 123.456.789-09 REF Maria Souza Lima",
+        paymentData={
+            "paymentMethod": "PIX",
+            "payer": {"name": "Maria Souza Lima", "documentNumber": {"type": "CPF", "value": "00000000000"}},
+            "receiver": {"name": "Joao Pereira", "documentNumber": {"type": "CPF", "value": "12345678909"}},
+        },
+    )
+    loja = _lancamento(
+        "loja",
+        -40,
+        description="PIX PADARIA PAO QUENTE",
+        paymentData={
+            "paymentMethod": "PIX",
+            "receiver": {"name": "PADARIA PAO QUENTE", "documentNumber": {"type": "CNPJ", "value": "1"}},
+        },
+    )
+    _com_contas(servidor, [pix, loja])
+    primeira, segunda = _ler(servidor).transacoes
+    for trecho in ("Joao", "Pereira", "Maria", "123.456"):
+        assert trecho not in primeira.descricao_mascarada
+        assert trecho not in repr(primeira)
+    assert "Joao Pereira" in primeira.descricao_original
+    assert primeira.forma_pagamento == FormaPagamento.PIX
+    assert segunda.descricao_mascarada == "PIX PADARIA PAO QUENTE", "nome de empresa fica"
+    assert primeira.conta_id == f"openfinance:{ITEM}:{CORRENTE}"
+
+
+def test_mcc_e_parcela_do_cartao(servidor):
+    compra = _lancamento(
+        "compra",
+        99.9,
+        creditCardMetadata={"payeeMCC": 742, "installmentNumber": 2, "totalInstallments": 6},
+    )
+    sem = _lancamento("sem", 10, creditCardMetadata={"payeeMCC": None, "installmentNumber": 1, "totalInstallments": 1})
+    _com_contas(servidor, [], [compra, sem])
+    primeira, segunda = _ler(servidor).transacoes
+    assert (primeira.mcc, primeira.parcela) == ("0742", Parcela(2, 6))
+    assert (segunda.mcc, segunda.parcela) == (None, None)
+
+
+def test_segue_as_paginas(servidor):
+    _com_contas(servidor, [])
+    base = f"/v2/transactions?accountId={CORRENTE}&dateFrom=2025-11-30"
+    continuacao = f"?accountId={CORRENTE}&after=abc"
+    servidor.rotas[("GET", base)] = {"results": [_lancamento("p1", -1)], "next": continuacao}
+    servidor.rotas[("GET", f"/v2/transactions{continuacao}")] = {"results": [_lancamento("p2", -2)], "next": None}
+    assert [t.id_externo for t in _ler(servidor).transacoes] == ["pluggy:p1", "pluggy:p2"]
+
+
+@pytest.mark.parametrize("proxima", ["https://outro-lugar.exemplo/v2", "/items", 5])
+def test_nao_segue_continuacao_estranha(servidor, proxima):
+    _com_contas(servidor, [])
+    base = f"/v2/transactions?accountId={CORRENTE}&dateFrom=2025-11-30"
+    servidor.rotas[("GET", base)] = {"results": [], "next": proxima}
+    with pytest.raises(OpenFinanceIndisponivel, match="paginação"):
+        _ler(servidor)
+    assert {p.url.host for p in servidor.pedidos} == {"api.pluggy.ai"}
+
+
+def test_pagina_que_se_repete_para(servidor):
+    _com_contas(servidor, [])
+    base = f"/v2/transactions?accountId={CORRENTE}&dateFrom=2025-11-30"
+    mesma = f"?accountId={CORRENTE}&dateFrom=2025-11-30"
+    servidor.rotas[("GET", base)] = {"results": [], "next": mesma}
+    with pytest.raises(OpenFinanceIndisponivel, match="demais"):
+        _ler(servidor)
+
+
+def test_lista_de_contas_fora_do_formato(servidor):
+    servidor.rotas[("GET", f"/accounts?itemId={ITEM}")] = {"itens": []}
+    with pytest.raises(OpenFinanceIndisponivel):
+        _ler(servidor)

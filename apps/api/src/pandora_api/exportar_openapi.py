@@ -7,8 +7,9 @@ from datetime import timedelta
 from pathlib import Path
 
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, montar
 from pandora_api.adaptadores.persistencia.memoria import (
+    ConexoesEmMemoria,
     ConsentimentosEmMemoria,
     ExtratosEmMemoria,
     SessoesEmMemoria,
@@ -46,6 +47,7 @@ def gerar() -> str:
         _SemAssistente(),
         _SemTrilha(),
         Financeiro(ExtratosEmMemoria(), TransacoesEmMemoria(), _SemIngestao(), _SemIngestao()),
+        Agregador(ConexoesEmMemoria()),
     )
     return json.dumps(criar_app(conteiner).openapi(), ensure_ascii=False, indent=2) + "\n"
 

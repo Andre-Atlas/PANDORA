@@ -83,4 +83,26 @@ ESQUEMA_INICIAL = Migracao(
     ),
 )
 
-MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL,)
+CONEXOES_OPEN_FINANCE = Migracao(
+    2,
+    "conexões do Open Finance",
+    (
+        """
+        CREATE TABLE conexoes_open_finance (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            item_id UUID NOT NULL UNIQUE,
+            instituicao TEXT NOT NULL,
+            ambiente_de_testes BOOLEAN NOT NULL,
+            status TEXT NOT NULL,
+            criada_em TIMESTAMPTZ NOT NULL,
+            sincronizada_em TIMESTAMPTZ,
+            transacoes_importadas INTEGER,
+            avisos TEXT[] NOT NULL DEFAULT '{}'
+        )
+        """,
+        "CREATE INDEX conexoes_open_finance_usuario ON conexoes_open_finance (usuario_id)",
+    ),
+)
+
+MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL, CONEXOES_OPEN_FINANCE)

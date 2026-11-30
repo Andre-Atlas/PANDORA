@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
@@ -16,6 +16,10 @@ class Config:
     caminho_modelo: Path
     limite_auth_por_minuto: int = 10
     limite_chat_por_minuto: int = 20
+    pluggy_client_id: str = field(default="", repr=False)
+    pluggy_client_secret: str = field(default="", repr=False)
+    pluggy_url_webhook: str | None = None
+    """URL pública de `POST /webhooks/pluggy`. Vazia, a API só consulta o status das conexões."""
 
     @classmethod
     def do_ambiente(cls) -> Config:
@@ -40,4 +44,7 @@ class Config:
             Path(modelo),
             int(os.environ.get("PANDORA_LIMITE_AUTH_POR_MINUTO", "10")),
             int(os.environ.get("PANDORA_LIMITE_CHAT_POR_MINUTO", "20")),
+            os.environ.get("PLUGGY_CLIENT_ID", "").strip(),
+            os.environ.get("PLUGGY_CLIENT_SECRET", "").strip(),
+            os.environ.get("PLUGGY_WEBHOOK_URL", "").strip() or None,
         )

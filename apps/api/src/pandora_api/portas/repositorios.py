@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.extrato import Extrato
+from pandora_api.dominio.open_finance import ConexaoOpenFinance
 from pandora_api.dominio.transacao import Categoria, Transacao
 from pandora_api.dominio.usuario import Sessao, Usuario
 
@@ -52,7 +54,10 @@ class RepositorioExtratos(ApagaDadosDoUsuario, Protocol):
 
 class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
     def adicionar(self, usuario_id: UUID, transacoes: list[Transacao]) -> None: ...
-    def atualizar(self, usuario_id: UUID, transacao: Transacao) -> None: ...
+    def atualizar(self, usuario_id: UUID, transacao: Transacao) -> None:
+        """Regrava a transação inteira."""
+        ...
+
     def por_id(self, usuario_id: UUID, transacao_id: UUID) -> Transacao | None: ...
 
     def listar(
@@ -62,3 +67,23 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         ...
 
     def do_mes(self, usuario_id: UUID, mes: str) -> list[Transacao]: ...
+    def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]: ...
+
+    def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
+        """Apaga o que veio das contas cujo `conta_id` começa com `prefixo`. Devolve quantas eram."""
+        ...
+
+
+class RepositorioConexoes(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, conexao: ConexaoOpenFinance) -> None:
+        """Insere ou atualiza."""
+        ...
+
+    def por_id(self, usuario_id: UUID, conexao_id: UUID) -> ConexaoOpenFinance | None: ...
+    def por_item(self, item_id: UUID) -> ConexaoOpenFinance | None: ...
+    def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]: ...
+    def remover(self, usuario_id: UUID, conexao_id: UUID) -> None: ...
+
+    def interromper_pendentes(self, aviso: str) -> int:
+        """Marca como falha o que ficou `sincronizando` quando o serviço parou. Devolve quantas eram."""
+        ...

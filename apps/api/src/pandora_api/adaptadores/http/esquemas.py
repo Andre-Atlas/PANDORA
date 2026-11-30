@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.extrato import StatusExtrato
+from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.transacao import Categoria, FormaPagamento, OrigemCategoria
 from pandora_api.dominio.usuario import TAMANHO_MINIMO_SENHA
 
@@ -68,6 +69,48 @@ class ConsentimentoSaida(Esquema):
     aceito_em: datetime
     revogado_em: datetime | None
     ativo: bool
+
+
+# --- Open Finance (RF01) ---------------------------------------------------
+
+
+class TokenOpenFinanceEntrada(Esquema):
+    conexao_id: UUID | None = Field(
+        None, description="Para reabrir uma conexão existente (ex.: o banco pediu um código)."
+    )
+
+
+class TokenOpenFinanceSaida(Esquema):
+    token: str = Field(description="Chave da tela de conexão (Pluggy Connect). Vale 30 minutos.")
+
+
+class ConexaoEntrada(Esquema):
+    item_id: UUID = Field(description="O `item.id` que a tela de conexão devolve em `onSuccess`.")
+
+
+class ConexaoSaida(Esquema):
+    id: UUID
+    item_id: UUID
+    instituicao: str
+    ambiente_de_testes: bool = Field(description="Banco de mentira do sandbox: os dados não são reais.")
+    status: StatusConexao
+    criada_em: datetime
+    sincronizada_em: datetime | None = Field(description="Última importação concluída.")
+    transacoes_importadas: int | None = Field(description="Quantas entraram na última importação.")
+    avisos: list[str] = Field(default_factory=list)
+
+
+class AvisoDoAgregador(Esquema):
+    """O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    event: str = Field(max_length=80)
+    item_id: UUID | None = Field(None, alias="itemId")
+
+
+class AvisoRecebido(Esquema):
+    recebido: Literal[True] = True
 
 
 # --- Cálculo determinístico ------------------------------------------------
