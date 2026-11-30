@@ -1,5 +1,8 @@
 flowchart TD
-    IN["Entrada do Usuário<br/>(Consulta + Persona ID + OCR / Linha Digitável)"] --> O1["1. Nó orquestrador_planejar<br/>ChatOllama qwen2.5:7b + @tool tool_classificar_roteamento<br/>Mascara PII (RNF01) · Sensores Crise/CVM (defense-in-depth)"]
+    IN["Entrada Multimodal<br/>(Texto, Imagem, PDF, Extrato, Áudio PT-BR, QR Pix)"] --> ST["ArtifactStore Efêmero (0o700 · Remove EXIF · TTL 15m)"]
+    ST -->|"possui mídia ou QR Pix"| PERC["0. Nó perceiver_multimodal (Quarentena · tools=[])<br/>qwen2.5vl:7b · zxing-cpp · PyAV+Whisper · 2 Estágios Ingestion"]
+    ST -->|"somente texto"| O1
+    PERC -->|"Extracao + sanitizar_documento + mascarar"| O1["1. Nó orquestrador_planejar<br/>ChatOllama qwen2.5:7b + @tool tool_classificar_roteamento<br/>Mascara PII (RNF01) · Sensores Crise/CVM (defense-in-depth)"]
 
     O1 -->|"add_conditional_edges (se há persona_id)"| AN["2. Nó analista<br/>LLM + @tool tool_calcular_raio_x_financeiro<br/>Despesas Vitais · Folga Real · SGS BCB (ref. fev/2026)"]
 

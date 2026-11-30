@@ -24,9 +24,12 @@ cp "$RAIZ"/docs/adr/*.md "$P/documentacao/adr/"
 cp "$RAIZ/docs/arquitetura-geral.md" "$P/documentacao/"
 cp "$RAIZ/README.md" "$P/"
 
-# 3. Código-fonte e testes automatizados do sistema multiagente + RAG + dataset de personas
+# 3. Código-fonte e testes automatizados do sistema multiagente + RAG + ingestion + dataset de personas
+mkdir -p "$P/codigo/workers"
 rsync -a --exclude data --exclude checkpoints --exclude .venv --exclude __pycache__ --exclude .pytest_cache --exclude .env \
   "$RAIZ/services/rag" "$P/codigo/services/"
+rsync -a --exclude .venv --exclude __pycache__ --exclude .pytest_cache --exclude .env \
+  "$RAIZ/workers/ingestion" "$P/codigo/workers/"
 cp "$RAIZ/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv" \
   "$P/codigo/docs/evidencias/datasets/"
 

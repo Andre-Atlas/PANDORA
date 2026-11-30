@@ -17,11 +17,11 @@ echo "============================================================"
 echo "PANDORA · Entregável 04: Sistema Multiagente (LangGraph)"
 echo "============================================================"
 
-echo "\n[1/3] Rodando suíte completa de testes automatizados (pytest)..."
-(cd "$RAG_DIR" && uv run --extra dev pytest tests/ -v)
+echo "\n[1/3] Rodando suíte completa de testes automatizados (pytest: workers/ingestion + services/rag)..."
+(cd "$RAG_DIR" && uv run --extra dev pytest ../../workers/ingestion/tests tests/ -v)
 
 echo "\n[2/3] Rodando verificação estática de qualidade e lint (ruff)..."
-(cd "$RAG_DIR" && uv run --extra dev ruff check src/pandora_rag/agents/ src/pandora_rag/cli.py tests/test_agents_*.py)
+(cd "$RAG_DIR" && uv run --extra dev ruff check src/pandora_rag/agents/ src/pandora_rag/cli.py src/pandora_rag/config.py tests/test_agents_*.py ../../workers/ingestion/src/pandora_ingestion/mascara.py)
 
 echo "\n[3/3] Executando demonstração ponta a ponta das 4 jornadas ($MODO_DEMO)..."
 TMP_OUT=$(mktemp -d)

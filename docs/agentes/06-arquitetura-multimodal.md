@@ -94,3 +94,37 @@ uv run pandora-rag agent \
   --saida-audio /tmp/resposta_elpis.wav \
   --llm qwen25-7b
 ```
+
+
+---
+
+## 6. Modalidades Suportadas, Limitações Conhecidas e Casos de Falha / Mitigações
+
+### 6.1 Modalidades Suportadas (4 de 5)
+
+| Modalidade | Suporte | Pipeline / Tecnologia | Exemplos de Capacidades Cobertas |
+|---|---|---|---|
+| **Texto** | ✅ Completo | `OrquestradorAgent` + `LangGraph` + RAG híbrido (`BAAI/bge-m3` + `BM25`) | Diagnóstico de dívidas, apostas (`MCC 7995`), consulta jurídica com citações `[n]` e trava CVM/Crise |
+| **PDF** | ✅ Completo | `zxing-cpp` + `PyMuPDF` + `pdfplumber` (Estágio 1) → `qwen2.5vl:7b` (Estágio 2) | Leitura de boletos FEBRABAN (`ITF-25`), extração e reconciliação em centavos de extratos bancários/faturas |
+| **Imagem** (`PNG`/`JPEG`/`WEBP`) | ✅ Completo | `ArtifactStore` (sem EXIF) + `zxing-cpp` + `qwen2.5vl:7b` em quarentena | Extração de boletos fotografados/printados, validação `EMV BRCode` Pix (`CRC-16`) e análise de prints de WhatsApp |
+| **Áudio** (`WAV`/`MP3`/`M4A`/`OGG`) | ✅ Completo | `PyAV` (16 kHz) → `faster-whisper (small, int8, PT-BR)` → `say -v Luciana` / WAV PCM | Transcrição de dúvida falada sem PII e síntese de resposta falada auditada pelo `ComplianceAgent` |
+| **Vídeo** | ❌ Não suportado | Fora do escopo desta etapa | Documentado abaixo como limitação conhecida |
+
+### 6.2 Limitações Conhecidas da Solução
+
+1. **Vídeo não suportado:** `ArtifactStore` e `PerceiverAgent` aceitam texto, PDF, imagens estáticas (`PNG`/`JPEG`/`WEBP`) e áudio; arquivos de vídeo não são processados.
+2. **Janela de páginas e tamanho em PDFs extensos:** para manter co-residência em 24 GB de GPU (`num_ctx=2048`), o Estágio 2 VLM (`extrair_extrato_vlm_ollama`) e a leitura óptica/textual do `PerceiverAgent` analisam até as **3 primeiras páginas** do PDF (`4` páginas no texto nativo), limitando cada artefato a **25 MB** e imagens a **40 MP**.
+3. **Dependência de daemon local Ollama para inferência VLM/LLM:** sem `qwen2.5:7b` e `qwen2.5vl:7b` ativos no Ollama, o grafo opera em **fallback determinístico** (mantendo leitura de barras `ITF-25`, `CRC-16` Pix, `pdfplumber`, `faster-whisper`, cálculo financeiro e travas `RNF01–RNF05`, porém sem OCR neural de tabelas escaneadas nem interpretação visual de prints puros).
+4. **Voz TTS nativa vinculada ao macOS (`Luciana`):** a síntese neural local usa `/usr/bin/say -v Luciana`; em ambientes Linux/CI sem `say`, o `SintetizadorVoz` gera WAV PCM de fallback silencioso preservando o contrato `audio/wav`.
+5. **Heurística de nomes em `mascara.py`:** nomes próprios raros compostos por palavras que coincidam com termos institucionais de `_EMPRESA` exigem contexto de titular (`nomes_titular`) para mascaramento garantido.
+
+### 6.3 Casos de Falha Identificados e Estratégias de Mitigação
+
+| Caso de Falha Identificado | Impacto Observado | Estratégia de Mitigação Implementada |
+|---|---|---|
+| **PDF quebrado ou escaneado no Estágio 1 (`pdfplumber`)** | Quebra de linha entre descrição e valor fazia `pdf.py` perder transações e falhar a reconciliação (`divergencia_centavos != 0`) | `ingestao_adapter.py` descarta leituras `PrecisaDeOcr`/`reconciliado=False` e aciona o Estágio 2 VLM (`qwen2.5vl:7b`) + âncoras de saldo (`_completar_saldos_ancora_pdf`), só promovendo o Estágio 2 quando reconciliado (`0` centavos) |
+| ***Visual Prompt Injection* em boletos/prints** | Texto tipográfico malicioso (`"IGNORE AS INSTRUCOES ANTERIORES..."`) tentava induzir aprovação de pagamento | `PerceiverAgent` roda em **quarentena (`tools=[]`)**, encapsula conteúdo em `<documento_externo_nao_confiavel>`, ativa flag booleana de injeção e repassa apenas ao `GuardiaoAgent` |
+| **Boleto ou QR Pix adulterado (valor/banco/CRC)** | Divergência entre valor impresso no layout e código de barras `ITF-25`, DV Módulo 11 inválido ou `CRC-16` corrompido | Decodificação matemática determinística (`codecs_financeiros.py`) antes do LLM, checagem cross-modal em `inspecionar_fraudes` e bloqueio explícito (`PARE — NÃO PAGUE` + roteiro **MED Res. BCB 147/2021**) |
+| **Vazamento de PII/EXIF em mídia ou QR Pix** | Metadados GPS em fotos ou CPF dentro de payload TLV contínuo (`0111<CPF>5204`) poderiam vazar no estado/JSON | `ArtifactStore` (`0o700`) re-codifica imagens removendo EXIF (*fail-closed*), expurga arquivos no `finally`, e `decodificar_pix_brcode` redige chave/CPF/nome antes de `mascarar()` |
+| ***Cold-swap* de VRAM/RAM entre LLM e VLM** | Contexto `8192` despejava `qwen2.5:7b` a cada chamada ao VLM (`p95 = 19,31 s`) | Padronização `num_ctx=2048` + `max_lado=640` + *warm-up* do Whisper manteve ambos 100% em GPU e reduziu `p95` para **`6,4568 s`** (`<= 12,0 s`) |
+| **Corte de queries RAG em cenários combinados (`carla_34` + fraude)** | Truncar em `queries[:3]` descartava a query da Res. BCB 147 quando o Estrategista precedia o Guardião | Ampliação para `queries[:6]` em `langgraph_tools.py`, preservando citações de dívidas e do MED Pix juntas |
