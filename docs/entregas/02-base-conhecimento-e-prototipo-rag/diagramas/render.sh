@@ -15,6 +15,9 @@ svg = re.search(r"<svg.*?</svg>", dom, re.S).group(0)
 vb = [float(x) for x in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
 svg = re.sub(r'style="max-width:[^"]*"', "", svg, count=1)
 svg = re.sub(r'<svg ', f'<svg width="{int(vb[2])}" height="{int(vb[3])}" xmlns:xlink="http://www.w3.org/1999/xlink" ', svg, count=1) if 'width=' not in svg.split(">")[0] else svg
+# fundo branco: sem ele o texto escuro some no tema escuro do GitHub
+svg = svg.replace("<svg ", '<svg style="background-color:#fff" ', 1)
+svg = re.sub(r"<br\s*>", "<br/>", svg).replace("&nbsp;", "&#160;")  # o DOM sai em HTML; SVG exige XML
 open(f"{f}.svg", "w", encoding="utf-8").write(svg)
 open(f"{t}/size", "w").write(f"{int(vb[2])+20},{int(vb[3])+20}")
 open(f"{t}/v.html", "w", encoding="utf-8").write(f'<html><body style="margin:10px;background:#fff">{svg}</body></html>')
