@@ -17,7 +17,26 @@ Construímos e validamos o **Primeiro Protótipo Multiagente do PANDORA** (Camad
   - **Exatidão Matemática (`RNF03`):** 100% dos cálculos (despesas vitais, folga real, Avalanche vs. Bola de Neve, perda líquida em *bets* e Módulo 10 FEBRABAN) rodam exclusivamente nas `@tool`s Python determinísticas, com taxas SGS datadas (`ref. fev/2026`).
   - **Anti-Alucinação (`RNF04`):** até 4 citações oficiais `[n]` sem preâmbulos nem cláusulas revogatórias, e portão de abstenção calibrado por domínio léxico e score também no corpus real (`corpus_local_bge_m3` e `corpus_local_bm25_hash`).
   - **Defesa Anti-*Prompt Injection* (`RNF05`) e Protocolo de Crise:** o texto de `documento_ocr` nunca entra no prompt do LLM (é isolado dentro da tool do `GuardiaoAgent`); e diante de ideação suicida direta ou indireta ou sinal de crise do LLM, o `CVV 188`, `CAPS AD` e `Jogadores Anônimos` abrem a resposta com o LLM bloqueado.
-- **Execução Simples & Suíte Completa (`65 testes passing`):** script único [`executar_entrega.sh`](executar_entrega.sh), gerador de pacote autocontido [`montar_zip.sh`](montar_zip.sh) e comandos `pandora-rag demo` / `pandora-rag agent`.
+- **Extensão Multimodal em Quarentena (*Perceiver–Executor*, `ADR-0004`):** suporta **4 modalidades** (**Texto**, **PDF**, **Imagem** e **Áudio PT-BR**):
+  - **Visão & OCR (`PerceiverAgent`, nó `0`, zero `@tools`):** `qwen2.5vl:7b` co-residente em `num_ctx=2048` + `zxing-cpp` (`ITF-25` 44↔47 dígitos, Módulo 10/11 e `EMV BRCode` Pix `CRC-16/CCITT-FALSE`), com *pass-by-reference* no `ArtifactStore` (`0o700`, sem EXIF, TTL 15 min).
+  - **Análise de Relatórios / Extratos em 2 Estágios (`ingestao_adapter.py` + `workers/ingestion`):** Estágio 1 (`pdfplumber`/CSV/OFX com reconciliação em centavos) e descarte automático para Estágio 2 VLM (`ExtratoDocumentalVLM`) quando incompleto.
+  - **Áudio PT-BR (`voz.py`):** entrada via `PyAV` (16 kHz) + `faster-whisper (small, int8)` e saída falada auditada pelo `ComplianceAgent` via `say -v Luciana` / WAV PCM.
+- **Execução Simples & Suíte Completa (`206 testes passing`):** script único [`executar_entrega.sh`](executar_entrega.sh), gerador de pacote autocontido [`montar_zip.sh`](montar_zip.sh) e comandos `pandora-rag demo` / `pandora-rag agent` (incluindo `--imagem`, `--pdf`, `--extrato`, `--audio`, `--qrcode-pix` e `--saida-audio`).
+
+---
+
+## 1.1 Modalidades, Limitações Conhecidas e Casos de Falha / Mitigações
+
+| Modalidade | Suporte | Uso no PANDORA |
+|---|---|---|
+| **Texto** | ✅ | Consultas financeiras, dívidas, apostas e RAG jurídico |
+| **PDF** | ✅ | Boletos FEBRABAN e extratos/faturas em 2 estágios com reconciliação em centavos |
+| **Imagem** (`PNG`/`JPEG`/`WEBP`) | ✅ | Fotos/prints de boletos, QR Codes Pix e prints de golpes (WhatsApp) |
+| **Áudio** (`WAV`/`MP3`/`M4A`/`OGG`) | ✅ | Perguntas por voz PT-BR e resposta falada auditada |
+| **Vídeo** | ❌ | Não suportado nesta entrega |
+
+- **Limitações conhecidas:** (1) Vídeo não suportado; (2) leitura VLM/PDF concentrada nas 3 primeiras páginas (`num_ctx=2048` para co-residência em 24 GB) com teto de 25 MB e 40 MP; (3) sem daemon Ollama local, o sistema opera em fallback determinístico offline (sem VLM neural); (4) voz `Luciana` nativa no macOS (fallback WAV PCM em Linux/CI).
+- **Casos de falha e mitigação:** detalhados com tabela completa em [`06-arquitetura-multimodal.md`](../../agentes/06-arquitetura-multimodal.md#6-modalidades-suportadas-limita%C3%A7%C3%B5es-conhecidas-e-casos-de-falha--mitiga%C3%A7%C3%B5es) (descarte de Estágio 1 não reconciliado → Estágio 2 VLM, bloqueio de *Visual Prompt Injection* em quarentena, validação matemática FEBRABAN/`CRC-16`, remoção *fail-closed* de EXIF e redação de PII em `payload_mascarado`).
 
 ---
 
@@ -49,16 +68,17 @@ Construímos e validamos o **Primeiro Protótipo Multiagente do PANDORA** (Camad
 | [`demo/demonstracao_multiagente.md`](demo/demonstracao_multiagente.md) | Trace completo legível das 4 jornadas executadas com **`qwen2.5:7b` + `corpus_local_bge_m3`** |
 | [`demo/demonstracao_multiagente.json`](demo/demonstracao_multiagente.json) | Saída JSON estruturada com estado, pareceres, *tool calls*, veredito e mensagens |
 | [`demo/abstencao-fora-de-dominio.json`](demo/abstencao-fora-de-dominio.json) | Prova executável do portão de abstenção (`RNF04`) fora de domínio |
+| [`demo/avaliacao_multimodal.json`](demo/avaliacao_multimodal.json) | Evidência ao vivo das 4 modalidades: 20 documentos (`100%` detecção fraude/injection, `p95=6,46s`), voz PT-BR (`10,06s`) e extrato Estágio 2 (`reconciliado=true`) |
 
 ### Documentação técnica, arquitetura geral e código-fonte
 
 | Área | Caminho | Descrição |
 |---|---|---|
-| **Documentação dos Agentes** | [`docs/agentes/README.md`](../../agentes/README.md) | Capítulos [01-arquitetura](../../agentes/01-arquitetura.md), [02-responsabilidades](../../agentes/02-responsabilidades.md), [03-fluxo-interacao](../../agentes/03-fluxo-interacao.md), [04-demonstracao](../../agentes/04-demonstracao.md) e [05-revisao-humana](../../agentes/05-revisao-humana.md) |
+| **Documentação dos Agentes** | [`docs/agentes/README.md`](../../agentes/README.md) | Capítulos [01-arquitetura](../../agentes/01-arquitetura.md) a [06-arquitetura-multimodal](../../agentes/06-arquitetura-multimodal.md) (modalidades, limitações e mitigações) |
 | **Arquitetura Geral do Sistema** | [`docs/arquitetura-geral.md`](../../arquitetura-geral.md) | Visão canônica em 6 camadas ligando Frontend, API Hexagonal, RAG, LangGraph, ML e Infra |
-| **Decisões Arquiteturais** | [`docs/adr/README.md`](../../adr/README.md) | `ADR-0001` (estado tipado), `ADR-0002` (`LangGraph` + Tool Calling) e `ADR-0003` (6 camadas) |
-| **Código dos Agentes** | [`services/rag/src/pandora_rag/agents/`](../../../services/rag/src/pandora_rag/agents/) | `models.py`, `llm_provider.py`, `langgraph_tools.py`, `personas_data.py`, `tools.py`, `specialists.py`, `graph.py`, `scenarios.py` |
-| **CLI e Testes** | [`services/rag/tests/`](../../../services/rag/tests/) | `test_agents_tools.py`, `test_agents_specialists.py`, `test_agents_graph.py` + suíte RAG (65 testes) |
+| **Decisões Arquiteturais** | [`docs/adr/README.md`](../../adr/README.md) | `ADR-0001`, `ADR-0002`, `ADR-0003` e `ADR-0004` (multimodal em quarentena) |
+| **Código dos Agentes** | [`services/rag/src/pandora_rag/agents/`](../../../services/rag/src/pandora_rag/agents/) | `perceiver.py`, `artifact_store.py`, `codecs_financeiros.py`, `ingestao_adapter.py`, `voz.py`, `eval_multimodal.py`, `specialists.py`, `graph.py`, `models.py` |
+| **Ingestão & Testes** | [`services/rag/tests/`](../../../services/rag/tests/) | `workers/ingestion/` + suíte unificada (`206 testes passing`) |
 
 ---
 
