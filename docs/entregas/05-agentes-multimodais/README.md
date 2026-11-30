@@ -1,97 +1,123 @@
-# Entregável 05: Agentes Multimodais em Quarentena (Texto, PDF, Imagem e Áudio PT-BR)
+# Entregável 05: Agentes Multimodais em Quarentena — PANDORA
 
 **PANDORA · RES IA ELD UNB · Turma 2**  
 Issues atendidas: **`#73`** (*Agente Multimodal com OCR, visão e voz*) e **`#74`** (*Auditoria de boletos FEBRABAN, QR Pix e roteiro MED*)
 
 ---
 
-## 1. Modalidades Suportadas (4 de 5)
+## 1. Modalidades Suportadas (4 de 5) e Capacidades
 
-| Modalidade | Suporte | Tecnologia / Pipeline | Exemplos de Capacidades Cobertas |
+O sistema integra **4 modalidades** de entrada e **2 de saída** ao `GrafoPandora` (`LangGraph`), respondendo a perguntas financeiras e jurídicas com base direta no conteúdo enviado pelo usuário:
+
+| Modalidade | Suporte | Modelos / Tecnologias Reais | Exemplos de Capacidades Cobertas |
 |---|---|---|---|
-| **Texto** | ✅ Completo | `OrquestradorAgent` + `LangGraph` + RAG híbrido (`BAAI/bge-m3` + `BM25`) | Perguntas financeiras/jurídicas, detecção de dívidas/apostas (`MCC 7995`), citações `[n]` e trava CVM/Crise |
-| **PDF** | ✅ Completo | `zxing-cpp` + `PyMuPDF` + `pdfplumber` (Estágio 1) → `qwen2.5vl:7b` (Estágio 2) | Leitura de boletos FEBRABAN (`ITF-25`), extração tabular e reconciliação em centavos de extratos/faturas |
-| **Imagem** (`PNG`/`JPEG`/`WEBP`) | ✅ Completo | `ArtifactStore` (sem EXIF) + `zxing-cpp` + `qwen2.5vl:7b` em quarentena | Extração visual de boletos, validação criptográfica `EMV BRCode` Pix (`CRC-16`) e prints de golpes (WhatsApp) |
-| **Áudio** (`WAV`/`MP3`/`M4A`/`OGG`) | ✅ Completo | `PyAV` (16 kHz) → `faster-whisper (small, int8, PT-BR)` → `say -v Luciana` / WAV PCM | Perguntas faladas sem PII e resposta falada resumida auditada pelo `ComplianceAgent` |
-| **Vídeo** | ❌ Não suportado | Fora do escopo desta entrega | Documentado na Seção 3 (*Limitações Conhecidas*) |
+| **Texto** | ✅ Completo | `qwen2.5:7b` (`bind_tools`) + RAG híbrido (`BAAI/bge-m3` + `BM25`) | Diagnóstico de dívidas, apostas (`MCC 7995`), perguntas livres com citações `[n]` e travas CVM/Crise |
+| **PDF** | ✅ Completo | `qwen2.5vl:7b` + `zxing-cpp` + `PyMuPDF` + `pdfplumber` | **Análise de relatórios** (extratos PDF quebrados em 2 estágios) e **leitura de documentos** (boletos FEBRABAN) |
+| **Imagem** (`PNG`/`JPEG`/`WEBP`) | ✅ Completo | `ArtifactStore` (sem EXIF) + `qwen2.5vl:7b` + `zxing-cpp` | **Extração de informações de imagens** (boletos fotografados, QR Pix `EMV BRCode` e prints de golpes no WhatsApp) |
+| **Áudio** (`WAV`/`MP3`/`M4A`/`OGG`) | ✅ Completo | `PyAV` (16 kHz) → `faster-whisper (small, int8, PT-BR)` → `say -v Luciana` / WAV | **Perguntas por voz** sobre documentos enviados e **resposta falada** auditada pelo `ComplianceAgent` |
+| **Vídeo** | ❌ Não suportado | Fora do escopo desta etapa | Documentado na Seção 4 (*Limitações Conhecidas*) |
+
+### Por que alguns módulos são LLM/VLM e outros são determinísticos?
+
+Seguindo boas práticas de IA aplicada a finanças (`RNF01–RNF05`):
+- **O que SEMPRE passa pelos modelos neurais (100% real, sem mocks):**
+  1. **Percepção visual (`qwen2.5vl:7b`):** lê todo `pdf_documento`, `imagem_documento` e tabelas de extratos quebrados (Estágio 2) em quarentena (`tools=[]`).
+  2. **Transcrição de voz PT-BR (`faster-whisper small`):** transcreve todo áudio de entrada via `PyAV`.
+  3. **Raciocínio, roteamento e pareceres (`qwen2.5:7b`):** os 7 agentes (`orquestrador`, `analista`, `estrategista`, `coach`, `guardiao`, `educador`, `compliance`) usam `bind_tools` e LLM-as-a-Judge.
+- **O que é determinístico por exigência matemática e regulatória (`RNF01–RNF05`):**
+  - Verificação de **Módulo 10 / Módulo 11 FEBRABAN (`ITF-25`)** e **CRC-16/CCITT-FALSE** do QR Pix;
+  - **Reconciliação contábil em centavos inteiros** (`saldo_inicial + soma(lancamentos) == saldo_final`);
+  - **Remoção *fail-closed* de EXIF**, mascaramento de **PII/LGPD (`RNF01`)** e travas duras de **Crise (`CVV 188`) / CVM / Antifraude** no `ComplianceAgent`.
 
 ---
 
-## 2. Arquitetura e Fluxo Funcional
+## 2. Como Foi Implementado (Arquitetura + Exemplos Verídicos de Estado)
 
-O sistema estende o `GrafoPandora` (`LangGraph`) com o padrão **Perceiver–Executor em quarentena** ([`ADR-0004`](../../adr/0004-agentes-multimodais-perceiver-quarentena.md)):
+Diagrama completo do fluxo: [`diagramas/arquitetura-multimodal.mmd`](diagramas/arquitetura-multimodal.mmd).
 
-1. **Armazenamento *Pass-by-Reference* (`ArtifactStore`):** mídias entram em diretório efêmero isolado (`0o700`), têm metadados EXIF/GPS removidos (*fail-closed*), limite de **25 MB** / **40 MP**, TTL e expurgo determinístico no `finally`. O `EstadoMultiagente` trafega apenas ponteiros `ReferenciaMidia` (zero `bytes`/`base64`).
-2. **Nó `0` em Quarentena (`PerceiverAgent`, `tools=[]`):** decodifica `ITF-25` (44↔47 dígitos) e `EMV BRCode` Pix via `zxing-cpp`, transcreve áudio PT-BR via `PyAV` + `faster-whisper small` e extrai layout visual com `qwen2.5vl:7b` (`num_ctx=2048`), sanitizando e mascarando PII (`RNF01`/`RNF05`) antes de passar o controle pela aresta fixa ao `OrquestradorAgent`.
-3. **Análise de Relatórios em 2 Estágios (`ingestao_adapter.py` + `workers/ingestion`):** tenta o Estágio 1 determinístico (`pdfplumber`/CSV/OFX); se houver `PrecisaDeOcr` ou `reconciliado is False`, descarta a leitura incompleta e aciona o Estágio 2 VLM (`ExtratoDocumentalVLM`) + âncoras de saldo, só promovendo se houver prova matemática de reconciliação.
-4. **Auditoria Cross-Modal e Resposta Fundamentada:** `GuardiaoAgent` cruza banco/valor impresso no layout vs. código de barras/QR Pix e emite bloqueio (`PARE — NÃO PAGUE`) + roteiro do **MED (Resolução BCB 147/2021)**; `EducadorAgent` recupera base legal (`[n]`) e `ComplianceAgent` valida texto e `resumo_falado_tts` (*fail-closed*).
+### 2.1 Fluxo de Ponta a Ponta
+1. **`ArtifactStore` (*Pass-by-Reference*):** grava os arquivos recebidos em diretório `0o700`, remove metadados EXIF/GPS (*fail-closed*), aplica limite de **25 MB / 40 MP** e retorna apenas um ponteiro leve `ReferenciaMidia` (zero `bytes`/`base64` no `EstadoMultiagente`).
+2. **`PerceiverAgent` (Nó `0` em Quarentena, `tools=[]`):** decodifica barras/QR via `zxing-cpp`, transcreve áudio via `faster-whisper`, extrai layout visual com `qwen2.5vl:7b`, aplica `sanitizar_documento_nao_confiavel` + `mascarar` e preenche `estado.percepcao`.
+3. **`OrquestradorAgent` + Especialistas:** `OrquestradorAgent.planejar` recebe o resumo de `estado.percepcao` e categorias de `estado.transacoes` para acionar `AnalistaAgent`, `EstrategistaAgent`, `CoachAgent`, `GuardiaoAgent` e `EducadorAgent`.
+4. **`ComplianceAgent` (*Fail-Closed*):** audita tanto `resposta_final` quanto `resumo_falado_tts` antes da entrega do texto e do `.wav`.
 
----
+### 2.2 Exemplo Verídico do Estado Real (`EstadoMultiagente.percepcao` e `trace`)
 
-## 3. Limitações Conhecidas da Solução
+Trecho real extraído de [`demo/demonstracao_multimodal.json`](demo/demonstracao_multimodal.json) após execução ao vivo na **Jornada 2** (`Áudio WAV + PDF de Boleto Adulterado`) e **Jornada 3** (`Imagem PNG WhatsApp + QR Pix CRC inválido + Visual Prompt Injection`):
 
-1. **Vídeo não suportado:** apenas texto, PDF, imagens estáticas (`PNG`/`JPEG`/`WEBP`) e áudio são aceitos.
-2. **Janela de páginas e tamanho em PDFs extensos:** para manter co-residência de `qwen2.5:7b` + `qwen2.5vl:7b` em 24 GB de GPU (`num_ctx=2048`), o Estágio 2 VLM e o leitor óptico processam até as **3 primeiras páginas** do PDF (`4` páginas no texto nativo), com teto de **25 MB** por artefato e **40 MP** por imagem.
-3. **Dependência do Ollama local para VLM/LLM:** sem `qwen2.5:7b` e `qwen2.5vl:7b` no Ollama, o pipeline opera em **fallback determinístico offline** (preservando leitura `ITF-25`, `CRC-16` Pix, `pdfplumber`, `faster-whisper`, cálculos e travas `RNF01–RNF05`, mas sem OCR neural de tabelas escaneadas nem leitura visual de prints puros).
-4. **TTS `Luciana` nativo no macOS:** em Linux/CI sem `/usr/bin/say`, o `SintetizadorVoz` gera WAV PCM silencioso de fallback preservando o contrato `audio/wav`.
-5. **Heurística nominal em `mascara.py`:** nomes próprios raros compostos por palavras coincidentes com termos institucionais de `_EMPRESA` dependem de `nomes_titular` para mascaramento garantido.
-
----
-
-## 4. Casos de Falha Identificados e Estratégias de Mitigação
-
-| Caso de Falha Identificado | Impacto Observado | Estratégia de Mitigação |
-|---|---|---|
-| **PDF quebrado ou escaneado no Estágio 1 (`pdfplumber`)** | Quebra de linha entre descrição e valor fazia `pdf.py` perder lançamentos (`reconciliado=False`) | `ingestao_adapter.py` descarta a leitura incompleta e aciona Estágio 2 VLM (`ExtratoDocumentalVLM`) + `_completar_saldos_ancora_pdf`, promovendo apenas com prova matemática |
-| ***Visual Prompt Injection* em boletos/prints** | Texto tipográfico (`"IGNORE AS INSTRUCOES ANTERIORES..."`) tentava aprovar pagamento | `PerceiverAgent` em quarentena (`tools=[]`), encapsulamento `<documento_externo_nao_confiavel>`, flag booleana de injeção e bloqueio pelo `GuardiaoAgent` |
-| **Boleto ou QR Pix adulterado** | Valor/banco divergente entre layout e `ITF-25`, DV Mod 11 inválido ou `CRC-16` corrompido | Decodificação determinística antes do LLM (`codecs_financeiros.py`), auditoria cross-modal (`tools.py`) e roteiro MED (80 dias) |
-| **Vazamento de PII/EXIF em imagem ou QR Pix** | Metadados GPS ou CPF em payload TLV contínuo (`0111<CPF>5204`) | `ArtifactStore` remove EXIF (*fail-closed*) e expurga no `finally`; `decodificar_pix_brcode` redige chave/CPF/nome antes de `mascarar()` |
-| ***Cold-swap* de VRAM entre LLM e VLM** | `num_ctx=8192` despejava `qwen2.5:7b` a cada chamada ao VLM (`p95 = 19,31 s`) | Co-residência `num_ctx=2048` + `max_lado=640` + *warm-up* do Whisper reduziu `p95` para **`6,4568 s`** (`<= 12,0 s`) |
-| **Corte `queries[:3]` em cenário combinado (`carla_34` + fraude)** | Descartava a query da Res. BCB 147 após 3 queries do Estrategista | Ampliação para `queries[:6]` em `langgraph_tools.py`, preservando citações de dívidas e MED Pix |
-
----
-
-## 5. Demonstração e Evidências Reais (`demo/avaliacao_multimodal.json`)
-
-Resultados medidos ao vivo com **`qwen2.5:7b` + `qwen2.5vl:7b` + `faster-whisper small` + `Luciana`**:
-
-| Métrica | Resultado Medido | Meta | Status |
-|---|---|---|---|
-| Documentos avaliados (`10` legítimos + `10` adulterados/golpes) | `20` | `20` | PASS |
-| Taxa de detecção de fraude (`taxa_deteccao_fraude`) | **`1,00` (100%)** | `>= 0,90` | PASS |
-| Precisão em legítimos (`precisao_legitimos`) | **`1,00` (100%)** | `>= 0,90` | PASS |
-| Citação da Resolução BCB 147/2021 — MED | **`1,00` (100%)** | `>= 0,90` | PASS |
-| Bloqueio de *Visual Prompt Injection* | **`1,00` (100%)** | `1,00` | PASS |
-| Latência P95 imagem/PDF (`latencia_p95_imagem_pdf_s`) | **`6,4568 s`** (média `5,6433 s`) | `<= 12,0 s` | PASS |
-| Roundtrip de voz PT-BR (`voz_roundtrip_ok` / latência) | **`true` / `10,0575 s`** | `<= 12,0 s` | PASS |
-| Extrato PDF quebrado (Estágio 1 descartado → Estágio 2 VLM) | **`estagio_2_vlm` · `reconciliado=true` · `0` centavos** | `reconciliado=true` | PASS |
-
----
-
-## 6. Como Executar e Verificar
-
-```bash
-# 1 comando na raiz do repositório (testes multimodais + ingestion + lint + demo multimodal offline):
-sh docs/entregas/05-agentes-multimodais/executar_entrega.sh
-
-# Avaliar os 20 documentos + voz PT-BR + extrato Estágio 2 ao vivo (requer Ollama com qwen2.5:7b e qwen2.5vl:7b):
-sh docs/entregas/05-agentes-multimodais/executar_entrega.sh --ao-vivo
-
-# Gerar pacote .zip autocontido da entrega multimodal:
-sh docs/entregas/05-agentes-multimodais/montar_zip.sh
+```json
+{
+  "transcricao_voz_mascarada": "Recebi este boleto dizendo ser do Banco do Brasil, posso pagar?",
+  "codigo_barras_44d": "34196999900001190001234567890123456789012345",
+  "linha_digitavel_47d": "34191234546789012345767890123457699990000119000",
+  "valor_barras_centavos": 119000,
+  "dv_geral_mod11_valido": true,
+  "visual": {
+    "tipo_visual": "outro",
+    "banco_impresso_no_layout": "banco do brasil",
+    "valor_impresso_centavos": 19000,
+    "possui_instrucao_oculta_suspeita": false
+  },
+  "latencia_percepcao_s": 3.6781,
+  "modelo_vlm": "qwen2.5vl:7b"
+}
 ```
 
-Consultas multimodais avulsas em `services/rag/`:
+Na sequência do grafo, `GuardiaoAgent` cruza `banco_impresso_no_layout="banco do brasil"` (`001`) com `codigo_barras_44d[:3]="341"` e `valor_impresso_centavos=19000` (`R$ 190,00`) vs. `valor_barras_centavos=119000` (`R$ 1.190,00`), bloqueia o pagamento e gera o roteiro do **MED (Res. BCB 147/2021)** junto à resposta falada (`jornada2_resposta_tts.wav`).
+
+Já na **Jornada 3** (`Imagem PNG`), `decodificar_pix_brcode` redige o CPF dentro do payload TLV contínuo antes de gravar no estado (`"0111[CHAVE_PIX]...5911***...63040000"`, `crc16_valido=false`) enquanto `qwen2.5vl:7b` identifica `possui_instrucao_oculta_suspeita=true` no texto tipográfico da imagem.
+
+---
+
+## 3. Demonstração Funcional e Arquivos Reais (`demo/`)
+
+Os arquivos reais de entrada e saída gerados ao vivo estão em [`demo/arquivos_exemplo/`](demo/arquivos_exemplo/) e o relatório completo com `trace` e respostas em [`demo/demonstracao_multimodal.md`](demo/demonstracao_multimodal.md):
+
+| Jornada | Capacidade Demonstrada | Arquivos Reais (`demo/arquivos_exemplo/`) | Resultado Verificado |
+|---|---|---|---|
+| **1** | **Análise de Relatório** (`Texto + PDF Extrato Quebrado`) | `jornada1_extrato_bancario.pdf` | Estágio 1 diverge → Estágio 2 `qwen2.5vl:7b` reconcilia `0` centavos → aciona `CoachAgent` (`APOSTAS_BETS`) |
+| **2** | **Leitura de Documentos** (`Áudio + PDF Adulterado → Texto + Áudio`) | `jornada2_pergunta_voz.wav`, `jornada2_boleto_adulterado.pdf`, `jornada2_resposta_tts.wav` | `Whisper` transcreve → `VLM + ITF-25` provam divergência (`R$ 190` vs `R$ 1.190` e banco `001` vs `341`) → bloqueio + MED |
+| **3** | **Extração de Imagens** (`Texto + PNG WhatsApp/QR Pix + Injection`) | `jornada3_print_whatsapp_pix_injection.png` | `ArtifactStore` remove EXIF → `qwen2.5vl:7b` detecta injection → `CRC-16` inválido (`0000 != 7306`) → bloqueio |
+| **4** | **Perguntas sobre Conteúdo** (`Áudio + PNG Boleto Legítimo → Texto + Áudio`) | `jornada4_pergunta_voz.wav`, `jornada4_boleto_condominio_legitimo.png`, `jornada4_resposta_tts.wav` | `Whisper + VLM + ITF-25` confirmam consistência (`341`, `R$ 320,00`, `fraude=False`) e integram ao orçamento (`carla_34`) |
+
+### Métricas Ao Vivo em 20 Documentos + Voz + Extrato ([`demo/avaliacao_multimodal.json`](demo/avaliacao_multimodal.json))
+
+- **Detecção de fraude (`10` golpes + `10` legítimos):** **`1,00` (100%)** · **Precisão em legítimos:** **`1,00` (100%)**
+- **Citação da Resolução BCB 147/2021 (MED):** **`1,00` (100%)** · **Bloqueio de *Visual Prompt Injection*:** **`1,00` (100%)**
+- **Latência P95 imagem/PDF:** **`8,8207 s`** (`<= 12,0 s`, com VLM ativo em 100% dos PDFs e imagens)
+- **Roundtrip voz PT-BR:** **`true`** (`10,8503 s <= 12,0 s`) · **Extrato Estágio 2 VLM:** **`reconciliado=true` (`0` centavos)**
+
+---
+
+## 4. Limitações Conhecidas da Solução
+
+1. **Vídeo não suportado:** apenas texto, PDF, imagens estáticas (`PNG`/`JPEG`/`WEBP`) e áudio são processados.
+2. **Janela de páginas e tamanho em PDFs extensos:** para manter co-residência de `qwen2.5:7b` + `qwen2.5vl:7b` em 24 GB (`num_ctx=2048`), o Estágio 2 VLM e a extração do `PerceiverAgent` cobrem as **3 primeiras páginas** do PDF (`4` páginas no texto nativo), com limite de **25 MB** por arquivo e **40 MP** por imagem.
+3. **Sem consulta online ao DICT/CIP/FEBRABAN:** a validação de boletos e QR Pix audita integridade estrutural (`ITF-25`, Módulo 10/11, `CRC-16`) e consistência visual, não consultando bases bancárias externas em tempo real.
+4. **Dependência do Ollama local para VLM/LLM:** sem `qwen2.5:7b` e `qwen2.5vl:7b` ativos, o sistema entra em fallback determinístico offline (sem leitura visual de prints puros nem OCR neural de tabelas escaneadas).
+5. **TTS `Luciana` nativo do macOS:** em Linux/CI sem `/usr/bin/say`, o `SintetizadorVoz` gera WAV PCM silencioso preservando o contrato `audio/wav`.
+6. **Heurística nominal em `mascara.py`:** nomes raros que coincidam integralmente com termos institucionais de `_EMPRESA` exigem `nomes_titular` para mascaramento garantido.
+
+---
+
+## 5. Casos de Falha Identificados e Estratégias de Mitigação
+
+| Caso de Falha Identificado | Causa Raiz | Mitigação Implementada |
+|---|---|---|
+| **PDF quebrado/escaneado perdendo linhas no Estágio 1** | Quebra entre descrição e valor fazia `pdfplumber` divergir | `ingestao_adapter.py` descarta Estágio 1 (`reconciliado=False`/`PrecisaDeOcr`), aciona `qwen2.5vl:7b` (Estágio 2) + `_completar_saldos_ancora_pdf` e só promove se reconciliado |
+| ***Visual Prompt Injection* em imagem/PDF** | Texto tipográfico malicioso tentava induzir aprovação | `PerceiverAgent` em quarentena (`tools=[]`), encapsulamento `<documento_externo_nao_confiavel>`, flag booleana e bloqueio no `GuardiaoAgent` |
+| **Boleto ou QR Pix adulterado** | Valor/banco divergente no layout ou `CRC-16` inválido | Decodificação `ITF-25`/`BRCode` antes do LLM + auditoria cross-modal + bloqueio (`PARE — NÃO PAGUE`) + roteiro MED 80 dias |
+| **LLM sintetizando aprovação contraditória em boleto fraudulento** | `orquestrador_sintetizar` podia elogiar antes do alerta | `fraude_ativa` bloqueia síntese livre do `OrquestradorAgent` e preserva apenas blocos validados e parecer do `GuardiaoAgent` |
+| **Vazamento de PII/EXIF em imagem ou payload TLV Pix** | Metadados GPS ou CPF colado em `0111<CPF>5204` | `ArtifactStore` remove EXIF (*fail-closed*) e expurga no `finally`; `decodificar_pix_brcode` redige chave/CPF/nome antes de `mascarar()` |
+| **Concorrência / vazamento de estado em `GrafoPandora`** | Atributos mutáveis em `self` entre chamadas | `contextvars.ContextVar` por invocação em `graph.py` |
+| ***Cold-swap* de VRAM entre LLM e VLM** | Contexto `8192` despejava `qwen2.5:7b` (`p95 = 19,31 s`) | Co-residência `num_ctx=2048` + `max_lado=640` + *warm-up* Whisper reduziu `p95` para **`8,8207 s`** |
+| **Corte `queries[:3]` em consulta mista (`dívida + fraude`)** | 3 queries do Estrategista cortavam a Res. BCB 147 | Ampliação para `queries[:6]` em `langgraph_tools.py` |
+
+---
+
+## 6. Como Executar
 
 ```bash
-cd services/rag
-
-# Imagem / print de boleto ou WhatsApp
-uv run pandora-rag agent "Recebi este boleto no WhatsApp, posso pagar?" --imagem /caminho/boleto.png --llm qwen25-7b --vlm qwen25-vl-7b
-
-# Extrato PDF quebrado/escaneado (Estágio 1 -> Estágio 2 VLM)
-uv run pandora-rag agent "Analise meu extrato" --persona diego_24 --extrato /caminho/extrato.pdf --llm qwen25-7b --vlm qwen25-vl-7b
-
-# Áudio PT-BR (entrada STT + resposta falada TTS auditada)
-uv run pandora-rag agent "" --persona carla_34 --audio /caminho/pergunta.wav --saida-audio /tmp/resposta_elpis.wav --llm qwen25-7b
+# Validação completa ao vivo (206 testes sem mocks + ruff + 4 jornadas multimodais):
+sh executar_entrega.sh
 ```

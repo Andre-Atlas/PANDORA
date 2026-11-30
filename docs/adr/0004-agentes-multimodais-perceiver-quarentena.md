@@ -1,6 +1,6 @@
 # ADR-0004: Arquitetura Multimodal em Quarentena (*Perceiver–Executor*) e Otimização sobre `workers/ingestion`
 
-- **Status:** Proposto (Gate 1)
+- **Status:** Aceito (validado ao vivo com `qwen2.5:7b` + `qwen2.5vl:7b` + `faster-whisper small` + `Luciana`)
 - **Data:** 2026-11-26
 - **Decisores:** Equipe PANDORA (RES IA ELD UNB — Turma 2)
 - **Estende:** [ADR-0002](0002-orquestracao-langgraph-tool-calling.md) e [ADR-0003](0003-arquitetura-geral-sistema-pandora.md)

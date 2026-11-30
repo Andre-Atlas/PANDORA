@@ -1,9 +1,11 @@
-"""Testes da Tarefa 2: ArtifactStore (EXIF/TTL), codecs ITF-25/BRCode e ingestão em 2 estágios."""
+"""Testes reais (zero mocks): ArtifactStore (EXIF/TTL/limites), codecs ITF-25/BRCode e Estágio 2 VLM ao vivo."""
 from __future__ import annotations
 
 import io
 from pathlib import Path
 
+import pymupdf
+import pytest
 from PIL import Image
 from reportlab.graphics.barcode.common import I2of5
 from reportlab.graphics.barcode.qr import QrCodeWidget
@@ -11,7 +13,7 @@ from reportlab.graphics.shapes import Drawing
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-from pandora_rag.agents.artifact_store import ArtifactStore
+from pandora_rag.agents.artifact_store import MAX_ARTEFATO_BYTES, ArtifactStore
 from pandora_rag.agents.codecs_financeiros import (
     barras_44_para_linha_digitavel_47,
     calcular_crc16_ccitt_false,
@@ -21,8 +23,10 @@ from pandora_rag.agents.codecs_financeiros import (
     modulo_11_febraban,
     validar_barras_44,
 )
-from pandora_rag.agents.ingestao_adapter import ingerir_extrato_adaptado
-from pandora_rag.agents.models import ExtratoDocumentalVLM, LancamentoExtratoVLM
+from pandora_rag.agents.ingestao_adapter import (
+    extrair_extrato_vlm_ollama,
+    ingerir_extrato_adaptado,
+)
 
 
 def _barras_44_valida(banco: str = "001", valor_centavos: int = 119800) -> str:
@@ -33,7 +37,11 @@ def _barras_44_valida(banco: str = "001", valor_centavos: int = 119800) -> str:
     return f"{sem_dv[:4]}{dv}{sem_dv[4:]}"
 
 
-def _montar_pix_brcode_valido(chave: str = "12345678900", nome: str = "FULANO DE TAL", valor: str = "1800.00") -> str:
+def _montar_pix_brcode_valido(
+    chave: str = "12345678900",
+    nome: str = "FULANO DE TAL",
+    valor: str = "1800.00",
+) -> str:
     gui = "0014br.gov.bcb.pix"
     c_chave = f"01{len(chave):02d}{chave}"
     tag26_val = gui + c_chave
@@ -53,7 +61,7 @@ def _montar_pix_brcode_valido(chave: str = "12345678900", nome: str = "FULANO DE
     return corpo + crc
 
 
-def test_artifact_store_remove_exif_e_expurga():
+def test_artifact_store_remove_exif_rejeita_invalidos_e_expurga():
     store = ArtifactStore()
     img = Image.new("RGB", (2400, 1200), color="white")
     exif = Image.Exif()
@@ -74,14 +82,21 @@ def test_artifact_store_remove_exif_e_expurga():
     assert salva.size == (2400, 1200)
     assert len(salva.getexif()) == 0
 
-    vlm_img = Image.open(io.BytesIO(store.obter_imagem_vlm_bytes(ref.artefato_id, max_lado=960)))
-    assert max(vlm_img.size) == 960
+    vlm_img = Image.open(io.BytesIO(store.obter_imagem_vlm_bytes(ref.artefato_id, max_lado=640)))
+    assert max(vlm_img.size) == 640
+
+    with pytest.raises(ValueError):
+        store.registrar_bytes(b"<svg/>", tipo="imagem_documento", nome_original="x.svg", mime_type="image/svg+xml")
+    with pytest.raises(ValueError):
+        store.registrar_bytes(b"a" * (MAX_ARTEFATO_BYTES + 1), tipo="pdf_documento", nome_original="g.pdf", mime_type="application/pdf")
+    with pytest.raises(ValueError):
+        store.obter_bytes("../invalido")
 
     assert store.expurgar_tudo() == 1
     assert not store.diretorio.exists()
 
 
-def test_codecs_itf25_44_47_e_brcode_pix_crc16():
+def test_codecs_itf25_44_47_e_brcode_pix_crc16_e_redacao_pii():
     barras = _barras_44_valida("001", 119800)
     dv_ok, valor = validar_barras_44(barras)
     assert dv_ok is True
@@ -91,19 +106,25 @@ def test_codecs_itf25_44_47_e_brcode_pix_crc16():
     assert len(linha47) == 47
     assert linha_digitavel_47_para_barras_44(linha47) == barras
 
-    brcode = _montar_pix_brcode_valido()
+    brcode = _montar_pix_brcode_valido(chave="12345678900", nome="MARIA APARECIDA")
     dados_ok = decodificar_pix_brcode(brcode)
     assert dados_ok.crc16_valido is True
     assert dados_ok.valor_centavos == 180000
     assert dados_ok.suspeito is False
+    assert "12345678900" not in dados_ok.payload_mascarado
+    assert "MARIA APARECIDA" not in dados_ok.payload_mascarado
 
     brcode_adulterado = brcode[:-4] + "0000"
     dados_ruim = decodificar_pix_brcode(brcode_adulterado)
     assert dados_ruim.crc16_valido is False
     assert dados_ruim.suspeito is True
 
+    # Tag 54 negativa não pode quebrar com ValidationError
+    dados_neg = decodificar_pix_brcode("0002015406-10.006304ABCD")
+    assert dados_neg.suspeito is True
 
-def test_zxingcpp_le_itf25_e_qrcode_de_pdf(tmp_path: Path):
+
+def test_zxingcpp_le_itf25_e_qrcode_de_pdf_e_png(tmp_path: Path):
     barras = _barras_44_valida("341", 25000)
     brcode = _montar_pix_brcode_valido(valor="250.00")
 
@@ -117,37 +138,35 @@ def test_zxingcpp_le_itf25_e_qrcode_de_pdf(tmp_path: Path):
     d.drawOn(c, 50, 480)
     c.save()
 
-    achados = ler_codigos_imagem_ou_pdf(pdf_path.read_bytes(), "application/pdf")
-    assert achados["barras_44"] == barras
-    assert achados["qr_pix_bruto"] == brcode
+    achados_pdf = ler_codigos_imagem_ou_pdf(pdf_path.read_bytes(), "application/pdf")
+    assert achados_pdf["barras_44"] == barras
+    assert achados_pdf["qr_pix_bruto"] == brcode
+
+    png_path = tmp_path / "boleto_qr.png"
+    with pymupdf.open(str(pdf_path)) as doc:
+        png_path.write_bytes(doc[0].get_pixmap(dpi=180).tobytes("png"))
+    achados_png = ler_codigos_imagem_ou_pdf(png_path.read_bytes(), "image/png")
+    assert achados_png["barras_44"] == barras
+    assert achados_png["qr_pix_bruto"] == brcode
 
 
-def test_ingestao_adapter_descarta_pdf_incompleto_e_usa_estagio_2_vlm(tmp_path: Path):
+def test_ingestao_adapter_descarta_pdf_incompleto_e_usa_estagio_2_vlm_ao_vivo(tmp_path: Path):
     pdf_path = tmp_path / "quebrado.pdf"
     c = canvas.Canvas(str(pdf_path))
     c.drawString(40, 800, "Periodo: 01/10/2026 a 31/10/2026")
     c.drawString(40, 780, "Data Descricao Valor")
     c.drawString(40, 760, "SALDO ANTERIOR 1.000,00")
     c.drawString(40, 740, "05/10/2026 ALUGUEL APARTAMENTO -500,00")
-    c.drawString(40, 720, "SALDO FINAL 300,00")  # falta -200,00 -> Estágio 1 fica divergente (-20000)
+    c.drawString(40, 720, "06/10/2026 PIX ENVIADO BETANO BET")
+    c.drawString(80, 705, "-200,00")  # descrição quebrada -> Estágio 1 diverge
+    c.drawString(40, 685, "SALDO FINAL 300,00")
     c.save()
-
-    def vlm_mock(_bytes: bytes) -> ExtratoDocumentalVLM:
-        return ExtratoDocumentalVLM(
-            eh_fatura_cartao=False,
-            saldo_inicial_brl="1.000,00",
-            saldo_final_ou_total_brl="300,00",
-            lancamentos=[
-                LancamentoExtratoVLM(data="05/10/2026", descricao="ALUGUEL APARTAMENTO", valor_brl="500,00", natureza="D"),
-                LancamentoExtratoVLM(data="06/10/2026", descricao="PIX ENVIADO BETANO BET", valor_brl="200,00", natureza="D"),
-            ],
-        )
 
     res = ingerir_extrato_adaptado(
         "quebrado.pdf",
         pdf_path.read_bytes(),
         persona_id="diego_24",
-        extrator_vlm_fn=vlm_mock,
+        extrator_vlm_fn=lambda b: extrair_extrato_vlm_ollama(b, modelo_vlm="qwen2.5vl:7b"),
     )
     assert res.estagio_usado == "estagio_2_vlm"
     assert res.reconciliado is True

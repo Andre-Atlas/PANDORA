@@ -107,26 +107,38 @@ class TranscritorVoz:
 
 
 def compilar_resumo_falado_tts(estado: EstadoMultiagente) -> str:
-    """Compila resumo claro para voz (35-55 palavras) a partir do rascunho aprovado pelo Compliance."""
+    """Compila resumo claro para voz (35-55 palavras) priorizando síntese do LLM quando segura."""
     if estado.veredito and estado.veredito.crise_acionada:
         return (
             "Você não precisa enfrentar isso sozinho. Pause agora qualquer decisão financeira e ligue "
             "gratuitamente para o CVV no número 188, atendimento 24 horas e sigiloso, ou procure o CAPS AD."
-        )
-    if estado.inspecao_fraude and estado.inspecao_fraude.fraude_detectada:
-        return (
-            "Atenção: pare e não pague este boleto nem faça novas transferências. Detectamos sinais de "
-            "fraude no documento analisado. Se você já enviou um Pix, acione o Mecanismo Especial de "
-            "Devolução no aplicativo do seu banco em até 80 dias."
         )
     if estado.veredito and estado.veredito.bloqueio_cvm_acionado:
         return (
             "Pelas regras da CVM, eu não faço recomendação específica de ativos ou bancos. "
             "Compare sempre liquidez diária, proteção do FGC ou Tesouro Nacional e rendimento atrelado à Selic ou ao CDI."
         )
+    if estado.inspecao_fraude and estado.inspecao_fraude.fraude_detectada:
+        base_seg = (
+            "Atenção: pare e não pague este documento nem faça novas transferências. "
+            "Acione o Mecanismo Especial de Devolução no aplicativo do seu banco em até 80 dias."
+        )
+        parecer_gua = (
+            estado.pareceres_agentes.get("orquestrador_sintese")
+            or estado.pareceres_agentes.get("guardiao")
+            or ""
+        ).strip()
+        base = f"{base_seg} {parecer_gua}".strip() if parecer_gua else base_seg
+    else:
+        base = (
+            estado.pareceres_agentes.get("orquestrador_sintese")
+            or estado.resposta_final
+            or estado.rascunho_resposta
+            or ""
+        )
 
-    base = estado.resposta_final or estado.rascunho_resposta or ""
-    sem_urls = _RE_URL.sub("", base)
+    pre_masc, _ = mascarar(base)
+    sem_urls = _RE_URL.sub("", pre_masc)
     sem_cit = _RE_CITACAO_INLINE.sub("", sem_urls)
     limpo = re.sub(r"\s+", " ", sem_cit.replace("\n", " ")).strip()
     palavras = limpo.split()

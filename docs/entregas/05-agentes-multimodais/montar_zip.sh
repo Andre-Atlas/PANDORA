@@ -1,35 +1,65 @@
 #!/bin/sh
-# Monta o pacote .zip autocontido do Entregável 05 (Agentes Multimodais).
+# Monta uma pasta e um pacote .zip contendo SOMENTE os entregáveis multimodais (sem o resto do sistema).
 # Uso, na raiz do repositório:
 #   sh docs/entregas/05-agentes-multimodais/montar_zip.sh [SAIDA.zip]
 set -e
 
 RAIZ=$(git rev-parse --show-toplevel)
 E="$RAIZ/docs/entregas/05-agentes-multimodais"
-SAIDA=${1:-"$RAIZ/PANDORA-entregavel-05-agentes-multimodais.zip"}
+SAIDA=${1:-"$RAIZ/PANDORA-entrega-multimodal.zip"}
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 
-P="$T/PANDORA-entregavel-05-agentes-multimodais"
-mkdir -p "$P/entregavel" "$P/documentacao/agentes" "$P/documentacao/adr" "$P/codigo/services" "$P/codigo/workers" "$P/codigo/docs/evidencias/datasets"
+P="$T/PANDORA-entrega-multimodal"
+mkdir -p \
+  "$P/documentacao" \
+  "$P/diagramas" \
+  "$P/demo" \
+  "$P/codigo_multimodal/agents" \
+  "$P/codigo_multimodal/ingestion" \
+  "$P/codigo_multimodal/tests"
 
-cp "$E/README.md" "$E/executar_entrega.sh" "$E/montar_zip.sh" "$P/entregavel/"
-cp -R "$E/diagramas" "$E/demo" "$P/entregavel/"
+# 1. Guia executivo, script de validação e diagramas da entrega multimodal
+cp "$E/README.md" "$E/executar_entrega.sh" "$P/"
+cp -R "$E/diagramas/." "$P/diagramas/"
+cp -R "$E/demo/." "$P/demo/"
 
-cp "$RAIZ"/docs/agentes/06-arquitetura-multimodal.md "$RAIZ"/docs/agentes/README.md "$P/documentacao/agentes/"
-cp -R "$RAIZ/docs/agentes/runs" "$P/documentacao/agentes/"
-cp "$RAIZ/docs/adr/0004-agentes-multimodais-perceiver-quarentena.md" "$RAIZ/docs/adr/README.md" "$P/documentacao/adr/"
-cp "$RAIZ/docs/arquitetura-geral.md" "$P/documentacao/"
-cp "$RAIZ/README.md" "$P/"
+# 2. Documentação técnica e ADR específicos da arquitetura multimodal
+cp "$RAIZ/docs/agentes/06-arquitetura-multimodal.md" "$P/documentacao/"
+cp "$RAIZ/docs/adr/0004-agentes-multimodais-perceiver-quarentena.md" "$P/documentacao/"
 
-rsync -a --exclude data --exclude checkpoints --exclude .venv --exclude __pycache__ --exclude .pytest_cache --exclude .env \
-  "$RAIZ/services/rag" "$P/codigo/services/"
-rsync -a --exclude .venv --exclude __pycache__ --exclude .pytest_cache --exclude .env \
-  "$RAIZ/workers/ingestion" "$P/codigo/workers/"
-cp "$RAIZ/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv" \
-  "$P/codigo/docs/evidencias/datasets/"
+# 3. Somente código-fonte e testes diretamente ligados aos agentes multimodais e à extensão de ingestão
+cp \
+  "$RAIZ/services/rag/src/pandora_rag/agents/artifact_store.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/codecs_financeiros.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/demo_multimodal.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/eval_multimodal.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/graph.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/ingestao_adapter.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/langgraph_tools.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/llm_provider.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/models.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/perceiver.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/specialists.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/tools.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/voz.py" \
+  "$RAIZ/services/rag/src/pandora_rag/agents/__init__.py" \
+  "$P/codigo_multimodal/agents/"
+
+cp \
+  "$RAIZ/workers/ingestion/src/pandora_ingestion/mascara.py" \
+  "$RAIZ/workers/ingestion/src/pandora_ingestion/esquema.py" \
+  "$RAIZ/workers/ingestion/src/pandora_ingestion/pdf.py" \
+  "$RAIZ/workers/ingestion/src/pandora_ingestion/importador.py" \
+  "$P/codigo_multimodal/ingestion/"
+
+cp \
+  "$RAIZ/services/rag/tests/test_agents_multimodal_codecs.py" \
+  "$RAIZ/services/rag/tests/test_agents_voz_perceiver.py" \
+  "$RAIZ/services/rag/tests/test_agents_multimodal_graph.py" \
+  "$P/codigo_multimodal/tests/"
 
 rm -f "$SAIDA"
-(cd "$T" && zip -rq "$SAIDA" PANDORA-entregavel-05-agentes-multimodais -x '*.DS_Store')
+(cd "$T" && zip -rq "$SAIDA" PANDORA-entrega-multimodal -x '*.DS_Store')
 echo "$SAIDA"
 unzip -l "$SAIDA" | tail -1

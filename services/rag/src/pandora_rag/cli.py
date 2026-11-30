@@ -260,6 +260,26 @@ def demo(
         typer.echo(f"\nArtefatos gravados em: {saida_dir}")
 
 
+@app.command("demo-multimodal")
+def demo_multimodal_cmd(
+    llm: str = "qwen25-7b",
+    vlm: str = "qwen25-vl-7b",
+    saida_dir: Path = Path("../../docs/entregas/05-agentes-multimodais/demo"),
+) -> None:
+    """Executa ao vivo as 4 jornadas multimodais (Texto, PDF, Imagem, Áudio PT-BR) e exporta evidências."""
+    from pandora_rag.agents.demo_multimodal import executar_demonstracao_multimodal
+
+    jornadas = executar_demonstracao_multimodal(saida_dir=saida_dir, llm=llm, vlm=vlm)
+    typer.echo(f"Demonstração multimodal concluída ({len(jornadas)} jornadas ao vivo):")
+    for j in jornadas:
+        res = j["resultado"]
+        typer.echo(
+            f"- {j['id']}: modo={res['modo']}, tool_calls={res['total_tool_calls']}, "
+            f"latencia={res['latencia_s']}s, aprovado={res['veredito']['aprovado']}"
+        )
+    typer.echo(f"Artefatos gravados em: {saida_dir}")
+
+
 @app.command("gerar-trilha")
 def gerar_trilha(
     saida: str = "",

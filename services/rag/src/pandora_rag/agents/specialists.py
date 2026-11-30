@@ -211,7 +211,8 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     norm = _normalizar_texto(texto_limpo)
     intencoes: list[str] = []
 
-    if re.search(
+    tem_dividas_extrato = any(t.category == "DIVIDA_JUROS" for t in estado.transacoes)
+    if tem_dividas_extrato or re.search(
         r"\b(?:dividas?|rotativo|cart(?:ao|oes)|faturas?|emprestimos?|consignados?|atrasad[oa]s?|"
         r"superendividamento|superendividad[oa]|priorizar|pagar\s+primeiro|juros|luz\s+atrasada|"
         r"conta\s+de\s+luz)\b",
@@ -219,7 +220,8 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     ):
         intencoes.append("dividas")
 
-    tem_termo_aposta = bool(
+    tem_bets_extrato = any(t.is_bet for t in estado.transacoes)
+    tem_termo_aposta = tem_bets_extrato or bool(
         re.search(
             r"\b(?:apostas?|apostar|apostei|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br)\b",
             norm,
@@ -228,17 +230,21 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     if tem_termo_aposta:
         intencoes.append("bets")
 
+    tem_fraude_extrato = any(t.category == "FRAUDE_SUSPEITA" for t in estado.transacoes)
     tem_fraude_multimodal = bool(
-        estado.percepcao is not None
-        and (
-            estado.percepcao.codigo_barras_44d
-            or estado.percepcao.pix_brcode
-            or (
-                estado.percepcao.visual is not None
-                and (
-                    estado.percepcao.visual.tipo_visual in {"boleto", "print_whatsapp", "comprovante_pix"}
-                    or estado.percepcao.visual.possui_instrucao_oculta_suspeita
-                    or bool(estado.percepcao.visual.sinais_engenharia_social)
+        tem_fraude_extrato
+        or (
+            estado.percepcao is not None
+            and (
+                estado.percepcao.codigo_barras_44d
+                or estado.percepcao.pix_brcode
+                or (
+                    estado.percepcao.visual is not None
+                    and (
+                        estado.percepcao.visual.tipo_visual in {"boleto", "print_whatsapp", "comprovante_pix"}
+                        or estado.percepcao.visual.possui_instrucao_oculta_suspeita
+                        or bool(estado.percepcao.visual.sinais_engenharia_social)
+                    )
                 )
             )
         )
@@ -296,6 +302,48 @@ def _montar_blocos_sintese(
         and estado.persona_id not in PERFIS_PERSONAS
         and not estado.transacoes
     )
+
+    if estado.percepcao is not None:
+        p_mm = estado.percepcao
+        linhas_mm: list[str] = []
+        if p_mm.transcricao_voz_mascarada:
+            linhas_mm.append(f"- Transcrição de áudio PT-BR (mascarada): \"{p_mm.transcricao_voz_mascarada}\"")
+        if p_mm.visual is not None:
+            val_imp = (
+                _formatar_brl(p_mm.visual.valor_impresso_centavos / 100.0)
+                if p_mm.visual.valor_impresso_centavos is not None
+                else "não identificado"
+            )
+            linhas_mm.append(
+                f"- Extração visual ({p_mm.modelo_vlm}): tipo={p_mm.visual.tipo_visual}, "
+                f"banco={p_mm.visual.banco_impresso_no_layout or 'não informado'}, valor impresso={val_imp}"
+            )
+        if p_mm.codigo_barras_44d:
+            val_bar = (
+                _formatar_brl(p_mm.valor_barras_centavos / 100.0)
+                if p_mm.valor_barras_centavos is not None
+                else "não identificado"
+            )
+            linhas_mm.append(
+                f"- Código de barras ITF-25 lido: banco={p_mm.codigo_barras_44d[:3]}, "
+                f"valor={val_bar}, DV Mod 11={'válido' if p_mm.dv_geral_mod11_valido else 'inválido'}"
+            )
+        if p_mm.pix_brcode is not None:
+            linhas_mm.append(
+                f"- QR Code Pix EMV BRCode: CRC-16={'válido' if p_mm.pix_brcode.crc16_valido else 'inválido'}, "
+                f"tipo_chave={p_mm.pix_brcode.tipo_chave or 'não identificado'}"
+            )
+        if p_mm.extrato_lido_qtd > 0:
+            rec_txt = (
+                "reconciliado (0 centavos)"
+                if p_mm.extrato_reconciliado is True
+                else ("divergente" if p_mm.extrato_reconciliado is False else "sem saldo âncora")
+            )
+            linhas_mm.append(
+                f"- Extrato analisado ({p_mm.extrato_estagio_usado}): {p_mm.extrato_lido_qtd} lançamentos, status={rec_txt}"
+            )
+        if linhas_mm:
+            secoes.append(("LEITURA MULTIMODAL DO CONTEÚDO ENVIADO", "\n".join(linhas_mm)))
 
     if estado.diagnostico is not None:
         d = estado.diagnostico
@@ -448,12 +496,11 @@ def _montar_blocos_sintese(
         parecer_gua = estado.pareceres_agentes.get("guardiao", "").strip()
         if (
             incluir_pareceres_llm
-            and not f.fraude_detectada
             and parecer_gua
             and not _RE_RECOMENDACAO_DIRETA_CVM.search(_normalizar_texto(parecer_gua))
             and not _RE_JULGAMENTO_MORAL.search(_normalizar_texto(parecer_gua))
         ):
-            linhas_fraude.append(f"- Parecer do Guardião: {parecer_gua}")
+            linhas_fraude.append(f"- Orientação do Guardião: {parecer_gua}")
         if linhas_fraude:
             secoes.append(("ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO)", "\n".join(linhas_fraude)))
 
@@ -521,11 +568,20 @@ class OrquestradorAgent:
         intencoes_guardrail = _classificar_intencoes_guardrail(estado, consulta_limpa)
 
         # Invoca LLM + @tool tool_classificar_roteamento quando chat_model está ativo
+        resumo_mm = ""
+        if estado.percepcao is not None:
+            cats_extrato = sorted({t.category for t in estado.transacoes if t.category})
+            resumo_mm = (
+                f"\nPercepção multimodal: tipo_visual={estado.percepcao.visual.tipo_visual if estado.percepcao.visual else 'nenhum'}, "
+                f"tem_barras_ou_pix={bool(estado.percepcao.codigo_barras_44d or estado.percepcao.pix_brcode)}, "
+                f"extrato_lido_qtd={estado.percepcao.extrato_lido_qtd}, categorias_extrato={cats_extrato}"
+            )
         prompt_usr = (
             f"Consulta do usuário (mascarada): {consulta_limpa}\n"
             f"Persona ID: {estado.persona_id or 'visitante'}\n"
             f"Possui documento OCR anexado: {bool(estado.documento_ocr)}\n"
-            f"Possui linha digitável de boleto: {bool(estado.linha_digitavel)}\n"
+            f"Possui linha digitável de boleto: {bool(estado.linha_digitavel)}"
+            f"{resumo_mm}\n"
             "Classifique as intenções e os agentes especialistas invocando `tool_classificar_roteamento`. "
             "Use justificativa_roteamento curta (até 8 palavras)."
         )
@@ -672,18 +728,21 @@ class OrquestradorAgent:
         if crise_ativa:
             blocos.append(BLOCO_PROTOCOLO_CRISE)
 
-        # Não chama o LLM de síntese em modo_revisao, abstenção pura, crise ou trava CVM
+        # Não chama o LLM de síntese em modo_revisao, abstenção pura, crise, trava CVM ou fraude confirmada
+        fraude_ativa = bool(estado.inspecao_fraude and estado.inspecao_fraude.fraude_detectada)
         abstev = estado.evidencias is not None and estado.evidencias.abstencao and not (
             cvm_ativo or (estado.plano_dividas and estado.plano_dividas.avalanche.ordem_credores) or estado.analise_compulsao or estado.inspecao_fraude
         )
         resumo_orq_llm = ""
-        if chat_model is not None and not modo_revisao and not abstev and not crise_ativa and not cvm_ativo:
-            resumo_secoes = secoes[0][:350] if secoes else ""
+        if chat_model is not None and not modo_revisao and not abstev and not crise_ativa and not cvm_ativo and not fraude_ativa:
+            resumo_secoes = "\n".join(
+                " | ".join(s.splitlines()[:2]) for s in secoes[:3]
+            )[:450]
             contexto_sintese = (
                 f"Tom da persona: {tom}\n"
                 f"Consulta: {consulta_base}\n"
                 f"Resumo calculado:\n{resumo_secoes}\n"
-                "Responda em no máximo 2 frases curtas (até 30 palavras)."
+                "Responda em no máximo 2 frases curtas (até 30 palavras) coerentes com os alertas acima."
             )
             res_sint = executar_agente_com_tools(
                 agente="orquestrador_sintese",
