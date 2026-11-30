@@ -5,9 +5,14 @@ from typing import Protocol
 from uuid import UUID
 
 from pandora_api.dominio.consentimento import Consentimento
+from pandora_api.dominio.divida import Divida
 from pandora_api.dominio.extrato import Extrato
+from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.open_finance import ConexaoOpenFinance
+from pandora_api.dominio.perfil import Perfil
+from pandora_api.dominio.suitability import ResultadoSuitability
 from pandora_api.dominio.transacao import Categoria, Transacao
+from pandora_api.dominio.travas import Trava
 from pandora_api.dominio.usuario import Sessao, Usuario
 
 
@@ -67,6 +72,11 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         ...
 
     def do_mes(self, usuario_id: UUID, mes: str) -> list[Transacao]: ...
+
+    def dos_meses(self, usuario_id: UUID, meses: Sequence[str]) -> list[Transacao]:
+        """Da mais antiga para a mais nova."""
+        ...
+
     def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]: ...
 
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
@@ -87,3 +97,44 @@ class RepositorioConexoes(ApagaDadosDoUsuario, Protocol):
     def interromper_pendentes(self, aviso: str) -> int:
         """Marca como falha o que ficou `sincronizando` quando o serviço parou. Devolve quantas eram."""
         ...
+
+
+class RepositorioDividas(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, divida: Divida) -> None:
+        """Insere ou atualiza."""
+        ...
+
+    def por_id(self, usuario_id: UUID, divida_id: UUID) -> Divida | None: ...
+
+    def do_usuario(self, usuario_id: UUID) -> list[Divida]:
+        """Inclui as ignoradas pela pessoa; quem mostra é que filtra."""
+        ...
+
+    def remover(self, usuario_id: UUID, divida_id: UUID) -> None: ...
+
+
+class RepositorioPerfis(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, perfil: Perfil) -> None: ...
+    def do_usuario(self, usuario_id: UUID) -> Perfil | None: ...
+
+
+class RepositorioTravas(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, trava: Trava) -> None: ...
+    def por_id(self, usuario_id: UUID, trava_id: UUID) -> Trava | None: ...
+    def do_usuario(self, usuario_id: UUID) -> list[Trava]: ...
+    def remover(self, usuario_id: UUID, trava_id: UUID) -> None: ...
+
+
+class RepositorioMetas(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, meta: Meta) -> None: ...
+    def por_id(self, usuario_id: UUID, meta_id: UUID) -> Meta | None: ...
+    def do_usuario(self, usuario_id: UUID) -> list[Meta]: ...
+    def remover(self, usuario_id: UUID, meta_id: UUID) -> None: ...
+
+
+class RepositorioSuitability(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, resultado: ResultadoSuitability) -> None:
+        """Guarda só a resposta mais recente."""
+        ...
+
+    def do_usuario(self, usuario_id: UUID) -> ResultadoSuitability | None: ...

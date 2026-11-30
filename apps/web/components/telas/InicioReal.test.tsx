@@ -6,7 +6,7 @@ import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { TemaProvider } from "@/components/TemaProvider";
 import { lerToken } from "@/lib/conta/sessao";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
-import { json, ligarDadosReais, NAO_IMPLEMENTADO, pagina, RAIO_X, simularApi, TRANSACOES } from "@/test/apiFalsa";
+import { json, ligarDadosReais, SEM_DADOS, pagina, RAIO_X, simularApi, TRANSACOES } from "@/test/apiFalsa";
 import { Inicio } from "./Inicio";
 
 const navegacao = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
@@ -33,7 +33,7 @@ function apiComMes(transacoes = TRANSACOES, extras: Parameters<typeof simularApi
   return simularApi({
     "GET /transacoes": () => pagina(transacoes),
     "GET /raio-x": () => json(RAIO_X),
-    "GET /score": NAO_IMPLEMENTADO,
+    "GET /score": SEM_DADOS,
     ...extras,
   });
 }
@@ -61,7 +61,7 @@ describe("Início com dados reais", () => {
     expect(screen.getByText("Protegido em outubro de 2026")).toBeInTheDocument();
     expect(screen.getAllByText("Calculado").length).toBeGreaterThan(0);
     expect(screen.getByText("Para onde foi o dinheiro")).toBeInTheDocument();
-    expect(await screen.findByText(/O score ainda não está pronto/)).toBeInTheDocument();
+    expect(await screen.findByText(/informe sua renda no perfil/)).toBeInTheDocument();
     expect(screen.queryByText(/Carla/)).not.toBeInTheDocument();
 
     const raioX = api.pedidos.find((c) => c.rota === "GET /raio-x");
@@ -145,7 +145,7 @@ describe("Início com dados reais", () => {
 
   it("com a sessão vencida, oferece entrar de novo", async () => {
     ligarDadosReais({ comSessao: true });
-    simularApi({ "GET /transacoes": () => json({ title: "x", status: 401 }, 401), "GET /score": NAO_IMPLEMENTADO });
+    simularApi({ "GET /transacoes": () => json({ title: "x", status: 401 }, 401), "GET /score": SEM_DADOS });
     await renderizar();
     const cartao = (await screen.findByText("Não consegui abrir o seu mês")).closest("section") as HTMLElement;
     await userEvent.click(within(cartao).getByRole("button", { name: "Entrar de novo" }));

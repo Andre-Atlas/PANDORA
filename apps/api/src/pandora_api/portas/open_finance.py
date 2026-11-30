@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
+from pandora_api.dominio.divida import Modalidade
 from pandora_api.portas.ingestao import LeituraExtrato
 
 
@@ -34,6 +36,28 @@ class ItemNoAgregador:
     """O agregador avisou que parte dos dados não veio."""
 
 
+@dataclass(frozen=True)
+class DividaNoBanco:
+    id_externo: str
+    """Começa por `openfinance:<item_id>:`."""
+    credor: str
+    modalidade: Modalidade
+    saldo_centavos: int
+    cet_anual: Decimal | None = None
+    """Em % ao ano."""
+    parcela_mensal_centavos: int | None = None
+    parcelas_restantes: int | None = None
+    saldo_original_centavos: int | None = None
+    dias_atraso: int = 0
+    nota: str | None = None
+
+
+@dataclass(frozen=True)
+class LeituraDividas:
+    dividas: tuple[DividaNoBanco, ...]
+    avisos: tuple[str, ...] = ()
+
+
 class BancoAberto(Protocol):
     """Todos os métodos levantam `OpenFinanceIndisponivel` quando o agregador falha."""
 
@@ -48,6 +72,10 @@ class BancoAberto(Protocol):
 
         O `conta_id` começa por `openfinance:<item_id>:`.
         """
+        ...
+
+    def dividas(self, item_id: UUID) -> LeituraDividas:
+        """Empréstimos, financiamentos, cheque especial e fatura de cartão vencida."""
         ...
 
     def apagar_item(self, item_id: UUID) -> None:

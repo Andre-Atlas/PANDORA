@@ -133,6 +133,12 @@ class TransacoesEmMemoria:
     def do_mes(self, usuario_id: UUID, mes: str) -> list[Transacao]:
         return [t for t in self._do_usuario(usuario_id) if t.mes == mes]
 
+    def dos_meses(self, usuario_id: UUID, meses: Sequence[str]) -> list[Transacao]:
+        quais = set(meses)
+        return sorted(
+            (t for t in self._do_usuario(usuario_id) if t.mes in quais), key=lambda t: (t.data_hora, str(t.id))
+        )
+
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [k for k, (dono, _) in self.dados.items() if dono == usuario_id]:
             del self.dados[chave]
@@ -168,3 +174,62 @@ class ConexoesEmMemoria:
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [k for k, c in self.dados.items() if c.usuario_id == usuario_id]:
             del self.dados[chave]
+
+
+class _PorId:
+    """Registros com `id` e `usuario_id`."""
+
+    def __init__(self) -> None:
+        self.dados: dict = {}
+
+    def salvar(self, item) -> None:
+        self.dados[item.id] = item
+
+    def por_id(self, usuario_id: UUID, item_id: UUID):
+        item = self.dados.get(item_id)
+        return item if item and item.usuario_id == usuario_id else None
+
+    def do_usuario(self, usuario_id: UUID) -> list:
+        return [i for i in self.dados.values() if i.usuario_id == usuario_id]
+
+    def remover(self, usuario_id: UUID, item_id: UUID) -> None:
+        if self.por_id(usuario_id, item_id):
+            del self.dados[item_id]
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        for chave in [k for k, i in self.dados.items() if i.usuario_id == usuario_id]:
+            del self.dados[chave]
+
+
+class DividasEmMemoria(_PorId):
+    pass
+
+
+class TravasEmMemoria(_PorId):
+    pass
+
+
+class MetasEmMemoria(_PorId):
+    pass
+
+
+class _UmPorPessoa:
+    def __init__(self) -> None:
+        self.dados: dict = {}
+
+    def salvar(self, item) -> None:
+        self.dados[item.usuario_id] = item
+
+    def do_usuario(self, usuario_id: UUID):
+        return self.dados.get(usuario_id)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        self.dados.pop(usuario_id, None)
+
+
+class PerfisEmMemoria(_UmPorPessoa):
+    pass
+
+
+class SuitabilityEmMemoria(_UmPorPessoa):
+    pass

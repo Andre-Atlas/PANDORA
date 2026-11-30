@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PANDORA API",
-    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- Recursos que ainda não existem respondem **501** com a issue que vai implementá-los.\n- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso\n  da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.\n",
+    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco\n  `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.\n- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso\n  da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -1208,9 +1208,66 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Cadastrar uma dívida",
+        "description": "Exige consentimento ativo para `diagnostico_financeiro`.",
+        "operationId": "cadastrar_divida",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DividaEntrada"
+              }
+            }
           },
-          "501": {
-            "description": "Not Implemented",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -1226,6 +1283,160 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/dividas/{divida_id}": {
+      "patch": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Completar ou corrigir uma dívida",
+        "description": "Nas dívidas que vêm do banco, credor, tipo e saldo são do banco; taxa, parcela e atraso podem ser completados.",
+        "operationId": "alterar_divida",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DividaAlteracao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Apagar uma dívida (ou ignorar a que veio do banco)",
+        "operationId": "apagar_divida",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/score": {
@@ -1257,8 +1468,8 @@
               }
             }
           },
-          "501": {
-            "description": "Not Implemented",
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -1282,6 +1493,7 @@
           "dividas"
         ],
         "summary": "Plano de pagamento: Avalanche ou Bola de Neve (RF06)",
+        "description": "O Mínimo Existencial fica de fora: o plano usa só o que sobra dele.",
         "operationId": "gerar_plano",
         "requestBody": {
           "content": {
@@ -1315,8 +1527,8 @@
               }
             }
           },
-          "501": {
-            "description": "Not Implemented",
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -1332,6 +1544,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dossie": {
+      "post": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Dossiê de repactuação da Lei 14.181/2021, em PDF (RF12)",
+        "description": "Gerado na hora e não guardado. Nome e CPF ficam em branco para preencher à mão.",
+        "operationId": "gerar_dossie",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
                 }
               }
             }
@@ -1382,8 +1644,10 @@
                   "type": "null"
                 }
               ],
+              "description": "Padrão: hoje. Só entram os lançamentos anteriores a esta data.",
               "title": "A Partir De"
-            }
+            },
+            "description": "Padrão: hoje. Só entram os lançamentos anteriores a esta data."
           }
         ],
         "responses": {
@@ -1408,7 +1672,7 @@
             },
             "description": "Unauthorized"
           },
-          "501": {
+          "409": {
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -1417,7 +1681,7 @@
                 }
               }
             },
-            "description": "Not Implemented"
+            "description": "Conflict"
           },
           "422": {
             "description": "Validation Error",
@@ -1430,6 +1694,1172 @@
             }
           }
         }
+      }
+    },
+    "/orcamento/piso": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Orçamento pelo piso de renda, para renda que varia (RF13)",
+        "operationId": "obter_piso_de_renda",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PisoDeRendaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/apostas": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Apostas nos lançamentos: perda líquida e horários (RF04)",
+        "operationId": "obter_apostas",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meses",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 12,
+              "minimum": 1,
+              "description": "Quantos meses, contando o atual.",
+              "default": 3,
+              "title": "Meses"
+            },
+            "description": "Quantos meses, contando o atual."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoApostas"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/atipicos": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Saídas fora do seu padrão: impulso e possível golpe (RF11)",
+        "description": "Compara cada saída recente com o próprio histórico. Precisa de pelo menos 30 saídas anteriores.",
+        "operationId": "listar_atipicos",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Dias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LancamentoAtipico"
+                  },
+                  "title": "Response Listar Atipicos"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/travas": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Listar as travas voluntárias (RF11)",
+        "operationId": "listar_travas",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TravaSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Travas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Ligar uma trava",
+        "description": "Vale na hora. É um lembrete firme dentro do PANDORA: não bloqueia o banco nem movimenta dinheiro.",
+        "operationId": "ligar_trava",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TravaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TravaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/travas/{trava_id}/desligamento": {
+      "post": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Pedir para desligar: vale depois da espera",
+        "operationId": "pedir_desligamento_da_trava",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trava_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trava Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TravaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Desistir de desligar",
+        "operationId": "manter_trava",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trava_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trava Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TravaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/travas/{trava_id}": {
+      "delete": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Apagar uma trava já desligada",
+        "operationId": "apagar_trava",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trava_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trava Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/perfil": {
+      "get": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "O que a pessoa contou sobre si",
+        "operationId": "obter_perfil",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Atualizar o perfil",
+        "operationId": "atualizar_perfil",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfilEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/metas": {
+      "get": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Listar metas (RF13)",
+        "operationId": "listar_metas",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MetaSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Metas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Criar meta",
+        "operationId": "criar_meta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/metas/{meta_id}": {
+      "patch": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Atualizar meta",
+        "operationId": "alterar_meta",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Meta Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetaAlteracao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Apagar meta",
+        "operationId": "apagar_meta",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Meta Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reserva": {
+      "get": {
+        "tags": [
+          "reserva"
+        ],
+        "summary": "Degraus da reserva de emergência (RF14)",
+        "operationId": "obter_reserva",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "aporte_mensal_centavos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aporte Mensal Centavos"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reserva/simulacao": {
+      "post": {
+        "tags": [
+          "reserva"
+        ],
+        "summary": "Simular a reserva com Selic, CDI e IPCA do Banco Central (RF14)",
+        "description": "Educativo, sobre classes gerais. Não recomenda produto nem instituição (Res. CVM 19 e 20).",
+        "operationId": "simular_reserva",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulacaoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/suitability/perguntas": {
+      "get": {
+        "tags": [
+          "reserva"
+        ],
+        "summary": "Questionário educacional de perfil (RF14, Res. CVM 30)",
+        "operationId": "listar_perguntas_de_suitability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PerguntaSuitability"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Perguntas De Suitability"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/suitability": {
+      "get": {
+        "tags": [
+          "reserva"
+        ],
+        "summary": "Último resultado",
+        "operationId": "obter_suitability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuitabilitySaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reserva"
+        ],
+        "summary": "Responder ao questionário",
+        "operationId": "responder_suitability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuitabilityEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuitabilitySaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/chat": {
@@ -1678,13 +3108,7 @@
       "AlertaDivida": {
         "properties": {
           "tipo": {
-            "type": "string",
-            "enum": [
-              "risco_corte",
-              "teto_rotativo",
-              "acima_media_bcb"
-            ],
-            "title": "Tipo"
+            "$ref": "#/components/schemas/TipoAlerta"
           },
           "mensagem": {
             "type": "string",
@@ -1903,17 +3327,84 @@
         "title": "CitacaoSaida",
         "description": "Mesmo formato da `Citacao` do RAG (services/rag, generate/answer.py)."
       },
+      "Classe": {
+        "type": "string",
+        "enum": [
+          "titulo_selic",
+          "renda_fixa_cdi",
+          "poupanca"
+        ],
+        "title": "Classe"
+      },
+      "ClasseSimulada": {
+        "properties": {
+          "classe": {
+            "$ref": "#/components/schemas/Classe"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "garantia": {
+            "type": "string",
+            "title": "Garantia"
+          },
+          "taxa_mensal_percentual": {
+            "type": "string",
+            "title": "Taxa Mensal Percentual"
+          },
+          "bruto_centavos": {
+            "type": "integer",
+            "title": "Bruto Centavos"
+          },
+          "imposto_centavos": {
+            "type": "integer",
+            "title": "Imposto Centavos"
+          },
+          "liquido_centavos": {
+            "type": "integer",
+            "title": "Liquido Centavos"
+          },
+          "poder_de_compra_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poder De Compra Centavos",
+            "description": "Em reais de hoje, pelo IPCA dos últimos 12 meses."
+          }
+        },
+        "type": "object",
+        "required": [
+          "classe",
+          "nome",
+          "garantia",
+          "taxa_mensal_percentual",
+          "bruto_centavos",
+          "imposto_centavos",
+          "liquido_centavos",
+          "poder_de_compra_centavos"
+        ],
+        "title": "ClasseSimulada"
+      },
+      "Componente": {
+        "type": "string",
+        "enum": [
+          "comprometimento_renda",
+          "custo_medio_divida",
+          "reserva",
+          "dias_sem_apostas"
+        ],
+        "title": "Componente"
+      },
       "ComponenteScore": {
         "properties": {
           "nome": {
-            "type": "string",
-            "enum": [
-              "comprometimento_renda",
-              "custo_medio_divida",
-              "reserva",
-              "dias_sem_apostas"
-            ],
-            "title": "Nome"
+            "$ref": "#/components/schemas/Componente"
           },
           "valor": {
             "type": "integer",
@@ -1924,13 +3415,18 @@
           "peso": {
             "type": "string",
             "title": "Peso"
+          },
+          "detalhe": {
+            "type": "string",
+            "title": "Detalhe"
           }
         },
         "type": "object",
         "required": [
           "nome",
           "valor",
-          "peso"
+          "peso",
+          "detalhe"
         ],
         "title": "ComponenteScore"
       },
@@ -2126,6 +3622,281 @@
         ],
         "title": "Credenciais"
       },
+      "DegrauDaReserva": {
+        "properties": {
+          "prazo": {
+            "type": "string",
+            "title": "Prazo"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "nivel": {
+            "type": "string",
+            "title": "Nivel",
+            "description": "De 0 a 1."
+          },
+          "meses_para_completar": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses Para Completar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prazo",
+          "valor_centavos",
+          "nivel",
+          "meses_para_completar"
+        ],
+        "title": "DegrauDaReserva"
+      },
+      "DividaAlteracao": {
+        "properties": {
+          "credor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credor"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Modalidade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saldo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Centavos"
+          },
+          "cet_anual": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cet Anual"
+          },
+          "juros_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Mensal"
+          },
+          "parcela_mensal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Mensal Centavos"
+          },
+          "parcelas_restantes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcelas Restantes"
+          },
+          "saldo_original_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Original Centavos"
+          },
+          "dias_atraso": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Atraso"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DividaAlteracao",
+        "description": "Só muda o que for enviado; `null` apaga o campo."
+      },
+      "DividaEntrada": {
+        "properties": {
+          "credor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Credor",
+            "examples": [
+              "Banco Alfa · cartão"
+            ]
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/Modalidade"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Saldo Centavos"
+          },
+          "cet_anual": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cet Anual",
+            "description": "Custo Efetivo Total ao ano, em %. Está no contrato e na fatura."
+          },
+          "juros_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Mensal",
+            "description": "Alternativa ao CET: a taxa de juros ao mês, em %. Convertida para o ano."
+          },
+          "parcela_mensal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Mensal Centavos"
+          },
+          "parcelas_restantes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcelas Restantes"
+          },
+          "saldo_original_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Original Centavos",
+            "description": "No rotativo, o valor da dívida antes dos juros: serve para conferir o teto de 100%."
+          },
+          "dias_atraso": {
+            "type": "integer",
+            "maximum": 36500.0,
+            "minimum": 0.0,
+            "title": "Dias Atraso",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "credor",
+          "modalidade",
+          "saldo_centavos"
+        ],
+        "title": "DividaEntrada"
+      },
       "DividaSaida": {
         "properties": {
           "id": {
@@ -2136,6 +3907,12 @@
           "credor": {
             "type": "string",
             "title": "Credor"
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/Modalidade"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDivida"
           },
           "saldo_centavos": {
             "type": "integer",
@@ -2152,10 +3929,39 @@
             ],
             "title": "Parcela Mensal Centavos"
           },
+          "parcelas_restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcelas Restantes"
+          },
+          "saldo_original_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Original Centavos"
+          },
           "cet_anual": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Cet Anual",
-            "description": "Custo efetivo total ao ano, em %."
+            "description": "Custo efetivo total ao ano, em %. `null` quando não informado."
           },
           "media_bcb_cet_anual": {
             "anyOf": [
@@ -2183,6 +3989,18 @@
               "22022"
             ]
           },
+          "data_da_media": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Da Media"
+          },
           "dias_atraso": {
             "type": "integer",
             "minimum": 0.0,
@@ -2192,6 +4010,23 @@
             "type": "boolean",
             "title": "Servico Essencial",
             "description": "Ex.: luz e água, com risco de corte."
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota",
+            "description": "Ressalva sobre um dado importado do banco."
+          },
+          "atualizada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizada Em"
           },
           "alertas": {
             "items": {
@@ -2208,11 +4043,16 @@
         "required": [
           "id",
           "credor",
+          "modalidade",
+          "origem",
           "saldo_centavos",
           "parcela_mensal_centavos",
+          "parcelas_restantes",
+          "saldo_original_centavos",
           "cet_anual",
           "dias_atraso",
           "servico_essencial",
+          "atualizada_em",
           "alertas",
           "calculo"
         ],
@@ -2425,21 +4265,100 @@
             "format": "uuid",
             "title": "Divida Id"
           },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
           "motivo": {
             "type": "string",
             "title": "Motivo",
             "examples": [
               "Maior custo total (CET)"
             ]
+          },
+          "pagamento_primeiro_mes_centavos": {
+            "type": "integer",
+            "title": "Pagamento Primeiro Mes Centavos"
           }
         },
         "type": "object",
         "required": [
           "posicao",
           "divida_id",
-          "motivo"
+          "credor",
+          "saldo_centavos",
+          "motivo",
+          "pagamento_primeiro_mes_centavos"
         ],
         "title": "ItemPlano"
+      },
+      "LancamentoAtipico": {
+        "properties": {
+          "transacao": {
+            "$ref": "#/components/schemas/TransacaoSaida"
+          },
+          "pontuacao": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Pontuacao",
+            "description": "A partir de 0,80 o lançamento é tratado como atípico."
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transacao",
+          "pontuacao",
+          "motivos"
+        ],
+        "title": "LancamentoAtipico"
+      },
+      "LancamentoRecorrente": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "intervalo": {
+            "type": "string",
+            "enum": [
+              "mensal",
+              "semanal"
+            ],
+            "title": "Intervalo"
+          },
+          "proximas": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Proximas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos",
+          "intervalo",
+          "proximas"
+        ],
+        "title": "LancamentoRecorrente"
       },
       "LicaoSaida": {
         "properties": {
@@ -2488,13 +4407,240 @@
         ],
         "title": "LicaoSaida"
       },
-      "MetodoPlano": {
+      "MesDeApostasSaida": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "apostado_centavos": {
+            "type": "integer",
+            "title": "Apostado Centavos"
+          },
+          "premios_centavos": {
+            "type": "integer",
+            "title": "Premios Centavos"
+          },
+          "perda_centavos": {
+            "type": "integer",
+            "title": "Perda Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "apostado_centavos",
+          "premios_centavos",
+          "perda_centavos"
+        ],
+        "title": "MesDeApostasSaida"
+      },
+      "MetaAlteracao": {
+        "properties": {
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "alvo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alvo Centavos"
+          },
+          "guardado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardado Centavos"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MetaAlteracao"
+      },
+      "MetaEntrada": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "alvo_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alvo Centavos"
+          },
+          "guardado_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Guardado Centavos",
+            "default": 0
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nome",
+          "alvo_centavos"
+        ],
+        "title": "MetaEntrada"
+      },
+      "MetaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "alvo_centavos": {
+            "type": "integer",
+            "title": "Alvo Centavos"
+          },
+          "guardado_centavos": {
+            "type": "integer",
+            "title": "Guardado Centavos"
+          },
+          "falta_centavos": {
+            "type": "integer",
+            "title": "Falta Centavos"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          },
+          "aporte_mensal_necessario_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aporte Mensal Necessario Centavos",
+            "description": "Sem contar rendimento."
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "alvo_centavos",
+          "guardado_centavos",
+          "falta_centavos",
+          "prazo",
+          "aporte_mensal_necessario_centavos",
+          "criada_em"
+        ],
+        "title": "MetaSaida"
+      },
+      "Metodo": {
         "type": "string",
         "enum": [
           "avalanche",
           "bola_de_neve"
         ],
-        "title": "MetodoPlano"
+        "title": "Metodo"
+      },
+      "Modalidade": {
+        "type": "string",
+        "enum": [
+          "rotativo_cartao",
+          "cheque_especial",
+          "credito_pessoal",
+          "consignado_inss",
+          "consignado",
+          "financiamento",
+          "financiamento_imovel",
+          "servico_essencial",
+          "outra"
+        ],
+        "title": "Modalidade"
+      },
+      "OpcaoSuitability": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texto"
+        ],
+        "title": "OpcaoSuitability"
       },
       "OrigemCategoria": {
         "type": "string",
@@ -2503,6 +4649,14 @@
           "pessoa"
         ],
         "title": "OrigemCategoria"
+      },
+      "OrigemDivida": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "open_finance"
+        ],
+        "title": "OrigemDivida"
       },
       "PaginaTransacoes": {
         "properties": {
@@ -2555,6 +4709,201 @@
         ],
         "title": "ParcelaSaida"
       },
+      "PerfilDeInvestidor": {
+        "type": "string",
+        "enum": [
+          "conservador",
+          "moderado",
+          "arrojado"
+        ],
+        "title": "PerfilDeInvestidor"
+      },
+      "PerfilEntrada": {
+        "properties": {
+          "sentimento": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentimento"
+          },
+          "preocupacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preocupacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tipo_renda": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoRenda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "renda_mensal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renda Mensal Centavos"
+          },
+          "gasto_essencial_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gasto Essencial Centavos"
+          },
+          "reserva_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserva Centavos"
+          },
+          "saldo_atual_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": -100000000000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Atual Centavos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PerfilEntrada",
+        "description": "Só muda o que for enviado; `null` apaga o campo."
+      },
+      "PerfilSaida": {
+        "properties": {
+          "sentimento": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentimento"
+          },
+          "preocupacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preocupacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tipo_renda": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoRenda"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "renda_mensal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renda Mensal Centavos"
+          },
+          "gasto_essencial_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gasto Essencial Centavos"
+          },
+          "reserva_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserva Centavos"
+          },
+          "saldo_atual_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Atual Centavos"
+          },
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          }
+        },
+        "type": "object",
+        "title": "PerfilSaida"
+      },
       "PerguntaChat": {
         "properties": {
           "pergunta": {
@@ -2581,6 +4930,37 @@
           "pergunta"
         ],
         "title": "PerguntaChat"
+      },
+      "PerguntaSuitability": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "dimensao": {
+            "type": "string",
+            "title": "Dimensao"
+          },
+          "enunciado": {
+            "type": "string",
+            "title": "Enunciado"
+          },
+          "opcoes": {
+            "items": {
+              "$ref": "#/components/schemas/OpcaoSuitability"
+            },
+            "type": "array",
+            "title": "Opcoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dimensao",
+          "enunciado",
+          "opcoes"
+        ],
+        "title": "PerguntaSuitability"
       },
       "PerguntaTrilha": {
         "properties": {
@@ -2623,10 +5003,55 @@
         ],
         "title": "PerguntaTrilha"
       },
+      "PisoDeRendaSaida": {
+        "properties": {
+          "meses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "piso_centavos": {
+            "type": "integer",
+            "title": "Piso Centavos"
+          },
+          "tipica_centavos": {
+            "type": "integer",
+            "title": "Tipica Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "title": "Essencial Centavos"
+          },
+          "disponivel_no_piso_centavos": {
+            "type": "integer",
+            "title": "Disponivel No Piso Centavos"
+          },
+          "sobra_dos_meses_bons_centavos": {
+            "type": "integer",
+            "title": "Sobra Dos Meses Bons Centavos"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "piso_centavos",
+          "tipica_centavos",
+          "essencial_centavos",
+          "disponivel_no_piso_centavos",
+          "sobra_dos_meses_bons_centavos",
+          "calculo"
+        ],
+        "title": "PisoDeRendaSaida"
+      },
       "Plano": {
         "properties": {
           "metodo": {
-            "$ref": "#/components/schemas/MetodoPlano"
+            "$ref": "#/components/schemas/Metodo"
           },
           "minimo_existencial_centavos": {
             "type": "integer",
@@ -2636,12 +5061,44 @@
             "type": "integer",
             "title": "Folga Mensal Centavos"
           },
+          "total_dividas_centavos": {
+            "type": "integer",
+            "title": "Total Dividas Centavos"
+          },
+          "soma_parcelas_centavos": {
+            "type": "integer",
+            "title": "Soma Parcelas Centavos"
+          },
+          "deficit_vital_centavos": {
+            "type": "integer",
+            "title": "Deficit Vital Centavos",
+            "description": "Quanto os gastos essenciais passam da renda."
+          },
+          "requer_repactuacao": {
+            "type": "boolean",
+            "title": "Requer Repactuacao",
+            "description": "Indício de que vale pedir a repactuação da Lei 14.181/2021."
+          },
           "ordem": {
             "items": {
               "$ref": "#/components/schemas/ItemPlano"
             },
             "type": "array",
             "title": "Ordem"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDoMetodo"
+          },
+          "comparacao": {
+            "$ref": "#/components/schemas/ResultadoDoMetodo",
+            "description": "O outro método, com os mesmos dados."
+          },
+          "alertas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas"
           },
           "calculo": {
             "$ref": "#/components/schemas/Calculo"
@@ -2652,7 +5109,14 @@
           "metodo",
           "minimo_existencial_centavos",
           "folga_mensal_centavos",
+          "total_dividas_centavos",
+          "soma_parcelas_centavos",
+          "deficit_vital_centavos",
+          "requer_repactuacao",
           "ordem",
+          "resultado",
+          "comparacao",
+          "alertas",
           "calculo"
         ],
         "title": "Plano"
@@ -2660,7 +5124,7 @@
       "PlanoEntrada": {
         "properties": {
           "metodo": {
-            "$ref": "#/components/schemas/MetodoPlano"
+            "$ref": "#/components/schemas/Metodo"
           }
         },
         "type": "object",
@@ -2675,6 +5139,14 @@
             "type": "string",
             "format": "date",
             "title": "Data"
+          },
+          "entradas_centavos": {
+            "type": "integer",
+            "title": "Entradas Centavos"
+          },
+          "saidas_centavos": {
+            "type": "integer",
+            "title": "Saidas Centavos"
           },
           "saldo_previsto_centavos": {
             "type": "integer",
@@ -2692,6 +5164,8 @@
         "type": "object",
         "required": [
           "data",
+          "entradas_centavos",
+          "saidas_centavos",
           "saldo_previsto_centavos",
           "faixa_inferior_centavos",
           "faixa_superior_centavos"
@@ -2720,6 +5194,18 @@
         ],
         "title": "PorqueEntrada"
       },
+      "Preocupacao": {
+        "type": "string",
+        "enum": [
+          "dividas",
+          "apostas",
+          "golpes",
+          "renda_variavel",
+          "reserva"
+        ],
+        "title": "Preocupacao",
+        "description": "\"O que mais pesa hoje?\", da abertura."
+      },
       "Previsao": {
         "properties": {
           "horizonte_dias": {
@@ -2732,11 +5218,34 @@
             "type": "array",
             "title": "Pontos"
           },
+          "saldo_inicial_centavos": {
+            "type": "integer",
+            "title": "Saldo Inicial Centavos"
+          },
+          "saldo_informado": {
+            "type": "boolean",
+            "title": "Saldo Informado",
+            "description": "False: a previsão parte de zero e mostra só a variação."
+          },
           "probabilidade_furo": {
             "type": "number",
             "maximum": 1.0,
             "minimum": 0.0,
-            "title": "Probabilidade Furo"
+            "title": "Probabilidade Furo",
+            "description": "Com saldo informado: chance de ficar negativo. Sem ele: de as saídas passarem as entradas."
+          },
+          "dia_do_furo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia Do Furo",
+            "description": "Só vem quando o saldo atual foi informado."
           },
           "alerta_furo": {
             "anyOf": [
@@ -2749,13 +5258,36 @@
             ],
             "title": "Alerta Furo",
             "description": "Texto sem culpar a pessoa."
+          },
+          "recorrentes": {
+            "items": {
+              "$ref": "#/components/schemas/LancamentoRecorrente"
+            },
+            "type": "array",
+            "title": "Recorrentes"
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
           }
         },
         "type": "object",
         "required": [
           "horizonte_dias",
           "pontos",
-          "probabilidade_furo"
+          "saldo_inicial_centavos",
+          "saldo_informado",
+          "probabilidade_furo",
+          "dia_do_furo",
+          "recorrentes",
+          "observacoes",
+          "calculo"
         ],
         "title": "Previsao"
       },
@@ -2765,7 +5297,7 @@
             "type": "string",
             "title": "Type",
             "examples": [
-              "urn:pandora:erro:nao-implementado"
+              "urn:pandora:erro:dados-insuficientes"
             ]
           },
           "title": {
@@ -2786,18 +5318,6 @@
               }
             ],
             "title": "Detail"
-          },
-          "issue": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Issue",
-            "description": "Issue do GitHub que vai implementar o recurso (só em 501)."
           }
         },
         "type": "object",
@@ -2854,6 +5374,41 @@
           "calculo"
         ],
         "title": "RaioX"
+      },
+      "ReservaSaida": {
+        "properties": {
+          "guardado_centavos": {
+            "type": "integer",
+            "title": "Guardado Centavos"
+          },
+          "guardado_informado": {
+            "type": "boolean",
+            "title": "Guardado Informado"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "title": "Essencial Centavos"
+          },
+          "degraus": {
+            "items": {
+              "$ref": "#/components/schemas/DegrauDaReserva"
+            },
+            "type": "array",
+            "title": "Degraus"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "guardado_centavos",
+          "guardado_informado",
+          "essencial_centavos",
+          "degraus",
+          "calculo"
+        ],
+        "title": "ReservaSaida"
       },
       "RespostaChat": {
         "properties": {
@@ -2916,6 +5471,179 @@
         ],
         "title": "RespostaChat"
       },
+      "ResultadoDoMetodo": {
+        "properties": {
+          "metodo": {
+            "$ref": "#/components/schemas/Metodo"
+          },
+          "quita": {
+            "type": "boolean",
+            "title": "Quita",
+            "description": "False quando a folga não paga as dívidas em 30 anos."
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses"
+          },
+          "juros_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metodo",
+          "quita",
+          "meses",
+          "juros_centavos"
+        ],
+        "title": "ResultadoDoMetodo"
+      },
+      "ResumoApostas": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade"
+          },
+          "apostado_centavos": {
+            "type": "integer",
+            "title": "Apostado Centavos"
+          },
+          "premios_centavos": {
+            "type": "integer",
+            "title": "Premios Centavos"
+          },
+          "perda_liquida_centavos": {
+            "type": "integer",
+            "title": "Perda Liquida Centavos"
+          },
+          "renda_centavos": {
+            "type": "integer",
+            "title": "Renda Centavos"
+          },
+          "percentual_da_renda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentual Da Renda"
+          },
+          "com_horario": {
+            "type": "integer",
+            "title": "Com Horario",
+            "description": "Quantas apostas têm hora registrada: base dos números por horário."
+          },
+          "noturnas": {
+            "type": "integer",
+            "title": "Noturnas",
+            "description": "Entre 23h e 6h."
+          },
+          "noturnas_centavos": {
+            "type": "integer",
+            "title": "Noturnas Centavos"
+          },
+          "apos_receber": {
+            "type": "integer",
+            "title": "Apos Receber",
+            "description": "Até 24 h depois de uma entrada de renda."
+          },
+          "apos_receber_centavos": {
+            "type": "integer",
+            "title": "Apos Receber Centavos"
+          },
+          "dias_desde_a_ultima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Desde A Ultima"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesDeApostasSaida"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "operadoras": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Operadoras"
+          },
+          "transacoes": {
+            "items": {
+              "$ref": "#/components/schemas/TransacaoSaida"
+            },
+            "type": "array",
+            "title": "Transacoes",
+            "description": "As 100 mais recentes."
+          },
+          "aviso_legal": {
+            "type": "string",
+            "title": "Aviso Legal"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "quantidade",
+          "apostado_centavos",
+          "premios_centavos",
+          "perda_liquida_centavos",
+          "renda_centavos",
+          "percentual_da_renda",
+          "com_horario",
+          "noturnas",
+          "noturnas_centavos",
+          "apos_receber",
+          "apos_receber_centavos",
+          "dias_desde_a_ultima",
+          "meses",
+          "operadoras",
+          "transacoes",
+          "aviso_legal",
+          "calculo"
+        ],
+        "title": "ResumoApostas"
+      },
       "Saude": {
         "properties": {
           "status": {
@@ -2950,6 +5678,14 @@
             "type": "array",
             "title": "Componentes"
           },
+          "ausentes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ausentes",
+            "description": "O que falta informar para o score ficar completo."
+          },
           "calculo": {
             "$ref": "#/components/schemas/Calculo"
           }
@@ -2958,6 +5694,7 @@
         "required": [
           "valor",
           "componentes",
+          "ausentes",
           "calculo"
         ],
         "title": "Score"
@@ -2988,6 +5725,94 @@
         ],
         "title": "SessaoSaida"
       },
+      "SimulacaoEntrada": {
+        "properties": {
+          "aporte_mensal_centavos": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Aporte Mensal Centavos"
+          },
+          "meses": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 1.0,
+            "title": "Meses"
+          },
+          "valor_inicial_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Valor Inicial Centavos",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "aporte_mensal_centavos",
+          "meses"
+        ],
+        "title": "SimulacaoEntrada"
+      },
+      "SimulacaoSaida": {
+        "properties": {
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "aportado_centavos": {
+            "type": "integer",
+            "title": "Aportado Centavos"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClasseSimulada"
+            },
+            "type": "array",
+            "title": "Classes"
+          },
+          "inflacao_anual_percentual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inflacao Anual Percentual"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "aportado_centavos",
+          "classes",
+          "inflacao_anual_percentual",
+          "avisos",
+          "calculo"
+        ],
+        "title": "SimulacaoSaida"
+      },
+      "SituacaoTrava": {
+        "type": "string",
+        "enum": [
+          "ativa",
+          "desligando",
+          "desligada"
+        ],
+        "title": "SituacaoTrava"
+      },
       "StatusConexao": {
         "type": "string",
         "enum": [
@@ -3007,6 +5832,93 @@
           "falhou"
         ],
         "title": "StatusExtrato"
+      },
+      "SuitabilityEntrada": {
+        "properties": {
+          "respostas": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Respostas",
+            "description": "`{id da pergunta: id da opção}`, com todas as perguntas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "respostas"
+        ],
+        "title": "SuitabilityEntrada"
+      },
+      "SuitabilitySaida": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilDeInvestidor"
+          },
+          "explicacao": {
+            "type": "string",
+            "title": "Explicacao"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "aviso": {
+            "type": "string",
+            "title": "Aviso"
+          },
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "respondido_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Respondido Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "perfil",
+          "explicacao",
+          "motivos",
+          "aviso",
+          "versao",
+          "respondido_em"
+        ],
+        "title": "SuitabilitySaida"
+      },
+      "TipoAlerta": {
+        "type": "string",
+        "enum": [
+          "risco_corte",
+          "teto_rotativo",
+          "teto_cheque_especial",
+          "acima_media_bcb",
+          "taxa_estimada",
+          "taxa_nao_informada"
+        ],
+        "title": "TipoAlerta"
+      },
+      "TipoRenda": {
+        "type": "string",
+        "enum": [
+          "fixa",
+          "variavel"
+        ],
+        "title": "TipoRenda"
+      },
+      "TipoTrava": {
+        "type": "string",
+        "enum": [
+          "pausa_noturna",
+          "aviso_pos_renda"
+        ],
+        "title": "TipoTrava"
       },
       "TokenOpenFinanceEntrada": {
         "properties": {
@@ -3143,6 +6055,158 @@
         "title": "TransacaoSaida",
         "description": "`versao_modelo` diz quem categorizou: `lightgbm-…` (modelo) ou `regras-…` (descrição desconhecida)."
       },
+      "TravaEntrada": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoTrava"
+          },
+          "resfriamento_horas": {
+            "type": "integer",
+            "enum": [
+              24,
+              48
+            ],
+            "title": "Resfriamento Horas",
+            "description": "Espera para desligar, escolhida ao ligar.",
+            "default": 24
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio",
+            "description": "Pausa noturna. Padrão: 23:00."
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim",
+            "description": "Pausa noturna. Padrão: 03:00."
+          },
+          "dia_da_semana": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia Da Semana",
+            "description": "Aviso pós-renda: 0 = segunda … 6 = domingo."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo"
+        ],
+        "title": "TravaEntrada"
+      },
+      "TravaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoTrava"
+          },
+          "resfriamento_horas": {
+            "type": "integer",
+            "title": "Resfriamento Horas"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "dia_da_semana": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia Da Semana"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoTrava"
+          },
+          "desliga_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desliga Em"
+          },
+          "valendo_agora": {
+            "type": "boolean",
+            "title": "Valendo Agora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "resfriamento_horas",
+          "inicio",
+          "fim",
+          "dia_da_semana",
+          "criada_em",
+          "situacao",
+          "desliga_em",
+          "valendo_agora"
+        ],
+        "title": "TravaSaida"
+      },
       "UsuarioSaida": {
         "properties": {
           "id": {
@@ -3240,11 +6304,23 @@
     },
     {
       "name": "dividas",
-      "description": "Mapa de dívidas, score e plano (#65, #71, #72)."
+      "description": "Mapa de dívidas, score, plano e dossiê (#65, #71, #72)."
     },
     {
       "name": "previsao",
-      "description": "Previsão de caixa (#84)."
+      "description": "Previsão de caixa e orçamento pelo piso de renda (#84)."
+    },
+    {
+      "name": "protecao",
+      "description": "Apostas, lançamentos atípicos e travas voluntárias."
+    },
+    {
+      "name": "perfil",
+      "description": "Respostas da abertura e metas."
+    },
+    {
+      "name": "reserva",
+      "description": "Reserva de emergência e perfil de investidor, educativos."
     },
     {
       "name": "chat",

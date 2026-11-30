@@ -1,0 +1,180 @@
+"""Plano de pagamento: Avalanche ou Bola de Neve, sem tocar no Mínimo Existencial (RF06).
+
+Simulação mês a mês em centavos. Cada mês: os juros entram em cada dívida; a folga paga primeiro as
+parcelas, na ordem do plano, e o que sobrar adianta a dívida da vez. Nada além da folga é gasto.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+from uuid import UUID
+
+from pandora_api.dominio.calculo import Entrada
+from pandora_api.dominio.dinheiro import arredondar_centavos, reais
+from pandora_api.dominio.divida import DividaAnalisada, Modalidade
+from pandora_api.dominio.orcamento import Orcamento
+
+MESES_NO_MAXIMO = 360
+
+
+class Metodo(StrEnum):
+    AVALANCHE = "avalanche"
+    BOLA_DE_NEVE = "bola_de_neve"
+
+
+@dataclass(frozen=True)
+class Simulacao:
+    quita: bool
+    """Falso quando a folga não paga as dívidas em 30 anos."""
+    meses: int | None
+    juros_centavos: int | None
+    primeiro_mes: dict[UUID, int]
+    """Quanto vai para cada dívida no primeiro mês."""
+
+
+@dataclass(frozen=True)
+class ItemDoPlano:
+    posicao: int
+    divida_id: UUID
+    motivo: str
+    pagamento_primeiro_mes_centavos: int
+
+
+@dataclass(frozen=True)
+class PlanoCalculado:
+    metodo: Metodo
+    minimo_existencial_centavos: int
+    folga_mensal_centavos: int
+    total_dividas_centavos: int
+    soma_parcelas_centavos: int
+    deficit_vital_centavos: int
+    requer_repactuacao: bool
+    ordem: tuple[ItemDoPlano, ...]
+    simulacao: Simulacao
+    outro_metodo: Metodo
+    outra_simulacao: Simulacao
+    alertas: tuple[str, ...]
+    entradas: tuple[Entrada, ...]
+
+
+def ordenar(dividas: Sequence[DividaAnalisada], metodo: Metodo) -> list[DividaAnalisada]:
+    """Serviço essencial atrasado vem antes de tudo (risco de corte). Depois, a regra do método."""
+
+    def chave(a: DividaAnalisada):
+        urgente = not (a.divida.servico_essencial and a.divida.dias_atraso > 0)
+        juros, saldo = -a.taxa_mensal, a.divida.saldo_centavos
+        regra = (juros, saldo) if metodo == Metodo.AVALANCHE else (saldo, juros)
+        return (urgente, *regra, a.divida.credor, str(a.divida.id))
+
+    return sorted(dividas, key=chave)
+
+
+def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
+    saldos = {a.divida.id: a.divida.saldo_centavos for a in ordem}
+    # Lei 14.690/2023: no rotativo, os juros somados não passam do valor original.
+    margem_de_juros = {
+        a.divida.id: max(0, 2 * original - a.divida.saldo_centavos)
+        for a in ordem
+        if a.divida.modalidade == Modalidade.ROTATIVO_CARTAO
+        for original in [a.divida.saldo_original_centavos or a.divida.saldo_centavos]
+    }
+    juros_total = 0
+    primeiro_mes: dict[UUID, int] = {a.divida.id: 0 for a in ordem}
+    if not any(saldos.values()):
+        return Simulacao(True, 0, 0, primeiro_mes)
+    if folga <= 0:
+        return Simulacao(False, None, None, primeiro_mes)
+
+    for mes in range(1, MESES_NO_MAXIMO + 1):
+        for a in ordem:
+            i = a.divida.id
+            if not saldos[i]:
+                continue
+            juros = arredondar_centavos(Decimal(saldos[i]) * a.taxa_mensal)
+            if i in margem_de_juros:
+                juros = min(juros, margem_de_juros[i])
+                margem_de_juros[i] -= juros
+            saldos[i] += juros
+            juros_total += juros
+        restante = folga
+        # Primeiro as parcelas contratadas, na ordem; depois o que sobrar adianta a dívida da vez.
+        for adiantando in (False, True):
+            for a in ordem:
+                i = a.divida.id
+                if adiantando:
+                    quanto = saldos[i]
+                else:
+                    quanto = min(saldos[i], a.divida.parcela_mensal_centavos or 0)
+                pago = min(quanto, restante)
+                saldos[i] -= pago
+                restante -= pago
+                if mes == 1:
+                    primeiro_mes[i] += pago
+        if not any(saldos.values()):
+            return Simulacao(True, mes, juros_total, primeiro_mes)
+    return Simulacao(False, None, None, primeiro_mes)
+
+
+def montar_plano(dividas: Sequence[DividaAnalisada], orcamento: Orcamento, metodo: Metodo) -> PlanoCalculado:
+    ativas = [a for a in dividas if a.divida.saldo_centavos > 0]
+    folga = max(0, orcamento.folga_centavos)
+    deficit = max(0, -orcamento.folga_centavos)
+    parcelas = sum(a.divida.parcela_mensal_centavos or 0 for a in ativas)
+    outro = Metodo.BOLA_DE_NEVE if metodo == Metodo.AVALANCHE else Metodo.AVALANCHE
+
+    ordem = ordenar(ativas, metodo)
+    simulacao = simular(ordem, folga)
+    outra = simular(ordenar(ativas, outro), folga)
+    requer = bool(ativas) and (deficit > 0 or parcelas > folga or not simulacao.quita)
+
+    alertas: list[str] = []
+    if deficit:
+        alertas.append(
+            f"Os gastos essenciais passam da renda em {reais(deficit)}. O Mínimo Existencial fica protegido: "
+            "procure a repactuação das dívidas (Lei 14.181/2021)."
+        )
+    elif parcelas > folga:
+        alertas.append(
+            f"As parcelas ({reais(parcelas)}) passam da folga ({reais(folga)}). Dá para pedir a repactuação "
+            "global das dívidas (Lei 14.181/2021) no Procon, na Defensoria ou no CEJUSC."
+        )
+    elif not simulacao.quita and ativas:
+        alertas.append("Com esta folga os juros crescem mais rápido que os pagamentos. Procure a repactuação.")
+    if any(a.divida.cet_anual is None for a in ativas):
+        alertas.append("Há dívidas sem taxa informada: o resultado é uma estimativa.")
+
+    itens = tuple(
+        ItemDoPlano(posicao, a.divida.id, _motivo(a, metodo), simulacao.primeiro_mes[a.divida.id])
+        for posicao, a in enumerate(ordem, start=1)
+    )
+    entradas = (
+        *orcamento.entradas,
+        Entrada("Total das dívidas", reais(sum(a.divida.saldo_centavos for a in ativas))),
+        Entrada("Parcelas contratadas por mês", reais(parcelas)),
+    )
+    return PlanoCalculado(
+        metodo,
+        orcamento.minimo_existencial_centavos,
+        folga,
+        sum(a.divida.saldo_centavos for a in ativas),
+        parcelas,
+        deficit,
+        requer,
+        itens,
+        simulacao,
+        outro,
+        outra,
+        tuple(alertas),
+        entradas,
+    )
+
+
+def _motivo(a: DividaAnalisada, metodo: Metodo) -> str:
+    if a.divida.servico_essencial and a.divida.dias_atraso > 0:
+        return "Serviço essencial em atraso: evita o corte"
+    if metodo == Metodo.AVALANCHE:
+        return "Maior custo total (CET) entre as que faltam" if a.taxa_mensal else "Sem juros informados"
+    return "Menor saldo entre as que faltam"

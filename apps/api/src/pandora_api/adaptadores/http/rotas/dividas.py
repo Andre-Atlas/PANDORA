@@ -1,0 +1,195 @@
+"""Mapa de dívidas (RF03), score (RF10), plano (RF06) e dossiê de repactuação (RF12)."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from uuid import UUID
+
+from fastapi import APIRouter, Response, status
+from pandora_ingestion.mascara import mascarar
+
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
+from pandora_api.adaptadores.http.esquemas import (
+    AlertaDivida,
+    ComponenteScore,
+    DividaAlteracao,
+    DividaEntrada,
+    DividaSaida,
+    ItemPlano,
+    Plano,
+    PlanoEntrada,
+    ResultadoDoMetodo,
+    Score,
+)
+from pandora_api.adaptadores.http.problemas import respostas
+from pandora_api.adaptadores.http.rotas.comum import calculo
+from pandora_api.dominio.divida import DividaAnalisada
+from pandora_api.dominio.erros import RespostaInvalida
+from pandora_api.dominio.financeiro import mensal_para_anual
+from pandora_api.dominio.plano import Metodo, Simulacao
+
+router = APIRouter(tags=["dividas"], responses=respostas(401))
+
+_OBRIGATORIOS = ("credor", "modalidade", "saldo_centavos", "dias_atraso")
+
+
+def _saida(a: DividaAnalisada) -> DividaSaida:
+    d = a.divida
+    return DividaSaida(
+        id=d.id,
+        credor=d.credor,
+        modalidade=d.modalidade,
+        origem=d.origem,
+        saldo_centavos=d.saldo_centavos,
+        parcela_mensal_centavos=d.parcela_mensal_centavos,
+        parcelas_restantes=d.parcelas_restantes,
+        saldo_original_centavos=d.saldo_original_centavos,
+        cet_anual=d.cet_anual,
+        media_bcb_cet_anual=a.media_bcb_anual,
+        serie_sgs=a.serie.codigo if a.serie else None,
+        data_da_media=a.serie.data if a.serie else None,
+        dias_atraso=d.dias_atraso,
+        servico_essencial=d.servico_essencial,
+        nota=d.nota,
+        atualizada_em=d.atualizada_em,
+        alertas=[AlertaDivida(tipo=x.tipo, mensagem=x.mensagem) for x in a.alertas],
+        calculo=calculo(a.entradas),
+    )
+
+
+def _dados(enviados: dict) -> dict:
+    """Converte a taxa ao mês em anual e mascara dado pessoal digitado no nome do credor."""
+    dados = dict(enviados)
+    mensal = dados.pop("juros_mensal", None)
+    if mensal is not None:
+        if dados.get("cet_anual") is not None:
+            raise RespostaInvalida("Envie o CET ao ano ou os juros ao mês, não os dois.")
+        anual = mensal_para_anual(mensal / 100) * 100
+        dados["cet_anual"] = anual.quantize(Decimal("0.01"))
+    if dados.get("credor") is not None:
+        credor = mascarar(" ".join(dados["credor"].split()))
+        if not credor:
+            raise RespostaInvalida("Diga para quem é a dívida.")
+        dados["credor"] = credor
+    return dados
+
+
+@router.get("/dividas", summary="Mapa de dívidas, com CET comparado à média do BCB (RF03)")
+def listar_dividas(usuario: UsuarioDep, c: ConteinerDep) -> list[DividaSaida]:
+    return [_saida(a) for a in c.dividas.mapa(usuario.id)]
+
+
+@router.post(
+    "/dividas",
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastrar uma dívida",
+    description="Exige consentimento ativo para `diagnostico_financeiro`.",
+    responses=respostas(403, 422),
+)
+def cadastrar_divida(dados: DividaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> DividaSaida:
+    return _saida(c.dividas.criar(usuario.id, _dados(dados.model_dump())))
+
+
+@router.patch(
+    "/dividas/{divida_id}",
+    summary="Completar ou corrigir uma dívida",
+    description=(
+        "Nas dívidas que vêm do banco, credor, tipo e saldo são do banco; taxa, parcela e atraso podem ser "
+        "completados."
+    ),
+    responses=respostas(403, 404, 422),
+)
+def alterar_divida(divida_id: UUID, dados: DividaAlteracao, usuario: UsuarioDep, c: ConteinerDep) -> DividaSaida:
+    mudancas = dados.model_dump(exclude_unset=True)
+    nulos = [campo for campo in _OBRIGATORIOS if campo in mudancas and mudancas[campo] is None]
+    if nulos:
+        raise RespostaInvalida(f"Estes campos não podem ficar vazios: {', '.join(nulos)}.")
+    if "juros_mensal" in mudancas and mudancas["juros_mensal"] is None:
+        del mudancas["juros_mensal"]
+    return _saida(c.dividas.alterar(usuario.id, divida_id, _dados(mudancas)))
+
+
+@router.delete(
+    "/dividas/{divida_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Apagar uma dívida (ou ignorar a que veio do banco)",
+    responses=respostas(404),
+)
+def apagar_divida(divida_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.dividas.remover(usuario.id, divida_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/score",
+    summary="Score de saúde financeira explicável (RF10)",
+    responses=respostas(409),
+)
+def obter_score(usuario: UsuarioDep, c: ConteinerDep) -> Score:
+    s = c.diagnostico.score(usuario.id)
+    return Score(
+        valor=s.valor,
+        componentes=[
+            ComponenteScore(nome=x.nome, valor=x.valor, peso=x.peso, detalhe=x.detalhe) for x in s.componentes
+        ],
+        ausentes=list(s.ausentes),
+        calculo=calculo(s.entradas),
+    )
+
+
+@router.post(
+    "/plano",
+    summary="Plano de pagamento: Avalanche ou Bola de Neve (RF06)",
+    description="O Mínimo Existencial fica de fora: o plano usa só o que sobra dele.",
+    responses=respostas(409),
+)
+def gerar_plano(dados: PlanoEntrada, usuario: UsuarioDep, c: ConteinerDep) -> Plano:
+    p = c.diagnostico.plano(usuario.id, dados.metodo)
+    dividas = {a.divida.id: a.divida for a in c.dividas.mapa(usuario.id)}
+
+    def resultado(metodo: Metodo, s: Simulacao) -> ResultadoDoMetodo:
+        return ResultadoDoMetodo(metodo=metodo, quita=s.quita, meses=s.meses, juros_centavos=s.juros_centavos)
+
+    return Plano(
+        metodo=p.metodo,
+        minimo_existencial_centavos=p.minimo_existencial_centavos,
+        folga_mensal_centavos=p.folga_mensal_centavos,
+        total_dividas_centavos=p.total_dividas_centavos,
+        soma_parcelas_centavos=p.soma_parcelas_centavos,
+        deficit_vital_centavos=p.deficit_vital_centavos,
+        requer_repactuacao=p.requer_repactuacao,
+        ordem=[
+            ItemPlano(
+                posicao=i.posicao,
+                divida_id=i.divida_id,
+                credor=dividas[i.divida_id].credor,
+                saldo_centavos=dividas[i.divida_id].saldo_centavos,
+                motivo=i.motivo,
+                pagamento_primeiro_mes_centavos=i.pagamento_primeiro_mes_centavos,
+            )
+            for i in p.ordem
+        ],
+        resultado=resultado(p.metodo, p.simulacao),
+        comparacao=resultado(p.outro_metodo, p.outra_simulacao),
+        alertas=list(p.alertas),
+        calculo=calculo(p.entradas),
+    )
+
+
+@router.post(
+    "/dossie",
+    summary="Dossiê de repactuação da Lei 14.181/2021, em PDF (RF12)",
+    description="Gerado na hora e não guardado. Nome e CPF ficam em branco para preencher à mão.",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}}
+    | respostas(409),
+)
+def gerar_dossie(usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    return Response(
+        c.diagnostico.dossie(usuario.id),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="dossie-repactuacao.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )

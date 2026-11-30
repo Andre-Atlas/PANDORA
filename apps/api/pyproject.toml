@@ -12,6 +12,7 @@ dependencies = [
   "python-multipart>=0.0.9",
   "pandora-ingestion",
   "pandora-ml",
+  "reportlab>=4",
 ]
 
 [dependency-groups]

@@ -329,11 +329,36 @@ export interface paths {
         /** Mapa de dívidas, com CET comparado à média do BCB (RF03) */
         get: operations["listar_dividas"];
         put?: never;
-        post?: never;
+        /**
+         * Cadastrar uma dívida
+         * @description Exige consentimento ativo para `diagnostico_financeiro`.
+         */
+        post: operations["cadastrar_divida"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/dividas/{divida_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apagar uma dívida (ou ignorar a que veio do banco) */
+        delete: operations["apagar_divida"];
+        options?: never;
+        head?: never;
+        /**
+         * Completar ou corrigir uma dívida
+         * @description Nas dívidas que vêm do banco, credor, tipo e saldo são do banco; taxa, parcela e atraso podem ser completados.
+         */
+        patch: operations["alterar_divida"];
         trace?: never;
     };
     "/score": {
@@ -362,8 +387,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Plano de pagamento: Avalanche ou Bola de Neve (RF06) */
+        /**
+         * Plano de pagamento: Avalanche ou Bola de Neve (RF06)
+         * @description O Mínimo Existencial fica de fora: o plano usa só o que sobra dele.
+         */
         post: operations["gerar_plano"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dossie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dossiê de repactuação da Lei 14.181/2021, em PDF (RF12)
+         * @description Gerado na hora e não guardado. Nome e CPF ficam em branco para preencher à mão.
+         */
+        post: operations["gerar_dossie"];
         delete?: never;
         options?: never;
         head?: never;
@@ -381,6 +429,242 @@ export interface paths {
         get: operations["obter_previsao"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orcamento/piso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orçamento pelo piso de renda, para renda que varia (RF13) */
+        get: operations["obter_piso_de_renda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apostas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Apostas nos lançamentos: perda líquida e horários (RF04) */
+        get: operations["obter_apostas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/atipicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saídas fora do seu padrão: impulso e possível golpe (RF11)
+         * @description Compara cada saída recente com o próprio histórico. Precisa de pelo menos 30 saídas anteriores.
+         */
+        get: operations["listar_atipicos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/travas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar as travas voluntárias (RF11) */
+        get: operations["listar_travas"];
+        put?: never;
+        /**
+         * Ligar uma trava
+         * @description Vale na hora. É um lembrete firme dentro do PANDORA: não bloqueia o banco nem movimenta dinheiro.
+         */
+        post: operations["ligar_trava"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/travas/{trava_id}/desligamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir para desligar: vale depois da espera */
+        post: operations["pedir_desligamento_da_trava"];
+        /** Desistir de desligar */
+        delete: operations["manter_trava"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/travas/{trava_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apagar uma trava já desligada */
+        delete: operations["apagar_trava"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O que a pessoa contou sobre si */
+        get: operations["obter_perfil"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Atualizar o perfil */
+        patch: operations["atualizar_perfil"];
+        trace?: never;
+    };
+    "/metas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar metas (RF13) */
+        get: operations["listar_metas"];
+        put?: never;
+        /** Criar meta */
+        post: operations["criar_meta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metas/{meta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apagar meta */
+        delete: operations["apagar_meta"];
+        options?: never;
+        head?: never;
+        /** Atualizar meta */
+        patch: operations["alterar_meta"];
+        trace?: never;
+    };
+    "/reserva": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Degraus da reserva de emergência (RF14) */
+        get: operations["obter_reserva"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reserva/simulacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simular a reserva com Selic, CDI e IPCA do Banco Central (RF14)
+         * @description Educativo, sobre classes gerais. Não recomenda produto nem instituição (Res. CVM 19 e 20).
+         */
+        post: operations["simular_reserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suitability/perguntas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Questionário educacional de perfil (RF14, Res. CVM 30) */
+        get: operations["listar_perguntas_de_suitability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suitability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Último resultado */
+        get: operations["obter_suitability"];
+        put?: never;
+        /** Responder ao questionário */
+        post: operations["responder_suitability"];
         delete?: never;
         options?: never;
         head?: never;
@@ -467,11 +751,7 @@ export interface components {
     schemas: {
         /** AlertaDivida */
         AlertaDivida: {
-            /**
-             * Tipo
-             * @enum {string}
-             */
-            tipo: "risco_corte" | "teto_rotativo" | "acima_media_bcb";
+            tipo: components["schemas"]["TipoAlerta"];
             /** Mensagem */
             mensagem: string;
         };
@@ -568,17 +848,46 @@ export interface components {
              */
             consultado_em?: string | null;
         };
+        /**
+         * Classe
+         * @enum {string}
+         */
+        Classe: "titulo_selic" | "renda_fixa_cdi" | "poupanca";
+        /** ClasseSimulada */
+        ClasseSimulada: {
+            classe: components["schemas"]["Classe"];
+            /** Nome */
+            nome: string;
+            /** Garantia */
+            garantia: string;
+            /** Taxa Mensal Percentual */
+            taxa_mensal_percentual: string;
+            /** Bruto Centavos */
+            bruto_centavos: number;
+            /** Imposto Centavos */
+            imposto_centavos: number;
+            /** Liquido Centavos */
+            liquido_centavos: number;
+            /**
+             * Poder De Compra Centavos
+             * @description Em reais de hoje, pelo IPCA dos últimos 12 meses.
+             */
+            poder_de_compra_centavos: number | null;
+        };
+        /**
+         * Componente
+         * @enum {string}
+         */
+        Componente: "comprometimento_renda" | "custo_medio_divida" | "reserva" | "dias_sem_apostas";
         /** ComponenteScore */
         ComponenteScore: {
-            /**
-             * Nome
-             * @enum {string}
-             */
-            nome: "comprometimento_renda" | "custo_medio_divida" | "reserva" | "dias_sem_apostas";
+            nome: components["schemas"]["Componente"];
             /** Valor */
             valor: number;
             /** Peso */
             peso: string;
+            /** Detalhe */
+            detalhe: string;
         };
         /** ConexaoEntrada */
         ConexaoEntrada: {
@@ -671,6 +980,78 @@ export interface components {
             /** Senha */
             senha: string;
         };
+        /** DegrauDaReserva */
+        DegrauDaReserva: {
+            /** Prazo */
+            prazo: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Nivel
+             * @description De 0 a 1.
+             */
+            nivel: string;
+            /** Meses Para Completar */
+            meses_para_completar: number | null;
+        };
+        /**
+         * DividaAlteracao
+         * @description Só muda o que for enviado; `null` apaga o campo.
+         */
+        DividaAlteracao: {
+            /** Credor */
+            credor?: string | null;
+            modalidade?: components["schemas"]["Modalidade"] | null;
+            /** Saldo Centavos */
+            saldo_centavos?: number | null;
+            /** Cet Anual */
+            cet_anual?: number | string | null;
+            /** Juros Mensal */
+            juros_mensal?: number | string | null;
+            /** Parcela Mensal Centavos */
+            parcela_mensal_centavos?: number | null;
+            /** Parcelas Restantes */
+            parcelas_restantes?: number | null;
+            /** Saldo Original Centavos */
+            saldo_original_centavos?: number | null;
+            /** Dias Atraso */
+            dias_atraso?: number | null;
+        };
+        /** DividaEntrada */
+        DividaEntrada: {
+            /**
+             * Credor
+             * @example Banco Alfa · cartão
+             */
+            credor: string;
+            modalidade: components["schemas"]["Modalidade"];
+            /** Saldo Centavos */
+            saldo_centavos: number;
+            /**
+             * Cet Anual
+             * @description Custo Efetivo Total ao ano, em %. Está no contrato e na fatura.
+             */
+            cet_anual?: number | string | null;
+            /**
+             * Juros Mensal
+             * @description Alternativa ao CET: a taxa de juros ao mês, em %. Convertida para o ano.
+             */
+            juros_mensal?: number | string | null;
+            /** Parcela Mensal Centavos */
+            parcela_mensal_centavos?: number | null;
+            /** Parcelas Restantes */
+            parcelas_restantes?: number | null;
+            /**
+             * Saldo Original Centavos
+             * @description No rotativo, o valor da dívida antes dos juros: serve para conferir o teto de 100%.
+             */
+            saldo_original_centavos?: number | null;
+            /**
+             * Dias Atraso
+             * @default 0
+             */
+            dias_atraso: number;
+        };
         /** DividaSaida */
         DividaSaida: {
             /**
@@ -680,15 +1061,21 @@ export interface components {
             id: string;
             /** Credor */
             credor: string;
+            modalidade: components["schemas"]["Modalidade"];
+            origem: components["schemas"]["OrigemDivida"];
             /** Saldo Centavos */
             saldo_centavos: number;
             /** Parcela Mensal Centavos */
             parcela_mensal_centavos: number | null;
+            /** Parcelas Restantes */
+            parcelas_restantes: number | null;
+            /** Saldo Original Centavos */
+            saldo_original_centavos: number | null;
             /**
              * Cet Anual
-             * @description Custo efetivo total ao ano, em %.
+             * @description Custo efetivo total ao ano, em %. `null` quando não informado.
              */
-            cet_anual: string;
+            cet_anual: string | null;
             /**
              * Media Bcb Cet Anual
              * @description Média do BCB para a modalidade, em % ao ano.
@@ -699,6 +1086,8 @@ export interface components {
              * @example 22022
              */
             serie_sgs?: string | null;
+            /** Data Da Media */
+            data_da_media?: string | null;
             /** Dias Atraso */
             dias_atraso: number;
             /**
@@ -706,6 +1095,16 @@ export interface components {
              * @description Ex.: luz e água, com risco de corte.
              */
             servico_essencial: boolean;
+            /**
+             * Nota
+             * @description Ressalva sobre um dado importado do banco.
+             */
+            nota?: string | null;
+            /**
+             * Atualizada Em
+             * Format: date-time
+             */
+            atualizada_em: string;
             /** Alertas */
             alertas: components["schemas"]["AlertaDivida"][];
             calculo: components["schemas"]["Calculo"];
@@ -819,11 +1218,42 @@ export interface components {
              * Format: uuid
              */
             divida_id: string;
+            /** Credor */
+            credor: string;
+            /** Saldo Centavos */
+            saldo_centavos: number;
             /**
              * Motivo
              * @example Maior custo total (CET)
              */
             motivo: string;
+            /** Pagamento Primeiro Mes Centavos */
+            pagamento_primeiro_mes_centavos: number;
+        };
+        /** LancamentoAtipico */
+        LancamentoAtipico: {
+            transacao: components["schemas"]["TransacaoSaida"];
+            /**
+             * Pontuacao
+             * @description A partir de 0,80 o lançamento é tratado como atípico.
+             */
+            pontuacao: number;
+            /** Motivos */
+            motivos: string[];
+        };
+        /** LancamentoRecorrente */
+        LancamentoRecorrente: {
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Intervalo
+             * @enum {string}
+             */
+            intervalo: "mensal" | "semanal";
+            /** Proximas */
+            proximas: string[];
         };
         /** LicaoSaida */
         LicaoSaida: {
@@ -840,16 +1270,97 @@ export interface components {
             /** Perguntas */
             perguntas: components["schemas"]["PerguntaTrilha"][];
         };
+        /** MesDeApostasSaida */
+        MesDeApostasSaida: {
+            /** Mes */
+            mes: string;
+            /** Apostado Centavos */
+            apostado_centavos: number;
+            /** Premios Centavos */
+            premios_centavos: number;
+            /** Perda Centavos */
+            perda_centavos: number;
+        };
+        /** MetaAlteracao */
+        MetaAlteracao: {
+            /** Nome */
+            nome?: string | null;
+            /** Alvo Centavos */
+            alvo_centavos?: number | null;
+            /** Guardado Centavos */
+            guardado_centavos?: number | null;
+            /** Prazo */
+            prazo?: string | null;
+        };
+        /** MetaEntrada */
+        MetaEntrada: {
+            /** Nome */
+            nome: string;
+            /** Alvo Centavos */
+            alvo_centavos: number;
+            /**
+             * Guardado Centavos
+             * @default 0
+             */
+            guardado_centavos: number;
+            /** Prazo */
+            prazo?: string | null;
+        };
+        /** MetaSaida */
+        MetaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Alvo Centavos */
+            alvo_centavos: number;
+            /** Guardado Centavos */
+            guardado_centavos: number;
+            /** Falta Centavos */
+            falta_centavos: number;
+            /** Prazo */
+            prazo: string | null;
+            /**
+             * Aporte Mensal Necessario Centavos
+             * @description Sem contar rendimento.
+             */
+            aporte_mensal_necessario_centavos: number | null;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+        };
         /**
-         * MetodoPlano
+         * Metodo
          * @enum {string}
          */
-        MetodoPlano: "avalanche" | "bola_de_neve";
+        Metodo: "avalanche" | "bola_de_neve";
+        /**
+         * Modalidade
+         * @enum {string}
+         */
+        Modalidade: "rotativo_cartao" | "cheque_especial" | "credito_pessoal" | "consignado_inss" | "consignado" | "financiamento" | "financiamento_imovel" | "servico_essencial" | "outra";
+        /** OpcaoSuitability */
+        OpcaoSuitability: {
+            /** Id */
+            id: string;
+            /** Texto */
+            texto: string;
+        };
         /**
          * OrigemCategoria
          * @enum {string}
          */
         OrigemCategoria: "modelo" | "pessoa";
+        /**
+         * OrigemDivida
+         * @enum {string}
+         */
+        OrigemDivida: "manual" | "open_finance";
         /** PaginaTransacoes */
         PaginaTransacoes: {
             /** Itens */
@@ -868,12 +1379,63 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * PerfilDeInvestidor
+         * @enum {string}
+         */
+        PerfilDeInvestidor: "conservador" | "moderado" | "arrojado";
+        /**
+         * PerfilEntrada
+         * @description Só muda o que for enviado; `null` apaga o campo.
+         */
+        PerfilEntrada: {
+            /** Sentimento */
+            sentimento?: number | null;
+            preocupacao?: components["schemas"]["Preocupacao"] | null;
+            tipo_renda?: components["schemas"]["TipoRenda"] | null;
+            /** Renda Mensal Centavos */
+            renda_mensal_centavos?: number | null;
+            /** Gasto Essencial Centavos */
+            gasto_essencial_centavos?: number | null;
+            /** Reserva Centavos */
+            reserva_centavos?: number | null;
+            /** Saldo Atual Centavos */
+            saldo_atual_centavos?: number | null;
+        };
+        /** PerfilSaida */
+        PerfilSaida: {
+            /** Sentimento */
+            sentimento?: number | null;
+            preocupacao?: components["schemas"]["Preocupacao"] | null;
+            tipo_renda?: components["schemas"]["TipoRenda"] | null;
+            /** Renda Mensal Centavos */
+            renda_mensal_centavos?: number | null;
+            /** Gasto Essencial Centavos */
+            gasto_essencial_centavos?: number | null;
+            /** Reserva Centavos */
+            reserva_centavos?: number | null;
+            /** Saldo Atual Centavos */
+            saldo_atual_centavos?: number | null;
+            /** Atualizado Em */
+            atualizado_em?: string | null;
+        };
         /** PerguntaChat */
         PerguntaChat: {
             /** Pergunta */
             pergunta: string;
             /** Conversa Id */
             conversa_id?: string | null;
+        };
+        /** PerguntaSuitability */
+        PerguntaSuitability: {
+            /** Id */
+            id: string;
+            /** Dimensao */
+            dimensao: string;
+            /** Enunciado */
+            enunciado: string;
+            /** Opcoes */
+            opcoes: components["schemas"]["OpcaoSuitability"][];
         };
         /** PerguntaTrilha */
         PerguntaTrilha: {
@@ -894,20 +1456,55 @@ export interface components {
             /** Citacoes */
             citacoes: number[];
         };
+        /** PisoDeRendaSaida */
+        PisoDeRendaSaida: {
+            /** Meses */
+            meses: string[];
+            /** Piso Centavos */
+            piso_centavos: number;
+            /** Tipica Centavos */
+            tipica_centavos: number;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /** Disponivel No Piso Centavos */
+            disponivel_no_piso_centavos: number;
+            /** Sobra Dos Meses Bons Centavos */
+            sobra_dos_meses_bons_centavos: number;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** Plano */
         Plano: {
-            metodo: components["schemas"]["MetodoPlano"];
+            metodo: components["schemas"]["Metodo"];
             /** Minimo Existencial Centavos */
             minimo_existencial_centavos: number;
             /** Folga Mensal Centavos */
             folga_mensal_centavos: number;
+            /** Total Dividas Centavos */
+            total_dividas_centavos: number;
+            /** Soma Parcelas Centavos */
+            soma_parcelas_centavos: number;
+            /**
+             * Deficit Vital Centavos
+             * @description Quanto os gastos essenciais passam da renda.
+             */
+            deficit_vital_centavos: number;
+            /**
+             * Requer Repactuacao
+             * @description Indício de que vale pedir a repactuação da Lei 14.181/2021.
+             */
+            requer_repactuacao: boolean;
             /** Ordem */
             ordem: components["schemas"]["ItemPlano"][];
+            resultado: components["schemas"]["ResultadoDoMetodo"];
+            /** @description O outro método, com os mesmos dados. */
+            comparacao: components["schemas"]["ResultadoDoMetodo"];
+            /** Alertas */
+            alertas: string[];
             calculo: components["schemas"]["Calculo"];
         };
         /** PlanoEntrada */
         PlanoEntrada: {
-            metodo: components["schemas"]["MetodoPlano"];
+            metodo: components["schemas"]["Metodo"];
         };
         /** PontoPrevisao */
         PontoPrevisao: {
@@ -916,6 +1513,10 @@ export interface components {
              * Format: date
              */
             data: string;
+            /** Entradas Centavos */
+            entradas_centavos: number;
+            /** Saidas Centavos */
+            saidas_centavos: number;
             /** Saldo Previsto Centavos */
             saldo_previsto_centavos: number;
             /** Faixa Inferior Centavos */
@@ -936,24 +1537,50 @@ export interface components {
              */
             opcao: number;
         };
+        /**
+         * Preocupacao
+         * @description "O que mais pesa hoje?", da abertura.
+         * @enum {string}
+         */
+        Preocupacao: "dividas" | "apostas" | "golpes" | "renda_variavel" | "reserva";
         /** Previsao */
         Previsao: {
             horizonte_dias: components["schemas"]["Horizonte"];
             /** Pontos */
             pontos: components["schemas"]["PontoPrevisao"][];
-            /** Probabilidade Furo */
+            /** Saldo Inicial Centavos */
+            saldo_inicial_centavos: number;
+            /**
+             * Saldo Informado
+             * @description False: a previsão parte de zero e mostra só a variação.
+             */
+            saldo_informado: boolean;
+            /**
+             * Probabilidade Furo
+             * @description Com saldo informado: chance de ficar negativo. Sem ele: de as saídas passarem as entradas.
+             */
             probabilidade_furo: number;
+            /**
+             * Dia Do Furo
+             * @description Só vem quando o saldo atual foi informado.
+             */
+            dia_do_furo: string | null;
             /**
              * Alerta Furo
              * @description Texto sem culpar a pessoa.
              */
             alerta_furo?: string | null;
+            /** Recorrentes */
+            recorrentes: components["schemas"]["LancamentoRecorrente"][];
+            /** Observacoes */
+            observacoes: string[];
+            calculo: components["schemas"]["Calculo"];
         };
         /** Problema */
         Problema: {
             /**
              * Type
-             * @example urn:pandora:erro:nao-implementado
+             * @example urn:pandora:erro:dados-insuficientes
              */
             type: string;
             /** Title */
@@ -962,11 +1589,6 @@ export interface components {
             status: number;
             /** Detail */
             detail?: string | null;
-            /**
-             * Issue
-             * @description Issue do GitHub que vai implementar o recurso (só em 501).
-             */
-            issue?: number | null;
         };
         /** RaioX */
         RaioX: {
@@ -992,6 +1614,18 @@ export interface components {
              * @description Da maior para a menor. Sem RENDA, TRANSFERENCIA (inclui pagar a fatura inteira) e INVESTIMENTO.
              */
             gastos: components["schemas"]["GastoPorCategoria"][];
+            calculo: components["schemas"]["Calculo"];
+        };
+        /** ReservaSaida */
+        ReservaSaida: {
+            /** Guardado Centavos */
+            guardado_centavos: number;
+            /** Guardado Informado */
+            guardado_informado: boolean;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /** Degraus */
+            degraus: components["schemas"]["DegrauDaReserva"][];
             calculo: components["schemas"]["Calculo"];
         };
         /** RespostaChat */
@@ -1026,6 +1660,77 @@ export interface components {
              */
             aviso?: string | null;
         };
+        /** ResultadoDoMetodo */
+        ResultadoDoMetodo: {
+            metodo: components["schemas"]["Metodo"];
+            /**
+             * Quita
+             * @description False quando a folga não paga as dívidas em 30 anos.
+             */
+            quita: boolean;
+            /** Meses */
+            meses: number | null;
+            /** Juros Centavos */
+            juros_centavos: number | null;
+        };
+        /** ResumoApostas */
+        ResumoApostas: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            /** Quantidade */
+            quantidade: number;
+            /** Apostado Centavos */
+            apostado_centavos: number;
+            /** Premios Centavos */
+            premios_centavos: number;
+            /** Perda Liquida Centavos */
+            perda_liquida_centavos: number;
+            /** Renda Centavos */
+            renda_centavos: number;
+            /** Percentual Da Renda */
+            percentual_da_renda: string | null;
+            /**
+             * Com Horario
+             * @description Quantas apostas têm hora registrada: base dos números por horário.
+             */
+            com_horario: number;
+            /**
+             * Noturnas
+             * @description Entre 23h e 6h.
+             */
+            noturnas: number;
+            /** Noturnas Centavos */
+            noturnas_centavos: number;
+            /**
+             * Apos Receber
+             * @description Até 24 h depois de uma entrada de renda.
+             */
+            apos_receber: number;
+            /** Apos Receber Centavos */
+            apos_receber_centavos: number;
+            /** Dias Desde A Ultima */
+            dias_desde_a_ultima: number | null;
+            /** Meses */
+            meses: components["schemas"]["MesDeApostasSaida"][];
+            /** Operadoras */
+            operadoras: string[];
+            /**
+             * Transacoes
+             * @description As 100 mais recentes.
+             */
+            transacoes: components["schemas"]["TransacaoSaida"][];
+            /** Aviso Legal */
+            aviso_legal: string;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** Saude */
         Saude: {
             /**
@@ -1043,6 +1748,11 @@ export interface components {
             valor: number;
             /** Componentes */
             componentes: components["schemas"]["ComponenteScore"][];
+            /**
+             * Ausentes
+             * @description O que falta informar para o score ficar completo.
+             */
+            ausentes: string[];
             calculo: components["schemas"]["Calculo"];
         };
         /** SessaoSaida */
@@ -1064,6 +1774,37 @@ export interface components {
              */
             expira_em: string;
         };
+        /** SimulacaoEntrada */
+        SimulacaoEntrada: {
+            /** Aporte Mensal Centavos */
+            aporte_mensal_centavos: number;
+            /** Meses */
+            meses: number;
+            /**
+             * Valor Inicial Centavos
+             * @default 0
+             */
+            valor_inicial_centavos: number;
+        };
+        /** SimulacaoSaida */
+        SimulacaoSaida: {
+            /** Meses */
+            meses: number;
+            /** Aportado Centavos */
+            aportado_centavos: number;
+            /** Classes */
+            classes: components["schemas"]["ClasseSimulada"][];
+            /** Inflacao Anual Percentual */
+            inflacao_anual_percentual: string | null;
+            /** Avisos */
+            avisos: string[];
+            calculo: components["schemas"]["Calculo"];
+        };
+        /**
+         * SituacaoTrava
+         * @enum {string}
+         */
+        SituacaoTrava: "ativa" | "desligando" | "desligada";
         /**
          * StatusConexao
          * @enum {string}
@@ -1074,6 +1815,48 @@ export interface components {
          * @enum {string}
          */
         StatusExtrato: "recebido" | "processando" | "concluido" | "falhou";
+        /** SuitabilityEntrada */
+        SuitabilityEntrada: {
+            /**
+             * Respostas
+             * @description `{id da pergunta: id da opção}`, com todas as perguntas.
+             */
+            respostas: {
+                [key: string]: string;
+            };
+        };
+        /** SuitabilitySaida */
+        SuitabilitySaida: {
+            perfil: components["schemas"]["PerfilDeInvestidor"];
+            /** Explicacao */
+            explicacao: string;
+            /** Motivos */
+            motivos: string[];
+            /** Aviso */
+            aviso: string;
+            /** Versao */
+            versao: string;
+            /**
+             * Respondido Em
+             * Format: date-time
+             */
+            respondido_em: string;
+        };
+        /**
+         * TipoAlerta
+         * @enum {string}
+         */
+        TipoAlerta: "risco_corte" | "teto_rotativo" | "teto_cheque_especial" | "acima_media_bcb" | "taxa_estimada" | "taxa_nao_informada";
+        /**
+         * TipoRenda
+         * @enum {string}
+         */
+        TipoRenda: "fixa" | "variavel";
+        /**
+         * TipoTrava
+         * @enum {string}
+         */
+        TipoTrava: "pausa_noturna" | "aviso_pos_renda";
         /** TokenOpenFinanceEntrada */
         TokenOpenFinanceEntrada: {
             /**
@@ -1132,6 +1915,59 @@ export interface components {
              */
             essencial: boolean;
             parcela?: components["schemas"]["ParcelaSaida"] | null;
+        };
+        /** TravaEntrada */
+        TravaEntrada: {
+            tipo: components["schemas"]["TipoTrava"];
+            /**
+             * Resfriamento Horas
+             * @description Espera para desligar, escolhida ao ligar.
+             * @default 24
+             * @enum {integer}
+             */
+            resfriamento_horas: 24 | 48;
+            /**
+             * Inicio
+             * @description Pausa noturna. Padrão: 23:00.
+             */
+            inicio?: string | null;
+            /**
+             * Fim
+             * @description Pausa noturna. Padrão: 03:00.
+             */
+            fim?: string | null;
+            /**
+             * Dia Da Semana
+             * @description Aviso pós-renda: 0 = segunda … 6 = domingo.
+             */
+            dia_da_semana?: number | null;
+        };
+        /** TravaSaida */
+        TravaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            tipo: components["schemas"]["TipoTrava"];
+            /** Resfriamento Horas */
+            resfriamento_horas: number;
+            /** Inicio */
+            inicio: string | null;
+            /** Fim */
+            fim: string | null;
+            /** Dia Da Semana */
+            dia_da_semana: number | null;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            situacao: components["schemas"]["SituacaoTrava"];
+            /** Desliga Em */
+            desliga_em: string | null;
+            /** Valendo Agora */
+            valendo_agora: boolean;
         };
         /** UsuarioSaida */
         UsuarioSaida: {
@@ -2070,8 +2906,167 @@ export interface operations {
                     "application/json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+        };
+    };
+    cadastrar_divida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DividaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DividaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_divida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                divida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alterar_divida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                divida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DividaAlteracao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DividaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2110,8 +3105,8 @@ export interface operations {
                     "application/json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2154,6 +3149,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problema"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2163,8 +3168,38 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+        };
+    };
+    gerar_dossie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2180,6 +3215,7 @@ export interface operations {
             query?: {
                 /** @description Dias à frente: 30, 60 ou 90. */
                 horizonte?: components["schemas"]["Horizonte"];
+                /** @description Padrão: hoje. Só entram os lançamentos anteriores a esta data. */
                 a_partir_de?: string | null;
             };
             header?: never;
@@ -2207,6 +3243,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problema"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2216,8 +3262,877 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+        };
+    };
+    obter_piso_de_renda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PisoDeRendaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_apostas: {
+        parameters: {
+            query?: {
+                /** @description Quantos meses, contando o atual. */
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoApostas"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_atipicos: {
+        parameters: {
+            query?: {
+                dias?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LancamentoAtipico"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_travas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravaSaida"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ligar_trava: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    pedir_desligamento_da_trava: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trava_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manter_trava: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trava_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_trava: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trava_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_perfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    atualizar_perfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerfilEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_metas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaSaida"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    criar_meta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_meta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alterar_meta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaAlteracao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_reserva: {
+        parameters: {
+            query?: {
+                aporte_mensal_centavos?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simular_reserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulacaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_perguntas_de_suitability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerguntaSuitability"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_suitability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuitabilitySaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    responder_suitability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuitabilityEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuitabilitySaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

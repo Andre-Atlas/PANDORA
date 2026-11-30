@@ -417,7 +417,7 @@ const NOME_DO_COMPONENTE: Record<Score["componentes"][number]["nome"], string> =
 
 type EstadoScore = { tipo: "carregando" } | { tipo: "pronto"; score: Score } | { tipo: "indisponivel"; mensagem: string };
 
-/** Score de saúde financeira. Enquanto o motor (#65) não existe, a API responde 501 e o cartão diz isso. */
+/** Score de saúde financeira. Sem dados para calcular, a API diz o que falta e o cartão repete. */
 function CartaoScore() {
   const { Cartao, Trilho, SeloCalculado } = usePandora();
   const [estado, setEstado] = useState<EstadoScore>({ tipo: "carregando" });
@@ -428,11 +428,7 @@ function CartaoScore() {
       (score) => setEstado({ tipo: "pronto", score }),
       (erro: unknown) => {
         if (controle.signal.aborted) return;
-        const aindaNao = erro instanceof ErroApi && erro.status === 501;
-        setEstado({
-          tipo: "indisponivel",
-          mensagem: aindaNao ? "O score ainda não está pronto. Ele aparece aqui assim que for calculado." : mensagem(erro),
-        });
+        setEstado({ tipo: "indisponivel", mensagem: mensagem(erro) });
       },
     );
     return () => controle.abort();

@@ -5,21 +5,30 @@ PANDORA_TEST_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora uv
 """
 
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import psycopg
 import pytest
-from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, lancamento
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, TaxasFalsas, lancamento
 
-from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, montar
+from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
+from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
+from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
+from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.contas import hash_do_token
 from pandora_api.dominio.consentimento import Finalidade
+from pandora_api.dominio.divida import Modalidade, OrigemDivida
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.open_finance import StatusConexao
+from pandora_api.dominio.perfil import Preocupacao, TipoRenda
+from pandora_api.dominio.suitability import PERGUNTAS
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria
+from pandora_api.dominio.travas import TipoTrava
+from pandora_api.portas.open_finance import DividaNoBanco
 
 URL = os.environ.get("PANDORA_TEST_DB_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="PANDORA_TEST_DB_URL não definido")
@@ -76,9 +85,14 @@ def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
         ConexoesPostgres,
         ConsentimentosPostgres,
+        DividasPostgres,
         ExtratosPostgres,
+        MetasPostgres,
+        PerfisPostgres,
         SessoesPostgres,
+        SuitabilityPostgres,
         TransacoesPostgres,
+        TravasPostgres,
         UsuariosPostgres,
     )
 
@@ -99,6 +113,17 @@ def test_fluxo_completo_e_exclusao(banco):
         _SemTrilha(),
         financeiro,
         Agregador(conexoes, agregador, fila, esperar=agregador.esperar),
+        Motores(
+            DividasPostgres(banco),
+            PerfisPostgres(banco),
+            TravasPostgres(banco),
+            MetasPostgres(banco),
+            SuitabilityPostgres(banco),
+            TaxasFalsas(),
+            DetectorSpa(),
+            AnomaliasIsolationForest(),
+            DossiePdf(),
+        ),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -142,12 +167,18 @@ def test_fluxo_completo_e_exclusao(banco):
     # Open Finance: importa, atualiza no lugar e desconecta levando só o que veio do banco.
     item = agregador.criar_item(str(usuario.id), uuid4())
     agregador.lancamentos = [lancamento("a", -1234, item=item), lancamento("b", -999, dia=6, item=item)]
+    agregador.dividas_no_banco = [
+        DividaNoBanco(f"openfinance:{item}:emprestimo:1", "Banco · pessoal", Modalidade.CREDITO_PESSOAL, 500_000)
+    ]
     conexao = c.open_finance.conectar(usuario.id, item)
     fila.rodar()
     lida = conexoes.por_id(usuario.id, conexao.id)
     assert (lida.status, lida.transacoes_importadas) == (StatusConexao.ATUALIZADA, 2)
     assert lida.sincronizada_em.utcoffset() == timedelta(0)
     assert conexoes.por_item(item).id == conexao.id
+    do_banco = c.dividas.mapa(usuario.id)
+    assert [(a.divida.saldo_centavos, a.divida.origem) for a in do_banco] == [(500_000, OrigemDivida.OPEN_FINANCE)]
+    c.dividas.alterar(usuario.id, do_banco[0].divida.id, {"cet_anual": Decimal("99.9000")})
     agregador.lancamentos = [lancamento("a", -1300, "MERCADO ATUALIZADO", item=item)]
     c.open_finance.conectar(usuario.id, item)
     assert conexoes.interromper_pendentes("interrompida") >= 1
@@ -157,12 +188,16 @@ def test_fluxo_completo_e_exclusao(banco):
     assert depois == 2
     valores = {t.valor_centavos for t in transacoes.do_mes(usuario.id, "2026-11")}
     assert valores == {-1300, -999}
+    assert c.dividas.mapa(usuario.id)[0].divida.cet_anual == Decimal("99.9"), "a taxa completada fica"
     c.open_finance.desconectar(usuario.id, conexao.id)
     assert conexoes.do_usuario(usuario.id) == []
+    assert c.dividas.mapa(usuario.id) == []
     assert transacoes.do_mes(usuario.id, "2026-11") == []
     assert transacoes.listar(usuario.id, "2026-10", None, 1, 10)[1] == 3, "o que veio de arquivo fica"
     c.open_finance.conectar(usuario.id, agregador.criar_item(str(usuario.id), item))
     fila.rodar()
+
+    _motores(c, usuario.id)
 
     assert c.consentimentos.revogar(usuario.id, consentimento.id).ativo is False
     assert consentimentos.por_id(consentimento.id).revogado_em is not None
@@ -172,8 +207,65 @@ def test_fluxo_completo_e_exclusao(banco):
     assert sessoes.por_token_hash(hash_do_token(sessao.token)) is None
     assert consentimentos.do_usuario(usuario.id) == []
     with banco.conexao() as con:
-        tabelas = ("usuarios", "sessoes", "consentimentos", "extratos", "transacoes", "conexoes_open_finance")
+        tabelas = (
+            "usuarios",
+            "sessoes",
+            "consentimentos",
+            "extratos",
+            "transacoes",
+            "conexoes_open_finance",
+            "dividas",
+            "perfis",
+            "travas",
+            "metas",
+            "suitability",
+        )
         for tabela in tabelas:
             coluna = "id" if tabela == "usuarios" else "usuario_id"
             restantes = con.execute(f"SELECT count(*) AS n FROM {tabela} WHERE {coluna} = %s", (usuario.id,)).fetchone()
             assert restantes["n"] == 0, tabela
+
+
+def _motores(c, usuario_id):
+    """Cada repositório dos motores grava, lê de volta igual e apaga."""
+    divida = c.dividas.criar(
+        usuario_id,
+        {
+            "credor": "Banco Alfa",
+            "modalidade": Modalidade.ROTATIVO_CARTAO,
+            "saldo_centavos": 420_000,
+            "cet_anual": Decimal("448.0000"),
+            "parcela_mensal_centavos": None,
+            "parcelas_restantes": None,
+            "saldo_original_centavos": 200_000,
+            "dias_atraso": 12,
+        },
+    )
+    assert divida.divida in [x.divida for x in c.dividas.mapa(usuario_id)]
+
+    perfil = c.perfis.atualizar(
+        usuario_id, {"preocupacao": Preocupacao.DIVIDAS, "reserva_centavos": 10_000, "sentimento": 2}
+    )
+    assert c.perfis.obter(usuario_id) == perfil
+    perfil = c.perfis.atualizar(usuario_id, {"preocupacao": None, "tipo_renda": TipoRenda.VARIAVEL})
+    assert c.perfis.obter(usuario_id) == perfil and perfil.reserva_centavos == 10_000
+
+    meta = c.metas.criar(
+        usuario_id, {"nome": "Moto", "alvo_centavos": 900_000, "guardado_centavos": 0, "prazo": date(2027, 6, 1)}
+    )
+    assert c.metas.listar(usuario_id) == [meta]
+
+    trava = c.travas.ligar(usuario_id, TipoTrava.PAUSA_NOTURNA, 48)
+    assert c.travas.listar(usuario_id) == [trava]
+    pedida = c.travas.pedir_desligamento(usuario_id, trava.id)
+    assert c.travas.listar(usuario_id) == [pedida]
+
+    respostas = {p.id: p.opcoes[-1].id for p in PERGUNTAS}
+    primeiro = c.suitability.responder(usuario_id, respostas)
+    assert c.suitability.ultimo(usuario_id) == primeiro
+    respostas["prazo"] = "menos_1_ano"
+    segundo = c.suitability.responder(usuario_id, respostas)
+    assert c.suitability.ultimo(usuario_id) == segundo and segundo.motivos
+
+    inteiro = c.diagnostico.dossie(usuario_id)
+    assert inteiro.startswith(b"%PDF")

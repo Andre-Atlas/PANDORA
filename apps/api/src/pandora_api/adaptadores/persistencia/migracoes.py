@@ -105,4 +105,83 @@ CONEXOES_OPEN_FINANCE = Migracao(
     ),
 )
 
-MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL, CONEXOES_OPEN_FINANCE)
+MOTORES_FINANCEIROS = Migracao(
+    3,
+    "dívidas, perfil, travas, metas e perfil de investidor",
+    (
+        """
+        CREATE TABLE dividas (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            credor TEXT NOT NULL,
+            modalidade TEXT NOT NULL,
+            saldo_centavos BIGINT NOT NULL CHECK (saldo_centavos >= 0),
+            cet_anual NUMERIC(14, 4),
+            parcela_mensal_centavos BIGINT,
+            parcelas_restantes INTEGER,
+            saldo_original_centavos BIGINT,
+            dias_atraso INTEGER NOT NULL DEFAULT 0,
+            origem TEXT NOT NULL,
+            criada_em TIMESTAMPTZ NOT NULL,
+            atualizada_em TIMESTAMPTZ NOT NULL,
+            id_externo TEXT,
+            nota TEXT,
+            ignorada BOOLEAN NOT NULL DEFAULT FALSE,
+            UNIQUE (usuario_id, id_externo)
+        )
+        """,
+        "CREATE INDEX dividas_usuario ON dividas (usuario_id)",
+        """
+        CREATE TABLE perfis (
+            usuario_id UUID PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+            atualizado_em TIMESTAMPTZ NOT NULL,
+            sentimento SMALLINT CHECK (sentimento BETWEEN 1 AND 5),
+            preocupacao TEXT,
+            tipo_renda TEXT,
+            renda_mensal_centavos BIGINT,
+            gasto_essencial_centavos BIGINT,
+            reserva_centavos BIGINT,
+            saldo_atual_centavos BIGINT
+        )
+        """,
+        """
+        CREATE TABLE travas (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            tipo TEXT NOT NULL,
+            resfriamento_horas SMALLINT NOT NULL CHECK (resfriamento_horas IN (24, 48)),
+            criada_em TIMESTAMPTZ NOT NULL,
+            inicio TIME,
+            fim TIME,
+            dia_da_semana SMALLINT,
+            desligamento_pedido_em TIMESTAMPTZ,
+            UNIQUE (usuario_id, tipo)
+        )
+        """,
+        """
+        CREATE TABLE metas (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            nome TEXT NOT NULL,
+            alvo_centavos BIGINT NOT NULL,
+            guardado_centavos BIGINT NOT NULL,
+            prazo DATE,
+            criada_em TIMESTAMPTZ NOT NULL
+        )
+        """,
+        "CREATE INDEX metas_usuario ON metas (usuario_id)",
+        """
+        CREATE TABLE suitability (
+            usuario_id UUID PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+            perfil TEXT NOT NULL,
+            pontos SMALLINT NOT NULL,
+            respostas JSONB NOT NULL,
+            motivos TEXT[] NOT NULL DEFAULT '{}',
+            versao TEXT NOT NULL,
+            respondido_em TIMESTAMPTZ NOT NULL
+        )
+        """,
+    ),
+)
+
+MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL, CONEXOES_OPEN_FINANCE, MOTORES_FINANCEIROS)

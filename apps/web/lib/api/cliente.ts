@@ -38,7 +38,6 @@ function mensagemDoErro(status: number, problema?: Problema): string {
   if (status === 401) return "Sua sessão terminou. Entre de novo.";
   if (status === 403) return problema?.title ?? "Falta a sua autorização para isso.";
   if (status === 413) return "O arquivo é grande demais. Tente um extrato de um mês só.";
-  if (status === 501) return "Isso ainda não está pronto no PANDORA.";
   if (status === 409 || status === 422) {
     return problema?.detail ?? problema?.title ?? "Não consegui entender o pedido. Confira e tente de novo.";
   }

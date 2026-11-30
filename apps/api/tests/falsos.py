@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
+from pandora_api.dominio.divida import Serie
 from pandora_api.dominio.erros import OpenFinanceIndisponivel
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, FormaPagamento, Transacao, TransacaoLida
 from pandora_api.portas.ingestao import Classificacao, LeituraExtrato
-from pandora_api.portas.open_finance import ItemNoAgregador, SituacaoNoBanco
+from pandora_api.portas.open_finance import DividaNoBanco, ItemNoAgregador, LeituraDividas, SituacaoNoBanco
 
 ESSENCIAIS = frozenset(
     {Categoria.MORADIA, Categoria.UTILIDADES, Categoria.ALIMENTACAO, Categoria.SAUDE, Categoria.EDUCACAO}
@@ -107,6 +109,8 @@ class BancoFalso:
         self.desde: date | None = None
         self.fora_do_ar = False
         self.antes_de_listar: Callable[[], None] = lambda: None
+        self.dividas_no_banco: list[DividaNoBanco] = []
+        self.dividas_fora_do_ar = False
 
     def criar_item(
         self, dono: str | None, item_id: UUID = ITEM, situacao: SituacaoNoBanco = SituacaoNoBanco.PRONTA, **extra
@@ -138,6 +142,12 @@ class BancoFalso:
         self.desde = desde
         return LeituraExtrato(tuple(self.lancamentos), self.avisos)
 
+    def dividas(self, item_id: UUID) -> LeituraDividas:
+        self._conferir()
+        if self.dividas_fora_do_ar:
+            raise OpenFinanceIndisponivel("sem o produto de empréstimos")
+        return LeituraDividas(tuple(self.dividas_no_banco))
+
     def apagar_item(self, item_id: UUID) -> None:
         self._conferir()
         self.apagados.append(item_id)
@@ -145,3 +155,35 @@ class BancoFalso:
 
     def esperar(self, segundos: float) -> None:
         self.esperas.append(segundos)
+
+
+def serie(codigo: str, valor: str, periodo: str = "a.m.", dia: date = date(2026, 10, 1)) -> Serie:
+    return Serie(codigo, dia, Decimal(valor), f"série {codigo}", periodo)
+
+
+class TaxasFalsas:
+    """Valores publicados pelo BCB em outubro de 2026, fixados para o teste."""
+
+    def __init__(self) -> None:
+        self.series = {
+            s.codigo: s
+            for s in (
+                serie("22022", "445.99", "a.a."),
+                serie("25477", "15.19"),
+                serie("25463", "7.42"),
+                serie("25464", "6.54"),
+                serie("25467", "1.77"),
+                serie("432", "13.75", "a.a."),
+                serie("12", "0.050788", "a.d."),
+            )
+        }
+        self.ipca = [serie("433", "0.40", "a.m.", date(2025 + (m > 12), (m - 1) % 12 + 1, 1)) for m in range(11, 23)]
+        self.fora_do_ar = False
+
+    def ultimas(self, codigos: Sequence[str]) -> dict[str, Serie]:
+        if self.fora_do_ar:
+            return {}
+        return {c: self.series[c] for c in codigos if c in self.series}
+
+    def historico(self, codigo: str, quantos: int) -> list[Serie]:
+        return [] if self.fora_do_ar or codigo != "433" else self.ipca[-quantos:]

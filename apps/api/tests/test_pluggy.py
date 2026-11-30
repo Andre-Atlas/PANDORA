@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 import httpx
 import pytest
 
 from pandora_api.adaptadores.open_finance.pluggy import VALIDADE_DA_CHAVE_S, PluggyHttp
+from pandora_api.dominio.divida import Modalidade
 from pandora_api.dominio.erros import OpenFinanceIndisponivel
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Parcela
 from pandora_api.portas.open_finance import SituacaoNoBanco
@@ -357,3 +359,128 @@ def test_lista_de_contas_fora_do_formato(servidor):
     servidor.rotas[("GET", f"/accounts?itemId={ITEM}")] = {"itens": []}
     with pytest.raises(OpenFinanceIndisponivel):
         _ler(servidor)
+
+
+# --- dívidas --------------------------------------------------------------------
+
+EMPRESTIMO = "33333333-3333-4333-8333-333333333333"
+
+
+def _contrato(**extra) -> dict:
+    return {
+        "id": EMPRESTIMO,
+        "productName": "Crédito Pessoal",
+        "type": "CREDITO_PESSOAL_SEM_CONSIGNACAO",
+        "currencyCode": "BRL",
+        "contractAmount": 8000,
+        "CET": 0.9012,
+        "installments": {"dueInstallments": 18, "pastDueInstallments": 0},
+        "payments": {"contractOutstandingBalance": 5800.55},
+        **extra,
+    }
+
+
+def _com_dividas(servidor, emprestimos: list[dict], contas: list[dict] | None = None, total_paginas: int = 1) -> None:
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item()
+    servidor.rotas[("GET", f"/accounts?itemId={ITEM}")] = {"results": contas or []}
+    servidor.rotas[("GET", f"/loans?itemId={ITEM}")] = {"results": emprestimos, "totalPages": total_paginas}
+
+
+def test_emprestimo_com_saldo_taxa_e_parcelas(servidor):
+    _com_dividas(servidor, [_contrato()])
+
+    (d,) = _cliente(servidor).dividas(ITEM).dividas
+
+    assert d.id_externo == f"openfinance:{ITEM}:emprestimo:{EMPRESTIMO}"
+    assert d.credor == "Pluggy Bank · Crédito Pessoal"
+    assert d.modalidade == Modalidade.CREDITO_PESSOAL
+    assert (d.saldo_centavos, d.saldo_original_centavos) == (580_055, 800_000)
+    assert (d.cet_anual, d.parcelas_restantes, d.dias_atraso, d.nota) == (Decimal("90.12"), 18, 0, None)
+
+
+@pytest.mark.parametrize(
+    ("campos", "modalidade"),
+    [
+        ({"kind": "UNARRANGED_ACCOUNT_OVERDRAFT"}, Modalidade.CHEQUE_ESPECIAL),
+        (
+            {"type": "CREDITO_PESSOAL_COM_CONSIGNACAO", "cnpjConsignee": "29.979.036/0001-40"},
+            Modalidade.CONSIGNADO_INSS,
+        ),
+        ({"type": "CREDITO_PESSOAL_COM_CONSIGNACAO", "cnpjConsignee": "00000000000191"}, Modalidade.CONSIGNADO),
+        ({"type": "FINANCIAMENTO_HABITACIONAL_SFH"}, Modalidade.FINANCIAMENTO_IMOVEL),
+        ({"type": "AQUISICAO_VEICULOS", "kind": "FINANCING"}, Modalidade.FINANCIAMENTO),
+        ({"type": "NOVIDADE"}, Modalidade.OUTRA),
+    ],
+)
+def test_modalidade_do_contrato(servidor, campos, modalidade):
+    _com_dividas(servidor, [_contrato(**campos)])
+
+    assert _cliente(servidor).dividas(ITEM).dividas[0].modalidade == modalidade
+
+
+def test_sem_cet_vale_a_taxa_de_juros_com_aviso(servidor):
+    juros = [{"preFixedRate": 0.02, "taxPeriodicity": "MONTHLY"}]
+    _com_dividas(
+        servidor,
+        [_contrato(CET=None, interestRates=juros, installments={"dueInstallments": 3, "pastDueInstallments": 2})],
+    )
+
+    (d,) = _cliente(servidor).dividas(ITEM).dividas
+
+    assert d.cet_anual == Decimal("26.82")
+    assert d.dias_atraso == 60
+    assert "tende a ser maior" in d.nota and "2 parcela(s) em atraso" in d.nota
+
+
+def test_contrato_sem_saldo_vira_aviso_e_quitado_fica_de_fora(servidor):
+    quitado = _contrato(payments={"contractOutstandingBalance": 0})
+    _com_dividas(servidor, [_contrato(payments=None), quitado])
+
+    leitura = _cliente(servidor).dividas(ITEM)
+
+    assert leitura.dividas == ()
+    assert "1 contrato(s)" in leitura.avisos[0]
+
+
+def test_so_a_fatura_vencida_vira_divida(servidor):
+    def cartao(identificador: str, vencimento: str, saldo) -> dict:
+        return {
+            "id": identificador,
+            "type": "CREDIT",
+            "currencyCode": "BRL",
+            "balance": saldo,
+            "creditData": {"balanceDueDate": vencimento},
+        }
+
+    vencida = "44444444-4444-4444-8444-444444444444"
+    _com_dividas(
+        servidor,
+        [],
+        [
+            cartao(vencida, "2026-11-20T00:00:00.000Z", 1234.56),
+            cartao(CARTAO, "2026-12-05T00:00:00.000Z", 900),
+            cartao(CORRENTE, "2026-11-20T00:00:00.000Z", 0),
+        ],
+    )
+
+    (d,) = _cliente(servidor).dividas(ITEM).dividas
+
+    assert d.id_externo == f"openfinance:{ITEM}:cartao:{vencida}"
+    assert (d.modalidade, d.saldo_centavos, d.dias_atraso) == (Modalidade.ROTATIVO_CARTAO, 123_456, 10)
+    assert "ignorar" in d.nota
+
+
+def test_segue_as_paginas_de_emprestimos(servidor):
+    outro = "55555555-5555-4555-8555-555555555555"
+    _com_dividas(servidor, [_contrato()], total_paginas=2)
+    servidor.rotas[("GET", f"/loans?itemId={ITEM}&page=2")] = {"results": [_contrato(id=outro)], "totalPages": 2}
+
+    assert len(_cliente(servidor).dividas(ITEM).dividas) == 2
+
+
+@pytest.mark.parametrize("contrato", [_contrato(id="nao-e-uuid"), _contrato(CET="muito")])
+def test_contrato_fora_do_formato_vira_indisponivel(servidor, contrato):
+    _com_dividas(servidor, [contrato])
+
+    with pytest.raises(OpenFinanceIndisponivel):
+        _cliente(servidor).dividas(ITEM)

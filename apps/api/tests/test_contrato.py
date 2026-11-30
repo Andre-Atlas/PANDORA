@@ -15,6 +15,26 @@ ROTAS_DO_CONTRATO = {
     ("get", "/score"),
     ("post", "/plano"),
     ("get", "/previsao"),
+    ("get", "/orcamento/piso"),
+    ("post", "/dividas"),
+    ("patch", "/dividas/{divida_id}"),
+    ("delete", "/dividas/{divida_id}"),
+    ("post", "/dossie"),
+    ("get", "/apostas"),
+    ("get", "/atipicos"),
+    ("get", "/travas"),
+    ("post", "/travas"),
+    ("post", "/travas/{trava_id}/desligamento"),
+    ("delete", "/travas/{trava_id}/desligamento"),
+    ("delete", "/travas/{trava_id}"),
+    ("get", "/perfil"),
+    ("patch", "/perfil"),
+    ("get", "/metas"),
+    ("post", "/metas"),
+    ("get", "/reserva"),
+    ("post", "/reserva/simulacao"),
+    ("get", "/suitability/perguntas"),
+    ("post", "/suitability"),
     ("post", "/chat"),
     ("get", "/trilha"),
     ("get", "/trilha/licoes/{licao_id}"),
@@ -66,23 +86,60 @@ def test_rotas_protegidas_pedem_bearer():
                 assert op.get("security"), f"{metodo.upper()} {caminho} sem segurança"
 
 
+def test_nenhuma_rota_do_contrato_responde_501():
+    doc = json.loads(gerar())
+    for caminho, ops in doc["paths"].items():
+        for metodo, op in ops.items():
+            assert "501" not in op["responses"], f"{metodo.upper()} {caminho}"
+
+
 @pytest.mark.parametrize(
-    ("metodo", "caminho", "corpo", "issue"),
+    ("metodo", "caminho"),
     [
-        ("get", "/dividas", None, 72),
-        ("get", "/score", None, 72),
-        ("post", "/plano", {"metodo": "avalanche"}, 71),
-        ("get", "/previsao?horizonte=60", None, 84),
+        ("get", "/dividas"),
+        ("get", "/score"),
+        ("get", "/previsao"),
+        ("get", "/apostas"),
+        ("get", "/atipicos"),
+        ("get", "/travas"),
+        ("get", "/perfil"),
+        ("get", "/metas"),
+        ("get", "/reserva"),
+        ("get", "/suitability"),
+        ("get", "/orcamento/piso"),
+        ("post", "/dossie"),
     ],
 )
-def test_rotas_futuras_respondem_501_com_a_issue(autenticado, metodo, caminho, corpo, issue):
-    r = autenticado.request(metodo.upper(), caminho, json=corpo)
-    assert r.status_code == 501
-    assert r.headers["content-type"] == "application/problem+json"
-    assert r.json()["issue"] == issue
+def test_motores_exigem_sessao(cliente, metodo, caminho):
+    assert cliente.request(metodo.upper(), caminho).status_code == 401
 
 
-def test_rotas_futuras_ainda_validam_entrada_e_sessao(cliente, autenticado):
+@pytest.mark.parametrize(
+    ("metodo", "caminho", "status"),
+    [
+        # Sem nenhum dado, cada cálculo diz o que falta; as listas vêm vazias.
+        ("get", "/dividas", 200),
+        ("get", "/metas", 200),
+        ("get", "/travas", 200),
+        ("get", "/perfil", 200),
+        ("get", "/apostas", 200),
+        ("get", "/atipicos", 200),
+        ("get", "/score", 409),
+        ("get", "/previsao?horizonte=60", 409),
+        ("get", "/orcamento/piso", 409),
+        ("get", "/reserva", 409),
+        ("post", "/dossie", 409),
+        ("get", "/suitability", 404),
+    ],
+)
+def test_conta_nova_nao_recebe_dado_inventado(autenticado, metodo, caminho, status):
+    r = autenticado.request(metodo.upper(), caminho)
+    assert r.status_code == status, r.text
+    if status >= 400:
+        assert r.headers["content-type"] == "application/problem+json"
+
+
+def test_entradas_invalidas_sao_recusadas(cliente, autenticado):
     assert cliente.get("/transacoes", headers={"Authorization": "Bearer x"}).status_code == 401
     assert autenticado.get("/raio-x?mes=outubro").status_code == 422
     assert autenticado.get("/previsao?horizonte=45").status_code == 422

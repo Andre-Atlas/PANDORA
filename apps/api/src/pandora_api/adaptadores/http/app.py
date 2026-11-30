@@ -9,8 +9,10 @@ from pandora_api.adaptadores.http.problemas import registrar_tratadores
 from pandora_api.adaptadores.http.rotas import (
     chat,
     conta,
-    contrato,
+    diagnostico,
+    dividas,
     open_finance,
+    pessoa,
     privacidade,
     raio_x,
     sistema,
@@ -23,7 +25,8 @@ API do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.
 - **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.
 - **Erros** em `application/problem+json`.
 - **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.
-- Recursos que ainda não existem respondem **501** com a issue que vai implementá-los.
+- **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco
+  `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.
 - **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso
   da Pluggy em `/webhooks/pluggy`.
 - **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.
@@ -37,8 +40,11 @@ TAGS = [
     {"name": "privacidade", "description": "Consentimento e exclusão total (LGPD)."},
     {"name": "raio-x", "description": "Extratos, transações e Raio-X (#72)."},
     {"name": "open-finance", "description": "Conexão com bancos pelo agregador (Pluggy, ambiente de testes)."},
-    {"name": "dividas", "description": "Mapa de dívidas, score e plano (#65, #71, #72)."},
-    {"name": "previsao", "description": "Previsão de caixa (#84)."},
+    {"name": "dividas", "description": "Mapa de dívidas, score, plano e dossiê (#65, #71, #72)."},
+    {"name": "previsao", "description": "Previsão de caixa e orçamento pelo piso de renda (#84)."},
+    {"name": "protecao", "description": "Apostas, lançamentos atípicos e travas voluntárias."},
+    {"name": "perfil", "description": "Respostas da abertura e metas."},
+    {"name": "reserva", "description": "Reserva de emergência e perfil de investidor, educativos."},
     {"name": "chat", "description": "Elpis, com RAG (#85). Pública: o app ainda não tem login."},
     {"name": "trilha", "description": "Trilha de educação financeira, com fontes. Pública."},
 ]
@@ -66,7 +72,18 @@ def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan
     app.include_router(sistema.router)
     app.include_router(conta.router)
     app.include_router(privacidade.router)
-    routers = (raio_x.router, open_finance.router, contrato.dividas, contrato.previsao, chat.router, trilha.router)
+    routers = (
+        raio_x.router,
+        open_finance.router,
+        dividas.router,
+        diagnostico.previsao,
+        diagnostico.protecao,
+        pessoa.travas,
+        pessoa.perfil,
+        pessoa.reserva,
+        chat.router,
+        trilha.router,
+    )
     for router in routers:
         app.include_router(router)
     return app

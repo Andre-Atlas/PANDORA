@@ -1,0 +1,248 @@
+"""O que a pessoa decide: perfil, metas, reserva, perfil de investidor (RF13, RF14) e travas (RF11)."""
+
+from __future__ import annotations
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Response, status
+from pandora_ingestion.mascara import mascarar
+
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
+from pandora_api.adaptadores.http.esquemas import (
+    ClasseSimulada,
+    DegrauDaReserva,
+    MetaAlteracao,
+    MetaEntrada,
+    MetaSaida,
+    OpcaoSuitability,
+    PerfilEntrada,
+    PerfilSaida,
+    PerguntaSuitability,
+    ReservaSaida,
+    SimulacaoEntrada,
+    SimulacaoSaida,
+    SuitabilityEntrada,
+    SuitabilitySaida,
+    TravaEntrada,
+    TravaSaida,
+)
+from pandora_api.adaptadores.http.problemas import respostas
+from pandora_api.adaptadores.http.rotas.comum import calculo
+from pandora_api.dominio.calculo import Entrada
+from pandora_api.dominio.dinheiro import reais
+from pandora_api.dominio.erros import RespostaInvalida
+from pandora_api.dominio.meta import Meta
+from pandora_api.dominio.suitability import PERGUNTAS, ResultadoSuitability
+from pandora_api.dominio.travas import Trava
+
+perfil = APIRouter(tags=["perfil"], responses=respostas(401))
+reserva = APIRouter(tags=["reserva"], responses=respostas(401))
+travas = APIRouter(tags=["protecao"], responses=respostas(401))
+
+_ESCRITA = respostas(403, 422)
+
+
+# --- Perfil ------------------------------------------------------------------
+
+
+@perfil.get("/perfil", summary="O que a pessoa contou sobre si")
+def obter_perfil(usuario: UsuarioDep, c: ConteinerDep) -> PerfilSaida:
+    atual = c.perfis.obter(usuario.id)
+    return PerfilSaida.model_validate(atual) if atual else PerfilSaida()
+
+
+@perfil.patch("/perfil", summary="Atualizar o perfil", responses=_ESCRITA)
+def atualizar_perfil(dados: PerfilEntrada, usuario: UsuarioDep, c: ConteinerDep) -> PerfilSaida:
+    return PerfilSaida.model_validate(c.perfis.atualizar(usuario.id, dados.model_dump(exclude_unset=True)))
+
+
+# --- Metas -------------------------------------------------------------------
+
+
+def _meta(m: Meta, c) -> MetaSaida:
+    return MetaSaida(
+        id=m.id,
+        nome=m.nome,
+        alvo_centavos=m.alvo_centavos,
+        guardado_centavos=m.guardado_centavos,
+        falta_centavos=m.falta_centavos,
+        prazo=m.prazo,
+        aporte_mensal_necessario_centavos=m.aporte_mensal_necessario(c.diagnostico.hoje()),
+        criada_em=m.criada_em,
+    )
+
+
+def _nome(texto: str) -> str:
+    nome = mascarar(" ".join(texto.split()))
+    if not nome:
+        raise RespostaInvalida("Dê um nome à meta.")
+    return nome
+
+
+@perfil.get("/metas", summary="Listar metas (RF13)")
+def listar_metas(usuario: UsuarioDep, c: ConteinerDep) -> list[MetaSaida]:
+    return [_meta(m, c) for m in c.metas.listar(usuario.id)]
+
+
+@perfil.post("/metas", status_code=status.HTTP_201_CREATED, summary="Criar meta", responses=_ESCRITA)
+def criar_meta(dados: MetaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> MetaSaida:
+    return _meta(c.metas.criar(usuario.id, dados.model_dump() | {"nome": _nome(dados.nome)}), c)
+
+
+@perfil.patch("/metas/{meta_id}", summary="Atualizar meta", responses=_ESCRITA | respostas(404))
+def alterar_meta(meta_id: UUID, dados: MetaAlteracao, usuario: UsuarioDep, c: ConteinerDep) -> MetaSaida:
+    mudancas = dados.model_dump(exclude_unset=True)
+    if any(valor is None for campo, valor in mudancas.items() if campo != "prazo"):
+        raise RespostaInvalida("Só o prazo pode ficar vazio.")
+    if "nome" in mudancas:
+        mudancas["nome"] = _nome(mudancas["nome"])
+    return _meta(c.metas.alterar(usuario.id, meta_id, mudancas), c)
+
+
+@perfil.delete(
+    "/metas/{meta_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Apagar meta", responses=respostas(404)
+)
+def apagar_meta(meta_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.metas.remover(usuario.id, meta_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Reserva e perfil de investidor ------------------------------------------
+
+
+@reserva.get("/reserva", summary="Degraus da reserva de emergência (RF14)", responses=respostas(409))
+def obter_reserva(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    aporte_mensal_centavos: Annotated[int | None, Query(gt=0, le=100_000_000)] = None,
+) -> ReservaSaida:
+    r = c.reserva.situacao(usuario.id, aporte_mensal_centavos)
+    return ReservaSaida(
+        guardado_centavos=r.guardado_centavos,
+        guardado_informado=r.guardado_informado,
+        essencial_centavos=r.essencial_centavos,
+        degraus=[DegrauDaReserva.model_validate(d) for d in r.degraus],
+        calculo=calculo(
+            (
+                Entrada("Gastos essenciais por mês", reais(r.essencial_centavos)),
+                Entrada("Guardado", reais(r.guardado_centavos) if r.guardado_informado else "não informado"),
+            )
+        ),
+    )
+
+
+@reserva.post(
+    "/reserva/simulacao",
+    summary="Simular a reserva com Selic, CDI e IPCA do Banco Central (RF14)",
+    description="Educativo, sobre classes gerais. Não recomenda produto nem instituição (Res. CVM 19 e 20).",
+    responses=respostas(503),
+)
+def simular_reserva(dados: SimulacaoEntrada, usuario: UsuarioDep, c: ConteinerDep) -> SimulacaoSaida:
+    s = c.reserva.simular(dados.aporte_mensal_centavos, dados.meses, dados.valor_inicial_centavos)
+    return SimulacaoSaida(
+        meses=s.meses,
+        aportado_centavos=s.aportado_centavos,
+        classes=[ClasseSimulada.model_validate(x) for x in s.classes],
+        inflacao_anual_percentual=s.inflacao_anual_percentual,
+        avisos=list(s.avisos),
+        calculo=calculo(s.entradas),
+    )
+
+
+def _suitability(r: ResultadoSuitability) -> SuitabilitySaida:
+    return SuitabilitySaida(
+        perfil=r.perfil,
+        explicacao=r.explicacao,
+        motivos=list(r.motivos),
+        aviso=r.aviso,
+        versao=r.versao,
+        respondido_em=r.respondido_em,
+    )
+
+
+@reserva.get("/suitability/perguntas", summary="Questionário educacional de perfil (RF14, Res. CVM 30)")
+def listar_perguntas_de_suitability(usuario: UsuarioDep) -> list[PerguntaSuitability]:
+    return [
+        PerguntaSuitability(
+            id=p.id,
+            dimensao=p.dimensao,
+            enunciado=p.enunciado,
+            opcoes=[OpcaoSuitability(id=o.id, texto=o.texto) for o in p.opcoes],
+        )
+        for p in PERGUNTAS
+    ]
+
+
+@reserva.post("/suitability", summary="Responder ao questionário", responses=_ESCRITA)
+def responder_suitability(dados: SuitabilityEntrada, usuario: UsuarioDep, c: ConteinerDep) -> SuitabilitySaida:
+    return _suitability(c.suitability.responder(usuario.id, dados.respostas))
+
+
+@reserva.get("/suitability", summary="Último resultado", responses=respostas(404))
+def obter_suitability(usuario: UsuarioDep, c: ConteinerDep) -> SuitabilitySaida:
+    return _suitability(c.suitability.ultimo(usuario.id))
+
+
+# --- Travas ------------------------------------------------------------------
+
+
+def _trava(t: Trava, c) -> TravaSaida:
+    agora = c.relogio.agora()
+    return TravaSaida(
+        id=t.id,
+        tipo=t.tipo,
+        resfriamento_horas=t.resfriamento_horas,
+        inicio=t.inicio,
+        fim=t.fim,
+        dia_da_semana=t.dia_da_semana,
+        criada_em=t.criada_em,
+        situacao=t.situacao(agora),
+        desliga_em=t.desliga_em,
+        valendo_agora=t.valendo_agora(agora),
+    )
+
+
+@travas.get("/travas", summary="Listar as travas voluntárias (RF11)")
+def listar_travas(usuario: UsuarioDep, c: ConteinerDep) -> list[TravaSaida]:
+    return [_trava(t, c) for t in c.travas.listar(usuario.id)]
+
+
+@travas.post(
+    "/travas",
+    status_code=status.HTTP_201_CREATED,
+    summary="Ligar uma trava",
+    description=(
+        "Vale na hora. É um lembrete firme dentro do PANDORA: não bloqueia o banco nem movimenta dinheiro."
+    ),
+    responses=respostas(409, 422),
+)
+def ligar_trava(dados: TravaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> TravaSaida:
+    return _trava(c.travas.ligar(usuario.id, **dados.model_dump()), c)
+
+
+@travas.post(
+    "/travas/{trava_id}/desligamento",
+    summary="Pedir para desligar: vale depois da espera",
+    responses=respostas(404),
+)
+def pedir_desligamento_da_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> TravaSaida:
+    return _trava(c.travas.pedir_desligamento(usuario.id, trava_id), c)
+
+
+@travas.delete(
+    "/travas/{trava_id}/desligamento", summary="Desistir de desligar", responses=respostas(404)
+)
+def manter_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> TravaSaida:
+    return _trava(c.travas.manter(usuario.id, trava_id), c)
+
+
+@travas.delete(
+    "/travas/{trava_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Apagar uma trava já desligada",
+    responses=respostas(404, 409),
+)
+def apagar_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.travas.apagar(usuario.id, trava_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

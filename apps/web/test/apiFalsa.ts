@@ -148,5 +148,13 @@ export const RAIO_X: RaioX = {
 
 export const pagina = (itens: Transacao[]) => json({ itens, total: itens.length, pagina: 1, por_pagina: 50 });
 
-export const NAO_IMPLEMENTADO = () =>
-  json({ type: "urn:pandora:erro:nao-implementado", title: "Ainda não implementado.", status: 501, issue: 72 }, 501);
+export const SEM_DADOS = () =>
+  json(
+    {
+      type: "urn:pandora:erro:dados-insuficientes",
+      title: "Ainda faltam dados para calcular.",
+      status: 409,
+      detail: "Envie um extrato, conecte o banco ou informe sua renda no perfil.",
+    },
+    409,
+  );

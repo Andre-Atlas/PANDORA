@@ -46,10 +46,10 @@ Ligado, o caminho é: Abertura → perguntas → aceite de "O combinado" → `/e
 - **Envio de extrato** (CSV por enquanto, pelo leitor provisório da #72). O mês mostrado é o da transação mais recente, não o do relógio.
 - **Raio-X do mês** da API: renda, mínimo existencial, folga e gastos por categoria, com o selo "Calculado" e as entradas do cálculo.
 - **Correção de categoria** com um toque (`PATCH /transacoes/{id}/categoria`); o Raio-X se refaz em seguida.
-- **Score**: a API ainda responde 501 (#65), e o cartão diz que ainda não está pronto, em vez de mostrar um número fixo.
+- **Score** (`GET /score`): sem dados para calcular, o cartão repete o que a API diz que falta, em vez de mostrar um número fixo.
 - **Sair da conta**, provisoriamente no fim do Início, junto do seletor de tema.
 
-Com a variável ligada, todas as telas do grupo `(app)` pedem sessão (`PortaoConta`). O token fica no `localStorage` até vencer (`expira_em`) ou a API responder 401. Dívidas, Metas e Guardião continuam com a demonstração até o motor (#65) e a previsão (#84).
+Com a variável ligada, todas as telas do grupo `(app)` pedem sessão (`PortaoConta`). O token fica no `localStorage` até vencer (`expira_em`) ou a API responder 401. Dívidas, Metas e Guardião ainda mostram a demonstração: a API já responde, falta ligar as telas.
 
 ## Como está organizado
 

@@ -11,20 +11,29 @@ from pandora_api.adaptadores.http.limite import Limite, Limites
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
+from pandora_api.aplicacao.diagnostico import Diagnostico
+from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.aplicacao.importacao import Importador
 from pandora_api.aplicacao.open_finance import OpenFinance
+from pandora_api.aplicacao.pessoa import Metas, Perfis, Reserva, Suitability, Travas
 from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.trilha import Trilha
 from pandora_api.portas.assistente import AssistenteElpis
 from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr
+from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie, TaxasBCB
 from pandora_api.portas.open_finance import BancoAberto
 from pandora_api.portas.repositorios import (
     RepositorioConexoes,
     RepositorioConsentimentos,
+    RepositorioDividas,
     RepositorioExtratos,
+    RepositorioMetas,
+    RepositorioPerfis,
     RepositorioSessoes,
+    RepositorioSuitability,
     RepositorioTransacoes,
+    RepositorioTravas,
     RepositorioUsuarios,
 )
 from pandora_api.portas.servicos import Agendador, HasherSenha, Relogio
@@ -42,6 +51,14 @@ class Conteiner:
     transacoes: Transacoes
     limites: Limites
     open_finance: OpenFinance
+    dividas: Dividas
+    diagnostico: Diagnostico
+    perfis: Perfis
+    metas: Metas
+    travas: Travas
+    reserva: Reserva
+    suitability: Suitability
+    relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
 
@@ -69,6 +86,21 @@ class Agregador:
     esperar: Callable[[float], None] = time.sleep
 
 
+@dataclass(frozen=True)
+class Motores:
+    """Repositórios e adaptadores dos cálculos (#65, #71, #84)."""
+
+    dividas: RepositorioDividas
+    perfis: RepositorioPerfis
+    travas: RepositorioTravas
+    metas: RepositorioMetas
+    suitability: RepositorioSuitability
+    taxas: TaxasBCB
+    detector_apostas: DetectorDeApostas
+    detector_anomalias: DetectorDeAnomalias
+    gerador_dossie: GeradorDeDossie
+
+
 def montar(
     usuarios: RepositorioUsuarios,
     sessoes: RepositorioSessoes,
@@ -80,10 +112,22 @@ def montar(
     repositorio_trilha: RepositorioTrilha,
     financeiro: Financeiro,
     agregador: Agregador,
+    motores: Motores,
     limite_auth_por_minuto: int = 10,
     limite_chat_por_minuto: int = 20,
 ) -> Conteiner:
     casos_consentimento = Consentimentos(consentimentos, relogio)
+    dividas = Dividas(motores.dividas, motores.taxas, casos_consentimento, relogio)
+    diagnostico = Diagnostico(
+        financeiro.transacoes,
+        motores.perfis,
+        usuarios,
+        dividas,
+        motores.detector_apostas,
+        motores.detector_anomalias,
+        motores.gerador_dossie,
+        relogio,
+    )
     open_finance = OpenFinance(
         agregador.conexoes,
         agregador.banco,
@@ -91,6 +135,7 @@ def montar(
         casos_consentimento,
         relogio,
         agregador.agendador,
+        dividas,
         agregador.esperar,
     )
     return Conteiner(
@@ -99,7 +144,19 @@ def montar(
         # Todo repositório com dado pessoal entra aqui. O Open Finance vai primeiro (depende de serviço
         # externo: se falhar, nada fica apagado pela metade) e o de usuários, por último.
         privacidade=Privacidade(
-            [open_finance, financeiro.transacoes, financeiro.extratos, sessoes, consentimentos, usuarios]
+            [
+                open_finance,
+                motores.dividas,
+                motores.perfis,
+                motores.travas,
+                motores.metas,
+                motores.suitability,
+                financeiro.transacoes,
+                financeiro.extratos,
+                sessoes,
+                consentimentos,
+                usuarios,
+            ]
         ),
         chat=Chat(assistente),
         trilha=Trilha(repositorio_trilha, assistente),
@@ -116,5 +173,13 @@ def montar(
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
         limites=Limites(Limite(limite_auth_por_minuto, relogio), Limite(limite_chat_por_minuto, relogio)),
         open_finance=open_finance,
+        dividas=dividas,
+        diagnostico=diagnostico,
+        perfis=Perfis(motores.perfis, casos_consentimento, relogio),
+        metas=Metas(motores.metas, casos_consentimento, relogio),
+        travas=Travas(motores.travas, relogio),
+        reserva=Reserva(diagnostico, motores.perfis, motores.taxas),
+        suitability=Suitability(motores.suitability, casos_consentimento, relogio),
+        relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

@@ -1,0 +1,229 @@
+"""O que a pessoa decide sobre si: perfil, metas, travas, reserva e perfil de investidor."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
+from datetime import time
+from threading import Lock
+from uuid import UUID, uuid4
+
+from pandora_api.aplicacao.diagnostico import Diagnostico
+from pandora_api.dominio.consentimento import Finalidade
+from pandora_api.dominio.erros import (
+    DadosInsuficientes,
+    MetaNaoEncontrada,
+    RespostaInvalida,
+    SuitabilityNaoRespondida,
+    TaxasIndisponiveis,
+    TravaAindaAtiva,
+    TravaJaExiste,
+    TravaNaoEncontrada,
+)
+from pandora_api.dominio.meta import Meta
+from pandora_api.dominio.perfil import Perfil
+from pandora_api.dominio.reserva import (
+    SERIE_CDI,
+    SERIE_IPCA,
+    SERIE_SELIC,
+    Degrau,
+    SimulacaoDeReserva,
+    degraus,
+    simular_reserva,
+)
+from pandora_api.dominio.suitability import ResultadoSuitability, avaliar
+from pandora_api.dominio.travas import HORAS_DE_RESFRIAMENTO, SituacaoTrava, TipoTrava, Trava
+from pandora_api.portas.motores import TaxasBCB
+from pandora_api.portas.repositorios import (
+    RepositorioMetas,
+    RepositorioPerfis,
+    RepositorioSuitability,
+    RepositorioTravas,
+)
+from pandora_api.portas.servicos import Relogio
+
+
+class Perfis:
+    def __init__(self, repositorio: RepositorioPerfis, consentimentos, relogio: Relogio) -> None:
+        self._repo = repositorio
+        self._consentimentos = consentimentos
+        self._relogio = relogio
+
+    def obter(self, usuario_id: UUID) -> Perfil | None:
+        return self._repo.do_usuario(usuario_id)
+
+    def atualizar(self, usuario_id: UUID, mudancas: Mapping[str, object]) -> Perfil:
+        """Só mexe no que veio; mandar `null` apaga o campo."""
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        agora = self._relogio.agora()
+        atual = self._repo.do_usuario(usuario_id) or Perfil(usuario_id, agora)
+        novo = replace(atual, atualizado_em=agora, **mudancas)
+        self._repo.salvar(novo)
+        return novo
+
+
+class Metas:
+    def __init__(self, repositorio: RepositorioMetas, consentimentos, relogio: Relogio) -> None:
+        self._repo = repositorio
+        self._consentimentos = consentimentos
+        self._relogio = relogio
+
+    def listar(self, usuario_id: UUID) -> list[Meta]:
+        return sorted(self._repo.do_usuario(usuario_id), key=lambda m: (m.criada_em, str(m.id)))
+
+    def criar(self, usuario_id: UUID, dados: Mapping[str, object]) -> Meta:
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        meta = Meta(id=uuid4(), usuario_id=usuario_id, criada_em=self._relogio.agora(), **dados)
+        self._repo.salvar(meta)
+        return meta
+
+    def alterar(self, usuario_id: UUID, meta_id: UUID, mudancas: Mapping[str, object]) -> Meta:
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        nova = replace(self._da_pessoa(usuario_id, meta_id), **mudancas)
+        self._repo.salvar(nova)
+        return nova
+
+    def remover(self, usuario_id: UUID, meta_id: UUID) -> None:
+        self._repo.remover(usuario_id, self._da_pessoa(usuario_id, meta_id).id)
+
+    def _da_pessoa(self, usuario_id: UUID, meta_id: UUID) -> Meta:
+        meta = self._repo.por_id(usuario_id, meta_id)
+        if meta is None:
+            raise MetaNaoEncontrada()
+        return meta
+
+
+class Travas:
+    """Não exige consentimento: proteger-se não depende de compartilhar dados."""
+
+    def __init__(self, repositorio: RepositorioTravas, relogio: Relogio) -> None:
+        self._repo = repositorio
+        self._relogio = relogio
+        self._trava = Lock()
+
+    def listar(self, usuario_id: UUID) -> list[Trava]:
+        return sorted(self._repo.do_usuario(usuario_id), key=lambda t: (t.criada_em, str(t.id)))
+
+    def ligar(
+        self,
+        usuario_id: UUID,
+        tipo: TipoTrava,
+        resfriamento_horas: int,
+        inicio: time | None = None,
+        fim: time | None = None,
+        dia_da_semana: int | None = None,
+    ) -> Trava:
+        """Uma trava por tipo. Uma já desligada é substituída; uma valendo não pode ser trocada por fora."""
+        if resfriamento_horas not in HORAS_DE_RESFRIAMENTO:
+            raise RespostaInvalida("A espera para desligar é de 24 ou 48 horas.")
+        if tipo == TipoTrava.PAUSA_NOTURNA:
+            inicio, fim, dia_da_semana = inicio or time(23), fim or time(3), None
+            if inicio == fim:
+                raise RespostaInvalida("O começo e o fim da pausa precisam ser diferentes.")
+        else:
+            if dia_da_semana is None or not 0 <= dia_da_semana <= 6:
+                raise RespostaInvalida("Escolha o dia da semana em que o dinheiro costuma entrar.")
+            inicio = fim = None
+        agora = self._relogio.agora()
+        with self._trava:
+            for existente in self._repo.do_usuario(usuario_id):
+                if existente.tipo != tipo:
+                    continue
+                if existente.situacao(agora) != SituacaoTrava.DESLIGADA:
+                    raise TravaJaExiste()
+                self._repo.remover(usuario_id, existente.id)
+            trava = Trava(uuid4(), usuario_id, tipo, resfriamento_horas, agora, inicio, fim, dia_da_semana)
+            self._repo.salvar(trava)
+        return trava
+
+    def pedir_desligamento(self, usuario_id: UUID, trava_id: UUID) -> Trava:
+        trava = self._da_pessoa(usuario_id, trava_id).pedir_desligamento(self._relogio.agora())
+        self._repo.salvar(trava)
+        return trava
+
+    def manter(self, usuario_id: UUID, trava_id: UUID) -> Trava:
+        """Desiste de desligar. Depois que a espera acabou, é preciso ligar de novo."""
+        trava = self._da_pessoa(usuario_id, trava_id)
+        if trava.situacao(self._relogio.agora()) == SituacaoTrava.DESLIGADA:
+            raise TravaNaoEncontrada()
+        trava = trava.manter()
+        self._repo.salvar(trava)
+        return trava
+
+    def apagar(self, usuario_id: UUID, trava_id: UUID) -> None:
+        trava = self._da_pessoa(usuario_id, trava_id)
+        if trava.situacao(self._relogio.agora()) != SituacaoTrava.DESLIGADA:
+            raise TravaAindaAtiva()
+        self._repo.remover(usuario_id, trava.id)
+
+    def _da_pessoa(self, usuario_id: UUID, trava_id: UUID) -> Trava:
+        trava = self._repo.por_id(usuario_id, trava_id)
+        if trava is None:
+            raise TravaNaoEncontrada()
+        return trava
+
+
+@dataclass(frozen=True)
+class SituacaoDaReserva:
+    guardado_centavos: int
+    guardado_informado: bool
+    essencial_centavos: int
+    degraus: tuple[Degrau, ...]
+
+
+class Reserva:
+    def __init__(
+        self, diagnostico: Diagnostico, perfis: RepositorioPerfis, taxas: TaxasBCB
+    ) -> None:
+        self._diagnostico = diagnostico
+        self._perfis = perfis
+        self._taxas = taxas
+
+    def situacao(self, usuario_id: UUID, aporte_mensal_centavos: int | None) -> SituacaoDaReserva:
+        orcamento = self._diagnostico.orcamento(usuario_id)
+        perfil = self._perfis.do_usuario(usuario_id)
+        essencial = orcamento.minimo_existencial_centavos if orcamento else 0
+        if not essencial and perfil and perfil.gasto_essencial_centavos:
+            essencial = perfil.gasto_essencial_centavos
+        if not essencial:
+            raise DadosInsuficientes("Envie um extrato ou informe no perfil seus gastos essenciais do mês.")
+        informado = perfil is not None and perfil.reserva_centavos is not None
+        guardado = perfil.reserva_centavos if informado else 0
+        return SituacaoDaReserva(
+            guardado, informado, essencial, degraus(essencial, guardado, aporte_mensal_centavos)
+        )
+
+    def simular(self, aporte_mensal: int, meses: int, valor_inicial: int) -> SimulacaoDeReserva:
+        series = self._taxas.ultimas([SERIE_SELIC, SERIE_CDI])
+        if not series:
+            raise TaxasIndisponiveis()
+        return simular_reserva(
+            aporte_mensal,
+            meses,
+            valor_inicial,
+            series.get(SERIE_SELIC),
+            series.get(SERIE_CDI),
+            self._taxas.historico(SERIE_IPCA, 12),
+        )
+
+
+class Suitability:
+    def __init__(self, repositorio: RepositorioSuitability, consentimentos, relogio: Relogio) -> None:
+        self._repo = repositorio
+        self._consentimentos = consentimentos
+        self._relogio = relogio
+
+    def responder(self, usuario_id: UUID, respostas: Mapping[str, str]) -> ResultadoSuitability:
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        try:
+            resultado = avaliar(usuario_id, respostas, self._relogio.agora())
+        except ValueError as erro:
+            raise RespostaInvalida(str(erro)) from None
+        self._repo.salvar(resultado)
+        return resultado
+
+    def ultimo(self, usuario_id: UUID) -> ResultadoSuitability:
+        resultado = self._repo.do_usuario(usuario_id)
+        if resultado is None:
+            raise SuitabilityNaoRespondida()
+        return resultado
