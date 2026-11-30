@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 
+from pandora_api.adaptadores.http.limite import Limite, Limites
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
@@ -33,6 +34,7 @@ class Conteiner:
     trilha: Trilha
     extratos: Extratos
     transacoes: Transacoes
+    limites: Limites
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,8 @@ def montar(
     assistente: AssistenteElpis,
     repositorio_trilha: RepositorioTrilha,
     financeiro: Financeiro,
+    limite_auth_por_minuto: int = 10,
+    limite_chat_por_minuto: int = 20,
 ) -> Conteiner:
     casos_consentimento = Consentimentos(consentimentos, relogio)
     return Conteiner(
@@ -73,4 +77,5 @@ def montar(
             relogio,
         ),
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
+        limites=Limites(Limite(limite_auth_por_minuto, relogio), Limite(limite_chat_por_minuto, relogio)),
     )

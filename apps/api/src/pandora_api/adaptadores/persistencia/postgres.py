@@ -10,6 +10,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.transacao import (
@@ -22,68 +23,8 @@ from pandora_api.dominio.transacao import (
 )
 from pandora_api.dominio.usuario import Sessao, Usuario
 
-MIGRACOES = [
-    """
-    CREATE TABLE IF NOT EXISTS usuarios (
-        id UUID PRIMARY KEY,
-        email TEXT NOT NULL UNIQUE,
-        senha_hash TEXT NOT NULL,
-        criado_em TIMESTAMPTZ NOT NULL
-    )
-    """,
-    """
-    CREATE TABLE IF NOT EXISTS sessoes (
-        token_hash TEXT PRIMARY KEY,
-        usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-        criada_em TIMESTAMPTZ NOT NULL,
-        expira_em TIMESTAMPTZ NOT NULL
-    )
-    """,
-    """
-    CREATE TABLE IF NOT EXISTS consentimentos (
-        id UUID PRIMARY KEY,
-        usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-        finalidade TEXT NOT NULL,
-        versao_termo TEXT NOT NULL,
-        aceito_em TIMESTAMPTZ NOT NULL,
-        revogado_em TIMESTAMPTZ
-    )
-    """,
-    "CREATE INDEX IF NOT EXISTS consentimentos_usuario ON consentimentos (usuario_id)",
-    """
-    CREATE TABLE IF NOT EXISTS extratos (
-        id UUID PRIMARY KEY,
-        usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-        nome_arquivo TEXT NOT NULL,
-        status TEXT NOT NULL,
-        recebido_em TIMESTAMPTZ NOT NULL,
-        transacoes_importadas INTEGER,
-        avisos TEXT[] NOT NULL DEFAULT '{}'
-    )
-    """,
-    "CREATE INDEX IF NOT EXISTS extratos_usuario ON extratos (usuario_id)",
-    """
-    CREATE TABLE IF NOT EXISTS transacoes (
-        id UUID PRIMARY KEY,
-        usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-        conta_id TEXT NOT NULL,
-        data_hora TIMESTAMPTZ NOT NULL,
-        mes CHAR(7) NOT NULL,
-        valor_centavos BIGINT NOT NULL,
-        forma_pagamento TEXT NOT NULL,
-        descricao_mascarada TEXT NOT NULL,
-        mcc CHAR(4),
-        categoria TEXT NOT NULL,
-        origem_categoria TEXT NOT NULL,
-        confianca_categoria DOUBLE PRECISION,
-        versao_modelo TEXT,
-        essencial BOOLEAN NOT NULL,
-        parcela_numero SMALLINT,
-        parcela_total SMALLINT
-    )
-    """,
-    "CREATE INDEX IF NOT EXISTS transacoes_usuario_mes ON transacoes (usuario_id, mes, data_hora DESC)",
-]
+# Chave da trava que impede duas instâncias de migrarem ao mesmo tempo.
+_TRAVA_MIGRACAO = 7_261_903
 
 
 class BancoPostgres:
@@ -91,10 +32,29 @@ class BancoPostgres:
         # Sessão sempre em UTC: datas saem do banco no mesmo fuso em que entram.
         self.pool = ConnectionPool(url, kwargs={"row_factory": dict_row, "options": "-c TimeZone=UTC"}, open=True)
 
-    def migrar(self) -> None:
+    def migrar(self, migracoes: tuple[Migracao, ...] = MIGRACOES) -> list[int]:
+        """Aplica o que falta, numa transação só. Devolve as versões aplicadas agora."""
+        aplicadas = []
         with self.conexao() as con:
-            for sql in MIGRACOES:
-                con.execute(sql)
+            con.execute("SELECT pg_advisory_xact_lock(%s)", (_TRAVA_MIGRACAO,))
+            con.execute(
+                """CREATE TABLE IF NOT EXISTS schema_migrations (
+                    versao INTEGER PRIMARY KEY,
+                    nome TEXT NOT NULL,
+                    aplicada_em TIMESTAMPTZ NOT NULL DEFAULT now()
+                )"""
+            )
+            feitas = {linha["versao"] for linha in con.execute("SELECT versao FROM schema_migrations")}
+            for migracao in sorted(migracoes, key=lambda m: m.versao):
+                if migracao.versao in feitas:
+                    continue
+                for comando in migracao.comandos:
+                    con.execute(comando)
+                con.execute(
+                    "INSERT INTO schema_migrations (versao, nome) VALUES (%s, %s)", (migracao.versao, migracao.nome)
+                )
+                aplicadas.append(migracao.versao)
+        return aplicadas
 
     @contextmanager
     def conexao(self) -> Iterator[psycopg.Connection]:

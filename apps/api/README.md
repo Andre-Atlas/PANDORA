@@ -4,10 +4,16 @@ FastAPI em arquitetura hexagonal (RNF06). Front, ingestão, modelos e agentes co
 
 ## Como rodar
 
-**Com Docker (um comando).** Na raiz do repositório:
+**Ambiente completo (um comando).** Na raiz do repositório, sobe bancos, RAG, API e web:
 
 ```bash
-docker compose up
+scripts/homolog.sh
+```
+
+Para só a API e o banco dela:
+
+```bash
+docker compose up -d --build api
 ```
 
 A API fica em http://localhost:8000. O contrato completo fica em http://localhost:8000/docs. O banco é um Postgres com pgvector na porta 5434; a 5433 é do banco do RAG (`services/rag`).
@@ -17,7 +23,7 @@ A API fica em http://localhost:8000. O contrato completo fica em http://localhos
 ```bash
 cd apps/api
 uv sync
-cp .env.example .env   # ajuste PANDORA_DB_URL
+cp ../../.env.example .env   # ajuste o que precisar
 uv run --env-file .env uvicorn pandora_api.principal:app --reload
 ```
 
@@ -44,13 +50,21 @@ src/pandora_api/
   aplicacao/     casos de uso: contas, consentimentos, privacidade, extratos e transações
   adaptadores/
     http/        FastAPI: rotas, esquemas (o contrato) e erros
-    persistencia/  Postgres (psycopg) e memória (testes)
+    persistencia/  Postgres (psycopg), migrações e memória (testes)
     ingestao/    leitor de CSV e classificador PROVISÓRIOS (trocar pelos da #57 e da #68)
     seguranca/   scrypt e relógio do sistema
   principal.py   monta tudo para o uvicorn
 ```
 
 `dominio`, `portas` e `aplicacao` não importam FastAPI, Pydantic nem banco. O teste `test_arquitetura.py` garante isso.
+
+## Banco e migrações
+
+Ao subir, a API aplica as migrações que faltam (`adaptadores/persistencia/migracoes.py`), numa transação só, e registra cada uma em `schema_migrations`. Uma migração publicada nunca muda: para alterar o esquema, acrescente outra com o próximo número.
+
+## Limite de requisições
+
+Cadastro e login aceitam 10 chamadas por minuto por endereço; o chat e o "por quê?" da trilha, 20. Acima disso a resposta é 429 com `Retry-After`. Ajuste com `PANDORA_LIMITE_AUTH_POR_MINUTO` e `PANDORA_LIMITE_CHAT_POR_MINUTO` (0 desliga). O contador fica em memória: vale para uma instância da API.
 
 ## Contrato
 

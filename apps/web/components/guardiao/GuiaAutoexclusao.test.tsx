@@ -62,7 +62,7 @@ describe("guia de autoexclusão", () => {
 
   it("diz quando foi conferido, oferece apoio e volta ao Guardião", async () => {
     renderizar(<GuiaAutoexclusao />);
-    expect(await screen.findByText(/conferidas em 5 de novembro de 2026/)).toBeInTheDocument();
+    expect(await screen.findByText(/conferidas em 30 de novembro de 2026/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Precisa de apoio agora\?/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voltar ao Guardião" })).toHaveAttribute("href", "/guardiao");
   });

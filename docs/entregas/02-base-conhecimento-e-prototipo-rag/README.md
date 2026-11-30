@@ -27,7 +27,7 @@ Pré-requisitos: Docker, [uv](https://docs.astral.sh/uv/), [Ollama](https://olla
 
 ```bash
 cd services/rag
-docker compose up -d                      # PostgreSQL + pgvector na porta 5433
+docker compose up -d db-rag               # PostgreSQL + pgvector na porta 5433
 uv run pandora-rag coletar                # baixa as 33 fontes e grava os hashes
 uv run pandora-rag extrair                # HTML/PDF para texto
 uv run pandora-rag indexar                # chunking, embeddings e carga no banco

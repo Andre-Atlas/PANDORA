@@ -1,5 +1,8 @@
+# Banco vetorial do RAG. Incluído pelo docker-compose.yml da raiz; também sobe sozinho daqui.
+name: pandora
+
 services:
-  db:
+  db-rag:
     image: pgvector/pgvector:0.8.1-pg17
     container_name: pandora-rag-db
     environment:
@@ -7,7 +10,7 @@ services:
       POSTGRES_USER: pandora
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pandora_local}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pandora_rag_db:/var/lib/postgresql/data
     healthcheck:
@@ -17,3 +20,4 @@ services:
 
 volumes:
   pandora_rag_db:
+    name: rag_pandora_rag_db # nome de origem do volume: mantém o índice já gerado

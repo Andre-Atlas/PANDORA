@@ -8,6 +8,7 @@ import os
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import psycopg
 import pytest
 
 from pandora_api.adaptadores.http.conteiner import Financeiro, montar
@@ -27,13 +28,44 @@ class _SemTrilha:
         return []
 
 
+def test_migracoes_sao_aplicadas_uma_vez_e_em_ordem(banco):
+    from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
+
+    assert banco.migrar() == []  # a fixture já migrou
+    tabela = f"teste_{uuid4().hex[:12]}"
+    versao = 900_000 + uuid4().int % 90_000
+    extras = (
+        *MIGRACOES,
+        Migracao(versao + 1, "segunda", (f"ALTER TABLE {tabela} ADD COLUMN b INTEGER",)),
+        Migracao(versao, "primeira", (f"CREATE TABLE {tabela} (a INTEGER)",)),
+    )
+    try:
+        assert banco.migrar(extras) == [versao, versao + 1]
+        assert banco.migrar(extras) == []
+    finally:
+        with banco.conexao() as con:
+            con.execute(f"DROP TABLE IF EXISTS {tabela}")
+            con.execute("DELETE FROM schema_migrations WHERE versao >= %s", (versao,))
+
+
+def test_migracao_com_erro_nao_deixa_nada_pela_metade(banco):
+    from pandora_api.adaptadores.persistencia.migracoes import Migracao
+
+    tabela = f"teste_{uuid4().hex[:12]}"
+    quebrada = Migracao(999_999, "quebrada", (f"CREATE TABLE {tabela} (a INTEGER)", "SELECT coluna_que_nao_existe"))
+    with pytest.raises(psycopg.errors.UndefinedColumn):
+        banco.migrar((quebrada,))
+    with banco.conexao() as con:
+        assert con.execute("SELECT to_regclass(%s) AS t", (tabela,)).fetchone()["t"] is None
+        assert con.execute("SELECT count(*) AS n FROM schema_migrations WHERE versao = 999999").fetchone()["n"] == 0
+
+
 @pytest.fixture
 def banco():
     from pandora_api.adaptadores.persistencia.postgres import BancoPostgres
 
     b = BancoPostgres(URL)
     b.migrar()
-    b.migrar()  # idempotente
     yield b
     b.fechar()
 

@@ -11,6 +11,6 @@ Código: `services/rag/src/pandora_rag/index/store.py`. Subir o banco e indexar:
 
 ```bash
 cd services/rag
-docker compose up -d
+docker compose up -d db-rag
 uv run pandora-rag coletar && uv run pandora-rag extrair && uv run pandora-rag indexar
 ```

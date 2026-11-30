@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from pandora_api.adaptadores.http.limite import MuitasRequisicoes
 from pandora_api.dominio import erros
 
 
@@ -75,6 +76,12 @@ def registrar_tratadores(app: FastAPI) -> None:
             issue=exc.issue,
         )
 
+    async def muitas(_: Request, exc: MuitasRequisicoes) -> JSONResponse:
+        resposta = _resposta(429, "muitas-requisicoes", "Muitas tentativas seguidas.", str(exc))
+        resposta.headers["Retry-After"] = str(exc.esperar_s)
+        return resposta
+
+    app.add_exception_handler(MuitasRequisicoes, muitas)
     app.add_exception_handler(erros.ConsentimentoNecessario, consentimento)
     app.add_exception_handler(NaoImplementado, nao_implementado)
 
