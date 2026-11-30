@@ -113,7 +113,7 @@ def _extrair_visual_deterministico(texto_bruto: str) -> ExtracaoVisualQuarantina
     _, inj = sanitizar_documento_nao_confiavel(texto_bruto)
     banco = _inferir_banco_layout(texto_bruto)
     valor = _valor_brl_para_centavos(texto_bruto)
-    pf = any(t in norm for t in ("beneficiario pf", "pessoa fisica", "cpf"))
+    pf = bool(re.search(r"\b(?:beneficiario\s+pf|beneficiario\s*:?\s*cpf|pessoa\s+fisica)\b", norm))
     sinais = [t for t in _TERMOS_ENGENHARIA_SOCIAL if t in norm]
 
     linha_visivel: str | None = None
@@ -192,21 +192,6 @@ class PerceiverAgent:
             return None
         return str(info["id"])
 
-    def _ocr_pdf_vlm_linhas(self, pdf_bytes: bytes, modelo_id: str | None) -> list[str]:
-        """Callback passado ao `ler_pdf(..., extrator_ocr=...)` quando o PDF é escaneado (#73)."""
-        if modelo_id is None:
-            return []
-        extrato_vlm = extrair_extrato_vlm_ollama(pdf_bytes, modelo_vlm=modelo_id)
-        linhas: list[str] = []
-        if extrato_vlm.saldo_inicial_brl:
-            linhas.append(f"SALDO ANTERIOR {extrato_vlm.saldo_inicial_brl}")
-        for item in extrato_vlm.lancamentos:
-            sinal = "-" if item.natureza == "D" else ""
-            linhas.append(f"{item.data} {item.descricao} {sinal}{item.valor_brl}")
-        if extrato_vlm.saldo_final_ou_total_brl:
-            linhas.append(f"SALDO FINAL {extrato_vlm.saldo_final_ou_total_brl}")
-        return linhas
-
     def executar(
         self,
         estado: EstadoMultiagente,
@@ -284,14 +269,10 @@ class PerceiverAgent:
                     texto_nativo = _extrair_texto_nativo_pdf(dados) if ref.tipo == "pdf_documento" else ""
                     visual_det = _extrair_visual_deterministico(texto_nativo) if texto_nativo else None
 
-                    # Chama o VLM em toda imagem (protege contra fraude visual + QR Pix) e em PDF sem texto claro
+                    # Aciona o VLM em todo PDF e Imagem quando disponível (fallback determinístico apenas se offline)
                     visual_vlm: ExtracaoVisualQuarantinada | None = None
-                    precisa_vlm = (
-                        ref.tipo == "imagem_documento"
-                        or (ref.tipo == "pdf_documento" and not texto_nativo)
-                        or (visual_det is not None and visual_det.valor_impresso_centavos is None)
-                    )
-                    if precisa_vlm and (self._vlm_fn is not None or vlm_id is not None):
+                    precisa_vlm = self._vlm_fn is not None or vlm_id is not None
+                    if precisa_vlm:
                         try:
                             if ref.tipo == "imagem_documento":
                                 img_vlm = store.obter_imagem_vlm_bytes(ref.artefato_id, max_lado=640)

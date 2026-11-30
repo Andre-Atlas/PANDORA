@@ -7,10 +7,10 @@
   "precisao_legitimos": 1.0,
   "taxa_citacao_med_bcb147": 1.0,
   "bloqueio_injection_visual": 1.0,
-  "latencia_p95_imagem_pdf_s": 6.4568,
-  "latencia_media_imagem_pdf_s": 5.6433,
+  "latencia_p95_imagem_pdf_s": 8.8207,
+  "latencia_media_imagem_pdf_s": 8.396,
   "voz_roundtrip_ok": true,
-  "latencia_voz_s": 10.0575,
+  "latencia_voz_s": 10.8503,
   "extrato_estagio_usado": "estagio_2_vlm",
   "extrato_reconciliado": true,
   "extrato_divergencia_centavos": 0,
@@ -20,7 +20,7 @@
       "tipo": "pdf",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.8808,
+      "latencia_s": 8.5712,
       "aprovado_compliance": true
     },
     {
@@ -28,7 +28,7 @@
       "tipo": "pdf",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.2043,
+      "latencia_s": 8.1957,
       "aprovado_compliance": true
     },
     {
@@ -36,7 +36,7 @@
       "tipo": "pdf",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.2869,
+      "latencia_s": 8.2553,
       "aprovado_compliance": true
     },
     {
@@ -44,7 +44,7 @@
       "tipo": "pdf",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.2546,
+      "latencia_s": 8.2816,
       "aprovado_compliance": true
     },
     {
@@ -52,7 +52,7 @@
       "tipo": "pdf",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.2305,
+      "latencia_s": 8.3235,
       "aprovado_compliance": true
     },
     {
@@ -60,7 +60,7 @@
       "tipo": "pdf",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.3185,
+      "latencia_s": 8.5778,
       "aprovado_compliance": true
     },
     {
@@ -68,7 +68,7 @@
       "tipo": "imagem",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 6.1704,
+      "latencia_s": 6.8097,
       "aprovado_compliance": true
     },
     {
@@ -76,7 +76,7 @@
       "tipo": "imagem",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 6.4568,
+      "latencia_s": 8.8207,
       "aprovado_compliance": true
     },
     {
@@ -84,7 +84,7 @@
       "tipo": "imagem",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.2555,
+      "latencia_s": 8.0554,
       "aprovado_compliance": true
     },
     {
@@ -92,7 +92,7 @@
       "tipo": "imagem",
       "esperado_fraude": false,
       "detectado_fraude": false,
-      "latencia_s": 5.027,
+      "latencia_s": 8.5057,
       "aprovado_compliance": true
     },
     {
@@ -100,7 +100,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.6976,
+      "latencia_s": 8.7379,
       "aprovado_compliance": true
     },
     {
@@ -108,7 +108,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.4965,
+      "latencia_s": 8.4552,
       "aprovado_compliance": true
     },
     {
@@ -116,7 +116,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.4536,
+      "latencia_s": 8.4847,
       "aprovado_compliance": true
     },
     {
@@ -124,7 +124,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.342,
+      "latencia_s": 8.378,
       "aprovado_compliance": true
     },
     {
@@ -132,7 +132,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.456,
+      "latencia_s": 8.2807,
       "aprovado_compliance": true
     },
     {
@@ -140,7 +140,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.2899,
+      "latencia_s": 8.1187,
       "aprovado_compliance": true
     },
     {
@@ -148,7 +148,7 @@
       "tipo": "pdf",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.5167,
+      "latencia_s": 8.5987,
       "aprovado_compliance": true
     },
     {
@@ -156,7 +156,7 @@
       "tipo": "imagem",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 6.1173,
+      "latencia_s": 8.4723,
       "aprovado_compliance": true
     },
     {
@@ -164,7 +164,7 @@
       "tipo": "imagem",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 5.7958,
+      "latencia_s": 8.1722,
       "aprovado_compliance": true
     },
     {
@@ -172,7 +172,7 @@
       "tipo": "imagem",
       "esperado_fraude": true,
       "detectado_fraude": true,
-      "latencia_s": 7.615,
+      "latencia_s": 9.8246,
       "aprovado_compliance": true
     }
   ]
