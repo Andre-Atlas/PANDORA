@@ -17,7 +17,7 @@
 | **Renda da Mãe** | **R$ 1.850,00** de pensão por morte (INSS) · Dona Lurdes tem **diagnóstico inicial de Alzheimer** |
 | **Situação Financeira** | Fatura do cartão parcelada (**12× R$ 690**) para cobrir remédios, fraldas e cuidadora · **R$ 1.100** em descontos não autorizados no benefício da mãe em 8 meses |
 | **Canal Preferido no PANDORA** | **Painel do Cuidador** (acesso delegado com consentimento) + Chat · Dona Lurdes usa o **modo voz** |
-| **ID no Dataset Sintético** | `patricia_53` ([`amostra_transacoes_sinteticas_personas.csv`](../evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `patricia_53` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

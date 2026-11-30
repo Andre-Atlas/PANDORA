@@ -1,7 +1,9 @@
-# PANDORA
+# PANDORA: arquitetura e documentação
 
-> Challenge 2 · CBL · Big Idea **Qualidade de Vida**: *"Empoderando pessoas com IA para compreender melhor, decidir melhor e viver melhor."*
-> Tema do grupo: **Finanças**.
+> Copiloto de IA para sair das dívidas, controlar gastos compulsivos e reconstruir a vida financeira.
+> Challenge 2 · CBL · Big Idea **Qualidade de Vida** · Tema do grupo: **Finanças**.
+
+Esta página é o índice da documentação do projeto. A branch `docs` guarda só documentação e é gerada a partir da `develop` por `scripts/sincronizar_docs.py`. O código fica na [`develop`](https://github.com/Andre-Atlas/PANDORA/tree/develop).
 
 ## Essential Question
 
@@ -17,14 +19,51 @@
 | Pix para apostas online | **R$ 20,8 bilhões** em ago/2024 | [BCB, Estudo Especial 119/2024](https://www.bcb.gov.br/conteudo/relatorioinflacao/EstudosEspeciais/EE119_Analise_tecnica_sobre_o_mercado_de_apostas_online_no_Brasil_e_o_perfil_dos_apostadores.pdf) |
 | Vítimas de golpes com Pix ou boleto | **24 milhões**, quase R$ 29 bi (jul/2024–jun/2025) | [Datafolha/FBSP](https://www12.senado.leg.br/radio/1/noticia/2025/08/18/mais-de-24-milhoes-de-pessoas-foram-vitimas-de-golpes-pelo-pix) |
 
-## Documentação
+## Arquitetura
+
+| Documento | Conteúdo |
+|---|---|
+| [Arquitetura geral](docs/arquitetura-geral.md) | Visão em 6 camadas, portas, requisitos não funcionais |
+| [Decisões arquiteturais (ADR)](docs/adr/README.md) | Registros de decisão |
+| [Sistema multiagente](docs/agentes/README.md) | Agentes, responsabilidades, fluxo LangGraph e multimodal |
+| [RAG híbrido](docs/rag/README.md) | Ingestão, chunking, embeddings, banco vetorial, golden set e métricas |
+| [Modelos auxiliares](docs/ml/modelos-auxiliares.md) | Classificador, detector de apostas e demais modelos |
+
+## Módulos
+
+| Módulo | Documento |
+|---|---|
+| API (FastAPI hexagonal) | [api](docs/modulos/api.md) |
+| Aplicação web (PWA) | [web](docs/modulos/web.md) |
+| Ingestão de extratos | [ingestao](docs/modulos/ingestao.md) |
+| Dados sintéticos | [dados-sinteticos](docs/modulos/dados-sinteticos.md) |
+| Design system | [design system](docs/design-system/README.md) · [componentes](docs/design-system/componentes.md) |
+
+## Projeto
 
 | Documento | Conteúdo |
 |---|---|
 | [Problema e Essential Question](docs/01-problema-e-essential-question.md) | Contexto, stakeholders, personas e fontes |
-| [Escopo e Concepção (MD + PDF)](docs/escopo/README.md) | Cenário, 10 Guiding Questions, 6 Stakeholders, 5 Personas, RF/RNF (4 Graus), Riscos, Premissas, Métricas e [PDF (5 páginas)](docs/escopo/PANDORA-Documento-de-Escopo-CBL.pdf) |
-| [Personas e Jornadas](docs/personas/README.md) | 5 personas exclusivas (fichas individuais, dores, casos de uso e barreiras) |
-| [Evidências](docs/evidencias/README.md) | Visão geral do acervo |
-| [Notícias](docs/evidencias/noticias/README.md) | Levantamentos e reportagens 2024–2026 |
-| [Artigos](docs/evidencias/artigos/README.md) | Estudos, escalas de bem-estar financeiro e marcos legais |
-| [Datasets](docs/evidencias/datasets/README.md) | Séries do BCB, bases públicas e amostra sintética |
+| [Escopo (Markdown e PDF)](docs/escopo/README.md) | Cenário, requisitos RF/RNF, riscos, premissas e métricas |
+| [Personas](docs/personas/README.md) | Fichas, dores e casos de uso |
+| [Evidências](docs/evidencias/README.md) | Notícias, artigos e fontes de dados |
+
+## Entregas
+
+| Entrega | Documento |
+|---|---|
+| 02 · Base de conhecimento e protótipo RAG | [documento](docs/entregas/02-base-conhecimento-e-prototipo-rag/README.md) |
+| 03 · LLM × RAG | [documento](docs/entregas/03-llm-x-rag/README.md) |
+| 04 · Primeiro protótipo multiagente | [documento](docs/entregas/04-primeiro-prototipo-multiagente/README.md) |
+| 05 · Agentes multimodais | [documento](docs/entregas/05-agentes-multimodais/README.md) |
+
+## Telas
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/design-system/telas/tela-05.png" alt="Início (Raio-X)" width="200"><br><sub>Início (Raio-X)</sub></td>
+    <td align="center"><img src="docs/design-system/telas/tela-06.png" alt="Dívidas" width="200"><br><sub>Dívidas</sub></td>
+    <td align="center"><img src="docs/design-system/telas/tela-07.png" alt="Elpis: resposta com fonte" width="200"><br><sub>Elpis</sub></td>
+    <td align="center"><img src="docs/design-system/telas/tela-12.png" alt="Guardião: golpes" width="200"><br><sub>Guardião</sub></td>
+  </tr>
+</table>

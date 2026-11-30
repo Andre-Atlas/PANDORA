@@ -50,7 +50,7 @@ flowchart TB
 
 ## 2. Perfis Comportamentais e Personas do Sistema
 
-> 👥 **Fichas Completas:** O detalhamento completo das **10 personas** (5 personas nucleares + 5 personas complementares de cobertura estendida) está documentado em **[`docs/personas/`](../personas/README.md)**, e os dados transacionais correspondentes estão em **[`amostra_transacoes_sinteticas_personas.csv`](../evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)**.
+> 👥 **Fichas Completas:** O detalhamento completo das **10 personas** (5 personas nucleares + 5 personas complementares de cobertura estendida) está documentado em **[`docs/personas/`](../personas/README.md)**, e os dados transacionais correspondentes estão em **[`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)**.
 
 ### 2.1 Personas Nucleares de Validação Experimental (01 a 05)
 

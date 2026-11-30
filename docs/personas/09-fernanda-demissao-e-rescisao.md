@@ -17,7 +17,7 @@
 | **Caixa Disponível** | **R$ 42.500,00** (R$ 13.600 de verbas rescisórias + R$ 28.900 de multa de 40% do FGTS) · Saldo do FGTS **bloqueado** pelo saque-aniversário |
 | **Despesas Essenciais** | **R$ 5.590,00/mês** (financiamento do apartamento R$ 1.450, plano de saúde R$ 1.150, mercado R$ 1.100, mensalidade do filho R$ 890, condomínio R$ 520, contas R$ 480) |
 | **Canal Preferido no PANDORA** | Upload de documentos (TRCT, extrato do FGTS, contrato do financiamento) + Chat + Simuladores |
-| **ID no Dataset Sintético** | `fernanda_46` ([`amostra_transacoes_sinteticas_personas.csv`](../evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `fernanda_46` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

@@ -16,7 +16,7 @@
 | **Renda Mensal** | **R$ 860,00** de diárias (variável) + **R$ 700,00** de Bolsa Família = **R$ 1.560,00** |
 | **Situação Financeira** | **R$ 1.100,00** enviados a *bets* em 60 dias a partir da conta dela (pelo filho de 19 anos) + empréstimo com agiota + conta de água atrasada |
 | **Canal Preferido no PANDORA** | **Áudio** + **Print do extrato** · Modo leve (celular simples, plano de dados pré-pago) |
-| **ID no Dataset Sintético** | `rosangela_43` ([`amostra_transacoes_sinteticas_personas.csv`](../evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `rosangela_43` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

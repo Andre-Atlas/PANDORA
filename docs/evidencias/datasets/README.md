@@ -56,7 +56,7 @@ Bases públicas de transações financeiras e fraude, usadas como referência de
 
 Amostra de transações **fictícias** das dez personas do problema, com rótulos de categoria, apostas e fraude:
 
-📄 **[`amostra_transacoes_sinteticas_personas.csv`](amostra_transacoes_sinteticas_personas.csv)**
+📄 **[`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)**
 
 ### Esquema do Arquivo (`amostra_transacoes_sinteticas_personas.csv`)
 

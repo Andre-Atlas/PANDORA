@@ -16,7 +16,7 @@
 | **Renda Líquida Mensal** | **R$ 2.850,00** (fixa, recebida todo 5º dia útil) |
 | **Despesas Vitais (Mínimo Existencial)** | **R$ 2.100,00/mês** (73,6% da renda: aluguel R$ 950, mercado R$ 680, luz/água/gás R$ 240, transporte/escola R$ 230) |
 | **Canal Preferido no PANDORA** | Upload de faturas em PDF/foto + Chat em texto simples |
-| **ID no Dataset Sintético** | `carla_34` ([`amostra_transacoes_sinteticas_personas.csv`](../evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `carla_34` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

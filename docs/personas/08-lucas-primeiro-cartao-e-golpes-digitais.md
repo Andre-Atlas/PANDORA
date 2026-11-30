@@ -16,7 +16,7 @@
 | **Renda Mensal** | **R$ 1.400,00** de bolsa-estágio + auxílio-transporte |
 | **Situação Financeira** | Primeiro cartão de crédito há 3 meses (limite **R$ 1.200**) · Fatura atual de **R$ 1.050** · Vítima de loja falsa (**R$ 389** via Pix) |
 | **Canal Preferido no PANDORA** | Chat em texto + **Compartilhar link/print** direto do Instagram e WhatsApp |
-| **ID no Dataset Sintético** | `lucas_19` ([`amostra_transacoes_sinteticas_personas.csv`](../evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `lucas_19` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 
