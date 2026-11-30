@@ -30,9 +30,27 @@ class AssistenteHttp:
         try:
             d = r.json()
             citacoes = tuple(
-                Citacao(c["n"], c["norma"], c.get("artigo"), c["link"], c["trecho"], c.get("pagina"), c.get("ressalva"))
+                Citacao(
+                    c["n"],
+                    c["norma"],
+                    c.get("artigo"),
+                    c["link"],
+                    c["trecho"],
+                    c.get("pagina"),
+                    c.get("ressalva"),
+                    origem="web" if c.get("origem") == "web" else "corpus",
+                    consultado_em=c.get("consultado_em"),
+                )
                 for c in d["citacoes"]
             )
-            return RespostaElpis(d["texto"], bool(d["abstencao"]), d["modelo"], citacoes)
+            origem = d.get("origem_resposta")
+            return RespostaElpis(
+                d["texto"],
+                bool(d["abstencao"]),
+                d["modelo"],
+                citacoes,
+                origem_resposta=origem if origem in ("web", "misto") else "corpus",
+                aviso=d.get("aviso") or None,
+            )
         except (ValueError, KeyError, TypeError) as exc:
             raise AssistenteIndisponivel("resposta inesperada do RAG") from exc

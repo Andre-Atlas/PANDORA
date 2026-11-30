@@ -13,6 +13,7 @@ dominios:
   - {host: stj.jus.br, orgao: Superior Tribunal de Justiça}
   - {host: tjsp.jus.br, orgao: Tribunal de Justiça de São Paulo}
   - {host: mpf.mp.br, orgao: Ministério Público Federal}
+  - {host: legis.senado.leg.br, orgao: Senado Federal, caminhos: [/dadosabertos/]}  # só a API de legislação
   - {host: aneel.gov.br, orgao: Agência Nacional de Energia Elétrica}
   - {host: procon.sp.gov.br, orgao: Procon-SP}
   - {host: pjf.mg.gov.br, orgao: Procon Juiz de Fora, caminhos: [/administracao_indireta/procon/]}

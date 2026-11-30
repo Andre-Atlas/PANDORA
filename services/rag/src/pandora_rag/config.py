@@ -21,7 +21,9 @@ LACUNAS_PATH = DATA_DIR / "lacunas.jsonl"
 INDICE_PATH = DATA_DIR / "indice.json"  # sha256_texto de cada fonte na última indexação
 
 LIMIAR_PATH = REPO_ROOT / "training" / "abstencao" / "limiar.json"
-LIMIAR_ABSTENCAO = json.loads(LIMIAR_PATH.read_text(encoding="utf-8"))["limiar"] if LIMIAR_PATH.exists() else None
+_LIMIARES = json.loads(LIMIAR_PATH.read_text(encoding="utf-8")) if LIMIAR_PATH.exists() else {}
+LIMIAR_ABSTENCAO = _LIMIARES.get("limiar")  # τ−: abaixo dele a recuperação é fraca
+LIMIAR_ALTO = _LIMIARES.get("limiar_alto")  # τ+: acima dele o corpus basta e a consulta web não é feita
 
 DB_URL_PADRAO = "postgresql://pandora:pandora_local@localhost:5433/pandora_rag"
 

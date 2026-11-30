@@ -243,3 +243,9 @@ def test_quase_duplicata_detecta_modulo_contido_na_cartilha_completa():
     assert q.contido_em(modulo)[0] == "bcb-caderno"
     outro = [{"p": 1, "t": " ".join(f"novo{j}" for j in range(200))}]
     assert q.contido_em(outro)[0] is None
+
+
+def test_mascara_preserva_norma_citada_e_nomes_publicos():
+    m = mascarar("O que a Lei 14.905/2024 mudou? E a Resolução CMN nº 5.304 no Pix Automático do João Silva?")
+    assert "Lei 14.905/2024" in m and "Resolução CMN nº 5.304" in m and "Automático" in m
+    assert "João" not in m and "Silva" not in m

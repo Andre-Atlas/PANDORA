@@ -110,6 +110,51 @@
       "last_modified": "Wed, 09 Oct 2024 20:02:46 GMT",
       "sha256_texto": "29f019b33031f0339c7c62e721512d14cff85b10357d70211a59f81796684ccd"
     },
+    "bcb-folheto-bcb-como-pagar-as-contas": {
+      "url": "https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Folhetos_Serie_II_Financas_Pessoais/folder_serie_II_pagar_contas.pdf",
+      "sha256_bruto": "fa53ecf45f31b50aaa9a90001de7f524dcab2805a63f33d6e8b7a546055945e9",
+      "bytes": 77624,
+      "sha256_texto": "43bf5591a0d45687da63ebd99842466e2b4c9ef388639700da1bd58364e29a59",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
+    "bcb-folheto-bcb-elimine-o-desperdicio": {
+      "url": "https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Folhetos_Serie_II_Financas_Pessoais/folder_serie_II_elimine_desperdicio_faca_dinheiro_valer.pdf",
+      "sha256_bruto": "954ee9d42b8bb11d29ac7df4bcd09092cabfaaccc9273f9ba8b396a73df764f9",
+      "bytes": 78888,
+      "sha256_texto": "4355aafa763a3cbc6a60d1389ffc6dcfbe53a78e75deb0e045776333145ed09a",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
+    "bcb-folheto-bcb-orcamento-pessoal": {
+      "url": "https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Folhetos_Serie_II_Financas_Pessoais/folder_serie_II_orcamento_pessoal.pdf",
+      "sha256_bruto": "684e14902a46b338a637d5dc3011349a8afccd0b6f7824a055c5ed0ea45a50b2",
+      "bytes": 84209,
+      "sha256_texto": "52397fc6bb10e20939e0365d29d3f23b20c23c894b57d8ed0d007615ef848504",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
+    "bcb-relatorio-de-letramento-financeiro-bcb": {
+      "url": "https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/letramento/relatorio-de-letramento-financeiro.pdf",
+      "sha256_bruto": "1f9016b0e3f7f73556895eb8c12c23aaf8bcdc812af5aea1565341cad6dddee8",
+      "bytes": 10402873,
+      "sha256_texto": "4485424298e823ecd374bb394f0077d43a2f1d4a98170dcf2398c7f1bbac8e2e",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
+    "bcb-serie-cidadania-financeira-estudos-sobre-educaca": {
+      "url": "https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/serie_cidadania/S%C3%A9rie_cidadania_financeira_n9.pdf",
+      "sha256_bruto": "9ec6859ae09fb529715f9287136bcaa2b86a3acd1e0cd85233663666943e746d",
+      "bytes": 678938,
+      "sha256_texto": "ab5de031a641f9d8182efab6f3c2e868d1a040f1e1a0ef6c756821f6be15b6b0",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
     "cdc": {
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
       "sha256_bruto": "59acf765fb39119501b9ec221247a0436338ebde1d347a3b880030341592d992",
@@ -280,6 +325,15 @@
       "last_modified": "Thu, 23 Apr 2026 23:34:36 GMT",
       "sha256_texto": "3aae86f70fbba9259297426daf62a183f0477983288341c61a4e3e0ffbf81219"
     },
+    "defensoria-perfil-do-consumidor-superendividado-e-a-atuacao": {
+      "url": "https://defensoria.rj.def.br/uploads/arquivos/b7ca8cbd43c24d7f8aa11fce8483026e.pdf",
+      "sha256_bruto": "3adf37b7804daabd63f7f8e9b91645b1455273204d87fd83d12295edff77cbf1",
+      "bytes": 798883,
+      "sha256_texto": "2be805ccacba20d6f0f8f73a5256ee96eba0525925c6a8bb44312507a96b01d7",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
     "dl-911": {
       "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/1965-1988/del0911compilado.htm",
       "sha256_bruto": "f271974b37a01654c972f1d15e7d0ef7b2a237e04ceceec648977a982eb43398",
@@ -350,6 +404,24 @@
       "last_modified": "Thu, 23 Apr 2026 23:00:53 GMT",
       "sha256_texto": "6e3ab90819c14b82c0faa536e0225ef258a86ae8210bb1c2ed5871bcf1f9c9eb"
     },
+    "mj-produto-2-cenario-superendividamento-no-brasil-e": {
+      "url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/defesadoconsumidor/Biblioteca/editais/produto_2__cenario_do_superendividamento.pdf/@@download/file",
+      "sha256_bruto": "1879614965497633182fd6b75fd7d1fc31d397f327f8555413253b50bd4cba55",
+      "bytes": 2302417,
+      "sha256_texto": "902e0fe07690b91cdeca1c165831784525b79122475bc52609ce63d6ea7c5ef6",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
+    "mj-superendividamento": {
+      "url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/defesadoconsumidor/Superendividamento",
+      "sha256_bruto": "d5d70fd132e7f37132f47095f1d0179f8fd24555a99bd853eb4d24f05db9294e",
+      "bytes": 183411,
+      "sha256_texto": "5c88c642ad34e31221b0ff2fd0d5f0047d26c39650657a8528d62b1b6709f22d",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
+    },
     "mpf-adpf-1005": {
       "url": "https://www.mpf.mp.br/o-mpf/unidades/procuradoria-geral-da-republica-pgr/noticias/valor-do-minimo-existencial-deve-assegurar-dignidade-da-pessoa-humana-decide-stf",
       "sha256_bruto": "5ecb7283b36e1eb125b45625a267c8c99ef10f0aa8399600de1e7a78f46dbcc0",
@@ -394,6 +466,15 @@
       "coletado_em": "2026-11-05T18:32:54Z",
       "verificado_em": "2026-11-24T19:28:12Z",
       "sha256_texto": "ca6d39bc5937cb138577554e6e410706ac85e8f9d2e4e4fc3d292415b738aaf9"
+    },
+    "stj-prazo-para-devedor-fiduciante-quitar-divida-apos": {
+      "url": "https://www.stj.jus.br/sites/portalp/Paginas/Comunicacao/Noticias/07072020-Prazo-para-devedor-fiduciante-quitar-divida-apos-apreensao-do-bem-deve-ser-contado-em-dias-corridos.aspx",
+      "sha256_bruto": "2456d9c7835b030adaa5623e1e271656b72760cb49d15769e728786a951fc24f",
+      "bytes": 16409,
+      "sha256_texto": "559276bfbc795a156054e06f793b77714b565048828f35baf633c5d2884e51a0",
+      "coletado_em": "2026-11-24T20:10:19Z",
+      "verificado_em": "2026-11-24T20:10:19Z",
+      "origem": "crawler"
     },
     "stj-sumulas": {
       "url": "https://scon.stj.jus.br/docs_internet/VerbetesSTJ.pdf",

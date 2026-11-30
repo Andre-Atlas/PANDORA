@@ -4,6 +4,14 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Consulta monitorada em fontes oficiais.** Ver [02](02-pipeline-ingestao.md#consulta-monitorada-em-fontes-oficiais-ingestconsulta_webpy-ingestbuscas_oficiaispy).
+  - Faixas de adequação no estilo CRAG (τ− 0,02, τ+ 0,94).
+  - Buscas do Senado/Planalto, do BCB e das candidatas locais, sem chave.
+  - Resposta com `origem`, `aviso` e `faixa`; registro sem a pergunta original.
+  - Páginas citadas viram candidatas e rascunhos de ampliação.
+- O `Gateway` recusa LLM externo (Anthropic) sem `PANDORA_PERMITIR_LLM_EXTERNO=1`.
+- `robots.txt` segue a RFC 9309 (4xx permite, 5xx bloqueia).
+
 - **Povoamento contínuo do corpus.** Ver [02](02-pipeline-ingestao.md#povoamento-contínuo).
   - Coleta educada: `dominios.yaml`, robots.txt, 1 req/s por domínio, coleta condicional e `sha256_texto` no lock.
   - `descobrir`: crawler a partir de `sementes.yaml` e busca de normativos na API do BCB.

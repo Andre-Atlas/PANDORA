@@ -7,17 +7,39 @@ export function linkSeguro(url: string): string {
   return /^https?:\/\//i.test(url) ? url : "#";
 }
 
-export function rotuloDoLink(url: string): string {
+/** Órgão dono da página, pelo domínio do link. Vazio quando não reconhece. */
+export function orgaoDoLink(url: string): string {
   try {
-    const host = new URL(url).hostname;
-    if (host.endsWith("planalto.gov.br")) return "Ler no Planalto";
-    if (host.endsWith("bcb.gov.br")) return "Ler no Banco Central";
-    if (host.endsWith("cnj.jus.br")) return "Ler no CNJ";
-    if (host.endsWith("cvm.gov.br") || host.endsWith("investidor.gov.br")) return "Ler na CVM";
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.endsWith("planalto.gov.br")) return "Planalto";
+    if (host.endsWith("bcb.gov.br")) return "Banco Central";
+    if (host.endsWith("senado.leg.br") || host.endsWith("senado.gov.br")) return "Senado";
+    if (host.endsWith("cnj.jus.br")) return "CNJ";
+    if (host.endsWith("cvm.gov.br") || host.endsWith("investidor.gov.br")) return "CVM";
+    if (host === "gov.br" || host.endsWith(".gov.br")) return "gov.br";
   } catch {
-    // endereço inválido: cai no rótulo genérico
+    // endereço inválido: sem órgão
   }
-  return "Ler a fonte";
+  return "";
+}
+
+const ARTIGO_DO_ORGAO: Record<string, string> = { "Banco Central": "no", Planalto: "no", Senado: "no", CNJ: "no", CVM: "na" };
+
+export function rotuloDoLink(url: string): string {
+  const orgao = orgaoDoLink(url);
+  const artigo = ARTIGO_DO_ORGAO[orgao];
+  return artigo ? `Ler ${artigo} ${orgao}` : "Ler a fonte";
+}
+
+/** `AAAA-MM-DD` (ou ISO com hora) para `DD/MM/AAAA`. Vazio se não for uma data. */
+export function dataCurta(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+}
+
+/** Texto do selo da citação que veio de consulta monitorada na web. */
+export function seloConsultaWeb(c: Pick<Citacao, "link" | "consultado_em">): string {
+  return ["Consultado agora", orgaoDoLink(c.link), dataCurta(c.consultado_em)].filter(Boolean).join(" · ");
 }
 
 export function rotuloNorma(c: Pick<Citacao, "norma" | "artigo">): string {

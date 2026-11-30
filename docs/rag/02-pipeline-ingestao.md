@@ -100,6 +100,63 @@ Na primeira execução real (2026-11-24):
 
 O serviço recarrega sem reiniciar: `POST /recarregar` monta o índice novo com os modelos já carregados e troca sob a trava. Ele só aceita chamadas da própria máquina, ou com o cabeçalho `x-pandora-admin` igual a `PANDORA_RAG_TOKEN_ADMIN`. O `/saude` mostra a `versao_corpus`.
 
+### Consulta monitorada em fontes oficiais (`ingest/consulta_web.py`, `ingest/buscas_oficiais.py`)
+
+Quando o corpus não cobre a pergunta, o serviço consulta as buscas públicas dos próprios órgãos, responde citando a página e diz de onde veio. Liga com `PANDORA_CONSULTA_WEB=1` (o `launch.json` liga em desenvolvimento). Os limites ficam em `services/rag/buscas.yaml`. O desenho segue o Corrective RAG (CRAG): a nota do reranker do melhor trecho do corpus define a faixa.
+
+| Faixa | Nota do reranker | O que acontece |
+|---|---|---|
+| `alta` | ≥ τ+ (0,94, calibrado no dev.v1 por `evals/abstencao_faixas.py`) | Só o corpus, como antes |
+| `ambigua` | entre τ− (0,02) e τ+ | Corpus mais trechos de páginas oficiais |
+| `baixa` | < τ−, ou o LLM respondeu `NAO_SUSTENTADO` | Páginas oficiais |
+
+No dev.v1, acima de τ+ o trecho certo aparece no top-3 em 91% das perguntas (34 de 46).
+
+**Buscas** (todas sem chave, testadas em 2026-11-24):
+
+| Busca | Quando | O que faz |
+|---|---|---|
+| `senado` | Norma citada pelo número ("Lei 14.905/2024") | Confirma na API de legislação do Senado e lê o texto no Planalto |
+| `bcb` | Termos bancários | Busca de texto nos normativos do BCB e do CMN; revogados e cancelados nunca entram |
+| `candidatas` | Sempre que há termos | Textos oficiais que o crawler já baixou e ainda não estão no corpus; não usa rede |
+
+Ficaram de fora:
+- gov.br: a busca exige permissão na API REST;
+- CNJ: os resultados só aparecem por JavaScript;
+- STJ (403), LexML (anti-robô), CVM (410) e dados.gov.br (exige token);
+- Câmara: projeto de lei não é norma vigente.
+
+**Proteções**, todas no código e nenhuma no prompt:
+- só os termos da pergunta mascarada saem da máquina. A máscara preserva número de norma e nomes públicos ("Pix Automático") e tira CPF, valores, contatos e nomes de pessoa; o contexto da conversa nunca sai;
+- só domínios de `dominios.yaml`, robots.txt, ritmo por domínio, anti-robô e 30 MB (`ClienteEducado`), com cache de 24 h por página;
+- no máximo 2 buscas e 3 páginas por pergunta, dentro de 8 s;
+- 10 consultas por minuto e 300 por dia; uma busca que falha 3 vezes seguidas é desligada até o serviço reiniciar;
+- os trechos web passam por um pré-filtro de termos (40 trechos), pelo mesmo reranker e pelo mesmo portão τ− do corpus;
+- o trecho web entra no prompt marcado "(página oficial consultada agora)".
+
+**Resposta:**
+- cada citação traz `origem` (`corpus` ou `web`) e `consultado_em`;
+- a resposta traz `faixa`, `origem_resposta` (`corpus`, `web` ou `misto`) e `aviso`.
+
+**Monitoramento:**
+- cada consulta vai para `data/consultas_web.jsonl`, com faixa, termos enviados, buscas, páginas lidas e citadas, se respondeu e a latência. A pergunta original não é gravada;
+- o `/saude` mostra o resumo do dia, e `pandora-rag consultas` mostra o resumo da semana.
+
+**Caminho até o corpus:**
+- toda página citada vira candidata `origem: web` em `fontes.candidatas.yaml` (com deduplicação por URL e quase duplicata);
+- a pergunta mascarada vira rascunho pendente em `ampliacao.v1.jsonl`;
+- depois da revisão (`--aprovar`), o `reindexar` testa a candidata, e ela só entra se passar na trava.
+
+**Sem LLM de terceiros:** o `Gateway` recusa modelo `externo` (Anthropic). Só com `PANDORA_PERMITIR_LLM_EXTERNO=1` ele aceita, e isso existe apenas para reproduzir avaliações antigas.
+
+**robots.txt:** segue a RFC 9309. Erro 4xx ao buscar o arquivo (inclusive 401/403) quer dizer que ele está indisponível, e o acesso é permitido; erro 5xx bloqueia. O Senado responde 403 ao robots.txt da API de dados abertos.
+
+Primeiro uso real (2026-11-24):
+- **Pix Automático:** respondida com a Resolução BCB 1/2020, pela busca do BCB;
+- **Lei 14.905/2024:** respondida com o art. 406 do Código Civil alterado, pelo Senado e pelo Planalto;
+- **Desempenho:** a busca levou cerca de 10 s (p50), e a resposta inteira cerca de 19 s;
+- **Corpus:** as duas páginas viraram candidatas de confiança alta.
+
 ### Lacunas (`ingest/lacunas.py`)
 
 Com `PANDORA_REGISTRAR_LACUNAS=1`, o serviço grava em `data/lacunas.jsonl` cada pergunta que terminou em abstenção. Cada linha tem só o dia, o motivo, a melhor nota e a pergunta mascarada. A máscara tira CPF, CNPJ, valores, números longos, e-mails, telefones, datas e nomes próprios. O contexto da conversa e a resposta nunca são gravados. `pandora-rag lacunas` agrupa os termos que se repetem, e `--buscar` usa esses termos na busca de texto do BCB.

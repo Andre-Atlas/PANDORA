@@ -42,8 +42,24 @@ VAZIAS = {
 }
 
 
+# Referência a norma ("Lei 14.905/2024", "Resolução CMN nº 5.304") é pública: protegida antes da máscara.
+NORMA = re.compile(
+    r"\b(?:Lei(?: Complementar)?|Decreto(?:-Lei)?|Resolu[çc][ãa]o(?: CMN| BCB| Conjunta| CVM)?|S[úu]mula|Medida Provis[óo]ria|"
+    r"Recomenda[çc][ãa]o(?: CNJ)?|Portaria)\s*(?:n[º°o.]*\s*)?\d[\d.]*(?:\s*/\s*\d{2,4})?", re.I)
+# Nomes próprios de produtos, programas e órgãos que não são de pessoa
+NOMES_PUBLICOS = {"automático", "automatico", "desenrola", "registrato", "renegocia", "consumidor.gov.br", "serasa", "boa", "vista",
+                  "crédito", "credito", "brasil", "federal", "nacional", "justiça", "justica", "defensoria", "pública", "publica"}
+
+
 def mascarar(pergunta: str) -> str:
     texto = unicodedata.normalize("NFC", pergunta)
+    normas: list[str] = []
+
+    def guardar(m: re.Match) -> str:
+        normas.append(m.group(0))
+        return f"\x00{len(normas) - 1}\x00"
+
+    texto = NORMA.sub(guardar, texto)
     for padrao, troca in MASCARAS:
         texto = padrao.sub(troca, texto)
 
@@ -51,7 +67,7 @@ def mascarar(pergunta: str) -> str:
         palavra = m.group(0)
         antes = texto[: m.start()].rstrip()
         inicio_de_frase = not antes or antes[-1] in ".?!:"
-        if palavra.lower() in TERMOS_LIVRES:
+        if palavra.lower() in TERMOS_LIVRES or palavra.lower() in NOMES_PUBLICOS:
             return palavra
         # no começo da frase a maiúscula é gramatical, a não ser que venha outro nome em seguida ("Maria Souza")
         seguinte = PALAVRA_MAIUSCULA.match(texto, m.end() + 1)
@@ -59,7 +75,9 @@ def mascarar(pergunta: str) -> str:
             return palavra
         return "[nome]"
 
-    return PALAVRA_MAIUSCULA.sub(nome, texto)[:500]
+    texto = PALAVRA_MAIUSCULA.sub(nome, texto)
+    texto = re.sub(r"\x00(\d+)\x00", lambda m: normas[int(m.group(1))], texto)
+    return texto[:500]
 
 
 class Registrador:
@@ -87,7 +105,8 @@ def ler_lacunas(caminho: Path = LACUNAS_PATH) -> list[dict]:
 
 
 def termos(pergunta: str) -> list[str]:
-    palavras = re.findall(r"[a-záéíóúâêôãõç0-9-]{3,}", pergunta.lower())
+    pergunta = re.sub(r"\[[a-z]+\]", " ", pergunta.lower())  # marcadores da máscara não são termos
+    palavras = re.findall(r"[a-záéíóúâêôãõç0-9-]{3,}", pergunta)
     return [p for p in palavras if p not in VAZIAS and not p.startswith("[")]
 
 

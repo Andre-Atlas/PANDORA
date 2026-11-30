@@ -30,7 +30,24 @@ export const FONTE = {
   trecho: "O plano de pagamento pode ter prazo máximo de cinco anos.",
   pagina: null,
   ressalva: null,
+  origem: "corpus" as const,
+  consultado_em: null,
 };
+
+/** Página oficial consultada agora pela consulta monitorada do RAG. */
+export const FONTE_WEB = {
+  ...FONTE,
+  n: 2,
+  norma: "Registrato",
+  artigo: null,
+  link: "https://www.bcb.gov.br/cidadaniafinanceira/registrato",
+  trecho: "No Registrato você consulta seus empréstimos e financiamentos.",
+  origem: "web" as const,
+  consultado_em: "2026-11-24",
+};
+
+export const AVISO_WEB =
+  "Parte desta resposta vem de página oficial consultada agora (https://www.bcb.gov.br/cidadaniafinanceira/registrato) e ainda não foi verificada pela curadoria do PANDORA.";
 
 export const RESPOSTA: RespostaChat = {
   texto: "O plano pode durar até cinco anos [1].",
@@ -38,6 +55,7 @@ export const RESPOSTA: RespostaChat = {
   citacoes: [FONTE],
   crise: false,
   modelo: "qwen2.5:14b",
+  origem_resposta: "corpus",
 };
 
 export const ETAPAS: EtapaTrilha[] = [

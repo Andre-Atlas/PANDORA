@@ -1,0 +1,147 @@
+{
+ "data": "2026-11-24",
+ "trocou": true,
+ "motivo": "índice trocado (9 candidata(s) promovida(s))",
+ "incremental": "novas=9 alteradas=0 removidas=0 iguais=43 embedados=266 total=1558 corpus 4038efcb2eb6 -> b0185f50def0 | completo: nenhuma métrica caiu além da tolerância; ampliação: recall@5 0.000 -> 0.600 (40 perguntas)",
+ "promovidas": [
+  "bcb-folheto-bcb-como-pagar-as-contas",
+  "bcb-folheto-bcb-elimine-o-desperdicio",
+  "bcb-folheto-bcb-orcamento-pessoal",
+  "bcb-relatorio-de-letramento-financeiro-bcb",
+  "bcb-serie-cidadania-financeira-estudos-sobre-educaca",
+  "defensoria-perfil-do-consumidor-superendividado-e-a-atuacao",
+  "mj-produto-2-cenario-superendividamento-no-brasil-e",
+  "mj-superendividamento",
+  "stj-prazo-para-devedor-fiduciante-quitar-divida-apos"
+ ],
+ "barradas": {
+  "bcb-caderno-de-educacao-financeira": "confiança baixa: trava: piora a busca: recall@5 caiu de 0.7047 para 0.6913 (tolerância 0.01); quase duplicata de bcb-caderno (95% a 97% do texto já está no corpus)",
+  "bcb-caderno-de-educacao-financeira-2": "confiança baixa: trava: piora a busca: recall@5 caiu de 0.7047 para 0.6913 (tolerância 0.01); quase duplicata de bcb-caderno (95% a 97% do texto já está no corpus)",
+  "bcb-caderno-de-educacao-financeira-3": "confiança baixa: trava: piora a busca: recall@5 caiu de 0.7047 para 0.6913 (tolerância 0.01); mrr caiu de 0.5969 para 0.5802 (tolerância 0.01); quase duplicata de bcb-caderno (95% a 97% do texto já está no corpus)",
+  "mj-noticias-destaque": "confiança media: data: data por extenso; título de página de navegação",
+  "mj-portal-defesa-do-consumidor": "confiança baixa: data: sem data; falta data_referencia_normativa",
+  "bcb-glossario-de-cidadania-financeira-bcb": "piora a busca: completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6913 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.250 (40 perguntas)",
+  "bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi": "piora a busca: completo: artigo_top3 caiu de 0.8043 para 0.7935 (tolerância 0.01); ampliação: recall@5 0.000 -> 0.250 (40 perguntas)",
+  "bcb-relatorio-de-cidadania-financeira-2025": "piora a busca: completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6846 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.250 (40 perguntas)"
+ },
+ "retidas": "",
+ "lotes": [
+  {
+   "lote": "fontes atuais",
+   "passou": true,
+   "mudou": false,
+   "resumo": "novas=0 alteradas=0 removidas=0 iguais=43 embedados=0 total=1292 corpus 4038efcb2eb6 -> 4038efcb2eb6"
+  },
+  {
+   "lote": [
+    "bcb-folheto-bcb-como-pagar-as-contas",
+    "bcb-folheto-bcb-elimine-o-desperdicio",
+    "bcb-folheto-bcb-orcamento-pessoal",
+    "bcb-glossario-de-cidadania-financeira-bcb",
+    "bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi",
+    "bcb-relatorio-de-cidadania-financeira-2025",
+    "bcb-relatorio-de-letramento-financeiro-bcb",
+    "bcb-serie-cidadania-financeira-estudos-sobre-educaca",
+    "defensoria-perfil-do-consumidor-superendividado-e-a-atuacao",
+    "mj-produto-2-cenario-superendividamento-no-brasil-e",
+    "mj-superendividamento",
+    "stj-prazo-para-devedor-fiduciante-quitar-divida-apos"
+   ],
+   "passou": false,
+   "resumo": "novas=12 alteradas=0 removidas=0 iguais=43 embedados=722 total=2014 corpus 4038efcb2eb6 -> 50070bb139ba | completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6711 (tolerância 0.02); antigo: mrr caiu de 0.5936 para 0.5731 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.900 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-folheto-bcb-como-pagar-as-contas",
+    "bcb-folheto-bcb-elimine-o-desperdicio",
+    "bcb-folheto-bcb-orcamento-pessoal",
+    "bcb-glossario-de-cidadania-financeira-bcb",
+    "bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi",
+    "bcb-relatorio-de-cidadania-financeira-2025"
+   ],
+   "passou": false,
+   "resumo": "novas=6 alteradas=0 removidas=0 iguais=43 embedados=467 total=1759 corpus 4038efcb2eb6 -> 322fcfc14a11 | completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6779 (tolerância 0.02); antigo: mrr caiu de 0.5936 para 0.5701 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.450 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-folheto-bcb-como-pagar-as-contas",
+    "bcb-folheto-bcb-elimine-o-desperdicio",
+    "bcb-folheto-bcb-orcamento-pessoal"
+   ],
+   "passou": true,
+   "resumo": "novas=3 alteradas=0 removidas=0 iguais=43 embedados=11 total=1303 corpus 4038efcb2eb6 -> b931e39edefe | completo: nenhuma métrica caiu além da tolerância; ampliação: recall@5 0.000 -> 0.150 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-glossario-de-cidadania-financeira-bcb",
+    "bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi",
+    "bcb-relatorio-de-cidadania-financeira-2025"
+   ],
+   "passou": false,
+   "resumo": "novas=6 alteradas=0 removidas=0 iguais=43 embedados=467 total=1759 corpus 4038efcb2eb6 -> 322fcfc14a11 | completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6779 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.450 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-glossario-de-cidadania-financeira-bcb"
+   ],
+   "passou": false,
+   "resumo": "novas=4 alteradas=0 removidas=0 iguais=43 embedados=102 total=1394 corpus 4038efcb2eb6 -> 1d47ac484f9d | completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6913 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.250 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi",
+    "bcb-relatorio-de-cidadania-financeira-2025"
+   ],
+   "passou": false,
+   "resumo": "novas=5 alteradas=0 removidas=0 iguais=43 embedados=376 total=1668 corpus 4038efcb2eb6 -> 95888533ebc9 | completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6779 (tolerância 0.02); antigo: mrr caiu de 0.5936 para 0.5718 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.350 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi"
+   ],
+   "passou": false,
+   "resumo": "novas=4 alteradas=0 removidas=0 iguais=43 embedados=41 total=1333 corpus 4038efcb2eb6 -> 9ff4437fddcb | completo: artigo_top3 caiu de 0.8043 para 0.7935 (tolerância 0.01); ampliação: recall@5 0.000 -> 0.250 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-relatorio-de-cidadania-financeira-2025"
+   ],
+   "passou": false,
+   "resumo": "novas=4 alteradas=0 removidas=0 iguais=43 embedados=346 total=1638 corpus 4038efcb2eb6 -> e5ba81bc4a08 | completo: nenhuma métrica caiu além da tolerância; antigo: recall@5 caiu de 0.7114 para 0.6846 (tolerância 0.02); ampliação: recall@5 0.000 -> 0.250 (40 perguntas)"
+  },
+  {
+   "lote": [
+    "bcb-relatorio-de-letramento-financeiro-bcb",
+    "bcb-serie-cidadania-financeira-estudos-sobre-educaca",
+    "defensoria-perfil-do-consumidor-superendividado-e-a-atuacao",
+    "mj-produto-2-cenario-superendividamento-no-brasil-e",
+    "mj-superendividamento",
+    "stj-prazo-para-devedor-fiduciante-quitar-divida-apos"
+   ],
+   "passou": true,
+   "resumo": "novas=9 alteradas=0 removidas=0 iguais=43 embedados=266 total=1558 corpus 4038efcb2eb6 -> b0185f50def0 | completo: nenhuma métrica caiu além da tolerância; ampliação: recall@5 0.000 -> 0.600 (40 perguntas)"
+  }
+ ],
+ "veredito": {
+  "passou": true,
+  "motivos": [
+   "completo: nenhuma métrica caiu além da tolerância",
+   "ampliação: recall@5 0.000 -> 0.600 (40 perguntas)"
+  ],
+  "atual": {
+   "recall@5": 0.5608465608465608,
+   "mrr": 0.4679663223314017,
+   "artigo_top3": 0.8043478260869565
+  },
+  "candidata": {
+   "recall@5": 0.6772486772486772,
+   "mrr": 0.5655475770555136,
+   "artigo_top3": 0.8043478260869565
+  },
+  "pioraram": [
+   "g-014",
+   "g-026"
+  ]
+ },
+ "recarga": "200 {\"estado\":\"recarregado\",\"chunks\":1558,\"versao_corpus\":\"b0185f50def0\"}"
+}

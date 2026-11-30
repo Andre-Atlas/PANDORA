@@ -22,6 +22,16 @@ class OrcamentoExcedido(RuntimeError):
     pass
 
 
+class LLMExternoBloqueado(RuntimeError):
+    """O sistema não chama LLM de terceiros; só avaliações antigas, com permissão explícita."""
+
+
+def externo_permitido() -> bool:
+    import os
+
+    return os.environ.get("PANDORA_PERMITIR_LLM_EXTERNO") == "1"
+
+
 @dataclass
 class Completude:
     texto: str
@@ -55,6 +65,11 @@ class Gateway:
     def gerar(self, chave: str, sistema: str, usuario: str, max_tokens: int = 1024, json_modo: bool = False) -> Completude:
         m = self.config["modelos"][chave]
         mascarada: dict = {}
+        if m.get("externo") and not externo_permitido():
+            raise LLMExternoBloqueado(
+                f"o modelo '{chave}' é externo ({m['provedor']}); o PANDORA usa só modelos locais. "
+                "Para reproduzir uma avaliação antiga, defina PANDORA_PERMITIR_LLM_EXTERNO=1."
+            )
         if m.get("externo"):
             sistema, c1 = mascarar(sistema)
             usuario, c2 = mascarar(usuario)

@@ -305,6 +305,34 @@ def monitorar(
 
 
 @app.command()
+def consultas(dias: int = typer.Option(7, help="quantos dias para trás")) -> None:
+    """Resumo da consulta monitorada (data/consultas_web.jsonl): uso, respostas e páginas mais citadas."""
+    from collections import Counter
+    from datetime import date, timedelta
+
+    from pandora_rag.ingest.consulta_web import REGISTRO_PATH
+
+    if not REGISTRO_PATH.exists():
+        typer.echo("nenhuma consulta registrada (ligue com PANDORA_CONSULTA_WEB=1)")
+        return
+    desde = (date.today() - timedelta(days=dias)).isoformat()
+    linhas = [json.loads(x) for x in REGISTRO_PATH.read_text(encoding="utf-8").splitlines() if x.strip()]
+    linhas = [x for x in linhas if x["em"] >= desde]
+    if not linhas:
+        typer.echo(f"nenhuma consulta desde {desde}")
+        return
+    respondidas = [x for x in linhas if x["respondeu"] and x["citadas"]]
+    lat = sorted(x["latencia_s"] for x in linhas)
+    typer.echo(f"{len(linhas)} consultas desde {desde}; {len(respondidas)} respondidas com fonte web "
+               f"({len(respondidas) / len(linhas):.0%}); latência da busca p50 {lat[len(lat) // 2]:.1f}s, máx {lat[-1]:.1f}s")
+    typer.echo("por faixa: " + ", ".join(f"{k}={v}" for k, v in Counter(x["faixa"] for x in linhas).items()))
+    typer.echo("motivos: " + ", ".join(f"{k}={v}" for k, v in Counter(x["motivo"] for x in linhas).most_common()))
+    typer.echo("buscas usadas: " + ", ".join(f"{k}={v}" for k, v in Counter(b for x in linhas for b in x["buscas"]).most_common()))
+    for url, n in Counter(u for x in linhas for u in x["citadas"]).most_common(10):
+        typer.echo(f"  {n:3}x citada  {url}")
+
+
+@app.command()
 def servir(porta: int = 8010, host: str = "127.0.0.1") -> None:
     """Sobe o serviço HTTP (POST /responder), carregando os modelos uma vez."""
     import uvicorn

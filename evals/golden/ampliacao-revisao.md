@@ -14,7 +14,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-relatorio-de-cidadania-financeira-2025
 
-### a-001 · pendente
+### a-001 · aprovado
 
 **Pergunta:** Como a digitalização afetou a presença física do sistema financeiro no Brasil?
 
@@ -22,7 +22,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-relatorio-de-cidadania-financeira-2025#s22): A presença física do sistema financeiro continuou sendo afetada pelo processo de digitalização verificado no RCF de 2021, com a redução na quantidade de agências e de postos de atendimento eletrônico (PAE) e o aumento da quantidade de postos de atendimento (PA) e de correspondentes bancários (Tabela 1.1.4).
 
-### a-002 · pendente
+### a-002 · aprovado
 
 **Pergunta:** Por que as mulheres empreendedoras têm dificuldade em acessar linhas de crédito no Brasil?
 
@@ -30,7 +30,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-relatorio-de-cidadania-financeira-2025#s161): Essas dificuldades são relacionadas, por exemplo, à desigualdade da carga de trabalho doméstico e de cuidados que ainda se perpetua na sociedade brasileira.
 
-### a-003 · pendente
+### a-003 · aprovado
 
 **Pergunta:** Qual é a porcentagem da população brasileira com acesso a crédito em 2024?
 
@@ -38,7 +38,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-relatorio-de-cidadania-financeira-2025#s58): Em 2024, o Brasil tinha quase 130 milhões de pessoas com exposição a crédito27, cerca de 74% da população com relacionamento bancário (Gráfico 1.1.12).
 
-### a-004 · pendente
+### a-004 · aprovado
 
 **Pergunta:** Qual é a principal desvantagem que a população e os investidores veem em aplicar dinheiro em investimentos financeiros?
 
@@ -48,7 +48,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## mj-superendividamento
 
-### a-005 · pendente
+### a-005 · aprovado
 
 **Pergunta:** O que é o Registrato Bacen e para que serve?
 
@@ -56,7 +56,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (mj-superendividamento#s2): O Registrato Bacen é um sistema administrado pelo Banco Central que permite aos cidadãos terem acesso pela internet, de forma rápida e segura, a relatórios contendo informações sobre seus relacionamentos com as instituições financeiras, operações de crédito e de câmbio.
 
-### a-006 · pendente
+### a-006 · aprovado
 
 **Pergunta:** O que é o mutirão Renegocia e como posso participar?
 
@@ -66,7 +66,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## stj-prazo-para-devedor-fiduciante-quitar-divida-apos
 
-### a-007 · pendente
+### a-007 · aprovado
 
 **Pergunta:** Como deve ser contado o prazo de cinco dias para quitar a dívida após a apreensão do bem em uma alienação fiduciária?
 
@@ -76,7 +76,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-folheto-bcb-como-pagar-as-contas
 
-### a-008 · pendente
+### a-008 · aprovado
 
 **Pergunta:** Como posso organizar melhor o pagamento das minhas contas?
 
@@ -84,7 +84,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-folheto-bcb-como-pagar-as-contas#s4): É um facilitador para a sua organização, pois permite concentrar todas as faturas em um mesmo dia ou período do mês.
 
-### a-009 · pendente
+### a-009 · aprovado
 
 **Pergunta:** Como posso lidar melhor com o pagamento de contas rotineiras?
 
@@ -92,7 +92,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-folheto-bcb-como-pagar-as-contas#s1): Ao longo da vida, estamos sujeitos a pagar contas das mais diversas naturezas. Como lidar sabiamente com essa situação tão rotineira?
 
-### a-010 · pendente
+### a-010 · aprovado
 
 **Pergunta:** Como posso evitar pagar juros por esquecer de pagar minhas contas a tempo?
 
@@ -100,7 +100,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-folheto-bcb-como-pagar-as-contas#s3): A comodidade do débito automático é interessante, e pode livrá-lo de pagar juros por se esquecer de pagar a conta em dia. Mas tome cuidado ao escolher esse método.Você deve estar atento para que sua conta- corrente tenha saldo (recurso) suficiente na data do débito.
 
-### a-011 · pendente
+### a-011 · aprovado
 
 **Pergunta:** Como posso evitar o desperdício de dinheiro com juros e multas?
 
@@ -110,7 +110,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-folheto-bcb-elimine-o-desperdicio
 
-### a-012 · pendente
+### a-012 · aprovado
 
 **Pergunta:** Como posso melhorar minha situação financeira imediatamente?
 
@@ -120,7 +120,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-folheto-bcb-orcamento-pessoal
 
-### a-013 · pendente
+### a-013 · aprovado
 
 **Pergunta:** Como posso começar a elaborar um orçamento financeiro mensal?
 
@@ -128,7 +128,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-folheto-bcb-orcamento-pessoal#s5): Comece anotando todas as suas despesas. Reserve uma pequena parte do seu tempo para registrar todos os seus gastos diários e torne isso um hábito. Não é preciso fornecer muitos detalhes, apenas anote com o que ou onde gastou (padaria, mercado, ônibus, gasolina, restaurante, contas pagas), a quantia gasta e o meio de pagamento utilizado (cheque, dinheiro, cartão ou outros).
 
-### a-014 · pendente
+### a-014 · aprovado
 
 **Pergunta:** Como devo organizar minhas despesas e receitas no orçamento pessoal?
 
@@ -136,7 +136,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-folheto-bcb-orcamento-pessoal#s3): Uma possibilidade de categorias de agrupamentos seria: Habitação,Alimentação, Saúde, Educação, Transporte,Vestuário, Lazer e Financeiro.
 
-### a-015 · pendente
+### a-015 · aprovado
 
 **Pergunta:** Qual é a importância do orçamento pessoal para o planejamento financeiro?
 
@@ -144,7 +144,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-folheto-bcb-orcamento-pessoal#s4): O orçamento é um instrumento fundamental para você cuidar melhor de suas finanças pessoais, uma vez que permite o planejamento de como irá gastar o seu dinheiro.
 
-### a-016 · pendente
+### a-016 · aprovado
 
 **Pergunta:** Como posso começar a fazer um orçamento pessoal se não sei quanto gasto em cada categoria?
 
@@ -154,7 +154,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-glossario-de-cidadania-financeira-bcb
 
-### a-017 · pendente
+### a-017 · aprovado
 
 **Pergunta:** O que é um sacador e como ele se relaciona com um documento de crédito?
 
@@ -162,7 +162,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-glossario-de-cidadania-financeira-bcb#s80): O sacador (conceito que se confunde com cedente, emitente ou emissor, no contexto bancário e comercial) é quem emite o documento de crédito (boleto, cheque, duplicata, letra de câmbio, letra promissória).
 
-### a-018 · pendente
+### a-018 · aprovado
 
 **Pergunta:** O que é o INPC e como ele difere do IPCA?
 
@@ -170,7 +170,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-glossario-de-cidadania-financeira-bcb#s47): A diferença em relação ao IPCA é que o INPC exibe a variação do custo de vida médio apenas de famílias com renda mensal de 1 a 5 salários mínimos, cujo rendimento é majoritariamente gasto em itens básicos, como alimentação, habitação, vestuário e transporte.
 
-### a-019 · pendente
+### a-019 · aprovado
 
 **Pergunta:** O que é o programa Aprender Valor do Banco Central?
 
@@ -178,7 +178,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-glossario-de-cidadania-financeira-bcb#s5): O programa oferece projetos escolares com aulas prontas em que o conteúdo é apresentado de forma transversal e integrada às disciplinas curriculares obrigatórias, de acordo com a Base Nacional Comum Curricular (BNCC).
 
-### a-020 · pendente
+### a-020 · aprovado
 
 **Pergunta:** O que é uma sociedade de crédito, financiamento e investimento (SCFI)?
 
@@ -188,7 +188,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi
 
-### a-021 · pendente
+### a-021 · aprovado
 
 **Pergunta:** Como as instituições financeiras devem proceder ao oferecer crédito por meio de canais eletrônicos?
 
@@ -196,7 +196,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi#s7): 2.4.2 nesses canais, quando houver a publicidade de operação de crédito, em vez da opção “Contratar” na tela, oferecer a opção “Iniciar processo” ou “Saiba mais”, que remeta o consumidor às informações relevantes para sua tomada de decisão.
 
-### a-022 · pendente
+### a-022 · aprovado
 
 **Pergunta:** Como deve ser feita a autorização do débito em conta em caso de atraso no pagamento de uma operação de crédito?
 
@@ -204,7 +204,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi#s18): No contrato da operação de crédito, a autorização de débito em conta de depósitos ou de pagamentos, em caso de atraso no pagamento das parcelas deve ser realizado por meio de dispositivo opt-in.
 
-### a-023 · pendente
+### a-023 · aprovado
 
 **Pergunta:** Como as instituições financeiras devem lidar com clientes superendividados durante a renegociação de dívidas?
 
@@ -212,7 +212,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-guia-de-excelencia-na-oferta-de-produtos-e-servi#s24): Para clientes em inadimplência ou com dificuldade de pagamento, evitar renegociações de dívidas que envolvam “troca com troco” ou inclusão de novos produtos na negociação, como seguros.
 
-### a-024 · pendente
+### a-024 · aprovado
 
 **Pergunta:** O que deve ser incluído na folha de rosto de um contrato de empréstimo para facilitar a compreensão do cliente?
 
@@ -222,7 +222,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-relatorio-de-letramento-financeiro-bcb
 
-### a-025 · pendente
+### a-025 · aprovado
 
 **Pergunta:** Como o efeito Dunning-Kruger se manifesta na avaliação do conhecimento financeiro?
 
@@ -230,7 +230,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-relatorio-de-letramento-financeiro-bcb#s92): Tal efeito é um fenômeno psicológico em que pessoas com baixo conhecimento ou habilidade em determinada área tendem a superestimar sua competência, enquanto pessoas com maior conhecimento tendem a subestimar-se (KRUGER e DUNNING, 1999).
 
-### a-026 · pendente
+### a-026 · aprovado
 
 **Pergunta:** O que é o Fundo Garantidor de Créditos (FGC) e qual é a sua importância para os clientes em caso de falência de uma instituição financeira?
 
@@ -238,7 +238,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-relatorio-de-letramento-financeiro-bcb#s105): Informados acerca do FGC e de sua função, os entrevistados foram convidados a opinar sobre a importância da instituição para a sociedade, os bancos e o governo.
 
-### a-027 · pendente
+### a-027 · aprovado
 
 **Pergunta:** Como são analisados os dados de conhecimento, uso e aquisição de produtos financeiros?
 
@@ -246,7 +246,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-relatorio-de-letramento-financeiro-bcb#s40): Para a análise, optou-se por analisar os dados isoladamente, sendo o percentual de cada produto e serviço testado calculado em relação ao total de respondentes, 2 mil. As perguntas de uso e aquisição foram estimuladas apenas para aqueles que reportaram conhecer o produto ou serviço.
 
-### a-028 · pendente
+### a-028 · aprovado
 
 **Pergunta:** Como a preocupação com a durabilidade do dinheiro varia entre diferentes grupos sociais?
 
@@ -256,7 +256,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## bcb-serie-cidadania-financeira-estudos-sobre-educaca
 
-### a-029 · pendente
+### a-029 · aprovado
 
 **Pergunta:** Como foram analisados os subgrupos de estudantes na pesquisa de educação financeira?
 
@@ -264,7 +264,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-serie-cidadania-financeira-estudos-sobre-educaca#s24): Na sequência do estudo, os subgrupos formados nas árvores de decisão, ajustados por ano escolar, região e área de localização, foram também analisados via modelo de regressão linear multinível, utilizando a amostra global com todos os anos de escolaridade avaliados.
 
-### a-030 · pendente
+### a-030 · aprovado
 
 **Pergunta:** Qual órgão do governo brasileiro oferece recursos educacionais gratuitos para escolas sobre educação financeira?
 
@@ -272,7 +272,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-serie-cidadania-financeira-estudos-sobre-educaca#s7): Desde 2020, o Banco Central do Brasil (BC) oferece a elas recursos educacionais gratuitos por meio do programa Aprender Valor1.
 
-### a-031 · pendente
+### a-031 · aprovado
 
 **Pergunta:** O que o programa Aprender Valor oferece às escolas?
 
@@ -280,7 +280,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (bcb-serie-cidadania-financeira-estudos-sobre-educaca#s8): O programa oferece gratuitamente às escolas e às redes de ensino, por meio de uma plataforma on-line: a. cursos de formação para professores e gestores, que preparam esses profissionais para aplicar o programa na escola, incluindo um módulo de Educação Financeira Pessoal; b. projetos escolares que integram reflexões sobre educação financeira às aulas de língua portuguesa, matemática, geografia e história para todos os anos escolares do ensino fundamental (do 1º ao 9º ano); e c. avaliações de aprendizagem, isso é, testes de letramento financeiro para as turmas do 3º, 5º, 7º e 9º anos do ensino fundamental.
 
-### a-032 · pendente
+### a-032 · aprovado
 
 **Pergunta:** Qual foi o objetivo do programa Aprender Valor do Banco Central do Brasil?
 
@@ -290,7 +290,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## defensoria-perfil-do-consumidor-superendividado-e-a-atuacao
 
-### a-033 · pendente
+### a-033 · aprovado
 
 **Pergunta:** Qual é a profissão mais comum entre os consumidores superendividados?
 
@@ -298,7 +298,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (defensoria-perfil-do-consumidor-superendividado-e-a-atuacao#s7): Do total, 55 consumidores disseram ser do serviço público, o que corresponde a 68% dos casos com informação, sendo 37 ativos e 18 inativos.
 
-### a-034 · pendente
+### a-034 · aprovado
 
 **Pergunta:** Quais são as principais modalidades de crédito utilizadas pelos consumidores?
 
@@ -306,7 +306,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (defensoria-perfil-do-consumidor-superendividado-e-a-atuacao#s10): As operações de crédito mais utilizadas pelos consumidores junto às diversas instituições são: crédito consignado; cartão de crédito; cartão de crédito consignado; empréstimo/crédito pessoal; CDC - Crédito Direto ao Consumidor; cheque especial e operações de renegociação de débito/dívida – acordo. Juntas somam 82,9% do total das operações de crédito contabilizadas, destacando-se o crédito consignado, que aparece em 41,8% dos casos.
 
-### a-035 · pendente
+### a-035 · aprovado
 
 **Pergunta:** Qual é a distribuição de gênero entre os consumidores superendividados?
 
@@ -314,7 +314,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (defensoria-perfil-do-consumidor-superendividado-e-a-atuacao#s4): Gênero Quantidade % Feminino 63 66% Masculino 32 34% Total 95 100%
 
-### a-036 · pendente
+### a-036 · aprovado
 
 **Pergunta:** Como é calculado o estoque total de dívida dos consumidores (ETDC) e o estoque médio de dívida por consumidor (EMDC)?
 
@@ -324,7 +324,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 ## mj-produto-2-cenario-superendividamento-no-brasil-e
 
-### a-037 · pendente
+### a-037 · aprovado
 
 **Pergunta:** Quais são os estados brasileiros com a maior porcentagem de população endividada em maio de 2021, segundo a Serasa Experian?
 
@@ -332,7 +332,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (mj-produto-2-cenario-superendividamento-no-brasil-e#s26): Segundo análise de dados publicada pela Serasa Experian, em maio de 2021, os estados que possuem a maior parcela da população endividada são Amazonas, Mato Grosso, Acre e Rio de Janeiro.
 
-### a-038 · pendente
+### a-038 · aprovado
 
 **Pergunta:** O superendividamento pode causar quais problemas econômicos?
 
@@ -340,7 +340,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (mj-produto-2-cenario-superendividamento-no-brasil-e#s40): Ademais, Soares (2013) adverte que o excessivo endividamento impõe sérios problemas econômicos, em termos de perda de produtividade de segmentos da população que, sob o fardo do débito, tem ceifado sua liberdade e debilitado sua capacidade produtiva.
 
-### a-039 · pendente
+### a-039 · aprovado
 
 **Pergunta:** O que é um acordo judicial entre credor e consumidor e quais são suas vantagens?
 
@@ -348,7 +348,7 @@ PYTHONPATH=../.. uv run python -m evals.golden.ampliacao --rejeitar a-003 --revi
 
 **Trecho-ouro** (mj-produto-2-cenario-superendividamento-no-brasil-e#s47): O acordo entre o credor e o consumidor, em audiência, é considerado um título judicial. Essa sentença/título apresenta várias vantagens: para o fornecedor, poupa o processo de conhecimento e permite recuperar dívidas muitas vezes consideradas já perdidas pelos fornecedores (geralmente o acordo prevê o pagamento, em primeiro lugar, das dívidas pequenas, deixando as maiores e o próprio consignado para depois); e para o consumidor de boa-fé, permite, já no primeiro pagamento a qualquer dos credores, a retirada do seu nome do SPC (e outros bancos de dados negativos) e mantém plena sua dignidade (e de sua família)
 
-### a-040 · pendente
+### a-040 · aprovado
 
 **Pergunta:** Qual é o percentual máximo da renda que pode ser comprometida por financiamentos habitacionais?
 

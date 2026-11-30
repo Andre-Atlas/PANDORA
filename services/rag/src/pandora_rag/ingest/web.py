@@ -212,10 +212,12 @@ class ClienteEducado:
             self._esperar(p.hostname or "")
             try:
                 r = self.cliente.get(raiz + "/robots.txt")
-                if r.status_code in (401, 403):
-                    rob = Robots(tudo_bloqueado=True)
+                if r.status_code >= 500:
+                    rob = Robots(tudo_bloqueado=True)  # RFC 9309 §2.3.1.4: servidor indisponível, não rastrear
                 elif r.status_code >= 400 or DESAFIO.search(r.text[:20_000]):
-                    rob = Robots()  # sem robots.txt legível: vale a regra geral de ritmo e domínio
+                    # RFC 9309 §2.3.1.3: 4xx (inclusive 401/403) é "robots.txt indisponível" e o acesso é permitido;
+                    # continuam valendo a lista de domínios, o ritmo por domínio e a detecção de anti-robô
+                    rob = Robots()
                 else:
                     rob = Robots.ler(r.text)
             except httpx.HTTPError as erro:

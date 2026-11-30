@@ -223,6 +223,13 @@ body {
   display: block;
   margin-top: 6px;
 }
+.app-selo-web {
+  display: block;
+  margin-bottom: var(--espaco-2);
+}
+.app-aviso-web {
+  margin-block: var(--espaco-2);
+}
 .app-consultando {
   display: flex;
   align-items: center;

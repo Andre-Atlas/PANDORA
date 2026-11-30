@@ -20,6 +20,8 @@ def saida_do_chat(r: RespostaElpis) -> RespostaChat:
         citacoes=[CitacaoSaida.model_validate(c) for c in r.citacoes],
         crise=r.crise,
         modelo=r.modelo,
+        origem_resposta=r.origem_resposta,
+        aviso=r.aviso,
     )
 
 

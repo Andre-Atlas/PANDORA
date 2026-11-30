@@ -5,16 +5,20 @@ A API do PANDORA chama este serviço; o front nunca fala com ele direto.
 from __future__ import annotations
 
 import hmac
+import logging
 import threading
 import time
 from contextlib import asynccontextmanager
-from typing import Callable
+from typing import Callable, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from pandora_rag.generate.answer import Resposta, responder
+from pandora_rag.ingest.consulta_web import faixa
+
+logger = logging.getLogger("pandora.servico")
 
 MAX_PERGUNTA = 2000
 MAX_CONTEXTO = 4000
@@ -34,6 +38,8 @@ class CitacaoSaida(BaseModel):
     trecho: str
     pagina: int | None = None
     ressalva: str | None = None
+    origem: Literal["corpus", "web"] = "corpus"
+    consultado_em: str | None = None
 
 
 class RespostaSaida(BaseModel):
@@ -43,6 +49,9 @@ class RespostaSaida(BaseModel):
     citacoes: list[CitacaoSaida]
     modelo: str
     latencia_s: float
+    faixa: Literal["alta", "ambigua", "baixa"] | None = None  # adequação do corpus à pergunta
+    origem_resposta: Literal["corpus", "web", "misto"] = "corpus"
+    aviso: str | None = None
 
 
 class Saude(BaseModel):
@@ -51,6 +60,7 @@ class Saude(BaseModel):
     chunks: int | None = None
     versao_corpus: str | None = None
     recarregando: bool | None = None
+    consulta_web: dict | None = None
 
 
 class Recarga(BaseModel):
@@ -88,6 +98,8 @@ def criar_app(
     recarregar: Callable[[object], object] | None = None,
     token_admin: str | None = None,
     registrar_lacuna: Callable[[str, str, float | None], None] | None = None,
+    consulta=None,
+    limiar_alto: float | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina."""
@@ -117,7 +129,8 @@ def criar_app(
         n = len(estado["retriever"].registros) if pronto else None
         return Saude(estado="pronto" if pronto else "carregando", pronto=pronto, chunks=n,
                      versao_corpus=versao_de(estado["retriever"]) if pronto else None,
-                     recarregando=estado["recarregando"] or None)
+                     recarregando=estado["recarregando"] or None,
+                     consulta_web=consulta.saude() if consulta is not None and consulta.config.ligada else None)
 
     @app.post("/recarregar", response_model=Recarga, response_model_exclude_none=True)
     async def recarregar_indice(request: Request) -> Recarga:
@@ -145,14 +158,41 @@ def criar_app(
             estado["recarregando"] = False
         return Recarga(estado="recarregado", chunks=len(novo.registros), versao_corpus=versao_de(novo))
 
+    def _gerar(p: PerguntaEntrada, hits):
+        return responder(estado["gateway"], llm, pergunta_para_llm(p.pergunta, p.contexto), hits,
+                         limiar_abstencao=limiar_abstencao)
+
+    def _com_web(p: PerguntaEntrada, hits, f: str):
+        """Consulta monitorada: só a pergunta (mascarada dentro da consulta) vai às buscas, nunca o contexto."""
+        c = consulta.consultar(p.pergunta, f, estado["retriever"], limiar_abstencao, p.k)
+        juntos = sorted([*hits, *c.hits], key=lambda h: -(h.score_rerank if h.score_rerank is not None else h.score))[: p.k]
+        return c, juntos
+
     def _responder(p: PerguntaEntrada) -> RespostaSaida:
         t0 = time.perf_counter()
+        usar_web = consulta is not None and consulta.config.ligada
+        c = None
         with trava:
             hits = estado["retriever"].buscar(p.pergunta, p.k)
-            resp = responder(
-                estado["gateway"], llm, pergunta_para_llm(p.pergunta, p.contexto), hits,
-                limiar_abstencao=limiar_abstencao,
-            )
+            f = faixa(hits, limiar_abstencao, limiar_alto)
+            if usar_web and f != "alta":
+                c, hits = _com_web(p, hits, f)
+            resp = _gerar(p, hits)
+            if usar_web and c is None and resp.abstencao:
+                # o corpus parecia bom, mas o LLM não achou sustentação: tenta as fontes oficiais
+                f = "baixa"
+                c, hits = _com_web(p, hits, f)
+                if c.hits:
+                    resp = _gerar(p, hits)
+        if c is not None:
+            citados = [resp.hits[x.n - 1].registro for x in resp.citacoes if x.origem == "web"] if not resp.abstencao else []
+            try:
+                consulta.registrar(c, not resp.abstencao, [r.link for r in citados],
+                                   hits[0].score_rerank if hits and hits[0].registro.origem == "corpus" else None)
+                if citados:
+                    consulta.encaminhar(p.pergunta, c, citados)
+            except (OSError, ValueError) as erro:  # monitoramento nunca derruba a resposta
+                logger.warning("registro da consulta web falhou: %s", erro)
         if resp.abstencao and registrar_lacuna is not None:
             notas = [h.score_rerank if h.score_rerank is not None else h.score for h in hits]
             try:
@@ -166,6 +206,9 @@ def criar_app(
             citacoes=[CitacaoSaida(**c.__dict__) for c in resp.citacoes],
             modelo=resp.modelo,
             latencia_s=round(time.perf_counter() - t0, 2),
+            faixa=f,
+            origem_resposta=resp.origem_resposta,
+            aviso=resp.aviso,
         )
 
     @app.post("/responder", response_model=RespostaSaida)
@@ -196,5 +239,11 @@ def app_padrao() -> FastAPI:
         from pandora_rag.ingest.lacunas import Registrador
 
         registrar = Registrador()
+    from pandora_rag.config import LIMIAR_ALTO
+    from pandora_rag.ingest.consulta_web import Config, ConsultaMonitorada
+
+    cfg = Config.carregar()
+    consulta = ConsultaMonitorada(cfg) if cfg.ligada else None
     return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
-                     token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar)
+                     token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
+                     consulta=consulta, limiar_alto=LIMIAR_ALTO)

@@ -39,6 +39,8 @@ class Registro(BaseModel):
     nivel_urgencia: str = "moderado_reorganizacao"
     ressalva: str | None = None
     versao_corpus: str = ""
+    origem: str = "corpus"  # "web": trecho de página oficial lido agora pela consulta monitorada (nunca vai ao banco)
+    consultado_em: str | None = None
 
     def cabecalho(self) -> str:
         partes = [self.norma, self.secao, self.artigo]

@@ -1449,6 +1449,28 @@
             ],
             "title": "Ressalva",
             "description": "Aviso de vigência da norma, quando houver."
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "corpus",
+              "web"
+            ],
+            "title": "Origem",
+            "description": "`corpus`: fonte do acervo curado do PANDORA. `web`: página oficial consultada agora (consulta monitorada), ainda não verificada pela curadoria.",
+            "default": "corpus"
+          },
+          "consultado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consultado Em",
+            "description": "Data (AAAA-MM-DD) em que a página oficial foi consultada. Só vem com `origem` = `web`."
           }
         },
         "type": "object",
@@ -2346,6 +2368,29 @@
           "modelo": {
             "type": "string",
             "title": "Modelo"
+          },
+          "origem_resposta": {
+            "type": "string",
+            "enum": [
+              "corpus",
+              "web",
+              "misto"
+            ],
+            "title": "Origem Resposta",
+            "description": "De onde vêm as fontes: só do acervo curado (`corpus`), só de páginas oficiais consultadas agora (`web`) ou das duas (`misto`).",
+            "default": "corpus"
+          },
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso",
+            "description": "Texto que o front mostra acima das citações quando parte da resposta vem de consulta na web."
           }
         },
         "type": "object",
