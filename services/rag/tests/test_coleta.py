@@ -249,7 +249,8 @@ def test_todo_alvo_automatico_tem_url_https_e_todo_manual_tem_motivo():
 
 
 def test_todas_as_fontes_do_corpus_estao_no_inventario_com_a_mesma_url():
-    por_id = {f.id: f for f in carregar_fontes()}
+    # Fontes promovidas pelo povoamento (campo `origem`) ficam fora do catálogo das 31.
+    por_id = {f.id: f for f in carregar_fontes() if not f.origem}
     ligados = {a.fonte_id: a for i in carregar_catalogo() for a in i.alvos if a.fonte_id}
     assert set(ligados) == set(por_id)
     assert all(ligados[k].url == por_id[k].url for k in por_id)

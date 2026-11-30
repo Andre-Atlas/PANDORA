@@ -2291,7 +2291,9 @@ dependencies = [
 dev = [
     { name = "pytest" },
     { name = "reportlab" },
+    { name = "rouge-score" },
     { name = "ruff" },
+    { name = "sacrebleu" },
 ]
 eval = [
     { name = "ragas" },
@@ -2344,8 +2346,10 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ragas", marker = "extra == 'eval'", specifier = ">=0.2" },
     { name = "reportlab", marker = "extra == 'dev'", specifier = ">=4.0" },
+    { name = "rouge-score", marker = "extra == 'dev'", specifier = ">=0.1.2" },
     { name = "rouge-score", marker = "extra == 'eval'", specifier = ">=0.1.2" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+    { name = "sacrebleu", marker = "extra == 'dev'", specifier = ">=2.4" },
     { name = "sacrebleu", marker = "extra == 'eval'", specifier = ">=2.4" },
     { name = "scikit-learn", marker = "extra == 'train'", specifier = ">=1.5" },
     { name = "scipy", marker = "extra == 'eval'", specifier = ">=1.13" },

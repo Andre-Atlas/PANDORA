@@ -4,6 +4,20 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Consulta monitorada em fontes oficiais.** Ver [02](02-pipeline-ingestao.md#consulta-monitorada-em-fontes-oficiais-ingestconsulta_webpy-ingestbuscas_oficiaispy).
+  - Faixas de adequação no estilo CRAG (τ− 0,02, τ+ 0,94).
+  - Buscas do Senado/Planalto, do BCB e das candidatas locais, sem chave.
+  - Resposta com `origem`, `aviso` e `faixa`; registro sem a pergunta original.
+  - Páginas citadas viram candidatas e rascunhos de ampliação.
+- O `Gateway` recusa LLM externo (Anthropic) sem `PANDORA_PERMITIR_LLM_EXTERNO=1`.
+- `robots.txt` segue a RFC 9309 (4xx permite, 5xx bloqueia).
+
+- **Povoamento contínuo do corpus.** Ver [02](02-pipeline-ingestao.md#povoamento-contínuo).
+  - Coleta educada: `dominios.yaml`, robots.txt, 1 req/s por domínio, coleta condicional e `sha256_texto` no lock.
+  - `descobrir`: crawler a partir de `sementes.yaml` e busca de normativos na API do BCB.
+  - `reindexar`: incremental numa tabela sombra, trava do golden e troca sem queda com `POST /recarregar`.
+  - `monitorar` (rotina semanal) e `lacunas` (abstenções mascaradas, desligado por padrão).
+- `fontes.yaml` validado com rigor: chave desconhecida é erro, e os metadados só aceitam os valores do catálogo.
 - Inventário das 31 fontes do catálogo (`catalogo` em `fontes.yaml`) e `pandora-rag coletar-catalogo`: coletores de HTML, PDF e API, bruto com data e SHA-256 em `catalogo.lock.json`, `robots.txt`, limite por origem, repetição e falha isolada por fonte. `pandora-rag inventario` mostra a situação de cada item (#54).
 - Serviço HTTP (`pandora-rag servir`, porta 8010): `GET /saude` e `POST /responder`, com `contexto` opcional que orienta o LLM e nunca vira fonte.
 - Variável do banco do RAG passa a ser `PANDORA_RAG_DB_URL`; `PANDORA_DB_URL` ainda vale, com aviso.

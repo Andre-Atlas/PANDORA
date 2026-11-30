@@ -22,6 +22,8 @@ Responda somente com base nas FONTES numeradas fornecidas. Regras:
 5. Seja claro e direto, em português, sem jargão desnecessário, em até 180 palavras."""
 
 RE_CITACAO = re.compile(r"\[(\d+)\]")
+AVISO_WEB = ("Parte desta resposta vem de página oficial consultada agora ({fontes}) e ainda não foi verificada "
+             "pela curadoria do PANDORA. Confira no link antes de agir.")
 
 
 @dataclass
@@ -33,6 +35,8 @@ class Citacao:
     trecho: str
     pagina: int | None = None
     ressalva: str | None = None
+    origem: str = "corpus"  # "web": página oficial lida agora pela consulta monitorada
+    consultado_em: str | None = None
 
 
 @dataclass
@@ -46,12 +50,31 @@ class Resposta:
     latencia_s: float = 0.0
     citacao_valida: bool = False
 
+    @property
+    def origem_resposta(self) -> str:
+        origens = {c.origem for c in self.citacoes}
+        if "web" in origens:
+            return "misto" if "corpus" in origens else "web"
+        return "corpus"
+
+    @property
+    def aviso(self) -> str | None:
+        web = [c for c in self.citacoes if c.origem == "web"]
+        if not web:
+            return None
+        from urllib.parse import urlsplit
+
+        hosts = sorted({(urlsplit(c.link).hostname or "").removeprefix("www.") for c in web})
+        return AVISO_WEB.format(fontes=", ".join(hosts))
+
 
 def montar_prompt(pergunta: str, hits: list[Hit]) -> str:
     blocos = []
     for n, h in enumerate(hits, start=1):
         r = h.registro
         cab = f"[{n}] {r.norma}" + (f", {r.artigo}" if r.artigo else "") + (f" (p. {r.pagina})" if r.pagina else "")
+        if getattr(r, "origem", "corpus") == "web":
+            cab += " (página oficial consultada agora)"
         aviso = f"\nAVISO DE VIGÊNCIA: {r.ressalva}" if r.ressalva else ""
         blocos.append(f"{cab}{aviso}\n{r.texto}")
     return "FONTES:\n\n" + "\n\n".join(blocos) + f"\n\nPERGUNTA: {pergunta}"
@@ -71,7 +94,8 @@ def montar_citacoes(hits: list[Hit], numeros: list[int]) -> list[Citacao]:
     saida = []
     for n in numeros:
         r = hits[n - 1].registro
-        saida.append(Citacao(n, r.norma, r.artigo, r.link, r.texto[:400], r.pagina, r.ressalva))
+        saida.append(Citacao(n, r.norma, r.artigo, r.link, r.texto[:400], r.pagina, r.ressalva,
+                             getattr(r, "origem", "corpus"), getattr(r, "consultado_em", None)))
     return saida
 
 

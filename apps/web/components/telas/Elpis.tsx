@@ -173,6 +173,14 @@ function RespostaElpis({
         </div>
       ) : null}
       <TextoComCitacoes texto={resposta.texto} citacoes={resposta.citacoes} base={base} />
+      {resposta.aviso ? (
+        <p className="app-aviso-web" role="note">
+          <Selo tom="alerta" icone="info">
+            Consulta na web
+          </Selo>{" "}
+          {resposta.aviso}
+        </p>
+      ) : null}
       <CartoesDeFonte citacoes={resposta.citacoes} base={base} />
     </Balao>
   );

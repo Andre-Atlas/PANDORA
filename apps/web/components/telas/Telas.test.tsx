@@ -8,7 +8,7 @@ import { CHAVE_CRISE, CriseProvider } from "@/components/crise/CriseProvider";
 import { TemaProvider } from "@/components/TemaProvider";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
 import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
-import { ETAPAS, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
+import { AVISO_WEB, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
 import { Dividas } from "./Dividas";
 import { Elpis } from "./Elpis";
 import { Guardiao, ROTA_VERIFICACAO } from "./Guardiao";
@@ -96,6 +96,39 @@ describe("Elpis", () => {
     expect(screen.getByRole("link", { name: /Ler no Planalto/ })).toHaveAttribute("href", expect.stringContaining("planalto.gov.br"));
     expect(api.chamadas).toEqual([{ rota: "POST /chat", corpo: { pergunta: "Qual o prazo do plano?" } }]);
     expect(campo).toHaveValue("");
+  });
+
+  it("marca a página consultada agora na web com selo e mostra o aviso acima das fontes", async () => {
+    simularApi({
+      "POST /chat": () =>
+        json({
+          ...RESPOSTA,
+          texto: "O plano pode durar até cinco anos [1]. Veja suas dívidas no Registrato [2].",
+          citacoes: [FONTE, FONTE_WEB],
+          origem_resposta: "misto",
+          aviso: AVISO_WEB,
+        }),
+    });
+    await renderizar(<Elpis />);
+    await perguntar("Como vejo minhas dívidas?");
+    const aviso = await screen.findByRole("note");
+    expect(aviso).toHaveTextContent("Consulta na web");
+    expect(aviso).toHaveTextContent(AVISO_WEB);
+    const selo = screen.getByText("Consultado agora · Banco Central · 24/11/2026");
+    expect(selo.closest(".pd-selo")?.querySelector("svg")).not.toBeNull();
+    // O selo vai só no cartão da fonte web, e o aviso vem antes das fontes.
+    expect(screen.getAllByText(/Consultado agora/)).toHaveLength(1);
+    expect(document.getElementById(selo.closest(".app-fonte")?.id ?? "")?.id).toMatch(/-fonte-2$/);
+    expect(aviso.compareDocumentPosition(selo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("resposta só do corpus não mostra aviso nem selo de consulta", async () => {
+    simularApi({ "POST /chat": () => json(RESPOSTA) });
+    await renderizar(<Elpis />);
+    await perguntar("Qual o prazo do plano?");
+    expect(await screen.findByText(/O plano pode durar até cinco anos/)).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Consultado agora/)).not.toBeInTheDocument();
   });
 
   it("mostra 'Sem fonte suficiente' quando a Elpis se abstém", async () => {

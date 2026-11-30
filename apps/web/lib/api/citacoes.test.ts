@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { linkSeguro, numerosCitados, resumoDoTrecho, rotuloDoLink, rotuloNorma } from "./citacoes";
+import {
+  dataCurta,
+  linkSeguro,
+  numerosCitados,
+  orgaoDoLink,
+  resumoDoTrecho,
+  rotuloDoLink,
+  rotuloNorma,
+  seloConsultaWeb,
+} from "./citacoes";
 
 describe("citações", () => {
   it("só aceita links web", () => {
@@ -13,6 +22,24 @@ describe("citações", () => {
     expect(rotuloDoLink("https://www.bcb.gov.br/content/y.pdf")).toBe("Ler no Banco Central");
     expect(rotuloDoLink("https://exemplo.com/z")).toBe("Ler a fonte");
     expect(rotuloDoLink("não é url")).toBe("Ler a fonte");
+  });
+
+  it("deriva o órgão do domínio do link", () => {
+    expect(orgaoDoLink("https://www.bcb.gov.br/x")).toBe("Banco Central");
+    expect(orgaoDoLink("https://www12.senado.leg.br/y")).toBe("Senado");
+    expect(orgaoDoLink("https://www.gov.br/consumidor/z")).toBe("gov.br");
+    expect(orgaoDoLink("https://www.cnj.jus.br/w")).toBe("CNJ");
+    expect(orgaoDoLink("https://bcb.gov.br.golpe.com/x")).toBe("");
+    expect(orgaoDoLink("não é url")).toBe("");
+  });
+
+  it("monta o selo da consulta na web com órgão e data", () => {
+    expect(dataCurta("2026-11-24")).toBe("24/11/2026");
+    expect(dataCurta(null)).toBe("");
+    expect(seloConsultaWeb({ link: "https://www.bcb.gov.br/x", consultado_em: "2026-11-24" })).toBe(
+      "Consultado agora · Banco Central · 24/11/2026",
+    );
+    expect(seloConsultaWeb({ link: "https://exemplo.com", consultado_em: null })).toBe("Consultado agora");
   });
 
   it("junta norma e artigo", () => {

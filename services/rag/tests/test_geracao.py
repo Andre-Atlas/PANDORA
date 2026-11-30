@@ -56,7 +56,17 @@ def test_abstencao_quando_modelo_sinaliza_ou_nao_ha_trechos():
     assert responder(GatewayFalso("qualquer"), "x", "q", []).abstencao
 
 
-def test_orcamento_bloqueia_chamada_externa():
+def test_llm_externo_bloqueado_por_padrao(monkeypatch):
+    from pandora_rag.generate.gateway import LLMExternoBloqueado
+
+    monkeypatch.delenv("PANDORA_PERMITIR_LLM_EXTERNO", raising=False)
+    g = Gateway(config={"modelos": {"m": {"provedor": "anthropic", "id": "x", "externo": True}}})
+    with pytest.raises(LLMExternoBloqueado):
+        g.gerar("m", "s", "u")
+
+
+def test_orcamento_bloqueia_chamada_externa_quando_permitida(monkeypatch):
+    monkeypatch.setenv("PANDORA_PERMITIR_LLM_EXTERNO", "1")  # só para reproduzir avaliação antiga
     g = Gateway(config={"modelos": {"m": {"provedor": "anthropic", "id": "x", "externo": True}}}, orcamento_usd=1.0)
     g.gasto = 1.0
     with pytest.raises(OrcamentoExcedido):

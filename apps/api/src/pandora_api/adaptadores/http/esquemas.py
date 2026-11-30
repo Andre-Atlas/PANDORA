@@ -260,6 +260,16 @@ class CitacaoSaida(Esquema):
     trecho: str
     pagina: int | None = None
     ressalva: str | None = Field(None, description="Aviso de vigência da norma, quando houver.")
+    origem: Literal["corpus", "web"] = Field(
+        "corpus",
+        description=(
+            "`corpus`: fonte do acervo curado do PANDORA. `web`: página oficial consultada agora "
+            "(consulta monitorada), ainda não verificada pela curadoria."
+        ),
+    )
+    consultado_em: str | None = Field(
+        None, description="Data (AAAA-MM-DD) em que a página oficial foi consultada. Só vem com `origem` = `web`."
+    )
 
 
 class RespostaChat(Esquema):
@@ -268,6 +278,17 @@ class RespostaChat(Esquema):
     citacoes: list[CitacaoSaida]
     crise: bool = Field(False, description="O classificador de crise (#64) disparou: o front abre o fluxo de crise.")
     modelo: str
+    origem_resposta: Literal["corpus", "web", "misto"] = Field(
+        "corpus",
+        description=(
+            "De onde vêm as fontes: só do acervo curado (`corpus`), só de páginas oficiais consultadas agora (`web`) "
+            "ou das duas (`misto`)."
+        ),
+    )
+    aviso: str | None = Field(
+        None,
+        description="Texto que o front mostra acima das citações quando parte da resposta vem de consulta na web.",
+    )
 
 
 # --- Trilha ----------------------------------------------------------------

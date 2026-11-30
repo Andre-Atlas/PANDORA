@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { linkSeguro, resumoDoTrecho, rotuloDoLink, rotuloNorma } from "@/lib/api/citacoes";
+import { linkSeguro, resumoDoTrecho, rotuloDoLink, rotuloNorma, seloConsultaWeb } from "@/lib/api/citacoes";
 import type { Citacao } from "@/lib/api/tipos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -51,14 +51,24 @@ interface CartoesProps {
   base: string;
 }
 
-/** Uma fonte oficial por cartão: norma, artigo, trecho e link. O aviso de vigência vai junto. */
+/**
+ * Uma fonte oficial por cartão: norma, artigo, trecho e link. O aviso de vigência vai junto.
+ * Página consultada agora na web (ainda sem curadoria) ganha um selo com ícone e texto, nunca só cor.
+ */
 export function CartoesDeFonte({ citacoes, base }: CartoesProps) {
-  const { CitacaoCartao } = usePandora();
+  const { CitacaoCartao, Selo } = usePandora();
   return (
     <>
       {citacoes.map((c) => (
         <div key={c.n} id={idDaFonte(base, c.n)} className="app-fonte">
           <CitacaoCartao norma={rotuloNorma(c)} href={linkSeguro(c.link)} rotuloLink={rotuloDoLink(c.link)}>
+            {c.origem === "web" ? (
+              <span className="app-selo-web">
+                <Selo tom="alerta" icone="relogio">
+                  {seloConsultaWeb(c)}
+                </Selo>
+              </span>
+            ) : null}
             <span className="app-trecho">“{resumoDoTrecho(c.trecho)}”</span>
             {c.ressalva ? (
               <span className="app-ressalva">

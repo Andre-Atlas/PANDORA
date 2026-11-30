@@ -455,6 +455,18 @@ export interface components {
              * @description Aviso de vigência da norma, quando houver.
              */
             ressalva?: string | null;
+            /**
+             * Origem
+             * @description `corpus`: fonte do acervo curado do PANDORA. `web`: página oficial consultada agora (consulta monitorada), ainda não verificada pela curadoria.
+             * @default corpus
+             * @enum {string}
+             */
+            origem: "corpus" | "web";
+            /**
+             * Consultado Em
+             * @description Data (AAAA-MM-DD) em que a página oficial foi consultada. Só vem com `origem` = `web`.
+             */
+            consultado_em?: string | null;
         };
         /** ComponenteScore */
         ComponenteScore: {
@@ -854,6 +866,18 @@ export interface components {
             crise: boolean;
             /** Modelo */
             modelo: string;
+            /**
+             * Origem Resposta
+             * @description De onde vêm as fontes: só do acervo curado (`corpus`), só de páginas oficiais consultadas agora (`web`) ou das duas (`misto`).
+             * @default corpus
+             * @enum {string}
+             */
+            origem_resposta: "corpus" | "web" | "misto";
+            /**
+             * Aviso
+             * @description Texto que o front mostra acima das citações quando parte da resposta vem de consulta na web.
+             */
+            aviso?: string | null;
         };
         /** Saude */
         Saude: {

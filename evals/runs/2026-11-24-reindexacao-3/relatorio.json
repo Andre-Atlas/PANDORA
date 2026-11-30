@@ -1,0 +1,46 @@
+{
+ "data": "2026-11-24",
+ "trocou": false,
+ "motivo": "as mudanças das fontes atuais pioram a busca: nada foi trocado",
+ "incremental": "",
+ "promovidas": [],
+ "barradas": {},
+ "retidas": "novas=0 alteradas=10 removidas=0 iguais=33 embedados=369 total=1292 corpus 4038efcb2eb6 -> 4038efcb2eb6 | recall@5 caiu de 0.7114 para 0.6577 (tolerância 0.01); mrr caiu de 0.5929 para 0.5530 (tolerância 0.01); artigo_top3 caiu de 0.8043 para 0.7391 (tolerância 0.01)",
+ "lotes": [
+  {
+   "lote": "fontes atuais",
+   "passou": false,
+   "mudou": true,
+   "resumo": "novas=0 alteradas=10 removidas=0 iguais=33 embedados=369 total=1292 corpus 4038efcb2eb6 -> 4038efcb2eb6 | recall@5 caiu de 0.7114 para 0.6577 (tolerância 0.01); mrr caiu de 0.5929 para 0.5530 (tolerância 0.01); artigo_top3 caiu de 0.8043 para 0.7391 (tolerância 0.01)"
+  }
+ ],
+ "veredito": {
+  "passou": false,
+  "motivos": [
+   "recall@5 caiu de 0.7114 para 0.6577 (tolerância 0.01)",
+   "mrr caiu de 0.5929 para 0.5530 (tolerância 0.01)",
+   "artigo_top3 caiu de 0.8043 para 0.7391 (tolerância 0.01)"
+  ],
+  "atual": {
+   "recall@5": 0.7114093959731543,
+   "mrr": 0.5929237242995632,
+   "artigo_top3": 0.8043478260869565
+  },
+  "candidata": {
+   "recall@5": 0.6577181208053692,
+   "mrr": 0.553017470970491,
+   "artigo_top3": 0.7391304347826086
+  },
+  "pioraram": [
+   "g-026",
+   "g-059",
+   "g-061",
+   "g-063",
+   "g-065",
+   "g-084",
+   "g-087",
+   "g-089"
+  ]
+ },
+ "recarga": ""
+}

@@ -18,8 +18,11 @@ def test_chat_responde_com_fontes_sem_pedir_login(cliente, assistente):
             "trecho": "O plano pode durar até cinco anos.",
             "pagina": None,
             "ressalva": None,
+            "origem": "corpus",
+            "consultado_em": None,
         }
     ]
+    assert d["origem_resposta"] == "corpus" and d["aviso"] is None
     assert assistente.chamadas == [("Qual o prazo do plano de pagamento?", None)]
 
 
@@ -43,6 +46,76 @@ def test_chat_com_assistente_fora_do_ar_devolve_503_problem_json(cliente, assist
     r = cliente.post("/chat", json={"pergunta": "Oi?"})
     assert r.status_code == 503 and r.headers["content-type"] == "application/problem+json"
     assert r.json()["type"] == "urn:pandora:erro:elpis-indisponivel"
+
+
+AVISO_WEB = (
+    "Parte desta resposta vem de página oficial consultada agora (https://www.bcb.gov.br/x) "
+    "e ainda não foi verificada pela curadoria do PANDORA."
+)
+
+
+def test_chat_repassa_citacao_web_e_aviso_da_consulta_monitorada(cliente, assistente):
+    from pandora_api.dominio.citacao import Citacao
+    from pandora_api.portas.assistente import RespostaElpis
+
+    web = Citacao(
+        1,
+        "BCB: Registrato",
+        None,
+        "https://www.bcb.gov.br/x",
+        "Consulte o Registrato.",
+        origem="web",
+        consultado_em="2026-11-24",
+    )
+    assistente.resposta = RespostaElpis(
+        "Use o Registrato [1].", False, "falso", (web,), origem_resposta="web", aviso=AVISO_WEB
+    )
+    d = cliente.post("/chat", json={"pergunta": "Como vejo minhas dívidas no BCB?"}).json()
+    assert d["origem_resposta"] == "web" and d["aviso"] == AVISO_WEB
+    assert d["citacoes"][0]["origem"] == "web" and d["citacoes"][0]["consultado_em"] == "2026-11-24"
+
+
+def _rag_que_devolve(corpo: dict):
+    import httpx
+
+    from pandora_api.adaptadores.rag.http import AssistenteHttp
+
+    transporte = httpx.MockTransport(lambda req: httpx.Response(200, json=corpo))
+    return AssistenteHttp("http://rag", cliente=httpx.Client(base_url="http://rag", transport=transporte))
+
+
+CITACAO_RAG = {
+    "n": 1,
+    "norma": "Lei 14.181/2021",
+    "artigo": "Art. 104-A",
+    "link": "https://www.planalto.gov.br/x",
+    "trecho": "O plano pode durar até cinco anos.",
+    "pagina": None,
+}
+
+
+def test_adaptador_aceita_resposta_do_rag_antigo_sem_os_campos_novos():
+    r = _rag_que_devolve(
+        {"texto": "Até cinco anos [1].", "abstencao": False, "modelo": "m", "citacoes": [CITACAO_RAG]}
+    ).responder("prazo?")
+    assert r.origem_resposta == "corpus" and r.aviso is None
+    assert r.citacoes[0].origem == "corpus" and r.citacoes[0].consultado_em is None
+
+
+def test_adaptador_le_origem_web_e_aviso_do_rag():
+    citacao = {**CITACAO_RAG, "link": "https://www.bcb.gov.br/x", "origem": "web", "consultado_em": "2026-11-24"}
+    r = _rag_que_devolve(
+        {
+            "texto": "Use o Registrato [1].",
+            "abstencao": False,
+            "modelo": "m",
+            "citacoes": [citacao],
+            "origem_resposta": "misto",
+            "aviso": AVISO_WEB,
+        }
+    ).responder("registrato?")
+    assert r.origem_resposta == "misto" and r.aviso == AVISO_WEB
+    assert r.citacoes[0].origem == "web" and r.citacoes[0].consultado_em == "2026-11-24"
 
 
 @pytest.mark.parametrize("corpo", [{}, {"pergunta": ""}, {"pergunta": "x" * 2001}])

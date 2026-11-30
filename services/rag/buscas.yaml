@@ -1,0 +1,9 @@
+# Consulta monitorada (ingest/consulta_web.py). Liga com PANDORA_CONSULTA_WEB=1; desligada por padrão.
+# Só buscas públicas de órgãos oficiais, sem chave e sem buscador de terceiros (ver ingest/buscas_oficiais.py).
+buscas: [senado, bcb, candidatas]  # ordem de tentativa
+max_buscas: 2       # buscas por pergunta
+max_paginas: 3      # páginas lidas por pergunta
+orcamento_s: 8.0    # tempo máximo de busca e leitura; estourou, segue com o que tiver
+por_minuto: 10      # consultas no serviço inteiro
+por_dia: 300
+cache_horas: 24     # a mesma página não é baixada de novo nesse prazo

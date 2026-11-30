@@ -44,7 +44,7 @@ train = [
     "scikit-learn>=1.5",
 ]
 lora = ["mlx-lm>=0.20"]
-dev = ["pytest>=8.0", "reportlab>=4.0", "ruff>=0.6"]
+dev = ["pytest>=8.0", "reportlab>=4.0", "ruff>=0.6", "rouge-score>=0.1.2", "sacrebleu>=2.4"]
 
 [project.scripts]
 pandora-rag = "pandora_rag.cli:app"
