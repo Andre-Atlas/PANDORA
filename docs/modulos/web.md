@@ -17,39 +17,67 @@ npm run build
 
 Para testar a instalação como PWA, rode `npm run build && npm start -w @pandora/web` e abra no Chrome ou Edge. Em DevTools → Application → Manifest, o app deve aparecer como instalável.
 
-### Elpis e Trilha com dados reais
+### O app com a API
 
-O Elpis e a Trilha usam a API, que chama o RAG. Suba os três, cada um no seu terminal:
-
-```bash
-cd services/rag && uv run pandora-rag servir        # RAG em :8010 (carrega os modelos em ~1 min)
-cd apps/api && uv run uvicorn pandora_api.principal:app --port 8000
-npm run dev                                         # web em :3000
-```
-
-A URL da API vem de `NEXT_PUBLIC_PANDORA_API_URL` (padrão `http://localhost:8000`). O resto do app continua com dados de demonstração.
-
-### Conta, extrato e Raio-X com dados reais (#71)
-
-Fica **desligado por padrão**: sem a variável, o app não pede login e o Início mostra a demonstração (Carla), para testar as outras telas sem conta e sem enviar dados. Para ligar:
+O app só mostra dados reais: sem a API, cada tela diz que não conseguiu carregar. Na raiz do repositório, um comando sobe os bancos, a API e o web no Docker, mais o RAG e os agentes na máquina (precisa do Docker, do `uv` e do Ollama com os modelos que o script confere):
 
 ```bash
-cp apps/web/.env.example apps/web/.env.local   # e troque para NEXT_PUBLIC_PANDORA_DADOS_REAIS=1
-docker compose up -d db                        # banco da API em :5434
-cd apps/api && PANDORA_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora \
-  uv run uvicorn pandora_api.principal:app --port 8000
-npm run dev                                    # reinicie: o Next fixa a variável ao subir
+scripts/homolog.sh          # web em :3000, API em :8000, RAG em :8010
 ```
 
-Ligado, o caminho é: Abertura → perguntas → aceite de "O combinado" → `/entrar` (criar conta ou entrar) → o aceite vira um consentimento em `POST /consentimentos` → Início. No Início:
+Para mexer no web com recarga automática, pare só o contêiner do web e rode o servidor de desenvolvimento no lugar:
 
-- **Envio de extrato** (CSV por enquanto, pelo leitor provisório da #72). O mês mostrado é o da transação mais recente, não o do relógio.
-- **Raio-X do mês** da API: renda, mínimo existencial, folga e gastos por categoria, com o selo "Calculado" e as entradas do cálculo.
-- **Correção de categoria** com um toque (`PATCH /transacoes/{id}/categoria`); o Raio-X se refaz em seguida.
-- **Score**: a API ainda responde 501 (#65), e o cartão diz que ainda não está pronto, em vez de mostrar um número fixo.
-- **Sair da conta**, provisoriamente no fim do Início, junto do seletor de tema.
+```bash
+docker compose stop web
+```
 
-Com a variável ligada, todas as telas do grupo `(app)` pedem sessão (`PortaoConta`). O token fica no `localStorage` até vencer (`expira_em`) ou a API responder 401. Dívidas, Metas e Guardião continuam com a demonstração até o motor (#65) e a previsão (#84).
+```bash
+npm run dev
+```
+
+A URL da API vem de `NEXT_PUBLIC_PANDORA_API_URL` (padrão `http://localhost:8000`). O Next fixa essa variável no build.
+
+### O caminho da pessoa
+
+Abertura → perguntas → aceite de "O combinado" → `/entrar` (criar conta ou entrar) → o aceite vira um consentimento em `POST /consentimentos`, as respostas respondidas vão para `PATCH /perfil` → Início. Todas as telas do grupo `(app)` pedem sessão (`PortaoConta`). O token fica no `localStorage` até vencer (`expira_em`) ou a API responder 401.
+
+| Tela | O que mostra e faz | Rotas da API |
+|---|---|---|
+| Início | Envio de extrato (CSV, OFX ou PDF), Open Finance, Raio-X do mês, correção de categoria, score, aviso de trava valendo e de quando o dinheiro entra | `/extratos`, `/open-finance/*`, `/raio-x`, `/transacoes`, `/score`, `/travas`, `/apostas/repasse` |
+| Dívidas | Mapa com CET comparado à média do Banco Central, plano Avalanche ou Bola de Neve, cadastro manual, simulação de renovação com troco, dossiê em PDF | `/dividas`, `/plano`, `/dossie` |
+| Metas e previsão | Reserva, previsão de 30/60/90 dias, piso de renda, metas, simulação e perfil de investidor | `/reserva*`, `/previsao`, `/orcamento/piso`, `/metas`, `/suitability*` |
+| Elpis | Pergunta escrita, com anexo ou falada; resposta com fontes, veredito e áudio | `/chat`, `/chat/anexos` |
+| Trilha | Lições geradas pelo RAG, com fontes; o progresso fica no navegador | `/trilha*` |
+| Guardião | Guia do MED, retrato das apostas, lançamentos fora do padrão, travas voluntárias, autoexclusão | `/apostas`, `/atipicos`, `/travas` |
+| Conferir boleto ou Pix | Foto, PDF, linha digitável ou Pix copia e cola; veredito e roteiro do MED | `/verificacoes` |
+| Minha conta | Números informados, consentimentos, tema, apagar tudo e sair | `/eu`, `/perfil`, `/consentimentos`, `/eu/dados` |
+
+Quem calcula é a API: o app só formata e mostra (RNF03). Quando faltam dados, a API responde 409 e a tela repete o que falta, com o atalho para "Minha conta".
+
+**Open Finance (Pluggy, sandbox).** O app pede uma chave de uso único (`POST /open-finance/token`) e abre a tela do agregador (`pluggy-connect-sdk`, carregado só no toque). A senha do banco é digitada lá: o PANDORA recebe só o identificador da conexão. Sem `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` na API, o cartão avisa que o serviço não respondeu.
+
+**Anexos.** Até 5 MB, em imagem, PDF ou áudio. A gravação de voz usa o `MediaRecorder` do navegador, tem limite de 60 segundos e pede o microfone só no toque. Cancelar descarta o áudio.
+
+## Teste de ponta a ponta
+
+Percorre o app inteiro com uma conta nova (cadastro, extrato, dívidas, plano, dossiê, metas, Guardião, verificação, Elpis por texto, anexo e voz, crise, trilha e exclusão da conta) contra o ambiente local, com banco, API, RAG e modelos de verdade. Por isso não roda no CI.
+
+```bash
+scripts/homolog.sh subir
+```
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run e2e -w @pandora/web
+```
+
+- Os dados são sintéticos (`e2e/dados.ts`) e a conta criada é apagada no último teste.
+- O "microfone" toca um arquivo de voz do repositório pelo Web Audio (`e2e/microfone.ts`); gravação, envio e transcrição são os reais.
+- A tela da Pluggy só é aberta: aceitar os termos e entrar no banco de teste é com a pessoa.
+- Resultados e tempos de resposta ficam em `apps/web/e2e-resultados/` (fora do git).
 
 ## Como está organizado
 
@@ -61,36 +89,45 @@ app/
   (app)/layout.tsx    casca com navegação para as abas
   (app)/inicio/ dividas/ elpis/ trilha/ guardiao/   uma rota por aba
   (app)/inicio/metas/                 Metas e previsão (tela 7), aberta pelo Início
+  (app)/inicio/conta/                 Minha conta e dados, aberta pelo Início
   (fluxo)/layout.tsx  casca de tela cheia, sem navegação
   (fluxo)/comecar/    perguntas da Abertura (telas 1b a 1d)
-  (fluxo)/entrar/     criar conta ou entrar (só com os dados reais ligados)
+  (fluxo)/entrar/     criar conta ou entrar
   (fluxo)/trilha/licao/        lição da trilha (tela 5b)
-  (fluxo)/guardiao/verificacao/  veredito do boleto em leitura ampliada (E2)
+  (fluxo)/guardiao/autoexclusao/  guia de autoexclusão
+  (fluxo)/guardiao/verificacao/  conferir boleto ou Pix, em leitura ampliada (E2)
 components/
   CascaApp.tsx        conteúdo + navegação (ou a tela de crise)
   abertura/           página de entrada, perguntas e o portão da abertura
-  conta/              login e cadastro, e o portão que pede sessão com os dados reais ligados
+  conta/              login e cadastro, e o portão que pede sessão
   telas/              uma tela por rota, montada com os componentes do design system
+  dividas/ metas/ elpis/ guardiao/ openFinance/   as partes de cada tela
+  Estados.tsx         carregando, erro e o próximo passo conforme a resposta da API
+  Campos.tsx          campo, seleção e botão de dois toques para ações que apagam
+  useCarregar.ts      busca de dados e envio de ações, com cancelamento
   Controlados.tsx     peças do design system que ainda não aceitam handlers, refeitas com as mesmas classes
-  AvisoDemo.tsx       aviso "Demonstração" para ações que ainda não existem
   crise/              fluxo de crise: estado, tela e entrada pelo Guardião
-  guardiao/           guia de autoexclusão e sua entrada no Guardião
   BotaoLink.tsx       link com a aparência do Botao (ligar, abrir página)
   NavegacaoInferior.tsx   NavBase ligada ao roteador
   TemaProvider.tsx    preferência de tema (Sistema, Claro, Escuro)
   SeletorTema.tsx     Segmento para trocar o tema
 lib/
-  api/                tipos do contrato da API (esquema.d.ts é gerado)
+  api/                cliente da API e tipos do contrato (esquema.d.ts é gerado)
   pandora/            carregamento do bundle.js e usePandora()
   tema.ts             regras do tema e script que roda antes da pintura
   tokens.ts           leitura de tokens.json para onde CSS não chega
   navegacao.ts        abas e rotas
   abertura/portao.ts  a abertura aparece a cada sessão nova
-  conta/              chave dos dados reais (modo.ts), sessão e consentimento depois do login
-  formato.ts          reais e meses em pt-BR (a API manda centavos e "2026-10")
-  demo/dados.ts       dados de demonstração das telas (os da galeria), até a API entregar os reais
+  conta/              sessão, respostas pendentes e consentimento depois do login
+  formato.ts          reais, taxas, datas e meses em pt-BR; lê o valor digitado em centavos
+  anexos.ts           limite de tamanho dos anexos
+  elpis/entrega.ts    leva a pergunta do Início para a Elpis
+  openFinance/tela.ts abre a tela do agregador
+  dividas/nomes.ts    nomes das modalidades de dívida
   crise/contatos.ts   contatos de apoio, cada um com a fonte oficial conferida
   guardiao/fontes.ts  normas e links do guia de autoexclusão, com data de revisão
+  trilha/progresso.ts etapas concluídas, guardadas no navegador
+test/                 API simulada e utilitários dos testes
 scripts/gerar-icones.mjs  ícones do PWA a partir da marca
 ```
 
@@ -118,7 +155,7 @@ Os tipos vêm de `components/index.d.ts`. Enquanto o bundle carrega, o app mostr
 
 **Cores nunca são redefinidas.** A interface usa só as variáveis de `tokens.css`. O manifesto e o `theme-color`, que não leem CSS, usam `corDoToken()`, que lê `tokens.json`. Os ícones também saem do token `laranja-vaso` (`npm run icones -w @pandora/web`).
 
-**Tema.** O padrão é seguir o aparelho (`prefers-color-scheme`). A escolha Claro ou Escuro fica no `localStorage`. Um script no `<head>` aplica `data-theme` antes da primeira pintura, para não piscar. O seletor está provisoriamente no Início.
+**Tema.** O padrão é seguir o aparelho (`prefers-color-scheme`). A escolha Claro ou Escuro fica no `localStorage`. Um script no `<head>` aplica `data-theme` antes da primeira pintura, para não piscar. O seletor fica em Minha conta.
 
 **Casca e layout responsivo.** O app usa a moldura fluida do design system (`docs/atlas/design-responsivo/design-brief.md`): `CascaApp` monta `.pd-fluido > .pd-tela > .pd-tela-interior > (main, NavBase)`. A `.pd-tela` mede a própria largura (container `pd-tela`), e o `bundle.css` decide as faixas. O app não redefine nenhuma:
 
@@ -133,13 +170,13 @@ O conteúdo vem antes da navegação no DOM: o trilho só muda a posição visua
 
 **A abertura aparece toda vez que o site é aberto.** `/` sempre mostra a abertura, mesmo para quem já começou. Quem abre uma tela do app direto numa sessão nova (aba nova, PWA iniciado, link colado) volta para `/` (`PortaoAbertura`, nos layouts `(app)` e `(fluxo)`). Ver a abertura libera as telas para aquela sessão (`sessionStorage`), então recarregar a página na mesma aba não volta para a abertura. Sem `sessionStorage` disponível, o portão deixa passar.
 
-**Telas com dados de demonstração.** Todas as abas reproduzem a galeria com os componentes do design system, não com as `Tela*` estáticas. Os números e textos de exemplo (Carla, Diego, Júlia, Sr. Antônio) ficam em `lib/demo/dados.ts`: troque cada bloco pela chamada da API quando ela existir. O que funciona de verdade: navegação entre as telas, as perguntas da Abertura, os segmentos (Avalanche/Bola de Neve, Golpes/Apostas), a lição, o modo voz da Elpis (sem gravar), "Ouvir de novo" (síntese de voz do navegador), o guia de autoexclusão e o fluxo de crise. Perguntas novas à Elpis recebem uma resposta de demonstração até o chat (#80). Botões de ações que ainda não existem (gerar dossiê, copiar dados do Pix, avisar alguém) mostram o aviso "Demonstração".
+**Nada de dado de exemplo.** As telas seguem a galeria com os componentes do design system, não com as `Tela*` estáticas, e todo número vem da API. O que a galeria mostrava e a API não entrega ficou de fora: o sino de avisos, os cartões de "insight" e "próximo passo" do Início, o boleto de exemplo e o "Copiar dados do Pix" do Guardião, e o aviso a uma pessoa de confiança (RF16, não entregue).
 
 **Aceite começa desmarcado.** A galeria mostra o `Consentimento` marcado, mas a LGPD exige que a pessoa marque por conta própria. "Abrir minha caixa" fica desativado até o aceite.
 
 **Fluxo de crise (#81, RF05).** Fica num contexto acima de todas as rotas (`useCrise()`). Quando está ativo, a casca troca qualquer tela pela de apoio e tira a navegação. Nada de metas, avisos ou cobranças até a pessoa tocar em "Voltar quando eu quiser". O estado fica no `sessionStorage`, então recarregar a página não tira a pessoa da tela de apoio. O foco vai para o título ao abrir.
 
-- Hoje a tela abre pelo Guardião ("Precisa de apoio agora?"). O chat (#80) deve chamar `abrirCrise()` quando o classificador de crise (#64) disparar.
+- A tela abre pelo Guardião ("Precisa de apoio agora?") e pela Elpis, quando a resposta da API vem com `crise`.
 - Toda meta ou aviso que for criado (#87, notificações) precisa checar `useCrise().ativa` antes de aparecer, porque a tela promete "Pausei metas e avisos".
 - Os contatos ficam em `lib/crise/contatos.ts`, cada um com a fonte oficial e a data em que foi conferido (5/11/2026). Os botões de contato são `<a>` com a aparência de `Botao`, porque o `Botao` do design system é sempre `<button>` e não aceita `href`.
 
@@ -151,19 +188,19 @@ O conteúdo vem antes da navegação no DOM: o trilho só muda a posição visua
 4. denunciar o site no Fala.BR;
 5. pedir apoio pelo fluxo de crise.
 
-Toda afirmação sobre lei leva `CitacaoCartao`, e as fontes ficam em `lib/guardiao/fontes.ts`. A MP precisa ser votada até 23/11/2026 (`REVISAR_ATE`). Depois disso, um teste falha de propósito, pedindo para conferir de novo as fontes e o texto. Ficaram de fora os controles do iPhone: a página da Apple é para pais e não confirma o uso no aparelho do próprio adulto.
+Toda afirmação sobre lei leva `CitacaoCartao`, e as fontes ficam em `lib/guardiao/fontes.ts`. Elas foram conferidas em 30/11/2026, com a MP em vigor e prazo no Congresso até 04/03/2027. Depois de `REVISAR_ATE` (04/01/2027), um teste falha de propósito, pedindo para conferir de novo as fontes e o texto. Ficaram de fora os controles do iPhone: a página da Apple é para pais e não confirma o uso no aparelho do próprio adulto.
 
 ## Pendências conhecidas
-
-- **Respostas da Abertura (#71):** as perguntas existem, mas as respostas não vão para lugar nenhum. O nível da `EscalaSentimento` nem pode ser lido, porque ela não tem `onChange`.
 
 - **Contatos do fluxo de crise, para o grupo decidir:**
   - **Jogadores Anônimos** está fora da tela. Nenhuma fonte oficial confirmou o site: `jogadoresanonimos.com.br` responde, mas não deu para confirmar que é o JA Brasil. Quando alguém confirmar, basta preencher `href` e `fonte` em `contatos.ts`.
   - **"Encontrar um CAPS AD"** abre a página de CAPS do Ministério da Saúde, porque não há buscador nacional oficial confirmado. A página explica que o CAPS atende sem consulta marcada e como achar o mais próximo (UBS ou Secretaria de Saúde).
   - **SAMU 192** foi acrescentado para perigo imediato. Não está na galeria; o grupo deve validar.
-- **Proibição das apostas (MP nº 1.394, de 25/9/2026):** proíbe as apostas de quota fixa no Brasil. Por causa dela, a Plataforma Centralizada de Autoexclusão está indisponível. O guia de autoexclusão foi adaptado (veja acima), e o texto da galeria ("Guia passo a passo para sites .bet.br") foi trocado. O grupo ainda precisa decidir como ficam a aba Apostas do Guardião, o RF04 e a lista de operadoras da SPA/MF (#59), que deixou de existir.
+- **Proibição das apostas (MP nº 1.394, de 25/9/2026):** proíbe as apostas de quota fixa no Brasil. Por causa dela, a Plataforma Centralizada de Autoexclusão está indisponível. O guia de autoexclusão foi adaptado (veja acima), e o texto da galeria ("Guia passo a passo para sites .bet.br") foi trocado. A aba Apostas mostra o que já saiu da conta (RF04) e as travas voluntárias (RF11). O grupo ainda precisa decidir o que fazer com a lista de operadoras da SPA/MF (#59), que deixou de existir.
 
-- **Componentes que ainda não podem ser controlados:** `CampoPergunta`, `Consentimento`, `Alternador` e `EscalaSentimento` não têm `onChange` nem `value`, e o `Alternador` guarda o próprio estado. `Progresso` (voltar e pular), `CabecalhoMito` (voltar), `Insight` (ação), `TrilhaCaminho` (etapas) e `CitacaoCartao` também não recebem handlers. Por isso `components/Controlados.tsx` refaz `Progresso`, `CabecalhoMito` com voltar, `Insight`, `CampoPergunta` e `Consentimento` com as mesmas classes. Quando o design system aceitar esses props, troque pelas originais. As travas do Guardião ainda não são salvas (#81).
+- **Componentes que ainda não podem ser controlados:** `CampoPergunta`, `Consentimento`, `Alternador` e `EscalaSentimento` não têm `onChange` nem `value`, e o `Alternador` guarda o próprio estado. `Progresso` (voltar e pular), `CabecalhoMito` (voltar), `Insight` (ação), `TrilhaCaminho` (etapas) e `CitacaoCartao` também não recebem handlers. Por isso `components/Controlados.tsx` refaz as que o app precisa controlar, com as mesmas classes. Quando o design system aceitar esses props, troque pelas originais.
 - **Ordem dos títulos:** o `Cartao` sempre usa `<h3>`, então a página vai de `<h1>` direto para `<h3>`. É o único item que o Lighthouse aponta (acessibilidade 98). Resolver no design system, com um nível de título configurável.
+- **Aviso a uma pessoa de confiança (RF16):** não entregue; o botão saiu do Guardião.
+- **Conversa sem memória:** cada pergunta à Elpis é independente, e nada da conversa é guardado.
 - **Fontes vêm do Google Fonts** (`@import` no `bundle.css`), então não carregam sem internet. A demo sem internet (#94) vai precisar de fontes locais e de um service worker.
 - **Bundle em ES module:** se o `src/build.js` gerar também uma versão ESM, o carregamento fica mais simples e o conteúdo pode vir já no HTML do servidor.

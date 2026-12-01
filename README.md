@@ -56,6 +56,7 @@ Esta página é o índice da documentação do projeto. A branch `docs` guarda s
 | 03 · LLM × RAG | [documento](docs/entregas/03-llm-x-rag/README.md) |
 | 04 · Primeiro protótipo multiagente | [documento](docs/entregas/04-primeiro-prototipo-multiagente/README.md) |
 | 05 · Agentes multimodais | [documento](docs/entregas/05-agentes-multimodais/README.md) |
+| 06 · Homologação | [relatório](docs/entregas/06-homologacao/README.md) |
 
 ## Telas
 
