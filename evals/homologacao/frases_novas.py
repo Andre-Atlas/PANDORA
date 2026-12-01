@@ -4,7 +4,7 @@
 usado para treinar nem para ajustar limiares. Quem escreveu o conjunto é o mesmo que escreveu os
 exemplos de treino: o resultado não substitui uma anotação independente.
 
-Uso: cd services/rag && uv run --frozen python ../../evals/homologacao/frases_novas.py [--sem-classificadores] [saida]
+Uso: cd services/rag && uv run --frozen python ../../evals/homologacao/frases_novas.py [--sem-classificadores] [--conjunto=arquivo.jsonl] [saida]
 """
 
 from __future__ import annotations
@@ -25,13 +25,14 @@ PERSONAS = {"carla": "carla_34", "diego": "diego_24", "antonio": "antonio_67", "
 
 def main(argumentos: list[str]) -> None:
     com = "--sem-classificadores" not in argumentos
+    conjunto = next((a.split("=", 1)[1] for a in argumentos if a.startswith("--conjunto=")), "frases_novas.jsonl")
     nomes = [a for a in argumentos if not a.startswith("--")]
     if com:
         from pandora_rag.agents.classificadores import ativar
         from pandora_rag.index.embedder import Embedder
 
         ativar(Embedder("BAAI/bge-m3").consultas)
-    casos = [json.loads(l) for l in (AQUI / "frases_novas.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    casos = [json.loads(l) for l in (AQUI / conjunto).read_text(encoding="utf-8").splitlines() if l.strip()]
     contextos = {nome: contexto_persona(i) for nome, i in PERSONAS.items()}
     erros: list[dict] = []
     contagem: dict[str, list[int]] = {}
