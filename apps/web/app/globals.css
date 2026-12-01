@@ -434,6 +434,46 @@ body {
   letter-spacing: 0.08em;
 }
 
+/* Diário de humor: cinco opções com rosto e nome, que quebram a linha no celular. */
+.app-humores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--espaco-2);
+}
+.app-humor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-1);
+  min-height: 72px;
+  padding: var(--espaco-2);
+  border: 2px solid var(--linha-forte);
+  border-radius: var(--raio-md);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.app-humor span {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.app-humor[aria-pressed="true"] {
+  border-color: var(--acao);
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 2px var(--acao);
+}
+.app-gravacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-2);
+  text-align: center;
+}
+
 /* Barras da simulação pedida na conversa: uma só cor, mesma escala, base em zero. */
 .app-grafico {
   display: flex;

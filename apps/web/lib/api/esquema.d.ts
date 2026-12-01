@@ -837,6 +837,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/diario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meus registros de humor e a comparação com a noite (RF15)
+         * @description A comparação aparece com pelo menos três dias difíceis e três dos outros, dentro do período em que o extrato tem hora. Mostra o que aconteceu junto, não o que causou o quê. O diário não vai à Elpis nem aos contatos.
+         */
+        get: operations["obter_diario"];
+        put?: never;
+        /**
+         * Registrar como estou
+         * @description Pede consentimento para `diario_de_humor`.
+         */
+        post: operations["registrar_humor"];
+        /** Apagar o diário inteiro */
+        delete: operations["apagar_diario"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/diario/voz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sugerir o registro a partir de uma fala
+         * @description O áudio é transcrito no próprio servidor e a sugestão sai de uma lista de palavras, sem modelo de linguagem. Nada é guardado: a pessoa confirma em `POST /diario`.
+         */
+        post: operations["sugerir_pela_voz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/diario/{registro_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apagar um registro */
+        delete: operations["apagar_registro"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/perfil": {
         parameters: {
             query?: never;
@@ -1250,6 +1312,11 @@ export interface components {
              */
             audio?: string | null;
         };
+        /** Body_sugerir_pela_voz */
+        Body_sugerir_pela_voz: {
+            /** Audio */
+            audio: string;
+        };
         /** BoletoConferidoSaida */
         BoletoConferidoSaida: {
             /** Suspeito */
@@ -1300,6 +1367,17 @@ export interface components {
          * @enum {string}
          */
         Categoria: "MORADIA" | "UTILIDADES" | "ALIMENTACAO" | "SAUDE" | "TRANSPORTE" | "EDUCACAO" | "LAZER" | "COMPRAS_IMPULSO" | "INSUMO_MEI" | "RENDA" | "DIVIDA_JUROS" | "INVESTIMENTO" | "TRANSFERENCIA" | "APOSTAS_BETS" | "FRAUDE_SUSPEITA";
+        /** CausaContada */
+        CausaContada: {
+            causa: components["schemas"]["CausaDoHumor"];
+            /** Dias */
+            dias: number;
+        };
+        /**
+         * CausaDoHumor
+         * @enum {string}
+         */
+        CausaDoHumor: "trabalho" | "dinheiro" | "familia" | "saude" | "outro";
         /**
          * CitacaoSaida
          * @description Mesmo formato da `Citacao` do RAG (services/rag, generate/answer.py).
@@ -1365,6 +1443,30 @@ export interface components {
         CodigoDeConvite: {
             /** Codigo */
             codigo: string;
+        };
+        /**
+         * ComparacaoDaNoiteSaida
+         * @description Compras não essenciais e apostas à noite, nos dias difíceis e nos outros. Não prova causa.
+         */
+        ComparacaoDaNoiteSaida: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            dificeis: components["schemas"]["LadoDaComparacaoSaida"];
+            outros: components["schemas"]["LadoDaComparacaoSaida"];
+            /**
+             * Causas
+             * @description Marcadas nos dias difíceis, da mais frequente para a menos.
+             */
+            causas: components["schemas"]["CausaContada"][];
+            calculo: components["schemas"]["Calculo"];
         };
         /**
          * Componente
@@ -1806,6 +1908,36 @@ export interface components {
              */
             percentual: string;
         };
+        /** DiarioSaida */
+        DiarioSaida: {
+            /**
+             * Registros
+             * @description Os mais recentes primeiro.
+             */
+            registros: components["schemas"]["RegistroDeHumorSaida"][];
+            /** Consentimento Ativo */
+            consentimento_ativo: boolean;
+            comparacao?: components["schemas"]["ComparacaoDaNoiteSaida"] | null;
+            /**
+             * Dias Dificeis
+             * @description Dias difíceis que já dá para comparar.
+             * @default 0
+             */
+            dias_dificeis: number;
+            /**
+             * Outros Dias
+             * @default 0
+             */
+            outros_dias: number;
+            /** Dias Minimos */
+            dias_minimos: number;
+            /**
+             * Falta Autorizar Extratos
+             * @description A comparação cruza o diário com os extratos e pede também `diagnostico_financeiro`.
+             * @default false
+             */
+            falta_autorizar_extratos: boolean;
+        };
         /**
          * DividaAlteracao
          * @description Só muda o que for enviado; `null` apaga o campo.
@@ -1991,7 +2123,7 @@ export interface components {
          * @description Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I).
          * @enum {string}
          */
-        Finalidade: "diagnostico_financeiro" | "contato_de_confianca";
+        Finalidade: "diagnostico_financeiro" | "contato_de_confianca" | "diario_de_humor";
         /**
          * FormaPagamento
          * @enum {string}
@@ -2044,6 +2176,20 @@ export interface components {
          * @enum {integer}
          */
         Horizonte: 30 | 60 | 90;
+        /**
+         * HumorEntrada
+         * @description Sem texto livre: só o nível e, se quiser, o assunto.
+         */
+        HumorEntrada: {
+            /**
+             * Humor
+             * @description 1 muito mal … 5 muito bem.
+             */
+            humor: number;
+            causa?: components["schemas"]["CausaDoHumor"] | null;
+            /** @default toque */
+            origem: components["schemas"]["OrigemDoRegistro"];
+        };
         /** ImpulsoSaida */
         ImpulsoSaida: {
             /** @description Das 22h à 1h. Nulo sem compras com hora em mês fechado. */
@@ -2072,6 +2218,17 @@ export interface components {
             motivo: string;
             /** Pagamento Primeiro Mes Centavos */
             pagamento_primeiro_mes_centavos: number;
+        };
+        /** LadoDaComparacaoSaida */
+        LadoDaComparacaoSaida: {
+            /** Dias */
+            dias: number;
+            /** Dias Com Gasto */
+            dias_com_gasto: number;
+            /** Total Centavos */
+            total_centavos: number;
+            /** Media Centavos */
+            media_centavos: number;
         };
         /** LancamentoAtipico */
         LancamentoAtipico: {
@@ -2225,6 +2382,11 @@ export interface components {
          * @enum {string}
          */
         OrigemDivida: "manual" | "open_finance";
+        /**
+         * OrigemDoRegistro
+         * @enum {string}
+         */
+        OrigemDoRegistro: "toque" | "voz";
         /** PaginaTransacoes */
         PaginaTransacoes: {
             /** Itens */
@@ -2586,6 +2748,26 @@ export interface components {
             /** @description Quando é com o gasto mensal em uma categoria essencial. */
             categoria: components["schemas"]["Categoria"] | null;
         };
+        /** RegistroDeHumorSaida */
+        RegistroDeHumorSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Humor
+             * @description 1 muito mal … 5 muito bem.
+             */
+            humor: number;
+            causa: components["schemas"]["CausaDoHumor"] | null;
+            origem: components["schemas"]["OrigemDoRegistro"];
+            /**
+             * Registrado Em
+             * Format: date-time
+             */
+            registrado_em: string;
+        };
         /** ReservaSaida */
         ReservaSaida: {
             /** Guardado Centavos */
@@ -2936,6 +3118,23 @@ export interface components {
          * @enum {string}
          */
         StatusExtrato: "recebido" | "processando" | "concluido" | "falhou";
+        /**
+         * SugestaoDeHumor
+         * @description Um palpite a partir da fala, para a pessoa confirmar. Nada foi guardado.
+         */
+        SugestaoDeHumor: {
+            /** Transcricao */
+            transcricao: string;
+            /** Humor */
+            humor?: number | null;
+            causa?: components["schemas"]["CausaDoHumor"] | null;
+            /**
+             * Crise
+             * @description A fala tem sinais de crise: o front abre o fluxo de apoio.
+             * @default false
+             */
+            crise: boolean;
+        };
         /** SuitabilityEntrada */
         SuitabilityEntrada: {
             /**
@@ -5730,6 +5929,251 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AvisoDoContato"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_diario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiarioSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    registrar_humor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HumorEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistroDeHumorSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_diario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    sugerir_pela_voz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_sugerir_pela_voz"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestaoDeHumor"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_registro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

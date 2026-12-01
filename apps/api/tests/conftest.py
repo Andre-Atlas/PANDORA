@@ -15,6 +15,7 @@ from pandora_api.adaptadores.persistencia.memoria import (
     AvisosEmMemoria,
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
+    DiarioEmMemoria,
     DividasEmMemoria,
     EsperasEmMemoria,
     ExtratosEmMemoria,
@@ -57,6 +58,8 @@ class AssistenteFalso:
     def __init__(self) -> None:
         self.chamadas: list[tuple[str, str | None]] = []
         self.preparos: list[str] = []
+        self.audios: list = []
+        self.fala = ""
         self.pedidos: list[PedidoDeConversa] = []
         self.resposta = RespostaElpis("O plano dura até cinco anos [1].", False, "falso", (FONTE,))
         self.indisponivel = False
@@ -69,6 +72,12 @@ class AssistenteFalso:
 
     def preparar(self, pergunta: str) -> None:
         self.preparos.append(pergunta)
+
+    def transcrever(self, audio) -> str:
+        self.audios.append(audio)
+        if self.indisponivel:
+            raise AssistenteIndisponivel("fora do ar")
+        return self.fala
 
     def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
         self.pedidos.append(pedido)
@@ -120,6 +129,7 @@ def repos():
         SuitabilityEmMemoria(),
         VinculosEmMemoria(),
         AvisosEmMemoria(),
+        DiarioEmMemoria(),
     )
 
 
@@ -150,7 +160,7 @@ def detector_apostas() -> DetectorSpa:
 
 @pytest.fixture
 def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas) -> Conteiner:
-    usuarios, sessoes, consentimentos, extratos, transacoes, conexoes, *dos_motores, vinculos, avisos = repos
+    usuarios, sessoes, consentimentos, extratos, transacoes, conexoes, *dos_motores, vinculos, avisos, diario = repos
     financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
     return montar(
         usuarios,
@@ -164,7 +174,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector
         financeiro,
         Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
         Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf()),
-        Apoio(vinculos, avisos),
+        Apoio(vinculos, avisos, diario),
     )
 
 

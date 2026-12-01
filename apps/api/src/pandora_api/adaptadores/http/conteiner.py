@@ -14,6 +14,7 @@ from pandora_api.aplicacao.contas import Contas
 from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.diagnostico import Diagnostico
+from pandora_api.aplicacao.diario import Diario
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.aplicacao.importacao import Importador
 from pandora_api.aplicacao.open_finance import OpenFinance
@@ -37,6 +38,7 @@ from pandora_api.portas.repositorios import (
     RepositorioAvisos,
     RepositorioConexoes,
     RepositorioConsentimentos,
+    RepositorioDiario,
     RepositorioDividas,
     RepositorioEsperas,
     RepositorioExtratos,
@@ -74,6 +76,7 @@ class Conteiner:
     suitability: Suitability
     contestacao: ContestacaoDePix
     contatos: Contatos
+    diario: Diario
     relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
@@ -104,10 +107,11 @@ class Agregador:
 
 @dataclass(frozen=True)
 class Apoio:
-    """Repositórios do apoio de quem a pessoa escolhe (RF16)."""
+    """Repositórios do apoio: contato de confiança (RF16) e diário de humor (RF15)."""
 
     vinculos: RepositorioVinculos
     avisos: RepositorioAvisos
+    diario: RepositorioDiario
 
 
 @dataclass(frozen=True)
@@ -179,6 +183,7 @@ def montar(
                 contatos,
                 apoio.avisos,
                 apoio.vinculos,
+                apoio.diario,
                 motores.dividas,
                 motores.perfis,
                 motores.travas,
@@ -227,6 +232,14 @@ def montar(
         suitability=Suitability(motores.suitability, casos_consentimento, relogio),
         contestacao=ContestacaoDePix(financeiro.transacoes, casos_consentimento, relogio),
         contatos=contatos,
+        diario=Diario(
+            apoio.diario,
+            financeiro.transacoes,
+            motores.detector_apostas,
+            assistente,
+            casos_consentimento,
+            relogio,
+        ),
         relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

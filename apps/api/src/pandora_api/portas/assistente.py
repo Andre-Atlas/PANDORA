@@ -63,3 +63,7 @@ class AssistenteElpis(Protocol):
     def preparar(self, pergunta: str) -> None:
         """Adianta a busca de uma pergunta ainda em digitação. Falha aqui é ignorada: é só ganho de tempo."""
         ...
+
+    def transcrever(self, audio: Anexo) -> str:
+        """O que foi dito, sem dado pessoal e sem passar pelo modelo de linguagem. Nada é guardado."""
+        ...

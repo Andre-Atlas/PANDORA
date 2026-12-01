@@ -241,10 +241,29 @@ CONTATO_DE_CONFIANCA = Migracao(
     ),
 )
 
+DIARIO_DE_HUMOR = Migracao(
+    6,
+    "diário de humor",
+    (
+        """
+        CREATE TABLE diario_de_humor (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            humor SMALLINT NOT NULL CHECK (humor BETWEEN 1 AND 5),
+            registrado_em TIMESTAMPTZ NOT NULL,
+            origem TEXT NOT NULL,
+            causa TEXT
+        )
+        """,
+        "CREATE INDEX diario_de_humor_usuario ON diario_de_humor (usuario_id)",
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
     MOTORES_FINANCEIROS,
     ESPERA_DE_COMPRAS,
     CONTATO_DE_CONFIANCA,
+    DIARIO_DE_HUMOR,
 )

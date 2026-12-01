@@ -24,6 +24,7 @@ from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.divida import Modalidade, OrigemDivida
 from pandora_api.dominio.espera import Decisao
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PERGUNTAS
@@ -88,6 +89,7 @@ def test_fluxo_completo_e_exclusao(banco):
         AvisosPostgres,
         ConexoesPostgres,
         ConsentimentosPostgres,
+        DiarioPostgres,
         DividasPostgres,
         EsperasPostgres,
         ExtratosPostgres,
@@ -130,7 +132,7 @@ def test_fluxo_completo_e_exclusao(banco):
             AnomaliasIsolationForest(),
             DossiePdf(),
         ),
-        Apoio(VinculosPostgres(banco), AvisosPostgres(banco)),
+        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco)),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -207,6 +209,10 @@ def test_fluxo_completo_e_exclusao(banco):
 
     _motores(c, usuario.id)
     _contatos(c, usuario.id)
+    c.consentimentos.registrar(usuario.id, Finalidade.DIARIO_DE_HUMOR, "2026-11")
+    registro = c.diario.registrar(usuario.id, 2, CausaDoHumor.TRABALHO, OrigemDoRegistro.VOZ)
+    assert c.diario.listar(usuario.id) == [registro]
+    assert c.diario.comparacao(usuario.id) is not None
 
     assert c.consentimentos.revogar(usuario.id, consentimento.id).ativo is False
     assert consentimentos.por_id(consentimento.id).revogado_em is not None
@@ -229,6 +235,7 @@ def test_fluxo_completo_e_exclusao(banco):
             "metas",
             "compras_em_espera",
             "suitability",
+            "diario_de_humor",
         )
         for tabela in tabelas:
             coluna = "id" if tabela == "usuarios" else "usuario_id"

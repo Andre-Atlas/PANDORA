@@ -15,6 +15,7 @@ from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.espera import Decisao, SituacaoDaEspera
 from pandora_api.dominio.extrato import StatusExtrato
+from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
@@ -1010,3 +1011,70 @@ class AvisoDoContato(Esquema):
     texto: str
     criado_em: datetime
     lido_em: datetime | None
+
+
+# --- Diário de humor (RF15) --------------------------------------------------
+
+NivelDeHumor = Annotated[int, Field(ge=1, le=5, description="1 muito mal … 5 muito bem.")]
+
+
+class HumorEntrada(Esquema):
+    """Sem texto livre: só o nível e, se quiser, o assunto."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    humor: NivelDeHumor
+    causa: CausaDoHumor | None = None
+    origem: OrigemDoRegistro = OrigemDoRegistro.TOQUE
+
+
+class RegistroDeHumorSaida(Esquema):
+    id: UUID
+    humor: NivelDeHumor
+    causa: CausaDoHumor | None
+    origem: OrigemDoRegistro
+    registrado_em: datetime
+
+
+class LadoDaComparacaoSaida(Esquema):
+    dias: int
+    dias_com_gasto: int
+    total_centavos: int
+    media_centavos: int
+
+
+class CausaContada(Esquema):
+    causa: CausaDoHumor
+    dias: int
+
+
+class ComparacaoDaNoiteSaida(Esquema):
+    """Compras não essenciais e apostas à noite, nos dias difíceis e nos outros. Não prova causa."""
+
+    desde: date
+    ate: date
+    dificeis: LadoDaComparacaoSaida
+    outros: LadoDaComparacaoSaida
+    causas: list[CausaContada] = Field(description="Marcadas nos dias difíceis, da mais frequente para a menos.")
+    calculo: Calculo
+
+
+class DiarioSaida(Esquema):
+    registros: list[RegistroDeHumorSaida] = Field(description="Os mais recentes primeiro.")
+    consentimento_ativo: bool
+    comparacao: ComparacaoDaNoiteSaida | None = None
+    dias_dificeis: int = Field(0, description="Dias difíceis que já dá para comparar.")
+    outros_dias: int = 0
+    dias_minimos: int
+    falta_autorizar_extratos: bool = Field(
+        False, description="A comparação cruza o diário com os extratos e pede também `diagnostico_financeiro`."
+    )
+
+
+class SugestaoDeHumor(Esquema):
+    """Um palpite a partir da fala, para a pessoa confirmar. Nada foi guardado."""
+
+    transcricao: str
+    humor: NivelDeHumor | None = None
+    causa: CausaDoHumor | None = None
+    crise: bool = Field(False, description="A fala tem sinais de crise: o front abre o fluxo de apoio.")

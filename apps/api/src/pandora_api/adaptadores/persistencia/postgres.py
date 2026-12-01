@@ -18,6 +18,7 @@ from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
 from pandora_api.dominio.espera import CompraEmEspera, Decisao
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro, RegistroDeHumor
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
 from pandora_api.dominio.perfil import Perfil, Preocupacao, TipoRenda
@@ -505,6 +506,20 @@ class EsperasPostgres(_VariosPorPessoa):
     def _de_linha(self, linha: dict) -> CompraEmEspera:
         decisao = linha["decisao"]
         return CompraEmEspera(**{**linha, "decisao": Decisao(decisao) if decisao else None})
+
+
+class DiarioPostgres(_VariosPorPessoa):
+    tabela, tipo, colunas = "diario_de_humor", RegistroDeHumor, _colunas(RegistroDeHumor)
+
+    def _de_linha(self, linha: dict) -> RegistroDeHumor:
+        causa = linha["causa"]
+        return RegistroDeHumor(
+            **{
+                **linha,
+                "origem": OrigemDoRegistro(linha["origem"]),
+                "causa": CausaDoHumor(causa) if causa else None,
+            }
+        )
 
 
 class PerfisPostgres(_UmPorPessoa):

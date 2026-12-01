@@ -296,6 +296,7 @@ def test_audio_vira_pergunta_transcrita(servico, monkeypatch):
         {},
         {"mensagem": "   "},
         {"anexos": [{"tipo": "pdf", "nome": "a.pdf", "mime_type": "application/pdf", "conteudo_base64": "@@@"}]},
+        {"anexos": [{"tipo": "pdf", "nome": "a.pdf", "mime_type": "application/pdf", "conteudo_base64": "não é base64"}]},
     ],
 )
 def test_entrada_invalida_e_recusada(servico, corpo):

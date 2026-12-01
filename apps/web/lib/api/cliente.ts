@@ -1,25 +1,27 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
   AvisoDoContato,
-  Contato,
-  Contatos,
-  ConviteCriado,
-  ConvitePrevia,
-  Contraproposta,
   Categoria,
   CompraEmEspera,
   ComprasEmEspera,
   Comprometido,
-  Decisao,
   ConexaoOpenFinance,
   Conferencia,
-  DadosParaContestar,
   Consentimento,
+  Contato,
+  Contatos,
+  Contraproposta,
+  ConviteCriado,
+  ConvitePrevia,
+  DadosParaContestar,
+  Decisao,
+  Diario,
   Divida,
   DividaEntrada,
   EtapaTrilha,
   Extrato,
   Horizonte,
+  HumorEntrada,
   Impulso,
   LancamentoAtipico,
   LicaoTrilha,
@@ -37,6 +39,7 @@ import type {
   Problema,
   PropostaDeRenovacao,
   RaioX,
+  RegistroDeHumor,
   Reserva,
   RespostaChat,
   ResumoApostas,
@@ -45,6 +48,7 @@ import type {
   Simulacao,
   SimulacaoDeRenovacao,
   SituacaoDoRepasse,
+  SugestaoDeHumor,
   Suitability,
   TipoAviso,
   Transacao,
@@ -236,6 +240,23 @@ export const registrarConsentimento = (versaoTermo: string = VERSAO_TERMO) =>
 /** Autorização à parte: contar a quem a pessoa escolher que algo aconteceu (RF16). */
 export const autorizarAvisos = () =>
   pedir<Consentimento>("/consentimentos", post({ finalidade: "contato_de_confianca", versao_termo: VERSAO_TERMO }));
+
+/* Diário de humor (RF15). A autorização é própria: é um dado sensível. */
+
+export const autorizarDiario = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "diario_de_humor", versao_termo: VERSAO_TERMO }));
+
+export const obterDiario = (sinal?: AbortSignal) => pedir<Diario>("/diario", {}, sinal);
+
+export const registrarHumor = (registro: HumorEntrada) => pedir<RegistroDeHumor>("/diario", post(registro));
+
+/** Só devolve um palpite: nada é guardado até `registrarHumor`. */
+export const sugerirPelaVoz = (audio: File, sinal?: AbortSignal) =>
+  pedir<SugestaoDeHumor>("/diario/voz", formulario({ audio }), sinal);
+
+export const apagarRegistroDeHumor = (registroId: string) => pedir<void>(`/diario/${id(registroId)}`, APAGAR);
+
+export const apagarDiario = () => pedir<void>("/diario", APAGAR);
 
 /* Contato de confiança e avisos dentro do app (RF16). */
 

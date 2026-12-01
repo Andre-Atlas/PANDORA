@@ -63,6 +63,7 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.AvisoNaoEncontrado, 404, "aviso-nao-encontrado", "Aviso não encontrado."),
         (erros.LimiteDeContatos, 409, "limite-de-contatos", "Já há três contatos ou convites em aberto."),
         (erros.JaEContato, 409, "ja-e-contato", "Você já é contato desta pessoa."),
+        (erros.RegistroNaoEncontrado, 404, "registro-nao-encontrado", "Registro não encontrado."),
     ]
     for classe, status, codigo, titulo in tabela:
 

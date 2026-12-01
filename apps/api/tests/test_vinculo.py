@@ -73,7 +73,7 @@ def test_convite_e_aceite_ligam_os_dois_lados(cliente, pessoas, repos):
     criado = _convidar(cliente, diego).json()
     codigo = criado["codigo"]
     assert criado["contato"]["situacao"] == "pendente"
-    vinculos = repos[-2]
+    vinculos = repos[-3]
     assert codigo not in repr(vinculos.dados), "só o resumo do código é guardado"
 
     previa = cliente.post("/contatos/convites/consulta", json={"codigo": codigo.lower()}, headers=ana)
@@ -201,7 +201,7 @@ def test_falha_no_aviso_nao_derruba_a_conferencia(cliente, pessoas, assistente, 
     def quebra(_):
         raise RuntimeError("banco fora")
 
-    repos[-1].salvar = quebra
+    repos[-2].salvar = quebra
     r = cliente.post("/verificacoes", data={"linha_digitavel": LINHA}, headers=diego)
     assert r.status_code == 200 and r.json()["veredito"] == "pare" and r.json()["contatos_avisados"] == 0
 
@@ -300,7 +300,7 @@ def test_apagar_a_conta_desfaz_o_vinculo_e_os_avisos(cliente, pessoas, repos, qu
 
     assert cliente.delete("/eu/dados", headers=pessoas[quem_apaga]).status_code == 204
 
-    vinculos, avisos = repos[-2], repos[-1]
+    vinculos, avisos = repos[-3], repos[-2]
     assert avisos.dados == {}
     if quem_apaga == "diego":
         assert vinculos.dados == {}

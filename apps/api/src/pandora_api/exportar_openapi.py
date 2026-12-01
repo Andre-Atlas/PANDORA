@@ -12,6 +12,7 @@ from pandora_api.adaptadores.persistencia.memoria import (
     AvisosEmMemoria,
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
+    DiarioEmMemoria,
     DividasEmMemoria,
     EsperasEmMemoria,
     ExtratosEmMemoria,
@@ -72,7 +73,7 @@ def gerar() -> str:
             _SemMotor(),
             _SemMotor(),
         ),
-        Apoio(VinculosEmMemoria(), AvisosEmMemoria()),
+        Apoio(VinculosEmMemoria(), AvisosEmMemoria(), DiarioEmMemoria()),
     )
     return json.dumps(criar_app(conteiner).openapi(), ensure_ascii=False, indent=2) + "\n"
 

@@ -143,3 +143,7 @@ class LimiteDeContatos(ErroDominio):
 
 class JaEContato(ErroDominio):
     pass
+
+
+class RegistroNaoEncontrado(ErroDominio):
+    pass

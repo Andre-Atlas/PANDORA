@@ -223,6 +223,10 @@ class EsperasEmMemoria(_PorId):
     pass
 
 
+class DiarioEmMemoria(_PorId):
+    pass
+
+
 class _UmPorPessoa:
     def __init__(self) -> None:
         self.dados: dict = {}

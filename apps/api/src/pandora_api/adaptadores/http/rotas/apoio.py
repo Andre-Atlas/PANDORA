@@ -1,29 +1,41 @@
-"""Contato de confiança e avisos dentro do app (RF16)."""
+"""Contato de confiança e avisos dentro do app (RF16) e diário de humor (RF15)."""
 
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Response, UploadFile, status
 
-from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_convite
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_chat, limite_de_convite
 from pandora_api.adaptadores.http.esquemas import (
     ApoioSaida,
     AvisoDoContato,
     AvisoEnviado,
     AvisosDoContato,
+    CausaContada,
     CodigoDeConvite,
+    ComparacaoDaNoiteSaida,
     ContatoEntrada,
     ContatoSaida,
     ContatosSaida,
     ConviteCriado,
     ConvitePrevia,
+    DiarioSaida,
+    HumorEntrada,
+    LadoDaComparacaoSaida,
     PedidoDeAjudaSaida,
+    RegistroDeHumorSaida,
+    SugestaoDeHumor,
 )
 from pandora_api.adaptadores.http.problemas import respostas
+from pandora_api.adaptadores.http.rotas.comum import calculo
+from pandora_api.dominio.conversa import TAMANHO_MAXIMO_DO_ANEXO, identificar_anexo
+from pandora_api.dominio.humor import DIAS_MINIMOS, ComparacaoDaNoite
 from pandora_api.dominio.vinculo import MAXIMO_DE_CONTATOS, TipoAviso, Vinculo, texto_do_aviso
 
 contatos = APIRouter(tags=["apoio"], responses=respostas(401))
+diario = APIRouter(tags=["apoio"], responses=respostas(401))
 
 
 def _contato(v: Vinculo, c: ConteinerDep) -> ContatoSaida:
@@ -141,3 +153,86 @@ def _aviso(a) -> AvisoDoContato:
     return AvisoDoContato(
         id=a.id, tipo=a.tipo, de=a.nome_do_titular, texto=a.texto, criado_em=a.criado_em, lido_em=a.lido_em
     )
+
+
+# --- Diário de humor (RF15) --------------------------------------------------
+
+
+def _comparacao(c: ComparacaoDaNoite) -> ComparacaoDaNoiteSaida:
+    return ComparacaoDaNoiteSaida(
+        desde=c.desde,
+        ate=c.ate,
+        dificeis=LadoDaComparacaoSaida.model_validate(c.dificeis),
+        outros=LadoDaComparacaoSaida.model_validate(c.outros),
+        causas=[CausaContada(causa=causa, dias=dias) for causa, dias in c.causas],
+        calculo=calculo(c.entradas),
+    )
+
+
+@diario.get(
+    "/diario",
+    summary="Meus registros de humor e a comparação com a noite (RF15)",
+    description=(
+        "A comparação aparece com pelo menos três dias difíceis e três dos outros, dentro do período em que o extrato "
+        "tem hora. Mostra o que aconteceu junto, não o que causou o quê. O diário não vai à Elpis nem aos contatos."
+    ),
+)
+def obter_diario(usuario: UsuarioDep, c: ConteinerDep) -> DiarioSaida:
+    situacao = c.diario.comparacao(usuario.id)
+    consentido = c.diario.consentido(usuario.id)
+    return DiarioSaida(
+        registros=[RegistroDeHumorSaida.model_validate(r) for r in c.diario.listar(usuario.id)],
+        consentimento_ativo=consentido,
+        comparacao=_comparacao(situacao.comparacao) if situacao and situacao.comparacao else None,
+        dias_dificeis=situacao.dias_dificeis if situacao else 0,
+        outros_dias=situacao.outros_dias if situacao else 0,
+        dias_minimos=DIAS_MINIMOS,
+        falta_autorizar_extratos=consentido and situacao is None,
+    )
+
+
+@diario.post(
+    "/diario",
+    status_code=status.HTTP_201_CREATED,
+    summary="Registrar como estou",
+    description="Pede consentimento para `diario_de_humor`.",
+    responses=respostas(403, 422),
+)
+def registrar_humor(dados: HumorEntrada, usuario: UsuarioDep, c: ConteinerDep) -> RegistroDeHumorSaida:
+    return RegistroDeHumorSaida.model_validate(
+        c.diario.registrar(usuario.id, dados.humor, dados.causa, dados.origem)
+    )
+
+
+@diario.post(
+    "/diario/voz",
+    summary="Sugerir o registro a partir de uma fala",
+    description=(
+        "O áudio é transcrito no próprio servidor e a sugestão sai de uma lista de palavras, sem modelo de "
+        "linguagem. Nada é guardado: a pessoa confirma em `POST /diario`."
+    ),
+    responses=respostas(403, 413, 422, 429, 503),
+    dependencies=[Depends(limite_de_chat)],
+)
+def sugerir_pela_voz(
+    usuario: UsuarioDep, c: ConteinerDep, audio: Annotated[UploadFile, File()]
+) -> SugestaoDeHumor:
+    anexo = identificar_anexo(audio.filename or "audio", audio.file.read(TAMANHO_MAXIMO_DO_ANEXO + 1))
+    return SugestaoDeHumor.model_validate(c.diario.sugerir(usuario.id, anexo))
+
+
+@diario.delete("/diario", status_code=status.HTTP_204_NO_CONTENT, summary="Apagar o diário inteiro")
+def apagar_diario(usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.diario.apagar_tudo(usuario.id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@diario.delete(
+    "/diario/{registro_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Apagar um registro",
+    responses=respostas(404),
+)
+def apagar_registro(registro_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.diario.apagar(usuario.id, registro_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

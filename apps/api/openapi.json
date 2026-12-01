@@ -3454,6 +3454,306 @@
         }
       }
     },
+    "/diario": {
+      "get": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Meus registros de humor e a comparação com a noite (RF15)",
+        "description": "A comparação aparece com pelo menos três dias difíceis e três dos outros, dentro do período em que o extrato tem hora. Mostra o que aconteceu junto, não o que causou o quê. O diário não vai à Elpis nem aos contatos.",
+        "operationId": "obter_diario",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiarioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Registrar como estou",
+        "description": "Pede consentimento para `diario_de_humor`.",
+        "operationId": "registrar_humor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumorEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistroDeHumorSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Apagar o diário inteiro",
+        "operationId": "apagar_diario",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/diario/voz": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Sugerir o registro a partir de uma fala",
+        "description": "O áudio é transcrito no próprio servidor e a sugestão sai de uma lista de palavras, sem modelo de linguagem. Nada é guardado: a pessoa confirma em `POST /diario`.",
+        "operationId": "sugerir_pela_voz",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_sugerir_pela_voz"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoDeHumor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/diario/{registro_id}": {
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Apagar um registro",
+        "operationId": "apagar_registro",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "registro_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Registro Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/perfil": {
       "get": {
         "tags": [
@@ -4991,6 +5291,20 @@
         ],
         "title": "Body_perguntar_com_anexo"
       },
+      "Body_sugerir_pela_voz": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_sugerir_pela_voz"
+      },
       "BoletoConferidoSaida": {
         "properties": {
           "suspeito": {
@@ -5105,6 +5419,34 @@
           "FRAUDE_SUSPEITA"
         ],
         "title": "Categoria"
+      },
+      "CausaContada": {
+        "properties": {
+          "causa": {
+            "$ref": "#/components/schemas/CausaDoHumor"
+          },
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "causa",
+          "dias"
+        ],
+        "title": "CausaContada"
+      },
+      "CausaDoHumor": {
+        "type": "string",
+        "enum": [
+          "trabalho",
+          "dinheiro",
+          "familia",
+          "saude",
+          "outro"
+        ],
+        "title": "CausaDoHumor"
       },
       "CitacaoSaida": {
         "properties": {
@@ -5271,6 +5613,48 @@
           "codigo"
         ],
         "title": "CodigoDeConvite"
+      },
+      "ComparacaoDaNoiteSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "dificeis": {
+            "$ref": "#/components/schemas/LadoDaComparacaoSaida"
+          },
+          "outros": {
+            "$ref": "#/components/schemas/LadoDaComparacaoSaida"
+          },
+          "causas": {
+            "items": {
+              "$ref": "#/components/schemas/CausaContada"
+            },
+            "type": "array",
+            "title": "Causas",
+            "description": "Marcadas nos dias difíceis, da mais frequente para a menos."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "dificeis",
+          "outros",
+          "causas",
+          "calculo"
+        ],
+        "title": "ComparacaoDaNoiteSaida",
+        "description": "Compras não essenciais e apostas à noite, nos dias difíceis e nos outros. Não prova causa."
       },
       "Componente": {
         "type": "string",
@@ -6289,6 +6673,60 @@
         ],
         "title": "DiaDaSemanaSaida"
       },
+      "DiarioSaida": {
+        "properties": {
+          "registros": {
+            "items": {
+              "$ref": "#/components/schemas/RegistroDeHumorSaida"
+            },
+            "type": "array",
+            "title": "Registros",
+            "description": "Os mais recentes primeiro."
+          },
+          "consentimento_ativo": {
+            "type": "boolean",
+            "title": "Consentimento Ativo"
+          },
+          "comparacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparacaoDaNoiteSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dias_dificeis": {
+            "type": "integer",
+            "title": "Dias Dificeis",
+            "description": "Dias difíceis que já dá para comparar.",
+            "default": 0
+          },
+          "outros_dias": {
+            "type": "integer",
+            "title": "Outros Dias",
+            "default": 0
+          },
+          "dias_minimos": {
+            "type": "integer",
+            "title": "Dias Minimos"
+          },
+          "falta_autorizar_extratos": {
+            "type": "boolean",
+            "title": "Falta Autorizar Extratos",
+            "description": "A comparação cruza o diário com os extratos e pede também `diagnostico_financeiro`.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "registros",
+          "consentimento_ativo",
+          "dias_minimos"
+        ],
+        "title": "DiarioSaida"
+      },
       "DividaAlteracao": {
         "properties": {
           "credor": {
@@ -6822,7 +7260,8 @@
         "type": "string",
         "enum": [
           "diagnostico_financeiro",
-          "contato_de_confianca"
+          "contato_de_confianca",
+          "diario_de_humor"
         ],
         "title": "Finalidade",
         "description": "Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I)."
@@ -6920,6 +7359,38 @@
         ],
         "title": "Horizonte"
       },
+      "HumorEntrada": {
+        "properties": {
+          "humor": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Humor",
+            "description": "1 muito mal … 5 muito bem."
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDoHumor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoRegistro",
+            "default": "toque"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "humor"
+        ],
+        "title": "HumorEntrada",
+        "description": "Sem texto livre: só o nível e, se quiser, o assunto."
+      },
       "ImpulsoSaida": {
         "properties": {
           "noite": {
@@ -6998,6 +7469,34 @@
           "pagamento_primeiro_mes_centavos"
         ],
         "title": "ItemPlano"
+      },
+      "LadoDaComparacaoSaida": {
+        "properties": {
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          },
+          "dias_com_gasto": {
+            "type": "integer",
+            "title": "Dias Com Gasto"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "media_centavos": {
+            "type": "integer",
+            "title": "Media Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias",
+          "dias_com_gasto",
+          "total_centavos",
+          "media_centavos"
+        ],
+        "title": "LadoDaComparacaoSaida"
       },
       "LancamentoAtipico": {
         "properties": {
@@ -7400,6 +7899,14 @@
           "open_finance"
         ],
         "title": "OrigemDivida"
+      },
+      "OrigemDoRegistro": {
+        "type": "string",
+        "enum": [
+          "toque",
+          "voz"
+        ],
+        "title": "OrigemDoRegistro"
       },
       "PaginaTransacoes": {
         "properties": {
@@ -8366,6 +8873,49 @@
         ],
         "title": "ReferenciaDoRepasse"
       },
+      "RegistroDeHumorSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "humor": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Humor",
+            "description": "1 muito mal … 5 muito bem."
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDoHumor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoRegistro"
+          },
+          "registrado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registrado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "humor",
+          "causa",
+          "origem",
+          "registrado_em"
+        ],
+        "title": "RegistroDeHumorSaida"
+      },
       "ReservaSaida": {
         "properties": {
           "guardado_centavos": {
@@ -9143,6 +9693,50 @@
         ],
         "title": "StatusExtrato"
       },
+      "SugestaoDeHumor": {
+        "properties": {
+          "transcricao": {
+            "type": "string",
+            "title": "Transcricao"
+          },
+          "humor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "description": "1 muito mal … 5 muito bem."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humor"
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDoHumor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crise": {
+            "type": "boolean",
+            "title": "Crise",
+            "description": "A fala tem sinais de crise: o front abre o fluxo de apoio.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "transcricao"
+        ],
+        "title": "SugestaoDeHumor",
+        "description": "Um palpite a partir da fala, para a pessoa confirmar. Nada foi guardado."
+      },
       "SuitabilityEntrada": {
         "properties": {
           "respostas": {
@@ -9755,7 +10349,7 @@
     },
     {
       "name": "apoio",
-      "description": "Contato de confiança e avisos dentro do app (RF16)."
+      "description": "Diário de humor (RF15), contato de confiança e avisos dentro do app (RF16)."
     },
     {
       "name": "reserva",
