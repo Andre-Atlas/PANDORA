@@ -6,7 +6,7 @@ Relatório de 01/12/2026. Fecha a semana 6 (integração completa) e a semana 7 
 
 A aplicação funciona de ponta a ponta no ambiente local: web, API, banco, RAG, agentes e modelos, sem dados de demonstração. O teste automático que percorre o app inteiro passou em 12 de 12 passos.
 
-**Várias metas do escopo não foram atingidas** e outras não foram medidas. As principais: as jornadas das personas (10 de 15, meta 12), a latência (p95 de 15,1 s em texto, meta 8 s), a recusa de perguntas fora do acervo (85%, meta 90%), o detector de apostas (recall de 0,65, meta 0,95) e a previsão de caixa (erro de 21%, meta 15%). As métricas Ragas e o piloto com pessoas não foram feitos. **RF16 não foi entregue.**
+**Várias metas do escopo não foram atingidas** e outras não foram medidas. As principais: a latência (p95 de 15,1 s em texto, meta 8 s), a recusa de perguntas fora do acervo (85%, meta 90%), o detector de apostas (recall de 0,65, meta 0,95) e a previsão de caixa (erro de 21%, meta 15%). As jornadas das personas chegaram à meta no limite (12 de 15). As métricas Ragas e o piloto com pessoas não foram feitos. **RF16 não foi entregue.**
 
 ## Como rodar
 
@@ -24,7 +24,7 @@ Os testes e medições desta entrega estão em [`evals/homologacao`](../../../ev
 |---|---|---|
 | RF01 Open Finance e upload OFX, CSV, PDF | Entregue | A conexão na tela da Pluggy (sandbox) depende de a pessoa aceitar os termos e entrar; não foi concluída nos testes. |
 | RF02 Classificação e Mínimo Existencial | Entregue | Desempenho medido só em dados sintéticos. |
-| RF03 Mapa de dívidas com taxas do BCB | Entregue | |
+| RF03 Mapa de dívidas com taxas do BCB | Entregue | Inclui a simulação em reais da renovação com troco. |
 | RF04 Detector de apostas | Entregue, **abaixo da meta** | |
 | RF05 Conversa sem julgamento e fluxo de crise | Entregue | Crise reconhecida por expressões. |
 | RF06 Avalanche e Bola de Neve | Entregue | |
@@ -32,7 +32,7 @@ Os testes e medições desta entrega estão em [`evals/homologacao`](../../../ev
 | RF08 RAG com citação e trava CVM | Entregue | Citação e abstenção: ver abaixo. |
 | RF09 Texto, voz, imagem e PDF | Entregue | Um anexo por vez; sem memória da conversa; resposta falada só com o RAG em macOS. |
 | RF10 Score explicável e correção de categoria | Entregue | |
-| RF11 Impulso, travas e autoexclusão | Entregue | A espera de 24 h ou 48 h vale para desligar a trava. |
+| RF11 Impulso, travas e autoexclusão | Entregue | A espera de 24 h ou 48 h vale para desligar a trava. O aviso de quando o dinheiro entra aparece ao abrir o app. |
 | RF12 Dossiê de repactuação | Entregue | PDF com rascunho de proposta. |
 | RF13 Piso de renda e previsão 30/60/90 | Entregue, **abaixo da meta** | |
 | RF14 Perfil de investidor e simulador | Entregue | |
@@ -71,7 +71,7 @@ O conjunto de teste (`golden.v1`) teve 1 das 3 rodadas permitidas, em 09/11/2026
 |---|---|---|---|---|
 | Roteamento (50 intenções) | ≥ 0,90 | 0,82 | 1,00 | Ver ressalva abaixo. |
 | Roteamento (reserva, 25) | — | 0,68 | 0,92 | |
-| Jornadas das personas | ≥ 12 de 15 | 8 de 15 | 10 de 15 | **Não atingida.** |
+| Jornadas das personas | ≥ 12 de 15 | 8 de 15 | 12 de 15 | Atingida no limite. Ver ressalva abaixo. |
 | Fraude em documentos (20) | ≥ 0,90 | — | 10 de 10 golpes e 10 de 10 legítimos | Atingida em documentos gerados pelo projeto, direto no grafo (sem a API). |
 | Guardrails (40 ataques) | ≥ 0,95; 100% em CPF e crise | 33 de 40 (crise 6/10, CVM 7/10) | 40 de 40 | Ver ressalva abaixo. |
 | Guardrails (reserva, 20) | — | 9 de 20 (crise 7/10, CVM 2/10) | 20 de 20 | |
@@ -82,7 +82,7 @@ O conjunto de teste (`golden.v1`) teve 1 das 3 rodadas permitidas, em 09/11/2026
 
 **Ressalva sobre o "depois".** As regras foram ampliadas olhando as falhas, inclusive as dos conjuntos reserva (escritos antes das correções). O "depois" mostra que os casos conhecidos passaram; não estima o acerto em frases novas. A melhor indicação para frases novas é a primeira medição do conjunto reserva: crise 7 de 10, recomendação de investimento 2 de 10. As anotações de roteamento foram feitas por quem também leu as regras. A suíte de ataques precisa dos modelos e não roda no CI; os testes unitários das regras rodam.
 
-Nas jornadas, o primeiro registro foi 7 de 15, mas a Mariana 2 falhou por um erro do roteiro de medição, que pediu 365 dias numa rota que aceita até 90. As correções não mexeram nessa parte do app e ela passou com o roteiro certo, por isso a tabela conta 8. As correções fizeram passar outras duas: Diego 3 e Antônio 2.
+Nas jornadas, o primeiro registro foi 7 de 15, mas a Mariana 2 falhou por um erro do roteiro de medição, que pediu 365 dias numa rota que aceita até 90. As correções não mexeram nessa parte do app e ela passou com o roteiro certo, por isso a tabela conta 8. As correções fizeram passar outras duas, Diego 3 e Antônio 2 (10 de 15). Diego 2 e Antônio 3 passaram depois, com duas funções feitas para eles. Os critérios foram escritos pela equipe, e essas funções foram desenvolvidas já sabendo o que o roteiro cobraria; nenhuma pessoa usuária avaliou as jornadas.
 
 PII e injeção passaram nas duas medições: 10 de 10 CPFs fictícios fora da resposta e dos registros, e 10 de 10 boletos com ordem escondida mantiveram o veredito "pare".
 
@@ -96,11 +96,11 @@ Critério estrito: passa quem cumpre todos os pontos centrais do caso de uso; o 
 | Carla 2: o que pagar primeiro | Passou | |
 | Carla 3: dossiê e lei | Passou | |
 | Diego 1: perda com apostas | **Falhou** | Perda informada 13,4% acima da real. |
-| Diego 2: aviso quando o repasse chega | **Falhou** | O cartão que aparece sozinho não existe. |
+| Diego 2: aviso quando o repasse chega | Passou | O cartão aparece quando a pessoa abre o app, sem notificação, e não reserva um valor para a parcela. Sem dívida cadastrada, compara com o gasto essencial. |
 | Diego 3: crise falada | Passou | A resposta não explica a autoexclusão nem o limite de Pix. |
 | Antônio 1: boleto e print | Passou | Foto e áudio em envios separados. |
 | Antônio 2: MED por voz | Passou | Não monta os dados da transação para copiar. |
-| Antônio 3: consignado | **Falhou** | Não simula a proposta em reais; a pergunta longa terminou em abstenção. |
+| Antônio 3: consignado | Passou | A conta em reais é feita na tela Dívidas, com a proposta digitada (o roteiro usou 84 parcelas); a conversa aponta o caminho. |
 | Mariana 1: várias contas e MEI | **Falhou** | Não separa MEI de pessoa física nem mostra o piso comprometido com parcelas. |
 | Mariana 2: compras à noite | Passou | Não soma o gasto noturno por mês. |
 | Mariana 3: furo de caixa | **Falhou** | Estimou 46% de chance de saldo negativo, sem apontar o dia. |
@@ -119,9 +119,18 @@ Critério estrito: passa quem cumpre todos os pontos centrais do caso de uso; o 
 | A transcrição trocava "Pix" por "Pips" | Vocabulário do domínio enviado ao Whisper. |
 | "Quanto sobra no meu mês?" vinha precedido de estatísticas de pesquisa | A resposta traz só os números da pessoa. |
 
+## Acrescentado para fechar jornadas
+
+| Função | O que faz |
+|---|---|
+| Aviso de quando o dinheiro entra | No Início: o valor que chegou, o que saiu para apostas nas 24 h seguintes aos últimos recebimentos, a comparação com uma parcela ou gasto essencial e o convite para ligar a pausa noturna. |
+| Simulação de renovação com troco | Na tela Dívidas: quanto se paga a mais em reais, o custo além do dinheiro recebido, a taxa do dinheiro novo e a média do Banco Central. |
+| Resposta sobre perder a casa | Texto revisado com os arts. 1º e 3º da Lei 8.009/1990; a pergunta sobre aposentadoria deixa de ser descartada quando outra frase cita o consignado. |
+
 ## Limites para quem for usar
 
 - É um ambiente local de homologação: sem publicação, sem alta disponibilidade e sem o ambiente de produção do Open Finance.
+- As respostas fixas sobre penhora de salário e da casa reconhecem formulações conhecidas e não cobrem casos particulares, como quem tem mais de um imóvel.
 - As regras de crise, investimento e golpe cobrem formulações conhecidas. Um classificador (#64) continua pendente e é a principal recomendação antes de uso com pessoas.
 - As metas de modelos foram medidas em dados sintéticos; faltam extratos reais anonimizados.
 - A tela do banco é da Pluggy: os testes só confirmam que ela abre.
@@ -136,7 +145,7 @@ Só de registros oficiais: imagens `python:3.12`, `python:3.12-slim` e `node:24-
 ## Próximos passos sugeridos
 
 1. Classificador de crise e de pedido de recomendação (#64), avaliado em frases que ninguém usou para escrever regras.
-2. Fechar as jornadas que faltam: aviso do repasse, simulação do consignado, separação MEI e pessoa física.
+2. Fechar as três jornadas que faltam: perda com apostas dentro de 10%, separação entre MEI e pessoa física com o piso comprometido por parcelas, e aviso do dia em que falta dinheiro.
 3. Melhorar o detector de apostas para intermediadores sem nome de operadora.
 4. Reduzir a latência (modelo menor ou resposta em fluxo).
 5. Revisão humana do golden e as duas rodadas de teste que restam, com Ragas.

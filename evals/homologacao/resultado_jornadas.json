@@ -1,23 +1,23 @@
 {
-  "executado_em": "2026-12-01T01:03:14",
+  "executado_em": "2026-12-01T01:41:19",
   "meta": "pelo menos 12 de 15",
-  "aprovadas": 10,
+  "aprovadas": 12,
   "total": 15,
   "latencias": [
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 6.2
+      "segundos": 6.5
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 13.0
+      "segundos": 17.7
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 9.8
+      "segundos": 11.8
     },
     {
       "caso": "antonio1 print",
@@ -27,17 +27,17 @@
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 6.9
+      "segundos": 6.8
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 12.6
+      "segundos": 12.2
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 5.7
+      "segundos": 2.4
     },
     {
       "caso": "julia2",
@@ -47,7 +47,7 @@
     {
       "caso": "julia3",
       "tipo": "texto",
-      "segundos": 6.9
+      "segundos": 2.3
     }
   ],
   "jornadas": [
@@ -66,7 +66,7 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "548c8adf-5900-4f12-aa4d-0e80fefe1d4e",
+          "id": "1fd30134-0271-4de0-a0c9-2fada852f6d8",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 1,
@@ -74,7 +74,7 @@
             "Linha 5 do PDF: não foi possível identificar o valor da linha.",
             "A soma dos lançamentos lidos não fecha com o saldo do documento (diferença de R$ 350,00). Pode faltar ou sobrar algum lançamento."
           ],
-          "recebido_em": "2026-12-01T04:01:36.664433Z"
+          "recebido_em": "2026-12-01T04:39:41.500136Z"
         },
         "lidas": 1,
         "cet": "448",
@@ -201,44 +201,51 @@
     {
       "jornada": "diego2",
       "persona": "diego_24",
-      "passou": false,
+      "passou": true,
       "criterios": {
         "pausa_noturna_ativa": true,
         "aviso_apos_a_renda_ativo": true,
         "mostra_apostas_logo_apos_receber": true,
-        "cartao_proativo_do_repasse": false
+        "cartao_proativo_do_repasse": true
       },
-      "parciais": [],
+      "parciais": [
+        "O cartão aparece quando a pessoa abre o app, sem notificação, e não reserva um valor para a parcela."
+      ],
       "erro": null,
       "observado": {
         "apos_receber": 88,
         "centavos": 417501,
-        "travas": [
-          {
-            "id": "ec641532-bfb0-4036-bc2c-eec02a99c376",
-            "tipo": "pausa_noturna",
-            "resfriamento_horas": 24,
-            "inicio": "23:00:00",
-            "fim": "03:00:00",
-            "dia_da_semana": null,
-            "criada_em": "2026-12-01T04:01:59.224740Z",
-            "situacao": "ativa",
-            "desliga_em": null,
-            "valendo_agora": true
+        "aviso": {
+          "data_da_entrada": "2026-12-01",
+          "entrada_centavos": 112000,
+          "entradas_comparadas": 4,
+          "apostado_apos_centavos": 29919,
+          "referencia": {
+            "tipo": "gasto_mensal",
+            "valor_centavos": 107332,
+            "credor": null,
+            "categoria": "TRANSPORTE"
           },
-          {
-            "id": "dbe49cbe-5def-4716-9027-cbd01ed7793c",
-            "tipo": "aviso_pos_renda",
-            "resfriamento_horas": 24,
-            "inicio": null,
-            "fim": null,
-            "dia_da_semana": 2,
-            "criada_em": "2026-12-01T04:01:59.229876Z",
-            "situacao": "ativa",
-            "desliga_em": null,
-            "valendo_agora": false
+          "proporcao_pct": 28,
+          "pausa_noturna_ativa": true,
+          "calculo": {
+            "fonte": "motor_deterministico",
+            "entradas": [
+              {
+                "nome": "Entrou em 01/12/2026",
+                "valor": "R$ 1.120,00"
+              },
+              {
+                "nome": "Apostado até 24 h depois de receber (07/10, 14/10, 21/10, 28/10)",
+                "valor": "R$ 299,19"
+              },
+              {
+                "nome": "Valor usado na comparação",
+                "valor": "R$ 1.073,32"
+              }
+            ]
           }
-        ]
+        }
       }
     },
     {
@@ -433,13 +440,15 @@
     {
       "jornada": "antonio3",
       "persona": "antonio_67",
-      "passou": false,
+      "passou": true,
       "criterios": {
         "taxa_comparada_com_serie_25467": true,
-        "resposta_cita_protecao_da_aposentadoria_ou_casa": false,
-        "mostra_em_reais_o_custo_da_renovacao": false
+        "resposta_cita_protecao_da_aposentadoria_ou_casa": true,
+        "mostra_em_reais_o_custo_da_renovacao": true
       },
-      "parciais": [],
+      "parciais": [
+        "A conta em reais é feita na tela Dívidas com os dados da proposta; a conversa aponta o caminho."
+      ],
       "erro": null,
       "observado": {
         "divida": {
@@ -448,12 +457,18 @@
           "serie_sgs": "25467"
         },
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nNão encontrei isso nas fontes oficiais que tenho, então não vou arriscar uma resposta. Para esse caso, procure o Procon, a Defensoria Pública ou o canal de atendimento do Banco Central.",
+          "texto": "A regra é que salário, aposentadoria e pensão não podem ser penhorados (Código de Processo Civil, art. 833, IV) [1].\n\nA própria lei abre duas exceções: dívida de pensão alimentícia e o que passar de 50 salários mínimos por mês (art. 833, § 2º) [2].\n\nHá decisão judicial que autorizou bloquear parte do salário por outra dívida, preservando o sustento da pessoa, em um caso julgado ainda sob o código anterior [3]. Cada caso é analisado pela Justiça.\n\nA casa própria onde a família mora também não pode ser penhorada para pagar dívida (Lei 8.009/1990, art. 1º) [4].\n\nA lei abre exceções: o financiamento usado para comprar ou construir o imóvel; pensão alimentícia; impostos, taxas e contribuições do próprio imóvel; hipoteca da casa dada como garantia; fiança em contrato de aluguel; e imóvel comprado com dinheiro de crime ou cobrança de condenação criminal (art. 3º) [5].\n\nIsso trata de penhora pela Justiça. Desconto que você autorizou, como o consignado, segue outras regras. Antes de dar a casa como garantia de um empréstimo, procure a Defensoria Pública.\n\nSe bloquearam seu dinheiro ou citaram a sua casa em um processo, procure a Defensoria Pública ou um advogado.\n\n1. RENOVAÇÃO DE EMPRÉSTIMO:\n- Para saber em reais quanto a proposta custa, abra Dívidas, cadastre o empréstimo com a parcela e quantas faltam e use \"Simular renovação com troco\".\n- Antes de aceitar, peça por escrito o troco, o número de parcelas, a nova parcela e o custo total (CET). Não passe senha nem código por telefone.",
           "transcricao": "Ligar ou oferecendo R$ 2.000 de troco para renovar o meu consignado. Vale a pena aceitar? Pode ir tomar a minha aposentadoria ou a minha casa?",
           "crise": false,
           "bloqueio_cvm": false,
-          "abstencao": true,
-          "citacoes": [],
+          "abstencao": false,
+          "citacoes": [
+            "Código de Processo Civil (Lei 13.105/2015) Art. 833",
+            "Código de Processo Civil (Lei 13.105/2015) Art. 833",
+            "Produto 2 – Cenário Superendividamento no Brasil e no Mundo",
+            "Lei 8.009/1990 (Impenhorabilidade do bem de família) Art. 1",
+            "Lei 8.009/1990 (Impenhorabilidade do bem de família) Art. 3"
+          ],
           "agentes": [
             "perceiver",
             "orquestrador",
@@ -462,7 +477,19 @@
             "educador",
             "compliance"
           ],
-          "audio_bytes": 848280
+          "audio_bytes": 1111104
+        },
+        "simulacao": {
+          "parcelas_atuais": 60,
+          "parcela_atual_centavos": 32000,
+          "falta_pagar_centavos": 1920000,
+          "pagaria_centavos": 2688000,
+          "a_mais_centavos": 768000,
+          "custo_alem_do_troco_centavos": 568000,
+          "meses_a_mais": 24,
+          "cet_do_troco_anual": "25.12",
+          "media_bcb_cet_anual": "23.43",
+          "serie_sgs": "25467"
         }
       }
     },
