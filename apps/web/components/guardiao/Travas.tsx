@@ -45,6 +45,7 @@ export function Travas() {
 function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Trava; onMudou: () => void }) {
   const { Botao, Selo } = usePandora();
   const acao = useAcao();
+  const [avisados, setAvisados] = useState(0);
   const [inicio, setInicio] = useState("23:00");
   const [fim, setFim] = useState("03:00");
   const [dia, setDia] = useState(0);
@@ -60,7 +61,9 @@ function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Tr
   function alternar() {
     if (trava) {
       // Pedir de novo não muda o prazo; quem quiser ficar usa "Manter ligada".
-      if (trava.situacao === "ativa") agir(() => pedirDesligamento(trava.id));
+      if (trava.situacao === "ativa") {
+        agir(async () => setAvisados((await pedirDesligamento(trava.id)).contatos_avisados ?? 0));
+      }
       return;
     }
     const dados: TravaEntrada = noturna
@@ -134,6 +137,12 @@ function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Tr
             </Selecao>
           </div>
         </details>
+      ) : null}
+      {avisados > 0 && trava?.situacao === "desligando" ? (
+        <p className="pd-apoio" role="status">
+          {avisados === 1 ? "1 contato de confiança foi avisado" : `${avisados} contatos de confiança foram avisados`}{" "}
+          deste pedido.
+        </p>
       ) : null}
       <Erro>{acao.erro}</Erro>
     </div>

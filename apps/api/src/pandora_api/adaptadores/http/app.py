@@ -7,6 +7,7 @@ from pandora_api import __version__
 from pandora_api.adaptadores.http.conteiner import Conteiner
 from pandora_api.adaptadores.http.problemas import registrar_tratadores
 from pandora_api.adaptadores.http.rotas import (
+    apoio,
     chat,
     conta,
     diagnostico,
@@ -43,6 +44,7 @@ TAGS = [
     {"name": "previsao", "description": "Previsão de caixa e orçamento pelo piso de renda (#84)."},
     {"name": "protecao", "description": "Apostas, lançamentos atípicos, travas e conferência de documentos."},
     {"name": "perfil", "description": "Respostas da abertura e metas."},
+    {"name": "apoio", "description": "Diário de humor (RF15), contato de confiança e avisos dentro do app (RF16)."},
     {"name": "reserva", "description": "Reserva de emergência e perfil de investidor, educativos."},
     {"name": "chat", "description": "Elpis: agentes e RAG, com anexos e voz. Pede conta."},
     {"name": "trilha", "description": "Trilha de educação financeira, com fontes. Pública."},
@@ -78,6 +80,8 @@ def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan
         diagnostico.previsao,
         diagnostico.protecao,
         pessoa.travas,
+        apoio.contatos,
+        apoio.diario,
         pessoa.perfil,
         pessoa.reserva,
         chat.router,

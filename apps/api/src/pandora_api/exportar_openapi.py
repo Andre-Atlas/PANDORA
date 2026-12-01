@@ -7,10 +7,12 @@ from datetime import timedelta
 from pathlib import Path
 
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, Motores, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.persistencia.memoria import (
+    AvisosEmMemoria,
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
+    DiarioEmMemoria,
     DividasEmMemoria,
     EsperasEmMemoria,
     ExtratosEmMemoria,
@@ -21,6 +23,7 @@ from pandora_api.adaptadores.persistencia.memoria import (
     TransacoesEmMemoria,
     TravasEmMemoria,
     UsuariosEmMemoria,
+    VinculosEmMemoria,
 )
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.portas.assistente import RespostaElpis
@@ -70,6 +73,7 @@ def gerar() -> str:
             _SemMotor(),
             _SemMotor(),
         ),
+        Apoio(VinculosEmMemoria(), AvisosEmMemoria(), DiarioEmMemoria()),
     )
     return json.dumps(criar_app(conteiner).openapi(), ensure_ascii=False, indent=2) + "\n"
 

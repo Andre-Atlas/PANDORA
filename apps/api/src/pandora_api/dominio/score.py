@@ -114,7 +114,7 @@ def calcular_score(
         total = sum(saldo for saldo, _ in com_taxa)
         medio = sum(saldo * cet for saldo, cet in com_taxa) / total
         notas.append(
-            (Componente.CUSTO_MEDIO_DIVIDA, nota_do_custo(medio), f"Custo médio das dívidas: {taxa(medio)}.")
+            (Componente.CUSTO_MEDIO_DIVIDA, nota_do_custo(medio), f"Custo médio das dívidas: {taxa(medio)}")
         )
         entradas.append(Entrada("CET médio, ponderado pelo saldo", taxa(medio)))
     else:

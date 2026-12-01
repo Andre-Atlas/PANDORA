@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { AvisosRecebidos } from "@/components/apoio/AvisosRecebidos";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
@@ -106,6 +107,7 @@ export function Inicio() {
       </CabecalhoMito>
 
       <div className="pd-corpo">
+        <AvisosRecebidos />
         <Lembretes key={`lembretes-${dados}`} />
 
         {carga.tipo === "carregando" ? <Carregando texto="Carregando o seu mês…" /> : null}

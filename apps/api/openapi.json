@@ -1532,6 +1532,88 @@
         }
       }
     },
+    "/dividas/{divida_id}/contraproposta": {
+      "get": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Mensagem de contraproposta ao credor, pronta para copiar (RF17)",
+        "description": "Usa a parcela que o método Avalanche reserva para a dívida e a média do Banco Central. Nome, CPF e contrato ficam em branco. O PANDORA não envia a mensagem e não a guarda.",
+        "operationId": "obter_contraproposta",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContrapropostaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/score": {
       "get": {
         "tags": [
@@ -2305,6 +2387,7 @@
           "protecao"
         ],
         "summary": "Pedir para desligar: vale depois da espera",
+        "description": "Na pausa noturna, avisa os contatos de confiança escolhidos para isso (RF16). A trava continua valendo até o fim da espera.",
         "operationId": "pedir_desligamento_da_trava",
         "security": [
           {
@@ -2739,6 +2822,896 @@
               "type": "string",
               "format": "uuid",
               "title": "Compra Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contatos": {
+      "get": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Meus contatos de confiança e de quem sou contato (RF16)",
+        "operationId": "listar_contatos",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContatosSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Convidar um contato de confiança",
+        "description": "Pede consentimento para `contato_de_confianca`. Devolve um código de uso único, válido por 7 dias; só o resumo dele é guardado. A outra pessoa precisa ter conta e aceitar.",
+        "operationId": "convidar_contato",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContatoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteCriado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/contatos/convites/consulta": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Ver o que um convite pede, antes de aceitar",
+        "operationId": "consultar_convite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvitePrevia"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/contatos/convites/aceite": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Aceitar ser contato de confiança",
+        "operationId": "aceitar_convite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApoioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/contatos/pedidos-de-ajuda": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Pedir que meus contatos me chamem",
+        "description": "O aviso aparece quando o contato abre o app: não é um chamado de emergência. Em risco imediato, use o CVV (188) ou o SAMU (192).",
+        "operationId": "pedir_ajuda",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoDeAjudaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/contatos/{contato_id}": {
+      "patch": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Mudar o que um contato recebe",
+        "operationId": "alterar_contato",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contato_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contato Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvisosDoContato"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContatoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Encerrar, por qualquer um dos dois",
+        "description": "Apaga os avisos daquele vínculo. Quem convidou apaga o contato; quem é contato sai.",
+        "operationId": "encerrar_contato",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "contato_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contato Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/avisos": {
+      "get": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Avisos que recebi como contato de confiança",
+        "operationId": "listar_avisos",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvisoDoContato"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Avisos"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/avisos/{aviso_id}/leitura": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Marcar um aviso como lido",
+        "operationId": "ler_aviso",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "aviso_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aviso Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisoDoContato"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/diario": {
+      "get": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Meus registros de humor e a comparação com a noite (RF15)",
+        "description": "A comparação aparece com pelo menos três dias difíceis e três dos outros, dentro do período em que o extrato tem hora. Mostra o que aconteceu junto, não o que causou o quê. O diário não vai à Elpis nem aos contatos.",
+        "operationId": "obter_diario",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiarioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Registrar como estou",
+        "description": "Pede consentimento para `diario_de_humor`.",
+        "operationId": "registrar_humor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumorEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistroDeHumorSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Apagar o diário inteiro",
+        "operationId": "apagar_diario",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/diario/voz": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Sugerir o registro a partir de uma fala",
+        "description": "O áudio é transcrito no próprio servidor e a sugestão sai de uma lista de palavras, sem modelo de linguagem. Nada é guardado: a pessoa confirma em `POST /diario`.",
+        "operationId": "sugerir_pela_voz",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_sugerir_pela_voz"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoDeHumor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/diario/{registro_id}": {
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Apagar um registro",
+        "operationId": "apagar_registro",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "registro_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Registro Id"
             }
           }
         ],
@@ -3628,7 +4601,7 @@
           "protecao"
         ],
         "summary": "Conferir um boleto, print ou código Pix (RF08)",
-        "description": "Envie ao menos um: `arquivo` (foto, print ou PDF, até 5 MB), `linha_digitavel` ou `qrcode_pix`. Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. Nada é guardado.",
+        "description": "Envie ao menos um: `arquivo` (foto, print ou PDF, até 5 MB), `linha_digitavel` ou `qrcode_pix`. Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. O documento não é guardado. Com sinal de golpe, os contatos de confiança escolhidos para esse aviso ficam sabendo, sem ver o documento.",
         "operationId": "conferir_documento",
         "requestBody": {
           "content": {
@@ -3972,6 +4945,40 @@
         ],
         "title": "AlertaDivida"
       },
+      "ApoioSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/TipoAviso"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "aceito_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Aceito Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "avisos",
+          "aceito_em"
+        ],
+        "title": "ApoioSaida",
+        "description": "Alguém que escolheu você como contato de confiança."
+      },
       "AvisoDoAgregador": {
         "properties": {
           "event": {
@@ -3998,6 +5005,53 @@
         ],
         "title": "AvisoDoAgregador",
         "description": "O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados."
+      },
+      "AvisoDoContato": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoAviso"
+          },
+          "de": {
+            "type": "string",
+            "title": "De"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "lido_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lido Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "de",
+          "texto",
+          "criado_em",
+          "lido_em"
+        ],
+        "title": "AvisoDoContato"
       },
       "AvisoDoRepasseSaida": {
         "properties": {
@@ -4090,6 +5144,30 @@
         ],
         "title": "AvisoDoRepasseSaida"
       },
+      "AvisoEnviado": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoAviso"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto",
+            "description": "Exatamente o que o contato leu."
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "texto",
+          "criado_em"
+        ],
+        "title": "AvisoEnviado"
+      },
       "AvisoRecebido": {
         "properties": {
           "recebido": {
@@ -4101,6 +5179,23 @@
         },
         "type": "object",
         "title": "AvisoRecebido"
+      },
+      "AvisosDoContato": {
+        "properties": {
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/TipoAviso"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "avisos"
+        ],
+        "title": "AvisosDoContato"
       },
       "Body_conferir_documento": {
         "properties": {
@@ -4195,6 +5290,20 @@
           "arquivo"
         ],
         "title": "Body_perguntar_com_anexo"
+      },
+      "Body_sugerir_pela_voz": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_sugerir_pela_voz"
       },
       "BoletoConferidoSaida": {
         "properties": {
@@ -4310,6 +5419,34 @@
           "FRAUDE_SUSPEITA"
         ],
         "title": "Categoria"
+      },
+      "CausaContada": {
+        "properties": {
+          "causa": {
+            "$ref": "#/components/schemas/CausaDoHumor"
+          },
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "causa",
+          "dias"
+        ],
+        "title": "CausaContada"
+      },
+      "CausaDoHumor": {
+        "type": "string",
+        "enum": [
+          "trabalho",
+          "dinheiro",
+          "familia",
+          "saude",
+          "outro"
+        ],
+        "title": "CausaDoHumor"
       },
       "CitacaoSaida": {
         "properties": {
@@ -4460,6 +5597,64 @@
           "poder_de_compra_centavos"
         ],
         "title": "ClasseSimulada"
+      },
+      "CodigoDeConvite": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Codigo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "codigo"
+        ],
+        "title": "CodigoDeConvite"
+      },
+      "ComparacaoDaNoiteSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "dificeis": {
+            "$ref": "#/components/schemas/LadoDaComparacaoSaida"
+          },
+          "outros": {
+            "$ref": "#/components/schemas/LadoDaComparacaoSaida"
+          },
+          "causas": {
+            "items": {
+              "$ref": "#/components/schemas/CausaContada"
+            },
+            "type": "array",
+            "title": "Causas",
+            "description": "Marcadas nos dias difíceis, da mais frequente para a menos."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "dificeis",
+          "outros",
+          "causas",
+          "calculo"
+        ],
+        "title": "ComparacaoDaNoiteSaida",
+        "description": "Compras não essenciais e apostas à noite, nos dias difíceis e nos outros. Não prova causa."
       },
       "Componente": {
         "type": "string",
@@ -4943,6 +6138,12 @@
             "title": "Id Fim A Fim",
             "description": "Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
           },
+          "contatos_avisados": {
+            "type": "integer",
+            "title": "Contatos Avisados",
+            "description": "Contatos de confiança com o aviso de golpe na última hora (RF16). Eles não veem o documento nem valores.",
+            "default": 0
+          },
           "explicacao": {
             "type": "string",
             "title": "Explicacao",
@@ -5056,6 +6257,141 @@
         ],
         "title": "ContaQuePesaSaida"
       },
+      "ContatoEntrada": {
+        "properties": {
+          "seu_nome": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Seu Nome",
+            "description": "Como você aparece nos avisos."
+          },
+          "nome_do_contato": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Nome Do Contato"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/TipoAviso"
+            },
+            "type": "array",
+            "title": "Avisos",
+            "description": "`trava_noturna` e `golpe`. O pedido de ajuda não é escolhido: só sai quando você toca no botão."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seu_nome",
+          "nome_do_contato"
+        ],
+        "title": "ContatoEntrada"
+      },
+      "ContatoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "seu_nome": {
+            "type": "string",
+            "title": "Seu Nome"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/TipoAviso"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoVinculo"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expira Em",
+            "description": "Até quando o código vale, enquanto o convite está pendente."
+          },
+          "aceito_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aceito Em"
+          },
+          "avisos_enviados": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoEnviado"
+            },
+            "type": "array",
+            "title": "Avisos Enviados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "seu_nome",
+          "avisos",
+          "situacao",
+          "criado_em",
+          "expira_em",
+          "aceito_em",
+          "avisos_enviados"
+        ],
+        "title": "ContatoSaida"
+      },
+      "ContatosSaida": {
+        "properties": {
+          "contatos": {
+            "items": {
+              "$ref": "#/components/schemas/ContatoSaida"
+            },
+            "type": "array",
+            "title": "Contatos"
+          },
+          "sou_contato_de": {
+            "items": {
+              "$ref": "#/components/schemas/ApoioSaida"
+            },
+            "type": "array",
+            "title": "Sou Contato De"
+          },
+          "consentimento_ativo": {
+            "type": "boolean",
+            "title": "Consentimento Ativo",
+            "description": "Sem `contato_de_confianca` ativo, nenhum aviso sai e convites em aberto não podem ser aceitos."
+          },
+          "maximo": {
+            "type": "integer",
+            "title": "Maximo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contatos",
+          "sou_contato_de",
+          "consentimento_ativo",
+          "maximo"
+        ],
+        "title": "ContatosSaida"
+      },
       "ContestacaoDePixSaida": {
         "properties": {
           "prazo_dias": {
@@ -5078,6 +6414,143 @@
           "pix"
         ],
         "title": "ContestacaoDePixSaida"
+      },
+      "ContrapropostaSaida": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Centavos",
+            "description": "Nulo quando não sobra renda para propor uma parcela."
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses",
+            "description": "Meses para quitar com a proposta."
+          },
+          "comeca_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comeca Em",
+            "description": "AAAA-MM, quando o plano só chega a esta dívida depois."
+          },
+          "taxa_proposta_anual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa Proposta Anual"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto",
+            "description": "Mensagem pronta para copiar, com os dados pessoais em branco."
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "parcela_centavos",
+          "meses",
+          "comeca_em",
+          "taxa_proposta_anual",
+          "texto",
+          "observacoes",
+          "calculo"
+        ],
+        "title": "ContrapropostaSaida"
+      },
+      "ConviteCriado": {
+        "properties": {
+          "contato": {
+            "$ref": "#/components/schemas/ContatoSaida"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "Aparece só agora: entregue à pessoa por onde preferir. Vale uma vez."
+          }
+        },
+        "type": "object",
+        "required": [
+          "contato",
+          "codigo"
+        ],
+        "title": "ConviteCriado"
+      },
+      "ConvitePrevia": {
+        "properties": {
+          "de": {
+            "type": "string",
+            "title": "De"
+          },
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/TipoAviso"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "exemplos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exemplos",
+            "description": "Os textos que podem chegar. Nada além deles é mostrado."
+          }
+        },
+        "type": "object",
+        "required": [
+          "de",
+          "avisos",
+          "exemplos"
+        ],
+        "title": "ConvitePrevia",
+        "description": "O que a pessoa vai receber, antes de aceitar."
       },
       "CorrecaoCategoria": {
         "properties": {
@@ -5199,6 +6672,60 @@
           "percentual"
         ],
         "title": "DiaDaSemanaSaida"
+      },
+      "DiarioSaida": {
+        "properties": {
+          "registros": {
+            "items": {
+              "$ref": "#/components/schemas/RegistroDeHumorSaida"
+            },
+            "type": "array",
+            "title": "Registros",
+            "description": "Os mais recentes primeiro."
+          },
+          "consentimento_ativo": {
+            "type": "boolean",
+            "title": "Consentimento Ativo"
+          },
+          "comparacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparacaoDaNoiteSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dias_dificeis": {
+            "type": "integer",
+            "title": "Dias Dificeis",
+            "description": "Dias difíceis que já dá para comparar.",
+            "default": 0
+          },
+          "outros_dias": {
+            "type": "integer",
+            "title": "Outros Dias",
+            "default": 0
+          },
+          "dias_minimos": {
+            "type": "integer",
+            "title": "Dias Minimos"
+          },
+          "falta_autorizar_extratos": {
+            "type": "boolean",
+            "title": "Falta Autorizar Extratos",
+            "description": "A comparação cruza o diário com os extratos e pede também `diagnostico_financeiro`.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "registros",
+          "consentimento_ativo",
+          "dias_minimos"
+        ],
+        "title": "DiarioSaida"
       },
       "DividaAlteracao": {
         "properties": {
@@ -5732,7 +7259,9 @@
       "Finalidade": {
         "type": "string",
         "enum": [
-          "diagnostico_financeiro"
+          "diagnostico_financeiro",
+          "contato_de_confianca",
+          "diario_de_humor"
         ],
         "title": "Finalidade",
         "description": "Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I)."
@@ -5830,6 +7359,38 @@
         ],
         "title": "Horizonte"
       },
+      "HumorEntrada": {
+        "properties": {
+          "humor": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Humor",
+            "description": "1 muito mal … 5 muito bem."
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDoHumor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoRegistro",
+            "default": "toque"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "humor"
+        ],
+        "title": "HumorEntrada",
+        "description": "Sem texto livre: só o nível e, se quiser, o assunto."
+      },
       "ImpulsoSaida": {
         "properties": {
           "noite": {
@@ -5908,6 +7469,34 @@
           "pagamento_primeiro_mes_centavos"
         ],
         "title": "ItemPlano"
+      },
+      "LadoDaComparacaoSaida": {
+        "properties": {
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          },
+          "dias_com_gasto": {
+            "type": "integer",
+            "title": "Dias Com Gasto"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "media_centavos": {
+            "type": "integer",
+            "title": "Media Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias",
+          "dias_com_gasto",
+          "total_centavos",
+          "media_centavos"
+        ],
+        "title": "LadoDaComparacaoSaida"
       },
       "LancamentoAtipico": {
         "properties": {
@@ -6311,6 +7900,14 @@
         ],
         "title": "OrigemDivida"
       },
+      "OrigemDoRegistro": {
+        "type": "string",
+        "enum": [
+          "toque",
+          "voz"
+        ],
+        "title": "OrigemDoRegistro"
+      },
       "PaginaTransacoes": {
         "properties": {
           "itens": {
@@ -6361,6 +7958,26 @@
           "total"
         ],
         "title": "ParcelaSaida"
+      },
+      "PedidoDeAjudaSaida": {
+        "properties": {
+          "avisados": {
+            "type": "integer",
+            "title": "Avisados",
+            "description": "Contatos que receberam o aviso agora."
+          },
+          "ja_avisados": {
+            "type": "integer",
+            "title": "Ja Avisados",
+            "description": "Contatos que já tinham o pedido há menos de uma hora."
+          }
+        },
+        "type": "object",
+        "required": [
+          "avisados",
+          "ja_avisados"
+        ],
+        "title": "PedidoDeAjudaSaida"
       },
       "PerfilDeInvestidor": {
         "type": "string",
@@ -7256,6 +8873,49 @@
         ],
         "title": "ReferenciaDoRepasse"
       },
+      "RegistroDeHumorSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "humor": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Humor",
+            "description": "1 muito mal … 5 muito bem."
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDoHumor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoRegistro"
+          },
+          "registrado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Registrado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "humor",
+          "causa",
+          "origem",
+          "registrado_em"
+        ],
+        "title": "RegistroDeHumorSaida"
+      },
       "ReservaSaida": {
         "properties": {
           "guardado_centavos": {
@@ -7973,6 +9633,16 @@
         ],
         "title": "SituacaoTrava"
       },
+      "SituacaoVinculo": {
+        "type": "string",
+        "enum": [
+          "pendente",
+          "ativo",
+          "expirado",
+          "encerrado"
+        ],
+        "title": "SituacaoVinculo"
+      },
       "SobraDoMesSaida": {
         "properties": {
           "folga_centavos": {
@@ -8022,6 +9692,50 @@
           "falhou"
         ],
         "title": "StatusExtrato"
+      },
+      "SugestaoDeHumor": {
+        "properties": {
+          "transcricao": {
+            "type": "string",
+            "title": "Transcricao"
+          },
+          "humor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "description": "1 muito mal … 5 muito bem."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humor"
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDoHumor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crise": {
+            "type": "boolean",
+            "title": "Crise",
+            "description": "A fala tem sinais de crise: o front abre o fluxo de apoio.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "transcricao"
+        ],
+        "title": "SugestaoDeHumor",
+        "description": "Um palpite a partir da fala, para a pessoa confirmar. Nada foi guardado."
       },
       "SuitabilityEntrada": {
         "properties": {
@@ -8093,6 +9807,15 @@
           "taxa_nao_informada"
         ],
         "title": "TipoAlerta"
+      },
+      "TipoAviso": {
+        "type": "string",
+        "enum": [
+          "trava_noturna",
+          "golpe",
+          "pedido_de_ajuda"
+        ],
+        "title": "TipoAviso"
       },
       "TipoReferencia": {
         "type": "string",
@@ -8388,6 +10111,12 @@
           "valendo_agora": {
             "type": "boolean",
             "title": "Valendo Agora"
+          },
+          "contatos_avisados": {
+            "type": "integer",
+            "title": "Contatos Avisados",
+            "description": "Só na resposta do pedido de desligamento: contatos de confiança que ficaram sabendo (RF16).",
+            "default": 0
           }
         },
         "type": "object",
@@ -8554,6 +10283,12 @@
             ],
             "title": "Id Fim A Fim",
             "description": "Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
+          },
+          "contatos_avisados": {
+            "type": "integer",
+            "title": "Contatos Avisados",
+            "description": "Contatos de confiança com o aviso de golpe na última hora (RF16). Eles não veem o documento nem valores.",
+            "default": 0
           }
         },
         "type": "object",
@@ -8611,6 +10346,10 @@
     {
       "name": "perfil",
       "description": "Respostas da abertura e metas."
+    },
+    {
+      "name": "apoio",
+      "description": "Diário de humor (RF15), contato de confiança e avisos dentro do app (RF16)."
     },
     {
       "name": "reserva",

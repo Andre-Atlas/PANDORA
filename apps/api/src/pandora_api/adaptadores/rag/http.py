@@ -8,7 +8,7 @@ import httpx
 
 from pandora_api.adaptadores.rag.contexto import contexto_para_o_rag
 from pandora_api.dominio.citacao import Citacao
-from pandora_api.dominio.conversa import BoletoConferido, PixConferido, Verificacao
+from pandora_api.dominio.conversa import Anexo, BoletoConferido, PixConferido, Verificacao
 from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida
 from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 
@@ -53,6 +53,24 @@ class AssistenteHttp:
             )
         except (ValueError, KeyError, TypeError) as exc:
             raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+
+    def transcrever(self, audio: Anexo) -> str:
+        corpo = {"conteudo_base64": base64.b64encode(audio.conteudo).decode("ascii")}
+        try:
+            r = self._cliente.post("/transcrever", json=corpo, timeout=TEMPO_MAXIMO)
+        except httpx.HTTPError as exc:
+            raise AssistenteIndisponivel(f"sem resposta do RAG ({type(exc).__name__})") from exc
+        if r.status_code == 422:
+            raise RespostaInvalida("Não consegui abrir este áudio. Grave de novo.")
+        if r.status_code != 200:
+            raise AssistenteIndisponivel(f"o RAG respondeu {r.status_code}")
+        try:
+            texto = r.json()["texto"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+        if not isinstance(texto, str):
+            raise AssistenteIndisponivel("resposta inesperada do RAG")
+        return texto
 
     def preparar(self, pergunta: str) -> None:
         try:

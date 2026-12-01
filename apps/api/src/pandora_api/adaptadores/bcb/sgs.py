@@ -35,6 +35,7 @@ CATALOGO: dict[str, tuple[str, str]] = {
 VALIDADE_S = 6 * 60 * 60
 ESPERA_APOS_FALHA_S = 5 * 60
 JANELA = timedelta(days=550)
+TENTATIVAS_APOS_304 = 3
 
 
 class SgsHttp:
@@ -80,14 +81,19 @@ class SgsHttp:
 
     def _buscar(self, codigo: str, nome: str, periodo: str) -> list[Serie]:
         hoje = self._hoje()
-        resposta = self._cliente.get(
-            f"/dados/serie/bcdata.sgs.{codigo}/dados",
-            params={
-                "formato": "json",
-                "dataInicial": f"{hoje - JANELA:%d/%m/%Y}",
-                "dataFinal": f"{hoje:%d/%m/%Y}",
-            },
-        )
+        for recuo in range(TENTATIVAS_APOS_304):
+            resposta = self._cliente.get(
+                f"/dados/serie/bcdata.sgs.{codigo}/dados",
+                params={
+                    "formato": "json",
+                    "dataInicial": f"{hoje - JANELA + timedelta(days=recuo):%d/%m/%Y}",
+                    "dataFinal": f"{hoje:%d/%m/%Y}",
+                },
+            )
+            # O servidor do BCB às vezes responde 304, sem corpo, a quem não perguntou por versão em cache, e
+            # insiste nisso para o mesmo endereço. Um período um dia menor é outro endereço.
+            if resposta.status_code != httpx.codes.NOT_MODIFIED:
+                break
         resposta.raise_for_status()
         pontos = [
             Serie(codigo, datetime.strptime(p["data"], "%d/%m/%Y").date(), Decimal(p["valor"]), nome, periodo)

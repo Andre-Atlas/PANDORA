@@ -223,6 +223,10 @@ class EsperasEmMemoria(_PorId):
     pass
 
 
+class DiarioEmMemoria(_PorId):
+    pass
+
+
 class _UmPorPessoa:
     def __init__(self) -> None:
         self.dados: dict = {}
@@ -243,3 +247,58 @@ class PerfisEmMemoria(_UmPorPessoa):
 
 class SuitabilityEmMemoria(_UmPorPessoa):
     pass
+
+
+class VinculosEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict = {}
+
+    def salvar(self, vinculo) -> None:
+        self.dados[vinculo.id] = vinculo
+
+    def por_id(self, vinculo_id: UUID):
+        return self.dados.get(vinculo_id)
+
+    def por_codigo(self, codigo_hash: str):
+        return next((v for v in self.dados.values() if v.codigo_hash == codigo_hash), None)
+
+    def do_titular(self, titular_id: UUID) -> list:
+        return [v for v in self.dados.values() if v.titular_id == titular_id]
+
+    def do_contato(self, contato_id: UUID) -> list:
+        return [v for v in self.dados.values() if v.contato_id == contato_id]
+
+    def remover(self, vinculo_id: UUID) -> None:
+        self.dados.pop(vinculo_id, None)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        for chave in [k for k, v in self.dados.items() if v.titular_id == usuario_id]:
+            del self.dados[chave]
+
+
+class AvisosEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict = {}
+
+    def salvar(self, aviso) -> None:
+        self.dados[aviso.id] = aviso
+
+    def por_id(self, destinatario_id: UUID, aviso_id: UUID):
+        aviso = self.dados.get(aviso_id)
+        return aviso if aviso and aviso.destinatario_id == destinatario_id else None
+
+    def recebidos(self, destinatario_id: UUID) -> list:
+        return [a for a in self.dados.values() if a.destinatario_id == destinatario_id]
+
+    def do_vinculo(self, vinculo_id: UUID) -> list:
+        return [a for a in self.dados.values() if a.vinculo_id == vinculo_id]
+
+    def remover_do_vinculo(self, vinculo_id: UUID) -> None:
+        for chave in [k for k, a in self.dados.items() if a.vinculo_id == vinculo_id]:
+            del self.dados[chave]
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        for chave in [
+            k for k, a in self.dados.items() if usuario_id in (a.titular_id, a.destinatario_id)
+        ]:
+            del self.dados[chave]

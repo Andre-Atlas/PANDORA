@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ContatosAvisados } from "@/components/apoio/ContatosAvisados";
+import { PedirContato } from "@/components/apoio/PedirContato";
 import { Campo } from "@/components/Campos";
 import { BotaoEnviar } from "@/components/Controlados";
 import { DadosDoMed } from "@/components/DadosDoMed";
@@ -193,8 +195,11 @@ function Veredito({ resultado, onOutro }: { resultado: Conferencia; onOutro: () 
         </details>
       ) : null}
 
+      <ContatosAvisados quantos={resultado.contatos_avisados} />
+
       <div className="pd-empurra" />
       <p role="status">{aviso}</p>
+      {pare ? <PedirContato ampliado /> : null}
       <Botao bloco ampliado icone="som" onClick={ouvir}>
         Ouvir o resultado
       </Botao>

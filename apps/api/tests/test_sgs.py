@@ -89,6 +89,30 @@ def test_com_o_bcb_fora_do_ar_vale_o_ultimo_dado(sgs, bcb, tempo, ruim):
     assert len(bcb.pedidos) == 3
 
 
+def test_resposta_304_sem_pedido_de_cache_tenta_um_periodo_um_dia_menor(bcb):
+    respostas = [httpx.Response(304), httpx.Response(200, json=PONTOS)]
+
+    def uma_de_cada_vez(pedido):
+        bcb.resposta = respostas.pop(0)
+        return Bcb.__call__(bcb, pedido)
+
+    sgs = SgsHttp(
+        httpx.Client(base_url="https://api.bcb.gov.br", transport=httpx.MockTransport(uma_de_cada_vez)),
+        hoje=lambda: date(2026, 11, 10),
+    )
+
+    assert sgs.ultimas(["432"])["432"].valor == Decimal("7.42")
+    inicios = [p.url.params["dataInicial"] for p in bcb.pedidos]
+    assert inicios == ["09/05/2025", "10/05/2025"]
+
+
+def test_com_304_em_todas_as_tentativas_a_serie_nao_vem(sgs, bcb):
+    bcb.resposta = httpx.Response(304)
+
+    assert sgs.ultimas(["432"]) == {}
+    assert len(bcb.pedidos) == 3
+
+
 def test_sem_nenhum_dado_a_serie_nao_vem(sgs, bcb):
     bcb.resposta = httpx.Response(404)
 

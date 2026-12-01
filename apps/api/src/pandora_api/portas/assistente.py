@@ -33,6 +33,8 @@ class RespostaElpis:
     """Há golpe em Pix relatado ou indicado: vale oferecer os dados para o pedido de devolução."""
     simulacao: SimulacaoPedida | None = None
     """Preenchida por quem calcula (a aplicação), nunca pelo assistente."""
+    contatos_avisados: int = 0
+    """Contatos de confiança que ficaram sabendo de um sinal de golpe. Preenchido pela aplicação."""
 
 
 @dataclass(frozen=True)
@@ -60,4 +62,8 @@ class AssistenteElpis(Protocol):
 
     def preparar(self, pergunta: str) -> None:
         """Adianta a busca de uma pergunta ainda em digitação. Falha aqui é ignorada: é só ganho de tempo."""
+        ...
+
+    def transcrever(self, audio: Anexo) -> str:
+        """O que foi dito, sem dado pessoal e sem passar pelo modelo de linguagem. Nada é guardado."""
         ...

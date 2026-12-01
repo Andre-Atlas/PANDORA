@@ -223,10 +223,15 @@ def ligar_trava(dados: TravaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> Tr
 @travas.post(
     "/travas/{trava_id}/desligamento",
     summary="Pedir para desligar: vale depois da espera",
+    description=(
+        "Na pausa noturna, avisa os contatos de confiança escolhidos para isso (RF16). A trava continua valendo "
+        "até o fim da espera."
+    ),
     responses=respostas(404),
 )
 def pedir_desligamento_da_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> TravaSaida:
-    return _trava(c.travas.pedir_desligamento(usuario.id, trava_id), c)
+    trava, avisados = c.travas.pedir_desligamento(usuario.id, trava_id)
+    return _trava(trava, c).model_copy(update={"contatos_avisados": avisados})
 
 
 @travas.delete(

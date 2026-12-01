@@ -4,12 +4,14 @@ import logging
 from dataclasses import replace
 from uuid import UUID
 
+from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.pessoa import Reserva
 from pandora_api.dominio.conversa import Anexo, SimulacaoPedida, TipoDeAnexo
 from pandora_api.dominio.crise import detecta_crise
 from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida, TaxasIndisponiveis
 from pandora_api.dominio.pedido_de_simulacao import PedidoDeSimulacao, pedido_de_simulacao
+from pandora_api.dominio.vinculo import TipoAviso
 from pandora_api.portas.assistente import AssistenteElpis, PedidoDeConversa, RespostaElpis
 
 MENSAGEM_CRISE = (
@@ -27,10 +29,13 @@ def _acolhimento(transcricao: str | None = None) -> RespostaElpis:
 
 
 class Chat:
-    def __init__(self, assistente: AssistenteElpis, contexto: ContextoDaConversa, reserva: Reserva) -> None:
+    def __init__(
+        self, assistente: AssistenteElpis, contexto: ContextoDaConversa, reserva: Reserva, contatos: Contatos
+    ) -> None:
         self._assistente = assistente
         self._contexto = contexto
         self._reserva = reserva
+        self._contatos = contatos
 
     def conversar(
         self,
@@ -66,7 +71,14 @@ class Chat:
                     PedidoDeConversa(escrito, replace(contexto, simulacao=simulacao), arquivo, gerar_audio=gerar_audio)
                 )
                 resposta = replace(resposta, transcricao=falada)
-        return replace(resposta, simulacao=None if resposta.crise else simulacao)
+        resposta = replace(resposta, simulacao=None if resposta.crise else simulacao)
+        return self._avisar_golpe(usuario_id, resposta)
+
+    def _avisar_golpe(self, usuario_id: UUID, resposta: RespostaElpis) -> RespostaElpis:
+        """Sinal de golpe num documento: quem a pessoa escolheu fica sabendo, sem ver o documento."""
+        if resposta.verificacao is None or not resposta.verificacao.fraude:
+            return resposta
+        return replace(resposta, contatos_avisados=self._contatos.avisar_sem_falhar(usuario_id, TipoAviso.GOLPE))
 
     def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:
         if pedido is None:
@@ -89,9 +101,13 @@ class Chat:
             self._assistente.preparar(pergunta)
 
     def verificar(
-        self, anexo: Anexo | None = None, linha_digitavel: str | None = None, qrcode_pix: str | None = None
+        self,
+        usuario_id: UUID,
+        anexo: Anexo | None = None,
+        linha_digitavel: str | None = None,
+        qrcode_pix: str | None = None,
     ) -> RespostaElpis:
-        """Confere um documento. Não leva nada sobre a pessoa: só o que ela mandou para olhar."""
+        """Confere um documento. Ao assistente não vai nada sobre a pessoa: só o que ela mandou para olhar."""
         linha, pix = (linha_digitavel or "").strip() or None, (qrcode_pix or "").strip() or None
         if anexo is None and linha is None and pix is None:
             raise RespostaInvalida("Envie a foto ou o PDF, a linha digitável do boleto ou o código Pix.")
@@ -100,4 +116,4 @@ class Chat:
         )
         if resposta.verificacao is None:
             raise AssistenteIndisponivel("o RAG não devolveu a conferência")
-        return resposta
+        return self._avisar_golpe(usuario_id, resposta)

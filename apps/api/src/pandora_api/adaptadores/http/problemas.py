@@ -58,6 +58,12 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.RespostaInvalida, 422, "dado-invalido", "Algum dado enviado não vale."),
         (erros.DadosInsuficientes, 409, "dados-insuficientes", "Ainda faltam dados para calcular."),
         (erros.TaxasIndisponiveis, 503, "taxas-indisponiveis", "As séries do Banco Central não responderam agora."),
+        (erros.ConviteInvalido, 404, "convite-invalido", "Convite não encontrado ou vencido."),
+        (erros.VinculoNaoEncontrado, 404, "contato-nao-encontrado", "Contato não encontrado."),
+        (erros.AvisoNaoEncontrado, 404, "aviso-nao-encontrado", "Aviso não encontrado."),
+        (erros.LimiteDeContatos, 409, "limite-de-contatos", "Já há três contatos ou convites em aberto."),
+        (erros.JaEContato, 409, "ja-e-contato", "Você já é contato desta pessoa."),
+        (erros.RegistroNaoEncontrado, 404, "registro-nao-encontrado", "Registro não encontrado."),
     ]
     for classe, status, codigo, titulo in tabela:
 

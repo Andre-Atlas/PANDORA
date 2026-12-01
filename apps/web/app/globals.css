@@ -383,9 +383,95 @@ body {
 .app-med p {
   margin: 0;
 }
+.app-carta {
+  min-height: 18rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
 .app-codigo {
   font-family: ui-monospace, monospace;
   overflow-wrap: anywhere;
+}
+
+/* Contato de confiança: uma pessoa por item, com o que ela recebe. */
+.app-contatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-contatos li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+.app-contatos p,
+.app-convite p {
+  margin: 0;
+}
+.app-escolhas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.app-escolhas legend {
+  padding: 0;
+}
+.app-convite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+.app-convite .app-codigo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Diário de humor: cinco opções com rosto e nome, que quebram a linha no celular. */
+.app-humores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--espaco-2);
+}
+.app-humor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-1);
+  min-height: 72px;
+  padding: var(--espaco-2);
+  border: 2px solid var(--linha-forte);
+  border-radius: var(--raio-md);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.app-humor span {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.app-humor[aria-pressed="true"] {
+  border-color: var(--acao);
+  background: var(--superficie-2);
+  box-shadow: inset 0 0 0 2px var(--acao);
+}
+.app-gravacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-2);
+  text-align: center;
 }
 
 /* Barras da simulação pedida na conversa: uma só cor, mesma escala, base em zero. */

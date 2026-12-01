@@ -15,7 +15,7 @@ from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, TaxasFalsas, 
 
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
 from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
-from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, Motores, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
@@ -24,11 +24,13 @@ from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.divida import Modalidade, OrigemDivida
 from pandora_api.dominio.espera import Decisao
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PERGUNTAS
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria
 from pandora_api.dominio.travas import TipoTrava
+from pandora_api.dominio.vinculo import TipoAviso
 from pandora_api.portas.open_finance import DividaNoBanco
 
 URL = os.environ.get("PANDORA_TEST_DB_URL")
@@ -84,8 +86,10 @@ def banco():
 
 def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
+        AvisosPostgres,
         ConexoesPostgres,
         ConsentimentosPostgres,
+        DiarioPostgres,
         DividasPostgres,
         EsperasPostgres,
         ExtratosPostgres,
@@ -96,6 +100,7 @@ def test_fluxo_completo_e_exclusao(banco):
         TransacoesPostgres,
         TravasPostgres,
         UsuariosPostgres,
+        VinculosPostgres,
     )
 
     usuarios, sessoes, consentimentos = UsuariosPostgres(banco), SessoesPostgres(banco), ConsentimentosPostgres(banco)
@@ -127,6 +132,7 @@ def test_fluxo_completo_e_exclusao(banco):
             AnomaliasIsolationForest(),
             DossiePdf(),
         ),
+        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco)),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -202,6 +208,11 @@ def test_fluxo_completo_e_exclusao(banco):
     fila.rodar()
 
     _motores(c, usuario.id)
+    _contatos(c, usuario.id)
+    c.consentimentos.registrar(usuario.id, Finalidade.DIARIO_DE_HUMOR, "2026-11")
+    registro = c.diario.registrar(usuario.id, 2, CausaDoHumor.TRABALHO, OrigemDoRegistro.VOZ)
+    assert c.diario.listar(usuario.id) == [registro]
+    assert c.diario.comparacao(usuario.id) is not None
 
     assert c.consentimentos.revogar(usuario.id, consentimento.id).ativo is False
     assert consentimentos.por_id(consentimento.id).revogado_em is not None
@@ -224,11 +235,43 @@ def test_fluxo_completo_e_exclusao(banco):
             "metas",
             "compras_em_espera",
             "suitability",
+            "diario_de_humor",
         )
         for tabela in tabelas:
             coluna = "id" if tabela == "usuarios" else "usuario_id"
             restantes = con.execute(f"SELECT count(*) AS n FROM {tabela} WHERE {coluna} = %s", (usuario.id,)).fetchone()
             assert restantes["n"] == 0, tabela
+        for tabela in ("vinculos", "avisos_de_contato"):
+            restantes = con.execute(
+                f"SELECT count(*) AS n FROM {tabela} WHERE titular_id = %s", (usuario.id,)
+            ).fetchone()
+            assert restantes["n"] == 0, tabela
+
+
+def _contatos(c, usuario_id):
+    """Vínculo e aviso gravam, voltam iguais e somem quando um dos dois apaga a conta."""
+    outra = c.contas.cadastrar(f"contato-{uuid4().hex[:8]}@exemplo.com", "senha-forte-1")
+    c.consentimentos.registrar(usuario_id, Finalidade.CONTATO_DE_CONFIANCA, "2026-11")
+    convite, codigo = c.contatos.convidar(usuario_id, "Diego", "Ana", [TipoAviso.GOLPE])
+    assert c.contatos.meus_contatos(usuario_id) == [convite]
+    vinculo = c.contatos.aceitar(outra.id, codigo)
+    assert c.contatos.sou_contato_de(outra.id) == [vinculo]
+    assert c.contatos.avisar(usuario_id, TipoAviso.GOLPE).novos == 1
+    (aviso,) = c.contatos.avisos_recebidos(outra.id)
+    assert c.contatos.avisos_enviados(vinculo) == [aviso]
+    lido = c.contatos.marcar_lido(outra.id, aviso.id)
+    assert c.contatos.avisos_recebidos(outra.id) == [lido]
+
+    c.privacidade.apagar_tudo(outra.id)
+    (encerrado,) = c.contatos.meus_contatos(usuario_id)
+    assert encerrado.contato_id is None and encerrado.encerrado_em is not None
+    assert c.contatos.avisos_enviados(encerrado) == []
+
+    # Um vínculo ativo com aviso fica para a exclusão da própria pessoa, conferida no fim do fluxo.
+    terceira = c.contas.cadastrar(f"contato-{uuid4().hex[:8]}@exemplo.com", "senha-forte-1")
+    _, codigo = c.contatos.convidar(usuario_id, "Diego", "Bia", [])
+    c.contatos.aceitar(terceira.id, codigo)
+    assert c.contatos.pedir_ajuda(usuario_id).novos == 1
 
 
 def _motores(c, usuario_id):
@@ -267,7 +310,7 @@ def _motores(c, usuario_id):
 
     trava = c.travas.ligar(usuario_id, TipoTrava.PAUSA_NOTURNA, 48)
     assert c.travas.listar(usuario_id) == [trava]
-    pedida = c.travas.pedir_desligamento(usuario_id, trava.id)
+    pedida, _ = c.travas.pedir_desligamento(usuario_id, trava.id)
     assert c.travas.listar(usuario_id) == [pedida]
 
     respostas = {p.id: p.opcoes[-1].id for p in PERGUNTAS}

@@ -15,21 +15,10 @@ from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from pandora_api.dominio.dinheiro import reais, taxa
-from pandora_api.dominio.divida import DividaAnalisada, Modalidade
+from pandora_api.dominio.divida import NOMES_DAS_MODALIDADES, DividaAnalisada
 from pandora_api.dominio.dossie import Dossie
 from pandora_api.dominio.transacao import Categoria
 
-MODALIDADES = {
-    Modalidade.ROTATIVO_CARTAO: "Rotativo do cartão",
-    Modalidade.CHEQUE_ESPECIAL: "Cheque especial",
-    Modalidade.CREDITO_PESSOAL: "Crédito pessoal",
-    Modalidade.CONSIGNADO_INSS: "Consignado INSS",
-    Modalidade.CONSIGNADO: "Consignado",
-    Modalidade.FINANCIAMENTO: "Financiamento",
-    Modalidade.FINANCIAMENTO_IMOVEL: "Financiamento imobiliário",
-    Modalidade.SERVICO_ESSENCIAL: "Serviço essencial",
-    Modalidade.OUTRA: "Outra",
-}
 CATEGORIAS = {
     Categoria.MORADIA: "Moradia",
     Categoria.UTILIDADES: "Água, luz, gás e telefone",
@@ -125,7 +114,10 @@ def _conteudo(d: Dossie, largura: float) -> list:
         partes.append(
             tabela(
                 [["Credor", "Tipo", "Saldo"]]
-                + [[a.divida.credor, MODALIDADES[a.divida.modalidade], reais(a.divida.saldo_centavos)] for a in d.fora],
+                + [
+                    [a.divida.credor, NOMES_DAS_MODALIDADES[a.divida.modalidade], reais(a.divida.saldo_centavos)]
+                    for a in d.fora
+                ],
                 [0.5, 0.3, 0.2],
             )
         )
@@ -174,7 +166,7 @@ def _linha_do_credor(a: DividaAnalisada) -> list[str]:
     divida = a.divida
     return [
         divida.credor,
-        MODALIDADES[divida.modalidade],
+        NOMES_DAS_MODALIDADES[divida.modalidade],
         reais(divida.saldo_centavos),
         reais(divida.parcela_mensal_centavos) if divida.parcela_mensal_centavos else "-",
         taxa(divida.cet_anual, "").strip() if divida.cet_anual is not None else "não informado",

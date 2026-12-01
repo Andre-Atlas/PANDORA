@@ -123,3 +123,27 @@ class DadosInsuficientes(ErroDominio):
 
 class TaxasIndisponiveis(ErroDominio):
     """As séries do Banco Central não puderam ser obtidas e a conta depende delas."""
+
+
+class ConviteInvalido(ErroDominio):
+    """Código errado, vencido ou já usado: a resposta é a mesma nos três casos."""
+
+
+class VinculoNaoEncontrado(ErroDominio):
+    pass
+
+
+class AvisoNaoEncontrado(ErroDominio):
+    pass
+
+
+class LimiteDeContatos(ErroDominio):
+    pass
+
+
+class JaEContato(ErroDominio):
+    pass
+
+
+class RegistroNaoEncontrado(ErroDominio):
+    pass

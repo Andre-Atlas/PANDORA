@@ -6,7 +6,6 @@ diretório temporário apenas durante a chamada e nada do que chega é guardado 
 from __future__ import annotations
 
 import base64
-import binascii
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -128,7 +127,7 @@ def executar_agente(
         for anexo in entrada.anexos:
             try:
                 conteudo = base64.b64decode(anexo.conteudo_base64, validate=True)
-            except binascii.Error:
+            except ValueError:  # cobre `binascii.Error` e texto fora do ASCII
                 raise AnexoInvalido("anexo não está em base64") from None
             try:
                 midias.append(

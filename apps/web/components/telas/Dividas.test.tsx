@@ -146,6 +146,41 @@ describe("Dívidas", () => {
     expect(api.chamadas.at(-1)?.corpo).toEqual({ troco_centavos: 200_000, parcelas: 84, parcela_mensal_centavos: 32_000 });
   });
 
+  it("escreve a mensagem ao credor, deixa completar e copia", async () => {
+    const api = simularApi({
+      "GET /dividas": () => json([DIVIDA]),
+      "POST /plano": plano,
+      "GET /dividas/d-1/contraproposta": () =>
+        json({
+          divida_id: "d-1",
+          credor: "Cartão Banco A",
+          parcela_centavos: 75_000,
+          meses: 6,
+          comeca_em: null,
+          taxa_proposta_anual: "445.99",
+          texto: "À Cartão Banco A,\n\nMeu nome é [seu nome completo].",
+          observacoes: ["Confira os dados antes de enviar. O PANDORA não envia a mensagem."],
+          calculo: { fonte: "motor_deterministico", entradas: [] },
+        }),
+    });
+    const usuario = userEvent.setup();
+    await renderizar(<Dividas />);
+    expect(api.chamadas.map((c) => c.rota)).not.toContain("GET /dividas/d-1/contraproposta");
+
+    await usuario.click(await screen.findByText("Escrever mensagem para Cartão Banco A"));
+    const campo = await screen.findByRole("textbox", { name: "Mensagem para Cartão Banco A" });
+    expect(campo).toHaveValue("À Cartão Banco A,\n\nMeu nome é [seu nome completo].");
+    await usuario.type(campo, " Obrigada.");
+    await usuario.click(screen.getByRole("button", { name: "Copiar mensagem" }));
+
+    expect(await screen.findByText("Copiado.")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toMatch(/\[seu nome completo\]\. Obrigada\.$/);
+    expect(screen.getByRole("link", { name: "Abrir o consumidor.gov.br" })).toHaveAttribute(
+      "href",
+      "https://www.consumidor.gov.br/",
+    );
+  });
+
   it("baixa o dossiê em PDF que a API gerou", async () => {
     const clique = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     URL.createObjectURL = vi.fn(() => "blob:dossie");

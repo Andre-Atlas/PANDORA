@@ -203,4 +203,67 @@ ESPERA_DE_COMPRAS = Migracao(
     ),
 )
 
-MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL, CONEXOES_OPEN_FINANCE, MOTORES_FINANCEIROS, ESPERA_DE_COMPRAS)
+CONTATO_DE_CONFIANCA = Migracao(
+    5,
+    "contato de confiança: vínculos e avisos no app",
+    (
+        """
+        CREATE TABLE vinculos (
+            id UUID PRIMARY KEY,
+            titular_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            nome_do_titular TEXT NOT NULL,
+            nome_do_contato TEXT NOT NULL,
+            avisos TEXT[] NOT NULL DEFAULT '{}',
+            codigo_hash TEXT NOT NULL UNIQUE,
+            criado_em TIMESTAMPTZ NOT NULL,
+            expira_em TIMESTAMPTZ NOT NULL,
+            contato_id UUID REFERENCES usuarios(id) ON DELETE SET NULL,
+            aceito_em TIMESTAMPTZ,
+            encerrado_em TIMESTAMPTZ
+        )
+        """,
+        "CREATE INDEX vinculos_titular ON vinculos (titular_id)",
+        "CREATE INDEX vinculos_contato ON vinculos (contato_id)",
+        """
+        CREATE TABLE avisos_de_contato (
+            id UUID PRIMARY KEY,
+            vinculo_id UUID NOT NULL REFERENCES vinculos(id) ON DELETE CASCADE,
+            titular_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            destinatario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            tipo TEXT NOT NULL,
+            nome_do_titular TEXT NOT NULL,
+            criado_em TIMESTAMPTZ NOT NULL,
+            lido_em TIMESTAMPTZ
+        )
+        """,
+        "CREATE INDEX avisos_de_contato_destinatario ON avisos_de_contato (destinatario_id)",
+        "CREATE INDEX avisos_de_contato_vinculo ON avisos_de_contato (vinculo_id)",
+    ),
+)
+
+DIARIO_DE_HUMOR = Migracao(
+    6,
+    "diário de humor",
+    (
+        """
+        CREATE TABLE diario_de_humor (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            humor SMALLINT NOT NULL CHECK (humor BETWEEN 1 AND 5),
+            registrado_em TIMESTAMPTZ NOT NULL,
+            origem TEXT NOT NULL,
+            causa TEXT
+        )
+        """,
+        "CREATE INDEX diario_de_humor_usuario ON diario_de_humor (usuario_id)",
+    ),
+)
+
+MIGRACOES: tuple[Migracao, ...] = (
+    ESQUEMA_INICIAL,
+    CONEXOES_OPEN_FINANCE,
+    MOTORES_FINANCEIROS,
+    ESPERA_DE_COMPRAS,
+    CONTATO_DE_CONFIANCA,
+    DIARIO_DE_HUMOR,
+)

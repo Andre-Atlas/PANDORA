@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { PedirContato } from "@/components/apoio/PedirContato";
 import { BotaoLink } from "@/components/BotaoLink";
 import { EMERGENCIA, contatosVisiveis } from "@/lib/crise/contatos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
@@ -38,6 +39,7 @@ export function TelaCrise() {
           {contato.rotulo}
         </BotaoLink>
       ))}
+      <PedirContato />
 
       <p className="pd-apoio">
         Se você corre perigo agora, ligue para o <a href={EMERGENCIA.href}>{EMERGENCIA.rotulo}</a>.

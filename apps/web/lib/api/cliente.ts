@@ -1,19 +1,27 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
+  AvisoDoContato,
   Categoria,
   CompraEmEspera,
   ComprasEmEspera,
   Comprometido,
-  Decisao,
   ConexaoOpenFinance,
   Conferencia,
-  DadosParaContestar,
   Consentimento,
+  Contato,
+  Contatos,
+  Contraproposta,
+  ConviteCriado,
+  ConvitePrevia,
+  DadosParaContestar,
+  Decisao,
+  Diario,
   Divida,
   DividaEntrada,
   EtapaTrilha,
   Extrato,
   Horizonte,
+  HumorEntrada,
   Impulso,
   LancamentoAtipico,
   LicaoTrilha,
@@ -21,6 +29,7 @@ import type {
   MetaEntrada,
   MetodoPlano,
   PaginaTransacoes,
+  PedidoDeAjuda,
   Perfil,
   PerfilEntrada,
   PerguntaSuitability,
@@ -30,6 +39,7 @@ import type {
   Problema,
   PropostaDeRenovacao,
   RaioX,
+  RegistroDeHumor,
   Reserva,
   RespostaChat,
   ResumoApostas,
@@ -38,7 +48,9 @@ import type {
   Simulacao,
   SimulacaoDeRenovacao,
   SituacaoDoRepasse,
+  SugestaoDeHumor,
   Suitability,
+  TipoAviso,
   Transacao,
   Trava,
   TravaEntrada,
@@ -225,6 +237,51 @@ export const listarConsentimentos = (sinal?: AbortSignal) => pedir<Consentimento
 export const registrarConsentimento = (versaoTermo: string = VERSAO_TERMO) =>
   pedir<Consentimento>("/consentimentos", post({ finalidade: "diagnostico_financeiro", versao_termo: versaoTermo }));
 
+/** Autorização à parte: contar a quem a pessoa escolher que algo aconteceu (RF16). */
+export const autorizarAvisos = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "contato_de_confianca", versao_termo: VERSAO_TERMO }));
+
+/* Diário de humor (RF15). A autorização é própria: é um dado sensível. */
+
+export const autorizarDiario = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "diario_de_humor", versao_termo: VERSAO_TERMO }));
+
+export const obterDiario = (sinal?: AbortSignal) => pedir<Diario>("/diario", {}, sinal);
+
+export const registrarHumor = (registro: HumorEntrada) => pedir<RegistroDeHumor>("/diario", post(registro));
+
+/** Só devolve um palpite: nada é guardado até `registrarHumor`. */
+export const sugerirPelaVoz = (audio: File, sinal?: AbortSignal) =>
+  pedir<SugestaoDeHumor>("/diario/voz", formulario({ audio }), sinal);
+
+export const apagarRegistroDeHumor = (registroId: string) => pedir<void>(`/diario/${id(registroId)}`, APAGAR);
+
+export const apagarDiario = () => pedir<void>("/diario", APAGAR);
+
+/* Contato de confiança e avisos dentro do app (RF16). */
+
+export const listarContatos = (sinal?: AbortSignal) => pedir<Contatos>("/contatos", {}, sinal);
+
+export const convidarContato = (seuNome: string, nomeDoContato: string, avisos: TipoAviso[]) =>
+  pedir<ConviteCriado>("/contatos", post({ seu_nome: seuNome, nome_do_contato: nomeDoContato, avisos }));
+
+export const consultarConvite = (codigo: string) =>
+  pedir<ConvitePrevia>("/contatos/convites/consulta", post({ codigo }));
+
+export const aceitarConvite = (codigo: string) => pedir<unknown>("/contatos/convites/aceite", post({ codigo }));
+
+export const alterarContato = (contatoId: string, avisos: TipoAviso[]) =>
+  pedir<Contato>(`/contatos/${id(contatoId)}`, patch({ avisos }));
+
+export const encerrarContato = (contatoId: string) => pedir<void>(`/contatos/${id(contatoId)}`, APAGAR);
+
+export const pedirContato = () => pedir<PedidoDeAjuda>("/contatos/pedidos-de-ajuda", { method: "POST" });
+
+export const listarAvisos = (sinal?: AbortSignal) => pedir<AvisoDoContato[]>("/avisos", {}, sinal);
+
+export const marcarAvisoComoLido = (avisoId: string) =>
+  pedir<AvisoDoContato>(`/avisos/${id(avisoId)}/leitura`, { method: "POST" });
+
 /* Extrato, transações e Raio-X (#72). */
 
 export function enviarExtrato(arquivo: File, sinal?: AbortSignal): Promise<Extrato> {
@@ -286,6 +343,9 @@ export const alterarDivida = (dividaId: string, dados: Partial<DividaEntrada>) =
 
 export const simularRenovacao = (dividaId: string, proposta: PropostaDeRenovacao) =>
   pedir<SimulacaoDeRenovacao>(`/dividas/${id(dividaId)}/renovacao`, post(proposta));
+
+export const obterContraproposta = (dividaId: string, sinal?: AbortSignal) =>
+  pedir<Contraproposta>(`/dividas/${id(dividaId)}/contraproposta`, {}, sinal);
 
 export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
 

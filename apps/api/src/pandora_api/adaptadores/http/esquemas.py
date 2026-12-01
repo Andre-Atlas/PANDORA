@@ -15,6 +15,7 @@ from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.espera import Decisao, SituacaoDaEspera
 from pandora_api.dominio.extrato import StatusExtrato
+from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
@@ -25,6 +26,7 @@ from pandora_api.dominio.suitability import PerfilDeInvestidor
 from pandora_api.dominio.transacao import Categoria, FormaPagamento, OrigemCategoria
 from pandora_api.dominio.travas import SituacaoTrava, TipoTrava
 from pandora_api.dominio.usuario import TAMANHO_MINIMO_SENHA
+from pandora_api.dominio.vinculo import TAMANHO_DO_NOME, SituacaoVinculo, TipoAviso
 
 
 class Esquema(BaseModel):
@@ -278,6 +280,18 @@ class PropostaDeRenovacao(Esquema):
     troco_centavos: Centavos = Field(description="O dinheiro que cairia na conta.")
     parcelas: int = Field(ge=1, le=600)
     parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
+
+
+class ContrapropostaSaida(Esquema):
+    divida_id: UUID
+    credor: str
+    parcela_centavos: int | None = Field(description="Nulo quando não sobra renda para propor uma parcela.")
+    meses: int | None = Field(description="Meses para quitar com a proposta.")
+    comeca_em: str | None = Field(description="AAAA-MM, quando o plano só chega a esta dívida depois.")
+    taxa_proposta_anual: Decimal | None
+    texto: str = Field(description="Mensagem pronta para copiar, com os dados pessoais em branco.")
+    observacoes: list[str]
+    calculo: Calculo
 
 
 class SimulacaoDeRenovacao(Esquema):
@@ -583,6 +597,9 @@ class TravaSaida(Esquema):
     situacao: SituacaoTrava
     desliga_em: datetime | None
     valendo_agora: bool
+    contatos_avisados: int = Field(
+        0, description="Só na resposta do pedido de desligamento: contatos de confiança que ficaram sabendo (RF16)."
+    )
 
 
 # --- Perfil, metas, reserva e perfil de investidor -------------------------
@@ -819,6 +836,12 @@ class VerificacaoSaida(Esquema):
     id_fim_a_fim: str | None = Field(
         None, description="Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
     )
+    contatos_avisados: int = Field(
+        0,
+        description=(
+            "Contatos de confiança com o aviso de golpe na última hora (RF16). Eles não veem o documento nem valores."
+        ),
+    )
 
 
 class ConferenciaSaida(VerificacaoSaida):
@@ -899,3 +922,159 @@ class LicaoSaida(Esquema):
 class PorqueEntrada(Esquema):
     pergunta_idx: int = Field(ge=0, description="Posição da pergunta em `perguntas` da lição.")
     opcao: int = Field(ge=0, description="Índice da opção que a pessoa escolheu.")
+
+
+# --- Contato de confiança (RF16) --------------------------------------------
+
+
+class ContatoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    seu_nome: str = Field(max_length=TAMANHO_DO_NOME, description="Como você aparece nos avisos.")
+    nome_do_contato: str = Field(max_length=TAMANHO_DO_NOME)
+    avisos: list[TipoAviso] = Field(
+        default_factory=list,
+        description="`trava_noturna` e `golpe`. O pedido de ajuda não é escolhido: só sai quando você toca no botão.",
+    )
+
+
+class AvisosDoContato(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    avisos: list[TipoAviso]
+
+
+class AvisoEnviado(Esquema):
+    tipo: TipoAviso
+    texto: str = Field(description="Exatamente o que o contato leu.")
+    criado_em: datetime
+
+
+class ContatoSaida(Esquema):
+    id: UUID
+    nome: str
+    seu_nome: str
+    avisos: list[TipoAviso]
+    situacao: SituacaoVinculo
+    criado_em: datetime
+    expira_em: datetime = Field(description="Até quando o código vale, enquanto o convite está pendente.")
+    aceito_em: datetime | None
+    avisos_enviados: list[AvisoEnviado]
+
+
+class ApoioSaida(Esquema):
+    """Alguém que escolheu você como contato de confiança."""
+
+    id: UUID
+    nome: str
+    avisos: list[TipoAviso]
+    aceito_em: datetime
+
+
+class ContatosSaida(Esquema):
+    contatos: list[ContatoSaida]
+    sou_contato_de: list[ApoioSaida]
+    consentimento_ativo: bool = Field(
+        description="Sem `contato_de_confianca` ativo, nenhum aviso sai e convites em aberto não podem ser aceitos."
+    )
+    maximo: int
+
+
+class ConviteCriado(Esquema):
+    contato: ContatoSaida
+    codigo: str = Field(description="Aparece só agora: entregue à pessoa por onde preferir. Vale uma vez.")
+
+
+class CodigoDeConvite(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    codigo: str = Field(min_length=1, max_length=32)
+
+
+class ConvitePrevia(Esquema):
+    """O que a pessoa vai receber, antes de aceitar."""
+
+    de: str
+    avisos: list[TipoAviso]
+    exemplos: list[str] = Field(description="Os textos que podem chegar. Nada além deles é mostrado.")
+
+
+class PedidoDeAjudaSaida(Esquema):
+    avisados: int = Field(description="Contatos que receberam o aviso agora.")
+    ja_avisados: int = Field(description="Contatos que já tinham o pedido há menos de uma hora.")
+
+
+class AvisoDoContato(Esquema):
+    id: UUID
+    tipo: TipoAviso
+    de: str
+    texto: str
+    criado_em: datetime
+    lido_em: datetime | None
+
+
+# --- Diário de humor (RF15) --------------------------------------------------
+
+NivelDeHumor = Annotated[int, Field(ge=1, le=5, description="1 muito mal … 5 muito bem.")]
+
+
+class HumorEntrada(Esquema):
+    """Sem texto livre: só o nível e, se quiser, o assunto."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    humor: NivelDeHumor
+    causa: CausaDoHumor | None = None
+    origem: OrigemDoRegistro = OrigemDoRegistro.TOQUE
+
+
+class RegistroDeHumorSaida(Esquema):
+    id: UUID
+    humor: NivelDeHumor
+    causa: CausaDoHumor | None
+    origem: OrigemDoRegistro
+    registrado_em: datetime
+
+
+class LadoDaComparacaoSaida(Esquema):
+    dias: int
+    dias_com_gasto: int
+    total_centavos: int
+    media_centavos: int
+
+
+class CausaContada(Esquema):
+    causa: CausaDoHumor
+    dias: int
+
+
+class ComparacaoDaNoiteSaida(Esquema):
+    """Compras não essenciais e apostas à noite, nos dias difíceis e nos outros. Não prova causa."""
+
+    desde: date
+    ate: date
+    dificeis: LadoDaComparacaoSaida
+    outros: LadoDaComparacaoSaida
+    causas: list[CausaContada] = Field(description="Marcadas nos dias difíceis, da mais frequente para a menos.")
+    calculo: Calculo
+
+
+class DiarioSaida(Esquema):
+    registros: list[RegistroDeHumorSaida] = Field(description="Os mais recentes primeiro.")
+    consentimento_ativo: bool
+    comparacao: ComparacaoDaNoiteSaida | None = None
+    dias_dificeis: int = Field(0, description="Dias difíceis que já dá para comparar.")
+    outros_dias: int = 0
+    dias_minimos: int
+    falta_autorizar_extratos: bool = Field(
+        False, description="A comparação cruza o diário com os extratos e pede também `diagnostico_financeiro`."
+    )
+
+
+class SugestaoDeHumor(Esquema):
+    """Um palpite a partir da fala, para a pessoa confirmar. Nada foi guardado."""
+
+    transcricao: str
+    humor: NivelDeHumor | None = None
+    causa: CausaDoHumor | None = None
+    crise: bool = Field(False, description="A fala tem sinais de crise: o front abre o fluxo de apoio.")

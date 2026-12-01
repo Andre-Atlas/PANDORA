@@ -5,7 +5,6 @@ A API do PANDORA chama este serviço; o front nunca fala com ele direto.
 from __future__ import annotations
 
 import base64
-import binascii
 import hmac
 import logging
 import threading
@@ -27,6 +26,7 @@ from pandora_rag.generate.pii import mascarar
 from pandora_rag.generate.revisadas import resposta_revisada
 from pandora_rag.ingest.consulta_web import faixa
 from pandora_rag.servico.agente import (
+    MAX_ANEXO_BASE64,
     AgenteEntrada,
     AgenteSaida,
     AnexoInvalido,
@@ -116,6 +116,14 @@ class OcrSaida(BaseModel):
     divergencia_centavos: int
 
 
+class TranscricaoEntrada(BaseModel):
+    conteudo_base64: str = Field(min_length=1, max_length=MAX_ANEXO_BASE64, repr=False)
+
+
+class TranscricaoSaida(BaseModel):
+    texto: str = Field(description="O que foi dito, já sem dado pessoal. Vazio quando não há fala.")
+
+
 class PreparoEntrada(BaseModel):
     """O que a pessoa digitou até agora. Serve para adiantar a busca; nada é guardado."""
 
@@ -162,6 +170,7 @@ def criar_app(
     llm_agentes: str | None = None,
     vlm: str | None = None,
     ligar_classificadores: Callable[[object], list[str]] | None = None,
+    transcrever: Callable[[bytes], str] | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina.
@@ -171,6 +180,7 @@ def criar_app(
     estado: dict = {"retriever": None, "gateway": None, "erro": None, "recarregando": False, "grafo": None}
     trava = threading.Lock()  # a conexão com o pgvector é única
     trava_ocr = threading.Lock()  # um modelo visual na memória: uma leitura por vez
+    trava_voz = threading.Lock()  # um modelo de fala: uma transcrição por vez
     cache = CacheDeRespostas()
 
     def _ligar_classificadores() -> None:
@@ -405,6 +415,30 @@ def criar_app(
             tarefas.add_task(_preparar, entrada)
         return PreparoSaida(aceito=pronto)
 
+    @app.post("/transcrever", response_model=TranscricaoSaida)
+    async def transcrever_audio(entrada: TranscricaoEntrada) -> TranscricaoSaida:
+        """Só a transcrição de uma fala curta, sem modelo de linguagem. O áudio não é guardado nem registrado."""
+        if transcrever is None:
+            raise HTTPException(501, "transcrição não configurada")
+        try:
+            conteudo = base64.b64decode(entrada.conteudo_base64, validate=True)
+        except ValueError:  # cobre `binascii.Error` e texto fora do ASCII
+            raise HTTPException(422, "conteúdo não está em base64") from None
+
+        def _ouvir() -> str:
+            with trava_voz:
+                return transcrever(conteudo)
+
+        try:
+            texto = await run_in_threadpool(_ouvir)
+        except (OSError, ValueError) as exc:
+            logger.warning("áudio ilegível: %s", type(exc).__name__)
+            raise HTTPException(422, "não consegui abrir este áudio") from None
+        except Exception as exc:
+            logger.warning("transcrição falhou: %s", type(exc).__name__)
+            raise HTTPException(502, f"falha ao transcrever: {type(exc).__name__}") from exc
+        return TranscricaoSaida(texto=texto[:MAX_PERGUNTA])
+
     @app.post("/ocr/extrato", response_model=OcrSaida)
     async def ler_extrato_escaneado(entrada: OcrEntrada) -> OcrSaida:
         """PDF sem texto: transcrito pelo modelo visual em quarentena. Nada do arquivo é guardado ou registrado."""
@@ -412,7 +446,7 @@ def criar_app(
             raise HTTPException(501, "leitura de imagem não configurada")
         try:
             conteudo = base64.b64decode(entrada.conteudo_base64, validate=True)
-        except binascii.Error:
+        except ValueError:  # cobre `binascii.Error` e texto fora do ASCII
             raise HTTPException(422, "conteúdo não está em base64") from None
 
         def _ler() -> Leitura:
@@ -446,6 +480,7 @@ def app_padrao() -> FastAPI:
     from pandora_rag.agents import classificadores
     from pandora_rag.agents.ingestao_adapter import ler_pdf_escaneado
     from pandora_rag.agents.perceiver import MODELO_VLM_PADRAO
+    from pandora_rag.agents.voz import TranscritorVoz
     from pandora_rag.config import LIMIAR_ABSTENCAO
     from pandora_rag.montagem import (
         LLM_PADRAO,
@@ -469,4 +504,5 @@ def app_padrao() -> FastAPI:
                      consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado,
                      llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
                      vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO,
-                     ligar_classificadores=lambda r: sorted(classificadores.ativar(r.embedder.consultas).modelos))
+                     ligar_classificadores=lambda r: sorted(classificadores.ativar(r.embedder.consultas).modelos),
+                     transcrever=TranscritorVoz().transcrever_bytes)
