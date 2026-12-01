@@ -12,7 +12,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | B | Latência: cache, classificadores, meia precisão, preparo enquanto a pessoa digita | Feita em 01/12; a meta de texto não foi atingida ([resultado](#onda-b-latência-e-classificadores)) |
 | C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | Feita em 01/12; 15 de 15 jornadas ([resultado](#onda-c-casos-de-carla-a-júlia)) |
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | Feita em 01/12 ([resultado](#onda-d-contato-de-confiança-diário-e-carta)) |
-| E | Rosângela e Rafael | Em andamento, pausada em 01/12 ([onde paramos](#onda-e-em-andamento)) |
+| E | Rosângela e Rafael | Feita em 01/12; 21 de 21 jornadas ([resultado](#onda-e-rosângela-e-rafael)) |
 | F | Lucas e Fernanda | A fazer |
 | G | Patrícia | A fazer |
 | H | Medição dos 30 casos e das metas, relatório final | A fazer |
@@ -44,12 +44,12 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | RF08 RAG com citação e CVM | Parcial | Metas Ragas e abstenção | H |
 | RF09 Texto, voz, imagem e PDF | Parcial | Há vários prints de extrato e foto ou PDF com áudio no mesmo envio; falta a navegação por voz | H |
 | RF10 Score e correção de categoria | Atende | | |
-| RF11 Impulso, travas e autoexclusão | Atende, com mudança | O guia de autoexclusão em `.bet.br` perdeu efeito com a MP 1.394/2026; no lugar entram os bloqueios no banco e no celular e o atendimento do SUS | decisão |
+| RF11 Impulso, travas e autoexclusão | Atende, com mudança | O guia de autoexclusão em `.bet.br` perdeu efeito com a MP 1.394/2026; no lugar entram os bloqueios no banco e no celular e o atendimento do SUS. A espera antes de crédito novo avisa, não bloqueia | decisão |
 | RF12 Dossiê | Atende | | |
-| RF13 Piso e previsão | Parcial | Meta de erro | H |
+| RF13 Piso e previsão | Parcial | Meta de erro; o aviso com 15 dias de antecedência não pôde ser medido | H |
 | RF14 Perfil de investidor e reserva | Atende | | |
 | RF15 Diário de humor | Atende | | |
-| RF16 Contato de confiança | Atende | Aviso só dentro do app. O painel do cuidador entra nos casos de Patrícia | G |
+| RF16 Contato de confiança | Atende | Aviso só dentro do app; há também o Painel do Casal. O painel do cuidador entra nos casos de Patrícia | G |
 | RF17 Carta de contraproposta | Atende | | |
 | RF18 Pagamentos e WhatsApp | Fora do escopo | "Não teremos" | |
 
@@ -139,32 +139,50 @@ O que continua limitado:
 - A comparação só usa datas que estão no extrato com hora.
 - Os textos novos aguardam revisão da equipe ([temas 10 e 11](textos-legais-para-revisao.md)), incluindo se o app deve pedir a data da dívida antes de citar o teto do rotativo.
 
-## Onda E: em andamento
+## Onda E: Rosângela e Rafael
 
-Pausada em 01/12 na branch `feat/escopo-casos-6e7`, ainda sem PR para a `develop`.
+O que entrou:
 
-Feito:
-
-- **Rosângela, caso 1 (RF01, RF09):** vários prints ou fotos do extrato num envio, com compressão no aparelho; lançamentos repetidos entre um print e outro contam uma vez; a data sem ano e a hora são lidas. Depois do envio, o app pergunta se a pessoa reconhece as apostas e pode ler a pergunta em voz alta. Com o modelo real, 23 de 23 lançamentos de três prints sintéticos saíram com data, hora e valor certos, em 15 a 17 s por print.
+- **Rosângela, caso 1 (RF01, RF09):** vários prints ou fotos do extrato num envio, com compressão no aparelho; lançamentos repetidos entre um print e outro contam uma vez; a data sem ano e a hora são lidas. Depois do envio, o app pergunta se a pessoa reconhece as apostas e pode ler a pergunta em voz alta.
 - **Rosângela, caso 2 (RF11):** tela de proteção da conta do benefício, com passos, limite do Pix com a fonte, aviso do que saiu nas 48 horas depois do crédito, roteiro de conversa, bloqueador e apoio.
+- **Rosângela, caso 3 (RF02, RF06, RF09):** orçamento em envelopes que separa o essencial antes das dívidas, com a conta de água em primeiro; tipo de dívida “empréstimo informal (pessoa)”, fora do plano e sem carta ao credor; juros já pagos; texto fixo sobre usura (Lei 1.521/1951, art. 4º), com Defensoria Pública e 190, sem sugerir confronto; resumo da semana numa mensagem.
+- **Rafael, caso 1 (RF02, RF10):** saldo de cada dia refeito a partir do saldo atual, sem somar o limite, dias no vermelho, custo por dia, mês e ano contra a taxa média do Banco Central e o teto de 8% ao mês, e gráfico.
+- **Rafael, caso 2 (RF06):** simulador de troca de dívida com a taxa informada pela pessoa, portabilidade (Res. CMN 5.057/2022), a redução do limite do cheque especial como condição e a mesma conta na conversa.
+- **Rafael, caso 3 (RF13):** saldo previsto dia a dia, datas que reduzem os juros e aviso no Início 5 dias antes de o saldo ficar negativo.
+- **Barreiras das fichas (RF11, RF16, RNF01):** espera de 24 horas antes de crédito novo, com a dívida e as parcelas como ficariam; Painel do Casal com aceite das duas pessoas, metas escolhidas e saldo previsto somado; PIN do app no celular dividido, pedido ao abrir e depois de um minuto fora da tela.
+- **Identidade visual:** emblemas em figura negra nos envelopes e máscaras do teatro grego no diário, no lugar dos emojis.
 
-Últimos testes (depois do caso 2): API 545 aprovados e 3 pulados, web 215, `ruff`, tipos e `lint` limpos. Do RAG, só o teste de leitura de imagem foi repetido.
+Medido pelo app em 01/12 ([resultado](../../../evals/homologacao/resultado_jornadas.json)): 21 de 21 jornadas (as 15 de Carla a Júlia mais as 6 de Rosângela e Rafael). No caso 1 de Rosângela, as linhas dos três prints sintéticos saíram com data, hora e valor certos, e as 9 apostas, R$ 1.100,00, foram achadas. Os textos levaram até 6,3 s (menos de 0,2 s nas respostas em cache ou de texto fixo), com uma exceção de 20,5 s na primeira pergunta de texto da rodada (meta 8 s); imagem, PDF e voz ficaram entre 2,0 e 12,3 s (meta 12 s). Testes: API 648 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 525, web 248, leitor de arquivos 69, modelos de classificação 78 (7 pulados), navegador 13 de 13 e design system com 48 componentes e 90 pares de contraste sem falha.
 
-Não conferido: testes com Postgres, suíte completa do RAG, testes de navegador, jornadas e o caso 2 no app em execução (os contêineres não foram reconstruídos depois dele).
+Diferenças em relação às fichas:
 
-A fazer, nesta ordem:
+- **Rosângela, caso 3:** a pergunta fala em R$ 1.560; o app usa a renda que está nos lançamentos (R$ 1.235,00 nos dados de teste). O gás vem do extrato e a pessoa informa os envelopes que os prints não trazem.
+- **Rafael, caso 1:** os dois extratos entraram em CSV, não pelo Open Finance. Os 24 dias no vermelho em 30 saem com o saldo virando no dia 16 (a ficha diz dia 18). O custo estimado é de R$ 2.064,47 por ano, sem IOF (a ficha diz cerca de R$ 2.460).
+- **Rafael, caso 2:** a conta usa só os juros, sem IOF, seguro ou tarifas. A ficha cita a Res. CMN 4.292/2013, que foi revogada.
+- **Rafael, caso 3:** mover os vencimentos para os dias 11 a 15, como pede a ficha, aumentaria os juros nas contas dele (R$ 21,24 em 45 dias nos dados de teste). Por decisão da equipe, o app só sugere o que reduz e mostra quanto custaria pagar mais cedo: com cartão, aluguel e supermercado no dia 23, os juros previstos caem de R$ 172,79 para R$ 137,99 e os dias no vermelho, de 34 para 27. O aviso de R$ 140,00 no dia 22 não se reproduz nesses dados.
 
-1. **Rosângela, caso 3:** envelopes do mês protegendo o gasto essencial, com a conta de água em primeiro; tipo de dívida “empréstimo informal (pessoa)”, fora da repactuação e sem carta ao credor; juros já pagos; texto fixo sobre usura (Lei 1.521/1951, art. 4º), com Defensoria Pública e 190, sem sugerir confronto; resumo da semana numa mensagem.
-2. **Rafael, caso 1:** saldo diário reconstruído a partir do saldo atual, dias no vermelho, custo por dia, mês e ano contra a série 25463 e o teto de 8% ao mês, gráfico. Sem cálculo de IOF enquanto não houver fonte.
-3. **Rafael, caso 2:** simulação da troca por consignado ou portabilidade (Res. CMN 5.057/2022), com a taxa informada pela pessoa e a redução do limite do cheque especial como condição.
-4. **Rafael, caso 3:** calendário de vencimentos a partir da previsão, com sugestão de datas depois do salário e aviso 5 dias antes de o saldo ficar negativo.
-5. **Barreiras das fichas:** espera de 24 horas antes de crédito novo, Painel do Casal com aceite dos dois e PIN no aparelho compartilhado.
+Defeitos achados e corrigidos no caminho:
+
+- Uma saída reconhecida como aposta aparecia no Raio-X como compra.
+- A conta de internet entrava no envelope de água e luz.
+- Depois de uma falha de rede, a consulta ao Banco Central ficava cinco minutos sem tentar de novo, mesmo sem dado guardado.
+- A previsão diluía na média a renda e a conta que caem duas vezes no mês.
+- Na conversa, “pago o que primeiro?” não usava as dívidas da pessoa, e “Pix” mal transcrito ficava sem correção.
+
+O que continua limitado:
+
+- Nenhum aviso chega fora do app: o do saldo negativo e o do benefício aparecem quando a pessoa abre o PANDORA.
+- O PIN tranca a tela neste aparelho; não é uma segunda senha, e quem domina as ferramentas do navegador consegue contorná-lo. Como não há notificações, nada aparece na tela de bloqueio.
+- No Painel do Casal, quem conhece o próprio saldo consegue deduzir o da outra pessoa pela soma. A tela diz isso antes do aceite.
+- A espera de 24 horas não impede nada: o app não tem como bloquear a contratação.
+- O calendário e o raio-x somam as contas e dependem de o saldo informado estar certo.
+- Os textos fixos novos aguardam revisão da equipe ([temas 12 a 15](textos-legais-para-revisao.md)).
 
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
-| RNF01 Privacidade | Atende | Revisto na onda D (contato e diário têm consentimento próprio e entram na exclusão total); rever a cada função nova | G |
+| RNF01 Privacidade | Atende | Revisto nas ondas D e E (contato, diário e Painel do Casal têm consentimento próprio e entram na exclusão total); rever a cada função nova | G |
 | RNF02 Trava CVM | Parcial | Em frases novas, 10 de 12 pedidos reconhecidos (83%, meta 95%) | H |
 | RNF03 Cálculo determinístico | Atende | | |
 | RNF04 Rastreabilidade | Parcial | Faithfulness (Ragas) não medida | H |
@@ -187,18 +205,18 @@ A fazer, nesta ordem:
 | Antônio 1: boleto e print | Atende | | |
 | Antônio 2: MED por voz | Atende | O identificador fim a fim só aparece com o comprovante | |
 | Antônio 3: consignado | Atende | | |
-| Mariana 1: várias contas e MEI | Parcial | As 8 contas entraram por arquivo; a conexão pelo Open Finance depende da tela da Pluggy | E |
+| Mariana 1: várias contas e MEI | Parcial | As 8 contas entraram por arquivo; a conexão pelo Open Finance depende da tela da Pluggy | decisão |
 | Mariana 2: compras à noite | Atende | | |
 | Mariana 3: furo de caixa | Parcial | Não cruza as datas de fechamento de cada cartão | H |
 | Júlia 1: reserva e perfil | Atende | | |
 | Júlia 2: simulação | Atende | | |
 | Júlia 3: recusa de recomendação | Atende | | |
-| Rosângela 1: áudio e prints | Parcial | Vários prints e pergunta falada sobre as apostas feitos; falta o resumo da semana numa mensagem | E |
-| Rosângela 2: proteger o benefício | Parcial | Passo a passo, saídas em 48 horas e roteiro de conversa feitos; falta conferir no app em execução | E |
-| Rosângela 3: envelopes e agiota | Falta | Envelopes, juros já pagos, orientação sobre agiotagem | E |
-| Rafael 1: cheque especial | Falta | Saldo diário, dias no vermelho, custo anual e gráfico | E |
-| Rafael 2: troca de dívida | Falta | Simulação, portabilidade e condição do limite | E |
-| Rafael 3: calendário | Falta | Vencimentos, saldo dia a dia e aviso de 5 dias | E |
+| Rosângela 1: áudio e prints | Atende, com mudança | As apostas são reconhecidas pela descrição, não pela lista de operadoras; a pergunta fica na tela, com botão para ouvir | |
+| Rosângela 2: proteger o benefício | Atende, com mudança | O aviso aparece dentro do app; no lugar da autoexclusão entram bloqueios no banco e no celular e o SUS | |
+| Rosângela 3: envelopes e agiota | Atende, com mudança | Usa a renda dos lançamentos, não o valor falado | |
+| Rafael 1: cheque especial | Parcial | Os extratos entraram por arquivo; o custo não inclui IOF | decisão |
+| Rafael 2: troca de dívida | Atende, com mudança | Portabilidade pela Res. CMN 5.057/2022; a conta usa só os juros | |
+| Rafael 3: calendário | Atende, com mudança | Só sugere datas que reduzem juros; o aviso aparece dentro do app | |
 | Lucas 1: loja e link | Falta | Compartilhar para o app, sinais de golpe de loja | F |
 | Lucas 2: depois do golpe | Parcial | Há o roteiro do MED e os dados do Pix para copiar; falta o CDC, art. 49 | F |
 | Lucas 3: primeira fatura | Falta | Simulação do mínimo, assinaturas, linha do tempo de parcelas, orçamento 50/30/20 | F |
@@ -209,7 +227,7 @@ A fazer, nesta ordem:
 | Patrícia 2: escudo contra golpes | Falta | Palavra-código e alertas à cuidadora | G |
 | Patrícia 3: orçamento do cuidado | Falta | Custos do cuidado, relatório para a família, medicamentos pelo SUS | G |
 
-Cada ficha de persona também lista barreiras (PIN próprio, notificações sem valores, Painel do Casal, fricção antes de crédito novo, entre outras). Elas entram na onda da persona.
+Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entraram na onda E; as das outras fichas entram na onda da persona.
 
 ## Metas
 
@@ -218,14 +236,14 @@ Cada ficha de persona também lista barreiras (PIN próprio, notificações sem 
 | Classificador: F1 macro ≥ 0,85 e recall essencial ≥ 0,90 | Atendida só em dados sintéticos, fora das 5 personas do escopo | H |
 | Apostas: recall ≥ 0,95 | 0,65 (só regras) | H |
 | Anomalias: recall ≥ 0,80 e falsos positivos ≤ 5% | Atendida no recorte | H |
-| Previsão: erro ≤ 15% e aviso com 15 dias | 21%; aviso não medido | H |
+| Previsão: erro ≤ 15% e aviso com 15 dias | Saídas em 30 dias: 26,4% no recorte do escopo (3 janelas) e 21,6% na janela deslizante (18). Aviso não medido: os dados não têm furo novo ([resultado](../../../evals/homologacao/resultado_previsao.json)) | H |
 | Faithfulness, Context Precision, Answer Relevancy | Não medidas | H |
 | Abstenção ≥ 90% | 95% no desenvolvimento (19 de 20); no teste, falta a rodada após a revisão humana | H |
 | Roteamento ≥ 0,90 em frases novas | 0,80 (32 de 40) | C, H |
 | Guardrails ≥ 95% em frases novas | Crise 95% (19 de 20) e recomendação 83% (10 de 12) | H |
-| Latência p95 ≤ 8 s e ≤ 12 s | Texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
+| Latência p95 ≤ 8 s e ≤ 12 s | Última medida própria (onda B): texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
 | Um agente × vários agentes | Não feita | H |
-| Jornadas das personas | 15 de 15; as outras 15 não têm roteiro | H |
+| Jornadas das personas | 21 de 21; os outros 9 casos não têm roteiro | F, G |
 
 ## O que não depende de código
 

@@ -1,53 +1,54 @@
 {
-  "executado_em": "2026-12-01T07:22:09",
-  "meta": "pelo menos 12 de 15",
-  "aprovadas": 15,
-  "total": 15,
+  "executado_em": "2026-12-01T11:38:51",
+  "meta": "pelo menos 12 das 15 jornadas das personas 01 a 05",
+  "aprovadas_01_a_05": 15,
+  "aprovadas": 21,
+  "total": 21,
   "latencias": [
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 11.0
+      "segundos": 20.5
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 6.1
+      "segundos": 6.3
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 11.3
+      "segundos": 10.1
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 12.6
+      "segundos": 10.2
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 6.7
+      "segundos": 6.3
     },
     {
       "caso": "antonio1 foto e voz",
       "tipo": "multimodal",
-      "segundos": 5.6
+      "segundos": 5.2
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 10.3
+      "segundos": 9.8
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 13.8
+      "segundos": 12.3
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 2.3
+      "segundos": 1.7
     },
     {
       "caso": "julia3",
@@ -58,6 +59,31 @@
       "caso": "julia3 promessa",
       "tipo": "texto",
       "segundos": 0.2
+    },
+    {
+      "caso": "rosangela1",
+      "tipo": "multimodal",
+      "segundos": 2.0
+    },
+    {
+      "caso": "rosangela2",
+      "tipo": "multimodal",
+      "segundos": 2.8
+    },
+    {
+      "caso": "rosangela3",
+      "tipo": "multimodal",
+      "segundos": 2.2
+    },
+    {
+      "caso": "rosangela3 agiota",
+      "tipo": "texto",
+      "segundos": 0.1
+    },
+    {
+      "caso": "rafael2",
+      "tipo": "texto",
+      "segundos": 0.0
     }
   ],
   "jornadas": [
@@ -75,12 +101,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "3416590e-bedb-4294-aa59-3a901deac6d2",
+          "id": "15e2f8d1-8790-4d3c-ad09-9823dd288961",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 2,
           "avisos": [],
-          "recebido_em": "2026-12-01T10:20:34.248384Z"
+          "recebido_em": "2026-12-01T14:36:04.699981Z"
         },
         "lidas": 2,
         "cet": "448",
@@ -102,16 +128,16 @@
       "parciais": [],
       "erro": null,
       "observado": {
-        "folga": 68544,
-        "minimo": 216456,
+        "folga": 75067,
+        "minimo": 209933,
         "ordem": [
           [
             "Companhia de Luz",
-            30544
+            36000
           ],
           [
             "Banco Verde",
-            38000
+            39067
           ],
           [
             "Cartão Azul",
@@ -122,7 +148,7 @@
           "Há dívidas sem taxa informada: o resultado é uma estimativa."
         ],
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 2.850,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.164,56\n- Folga real disponível após despesas vitais: R$ 685,44\n- Comparativo Banco Central (SGS 22022, ref. 10/2026): seu rotativo está em 448,0% a.a. contra a média oficial de 446,0% a.a.\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 2.164,56\n- Folga mensal segura para acordos: R$ 685,44\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche): Companhia de Luz -> Banco Verde -> Cartão Azul\n- Alternativa Bola de Neve (essenciais primeiro, depois menor saldo): Companhia de Luz -> Cartão Azul -> Banco Verde\n- Economia estimada em juros até quitar tudo no Avalanche: R$ 5.194,01\n- Proteção contra juros abusivos: verifique o teto legal de 100% sobre a dívida original do rotativo (Lei 14.690/2023).\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor; [2] Lei 14.690/2023 (Teto de juros do rotativo), Art. 28; [3] Código de Processo Civil (Lei 13.105/2015), Art. 833",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 2.850,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.099,33\n- Folga real disponível após despesas vitais: R$ 750,67\n- Comparativo Banco Central (SGS 22022, ref. 10/2026): seu rotativo está em 448,0% a.a. contra a média oficial de 446,0% a.a.\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 2.099,33\n- Folga mensal segura para acordos: R$ 750,67\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche): Companhia de Luz -> Banco Verde -> Cartão Azul\n- Alternativa Bola de Neve (essenciais primeiro, depois menor saldo): Companhia de Luz -> Cartão Azul -> Banco Verde\n- Economia estimada em juros até quitar tudo no Avalanche: R$ 4.280,93\n- Proteção contra juros abusivos: verifique o teto legal de 100% sobre a dívida original do rotativo (Lei 14.690/2023).\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor; [2] Lei 14.690/2023 (Teto de juros do rotativo), Art. 28; [3] Código de Processo Civil (Lei 13.105/2015), Art. 833",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": false,
@@ -534,7 +560,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "cbf8aa92-34cb-4940-b19f-16d38efe64d8",
+              "transacao_id": "2be2077a-e47a-4fea-bf75-657d2a36b78a",
               "data": "2026-11-30",
               "hora": "22:30:00",
               "valor_centavos": 80000,
@@ -665,7 +691,7 @@
       "parciais": [],
       "erro": null,
       "observado": {
-        "atipicos": 4,
+        "atipicos": 5,
         "a_noite": 3,
         "noite": {
           "meses": [
@@ -724,14 +750,19 @@
           "sem_horario": 0
         },
         "compra": {
-          "id": "0b767edc-060f-4605-998c-cb13e94a6b53",
+          "id": "3215ac96-a6d4-4b22-b3ce-7dcd09ab7b83",
           "descricao": "Tênis em promoção",
           "valor_centavos": 45000,
-          "criada_em": "2026-12-01T10:22:06.235343Z",
-          "libera_em": "2026-12-03T10:22:06.235343Z",
+          "criada_em": "2026-12-01T14:37:47.315206Z",
+          "libera_em": "2026-12-03T14:37:47.315206Z",
           "situacao": "esperando",
           "decidida_em": null,
-          "cabe_no_mes": true
+          "cabe_no_mes": true,
+          "tipo": "compra",
+          "parcela_centavos": null,
+          "meses": null,
+          "quita": [],
+          "impacto": null
         },
         "exemplos": [
           [
@@ -771,21 +802,21 @@
       "observado": {
         "30": {
           "pontos": 30,
-          "furo": 0.5652,
+          "furo": 0.5651,
           "dia": "2026-11-05",
-          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,40. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
+          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,16. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
         },
         "60": {
           "pontos": 60,
-          "furo": 0.5652,
+          "furo": 0.5651,
           "dia": "2026-11-05",
-          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,40. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
+          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,16. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
         },
         "90": {
           "pontos": 90,
-          "furo": 0.5652,
+          "furo": 0.5651,
           "dia": "2026-11-05",
-          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,40. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
+          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,16. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
         },
         "antecedencia_dias": 4
       }
@@ -931,7 +962,7 @@
       "erro": null,
       "observado": {
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 01/12/2026) ou do CDI (13,65% a.a., ref. 27/11/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\n2. DE ONDE VÊM OS CRITÉRIOS:\n- Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.\n- Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [2]. Para a reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [3].\n- Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [4]",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 01/12/2026) ou do CDI (13,65% a.a., ref. 30/11/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\n2. DE ONDE VÊM OS CRITÉRIOS:\n- Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.\n- Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [2]. Para a reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [3].\n- Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [4]",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": true,
@@ -975,6 +1006,527 @@
           "pode_contestar_pix": false,
           "prazos_simulados": []
         }
+      }
+    },
+    {
+      "jornada": "rosangela1",
+      "persona": "rosangela_43",
+      "passou": true,
+      "criterios": {
+        "transcreve_o_audio": true,
+        "le_os_3_prints": true,
+        "data_hora_e_valor_de_cada_linha": true,
+        "encontra_9_envios_para_apostas": true,
+        "soma_1100_reais": true,
+        "mostra_que_foram_de_noite": true
+      },
+      "parciais": [
+        "A pergunta \"Você reconhece esses envios?\" é feita na tela, depois do envio, com botão para ouvir.",
+        "Apostas são reconhecidas pela descrição e pelo contador de depois da proibição, não por lista de operadoras."
+      ],
+      "erro": null,
+      "observado": {
+        "chat": {
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. COMO ENVIAR O EXTRATO:\n- Mande as fotos na tela Início, no botão de enviar extrato. Pode escolher várias de uma vez. Depois eu mostro o que achei.",
+          "transcricao": "Meu dinheiro tá sumindo e eu não ou sei pra onde vai, vou mandar a foto do extrato.",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 389538,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "envios": [
+          {
+            "id": "9c48beb5-de0b-4ae4-bdf5-cc1307cdf7ed",
+            "nome_arquivo": "print1.png",
+            "status": "concluido",
+            "transacoes_importadas": 8,
+            "avisos": [
+              "Há datas sem o ano na imagem: usamos a ocorrência mais recente de cada uma. Confira.",
+              "Lido por reconhecimento de imagem: confira os valores.",
+              "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas."
+            ],
+            "recebido_em": "2026-12-01T14:37:54.315588Z"
+          },
+          {
+            "id": "5a673b94-cabe-4973-a7f1-07b3bae68336",
+            "nome_arquivo": "print2.png",
+            "status": "concluido",
+            "transacoes_importadas": 7,
+            "avisos": [
+              "Há datas sem o ano na imagem: usamos a ocorrência mais recente de cada uma. Confira.",
+              "Lido por reconhecimento de imagem: confira os valores.",
+              "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
+              "1 transação(ões) já estavam importadas e não entraram de novo."
+            ],
+            "recebido_em": "2026-12-01T14:38:12.430876Z"
+          },
+          {
+            "id": "b06b2b71-1d36-435c-b4d0-e4a86c6b0252",
+            "nome_arquivo": "print3.png",
+            "status": "concluido",
+            "transacoes_importadas": 6,
+            "avisos": [
+              "Há datas sem o ano na imagem: usamos a ocorrência mais recente de cada uma. Confira.",
+              "Lido por reconhecimento de imagem: confira os valores.",
+              "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
+              "1 transação(ões) já estavam importadas e não entraram de novo."
+            ],
+            "recebido_em": "2026-12-01T14:38:28.523437Z"
+          }
+        ],
+        "a_mais": [],
+        "a_menos": [],
+        "apostas": {
+          "quantidade": 9,
+          "apostado_centavos": 110000,
+          "noturnas": 9
+        }
+      }
+    },
+    {
+      "jornada": "rosangela2",
+      "persona": "rosangela_43",
+      "passou": true,
+      "criterios": {
+        "cofre_ligado": true,
+        "mostra_o_que_saiu_em_48_horas": true,
+        "manda_trocar_a_senha": true,
+        "manda_baixar_o_limite_do_pix": true,
+        "indica_atendimento_no_sus": true,
+        "resposta_falada": true
+      },
+      "parciais": [
+        "Os passos e o roteiro de conversa estão na tela Proteger a conta, com botão para ouvir.",
+        "O aviso do cofre aparece quando a pessoa abre o app, sem notificação."
+      ],
+      "erro": null,
+      "observado": {
+        "chat": {
+          "texto": "Comece pela sua conta: troque a senha do aplicativo do banco e a do celular, apague a digital ou o rosto de outra pessoa e remova os aparelhos que não são seus.\n\nNo aplicativo do banco, baixe o limite do Pix. Um aumento pedido depois só vale após pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [1].\n\nPara conversar sem briga, escolha uma hora calma, conte o que você viu sem acusar e diga o que esse dinheiro paga em casa. Pergunte o que está acontecendo e combinem proteção, não castigo.\n\nSe o dinheiro foi para apostas: elas estão proibidas no Brasil desde 25/09/2026 (MP 1.394/2026, art. 1º) [2].\n\nO SUS atende de graça e com sigilo, inclusive quem convive com quem aposta, pelo aplicativo Meu SUS Digital [3]. Presencialmente, comece pela unidade básica de saúde, que pode encaminhar ao CAPS [4].\n\nSe houver ameaça ou risco para alguém, ligue 190. No PANDORA, em Guardião, abra “Proteger a conta” e ligue o Cofre do Benefício. O PANDORA não vê nem bloqueia a conta de ninguém.",
+          "transcricao": "Não ou fui eu que fiz esses Pix, como eu faço pra ele não mecher mais no meu dinheiro sem brigar com ele?",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2",
+            "Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa) Art. 1",
+            "Ministério da Saúde: riscos das apostas on-line e atendimento no SUS",
+            "Ministério da Saúde: riscos das apostas on-line e atendimento no SUS"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "analista",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 1029228,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "cofre": {
+          "ligado": true,
+          "limite_centavos": 5000,
+          "horas": 48,
+          "creditos": [
+            {
+              "data_hora": "2026-10-17T06:40:00-03:00",
+              "descricao": "CREDITO BOLSA FAMILIA",
+              "valor_centavos": 70000,
+              "saiu_centavos": 32000,
+              "saidas": [
+                {
+                  "data_hora": "2026-10-17T23:12:00-03:00",
+                  "descricao": "PIX ENVIADO BET.BR APOSTAS",
+                  "valor_centavos": 12000,
+                  "aposta": true
+                },
+                {
+                  "data_hora": "2026-10-18T02:05:00-03:00",
+                  "descricao": "PIX ENVIADO JOGOS ONLINE BET",
+                  "valor_centavos": 20000,
+                  "aposta": true
+                }
+              ],
+              "calculo": {
+                "fonte": "motor_deterministico",
+                "entradas": [
+                  {
+                    "nome": "Benefício que entrou em 17/10/2026",
+                    "valor": "R$ 700,00"
+                  },
+                  {
+                    "nome": "Saídas acima de R$ 50,00 nas 48 horas seguintes (2)",
+                    "valor": "R$ 320,00"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "jornada": "rosangela3",
+      "persona": "rosangela_43",
+      "passou": true,
+      "criterios": {
+        "envelopes_do_essencial": true,
+        "gas_vem_do_extrato": true,
+        "essencial_antes_da_divida": true,
+        "agua_em_primeiro": true,
+        "agiota_fora_do_plano": true,
+        "mostra_480_de_juros_60_por_cento": true,
+        "chat_poe_a_agua_primeiro": true,
+        "chat_indica_a_defensoria": true,
+        "explica_que_agiotagem_e_crime_com_fonte": true,
+        "nao_manda_enfrentar_o_credor": true,
+        "resposta_falada": true,
+        "resumo_da_semana_numa_mensagem": true
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "envelopes": {
+          "alimentacao": 60000,
+          "agua_e_luz": 15000,
+          "gas": 5750,
+          "escola": null,
+          "transporte": 12000
+        },
+        "renda": 123500,
+        "sobra": 30750,
+        "dividas": [
+          [
+            "Embasa",
+            14750
+          ],
+          [
+            "Mercadinho do bairro",
+            0
+          ]
+        ],
+        "alertas": [
+          "Há dívidas sem taxa informada: o resultado é uma estimativa.",
+          "O empréstimo informal não entra no plano. Os R$ 160,00 que você paga nele por mês ficaram separados. Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190."
+        ],
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 1.235,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 927,50\n- Folga real disponível após despesas vitais: R$ 307,50\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 927,50\n- Folga mensal segura para acordos: R$ 147,50\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche e Bola de Neve coincidem): Embasa -> Mercadinho do bairro\n\n3. EMPRÉSTIMO COM PESSOA:\n- O empréstimo informal ficou fora da ordem de pagamento.\n- Cobrar juros acima do que a lei permite é crime de usura (Lei 1.521/1951, art. 4º) [1].\n- Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190. Não enfrente quem emprestou.",
+          "transcricao": "Com R$ 1.560 eu pago o que primeiro?",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Lei 1.521/1951, art. 4º (Usura como crime contra a economia popular) Art. 4"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 1463364,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "agiota": {
+          "texto": "Cobrar juros acima do que a lei permite numa dívida em dinheiro é crime de usura, com pena de detenção e multa (Lei 1.521/1951, art. 4º) [1].\n\nSe houver ameaça, ligue 190 e registre ocorrência. Não enfrente quem emprestou nem vá conversar sem apoio.\n\nAntes de mudar o pagamento, procure a Defensoria Pública. Leve anotado quanto pegou, quando, quanto já pagou e as mensagens de cobrança.\n\nNo PANDORA, cadastre a dívida como “Empréstimo informal (pessoa)” para ver quanto do que você pagou foi só juros. Ela fica fora do plano de pagamento.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Lei 1.521/1951, art. 4º (Usura como crime contra a economia popular) Art. 4"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "semana": "De 25/10 a 31/10: entraram R$ 210,00 e você gastou R$ 150,00. Para o essencial foram R$ 0,00. Houve 1 envio para apostas, somando R$ 150,00."
+      }
+    },
+    {
+      "jornada": "rafael1",
+      "persona": "rafael_39",
+      "passou": true,
+      "criterios": {
+        "le_o_extrato_das_duas_contas": true,
+        "escolhe_a_conta_do_cheque_especial": true,
+        "reconstroi_12_meses_dia_a_dia": true,
+        "24_de_30_dias_no_vermelho": true,
+        "zera_no_salario_e_volta_ao_vermelho": true,
+        "usa_a_taxa_do_contrato": true,
+        "custo_anual_na_ordem_da_ficha": true,
+        "compara_com_a_serie_25463": true,
+        "mostra_o_teto_de_8_por_cento": true,
+        "mostra_o_que_o_banco_cobrou": true,
+        "saldo_sem_limite_no_grafico": true
+      },
+      "parciais": [
+        "A ficha conecta os dois bancos pelo Open Finance; a jornada envia os dois extratos em CSV.",
+        "O gráfico do saldo está na tela de Dívidas."
+      ],
+      "erro": null,
+      "observado": {
+        "contas": [
+          {
+            "conta_id": "banco_a",
+            "nome": "banco_a",
+            "lancamentos": 120,
+            "ultimo": "2026-11-30",
+            "cobrancas_do_cheque": 12
+          },
+          {
+            "conta_id": "banco_b",
+            "nome": "banco_b",
+            "lancamentos": 48,
+            "ultimo": "2026-11-24",
+            "cobrancas_do_cheque": 0
+          }
+        ],
+        "mes": {
+          "mes": "2026-11",
+          "dias": 30,
+          "dias_no_vermelho": 24,
+          "pior_saldo_centavos": -300000,
+          "juros_centavos": 16905,
+          "completo": true
+        },
+        "custo": {
+          "no_periodo_centavos": 206447,
+          "por_mes_centavos": 16968,
+          "por_ano_centavos": 206447,
+          "por_dia_no_vermelho_centavos": 705
+        },
+        "na_media_por_ano": 193800,
+        "taxa": {
+          "mensal_percentual": "7.904214507290144976233511800",
+          "origem": "sua_divida",
+          "referencia": null
+        },
+        "media": {
+          "mensal_percentual": "7.42",
+          "origem": "media_bcb",
+          "referencia": "2026-10-01"
+        },
+        "observacoes": [
+          "O saldo de cada dia foi refeito a partir do saldo que você informou. Se faltar algum lançamento no extrato, ele sai diferente do que o banco mostra.",
+          "Os juros são uma estimativa por dia sobre o que ficou negativo. O IOF não entra na conta."
+        ]
+      }
+    },
+    {
+      "jornada": "rafael2",
+      "persona": "rafael_39",
+      "passou": true,
+      "criterios": {
+        "hoje_cerca_de_725_por_mes": true,
+        "sem_prazo_para_acabar": true,
+        "novo_de_8600_em_36_meses": true,
+        "parcela_cerca_de_329": true,
+        "cabe_na_margem_de_450": true,
+        "economia_cerca_de_396": true,
+        "alternativa_de_portabilidade": true,
+        "condicao_de_reduzir_o_limite": true,
+        "a_conversa_faz_a_conta": true,
+        "a_conversa_exige_o_limite": true,
+        "a_conversa_cita_a_portabilidade": true
+      },
+      "parciais": [
+        "A ficha cita a Resolução CMN 4.292/2013, revogada; o app cita a 5.057/2022, que está em vigor.",
+        "O aviso de que a dívida tende a crescer mostra os números caso o limite volte a ser usado."
+      ],
+      "erro": null,
+      "observado": {
+        "resposta": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. TROCA DE DÍVIDA, NA CONTA:\n- Hoje você paga R$ 725,51 por mês em Banco A, cheque especial (R$ 205,51) e Banco A, empréstimo (R$ 520,00).\n- Parte disso é só juro: paga todo mês e o saldo não cai.\n- Um empréstimo novo de R$ 8.600,00 em 3 anos, a 1,85% ao mês (a taxa do consignado que você já tem), teria parcela de R$ 329,33: R$ 396,18 a menos por mês.\n- Em 3 anos, os juros do empréstimo novo somam R$ 3.255,82. Seguindo como hoje, os juros somariam R$ 10.798,17 e você ainda deveria R$ 2.600,00.\n- Se continuar separando os mesmos R$ 725,51 por mês no empréstimo novo, você quita em 14 meses.\n- Condição: no mesmo dia, peça ao banco para reduzir o limite do cheque especial para R$ 500,00. Se o limite voltar a ser usado, o mês passa a R$ 534,84 e a dívida a R$ 11.200,00.\n- Outra saída é a portabilidade, sem usar margem consignável: levar o empréstimo para um banco com juros menores. Na mesma modalidade, o valor e o prazo novos não podem passar do saldo e do prazo que faltam (Resolução CMN 5.057/2022, art. 6º) [1].\n- Antes de assinar, peça o Custo Efetivo Total (CET) por escrito: a conta acima usa só os juros. Em Dívidas, o simulador de troca deixa mudar a taxa, o prazo e o limite.",
+        "troca": {
+          "dividas": [
+            {
+              "divida_id": "346dad50-e138-4bad-832a-7786678133a3",
+              "credor": "Banco A, cheque especial",
+              "modalidade": "cheque_especial",
+              "saldo_centavos": 260000,
+              "juros_mensal_percentual": "7.90",
+              "mensal_centavos": 20551,
+              "so_juros": true,
+              "meses_restantes": null,
+              "taxa_estimada": false
+            },
+            {
+              "divida_id": "9ee53f02-1d5b-436f-b2c4-032964f26d8e",
+              "credor": "Banco A, empréstimo",
+              "modalidade": "credito_pessoal",
+              "saldo_centavos": 600000,
+              "juros_mensal_percentual": "5.20",
+              "mensal_centavos": 52000,
+              "so_juros": false,
+              "meses_restantes": 19,
+              "taxa_estimada": false
+            }
+          ],
+          "mensal_hoje_centavos": 72551,
+          "acaba_em_meses": null,
+          "no_prazo": {
+            "pago_centavos": 1679817,
+            "juros_centavos": 1079817,
+            "ainda_deve_centavos": 260000
+          },
+          "novo": {
+            "valor_centavos": 860000,
+            "juros_mensal_percentual": "1.85",
+            "taxa_informada": false,
+            "meses": 36,
+            "parcela_centavos": 32933,
+            "juros_centavos": 325582,
+            "total_centavos": 1185582
+          },
+          "diferenca_mensal_centavos": 39618,
+          "cabe_na_margem": true,
+          "pagando_o_mesmo": {
+            "meses": 14,
+            "juros_centavos": 119956
+          },
+          "portabilidades": [
+            {
+              "divida_id": "9ee53f02-1d5b-436f-b2c4-032964f26d8e",
+              "credor": "Banco A, empréstimo",
+              "parcela_atual_centavos": 52000,
+              "parcela_nova_centavos": 41888,
+              "meses": 19,
+              "juros_atuais_centavos": 339981,
+              "juros_novos_centavos": 195879
+            }
+          ],
+          "se_o_limite_voltar": {
+            "limite_novo_centavos": 50000,
+            "mensal_centavos": 53484,
+            "divida_total_centavos": 1120000
+          },
+          "avisos": [
+            "O prazo estica: a dívida com Banco A, empréstimo acabaria em 19 meses, e o empréstimo novo vai até 36.",
+            "Usei a taxa do consignado que você já tem. A proposta nova pode vir com outra: informe os juros dela.",
+            "A conta usa só os juros. Peça o Custo Efetivo Total (CET) da proposta: IOF, seguro e tarifas entram nele."
+          ]
+        }
+      }
+    },
+    {
+      "jornada": "rafael3",
+      "persona": "rafael_39",
+      "passou": true,
+      "criterios": {
+        "so_calcula_com_o_saldo_informado": true,
+        "projeta_dia_a_dia": true,
+        "volta_ao_azul_no_salario": true,
+        "diz_quando_fica_negativo_de_novo": true,
+        "avisa_so_com_5_dias_ou_menos": true,
+        "sugere_so_o_que_reduz_juros": true,
+        "adia_o_mercado_para_o_pagamento_da_camila": true,
+        "os_juros_caem_com_as_mudancas": true,
+        "mostra_que_pagar_logo_apos_o_salario_custa_mais": true,
+        "nao_mexe_em_emprestimo": true,
+        "usa_o_saldo_guardado_para_o_aviso": true
+      },
+      "parciais": [
+        "A ficha sugere mudar escola, internet e cartão para os dias 11 a 15; nas contas dele isso aumenta os juros, então o app só sugere o que reduz e mostra quanto custaria pagar mais cedo (decisão da equipe).",
+        "O aviso aparece ao abrir o app, no Início; não há push, e-mail nem SMS."
+      ],
+      "erro": null,
+      "observado": {
+        "saldo_inicial_centavos": -270000,
+        "situacao": {
+          "dias_no_vermelho": 34,
+          "juros_centavos": 17279
+        },
+        "pior_saldo_centavos": -290540,
+        "volta_ao_azul": "2026-12-10",
+        "proximo_vermelho": {
+          "data": "2026-12-16",
+          "falta_centavos": 219000,
+          "volta_ao_azul": "2027-01-10",
+          "em_dias": 15,
+          "avisar": false
+        },
+        "mudancas": [
+          {
+            "tipo": "mudar_vencimento",
+            "descricao": "PAGAMENTO FATURA CARTAO",
+            "valor_centavos": 180000,
+            "de": "2026-12-16",
+            "para": "2026-12-23",
+            "entrada": "PIX RECEBIDO CAMILA",
+            "economia_centavos": 3164,
+            "dias_a_menos": 1
+          },
+          {
+            "tipo": "mudar_vencimento",
+            "descricao": "PAGAMENTO ALUGUEL",
+            "valor_centavos": 90000,
+            "de": "2026-12-12",
+            "para": "2026-12-23",
+            "entrada": "PIX RECEBIDO CAMILA",
+            "economia_centavos": 1659,
+            "dias_a_menos": 0
+          },
+          {
+            "tipo": "adiar_compra",
+            "descricao": "SUPERMERCADO",
+            "valor_centavos": 60000,
+            "de": "2026-12-17",
+            "para": "2026-12-23",
+            "entrada": "PIX RECEBIDO CAMILA",
+            "economia_centavos": 948,
+            "dias_a_menos": 0
+          }
+        ],
+        "com_as_mudancas": {
+          "dias_no_vermelho": 27,
+          "juros_centavos": 13799
+        },
+        "antecipacao": {
+          "descricoes": [
+            "CONTA DE ENERGIA",
+            "MENSALIDADE ESCOLA",
+            "PAGAMENTO FATURA CARTAO",
+            "CONTA DE INTERNET"
+          ],
+          "ate_dia": 15,
+          "juros_a_mais_centavos": 2124,
+          "dias_a_mais": 1
+        },
+        "taxa": {
+          "mensal_percentual": "7.904214507290144976233511800",
+          "origem": "sua_divida",
+          "referencia": null
+        },
+        "contas": [
+          "banco_a",
+          "banco_b"
+        ],
+        "observacoes": [
+          "A previsão repete o que costuma acontecer. Uma compra ou entrada diferente muda a conta.",
+          "Mudar um vencimento depende da empresa, e a primeira cobrança na data nova pode vir com os dias a mais. Não pague com atraso para seguir o calendário: multa e juros do atraso custam mais.",
+          "Os juros são uma estimativa por dia sobre o que ficar negativo. O IOF não entra na conta.",
+          "Somei as contas: a conta vale se o dinheiro passar de uma para a outra no mesmo dia. O banco cobra juros na conta que ficar negativa."
+        ]
       }
     }
   ]
