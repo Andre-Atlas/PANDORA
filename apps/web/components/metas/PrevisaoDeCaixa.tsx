@@ -104,7 +104,7 @@ function Resultado({ previsao }: { previsao: Previsao }) {
           <summary>Lançamentos que se repetem ({previsao.recorrentes.length})</summary>
           <ul className="pd-lista">
             {previsao.recorrentes.map((r) => (
-              <li key={`${r.descricao}-${r.valor_centavos}`}>
+              <li key={`${r.descricao}-${r.valor_centavos}-${r.proximas[0]}`}>
                 <span className="pd-lista-texto">
                   {r.descricao}
                   <span className="pd-apoio app-linha-propria">

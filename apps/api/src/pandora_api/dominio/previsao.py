@@ -27,6 +27,8 @@ Z_80 = 1.2816
 """A faixa mostrada cobre 80% dos casos, se o erro se comportar como no histórico."""
 TOLERANCIA_DE_VALOR = Decimal("0.35")
 LIMIAR_DE_ALERTA = 0.5
+DISTANCIA_ENTRE_QUINZENAS = 9
+"""Dias do mês entre as duas datas para contar como dois compromissos."""
 
 
 @dataclass(frozen=True)
@@ -283,7 +285,8 @@ def _alerta(furo: FuroDeCaixa | None, risco: float, horizonte: int, resultado_se
     return None
 
 
-def _chave(t: Transacao) -> tuple[bool, str]:
+def chave_da_recorrencia(t: Transacao) -> tuple[bool, str]:
+    """Se entra dinheiro e a descrição sem os números: é assim que um lançamento repetido é reconhecido."""
     texto = re.sub(r"[\d*/.\-]+", " ", t.descricao_mascarada.upper())
     return t.valor_centavos > 0, " ".join(texto.split())
 
@@ -294,15 +297,41 @@ def _mediana(valores: Sequence[int]) -> int:
     return ordenados[meio] if len(ordenados) % 2 else (ordenados[meio - 1] + ordenados[meio]) // 2
 
 
+def _duas_vezes_por_mes(itens: list) -> list[list]:
+    """Quinzena e adiantamento: o mesmo lançamento duas vezes por mês, em dois dias bem separados.
+
+    Devolve os dois grupos quando a separação é clara; senão, o grupo inteiro.
+    """
+    por_dia = {dia for dia, _ in itens}
+    meses = {(d.year, d.month) for d in por_dia}
+    if len(meses) < 3 or not 1.5 * len(meses) <= len(por_dia) <= 2.25 * len(meses):
+        return [itens]
+    dias = sorted(d.day for d in por_dia)
+    salto, corte = max((b - a, i) for i, (a, b) in enumerate(zip(dias, dias[1:], strict=False), start=1))
+    if salto < DISTANCIA_ENTRE_QUINZENAS:
+        return [itens]
+    divisa = dias[corte]
+    grupos = [[i for i in itens if i[0].day < divisa], [i for i in itens if i[0].day >= divisa]]
+    for grupo in grupos:
+        datas = {dia for dia, _ in grupo}
+        tipico = _mediana([d.day for d in datas])
+        if len(datas) > len({(d.year, d.month) for d in datas}) * 1.25:
+            return [itens]
+        if sum(_distancia_de_dias(d.day, tipico) <= 5 for d in datas) * 4 < len(datas) * 3:
+            return [itens]
+    return grupos
+
+
 def _recorrentes(historico, a_partir_de: date, horizonte: int) -> tuple[tuple[Recorrente, ...], set]:
     grupos: dict[tuple[bool, str], list] = {}
     for dia, t in historico:
-        grupos.setdefault(_chave(t), []).append((dia, t))
+        grupos.setdefault(chave_da_recorrencia(t), []).append((dia, t))
 
     fim = a_partir_de + timedelta(days=horizonte - 1)
     achados: list[Recorrente] = []
     usados: set = set()
-    for (_, descricao), itens in sorted(grupos.items()):
+    separados = [(chave, parte) for chave, itens in sorted(grupos.items()) for parte in _duas_vezes_por_mes(itens)]
+    for (_, descricao), itens in separados:
         # Duas faturas pagas no mesmo dia, com a mesma descrição, são um compromisso só, da soma.
         por_dia: dict[date, int] = {}
         for dia, t in itens:
