@@ -1,5 +1,5 @@
 {
-  "executado_em": "2026-12-01T06:44:25",
+  "executado_em": "2026-12-01T07:22:09",
   "meta": "pelo menos 12 de 15",
   "aprovadas": 15,
   "total": 15,
@@ -7,47 +7,47 @@
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 23.9
+      "segundos": 11.0
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 17.1
+      "segundos": 6.1
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 8.3
+      "segundos": 11.3
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 11.0
+      "segundos": 12.6
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 6.2
+      "segundos": 6.7
     },
     {
       "caso": "antonio1 foto e voz",
       "tipo": "multimodal",
-      "segundos": 5.2
+      "segundos": 5.6
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 9.2
+      "segundos": 10.3
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 6.5
+      "segundos": 13.8
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 0.7
+      "segundos": 2.3
     },
     {
       "caso": "julia3",
@@ -75,12 +75,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "d4832c56-b933-4e8c-aab5-1bdf3c51785f",
+          "id": "3416590e-bedb-4294-aa59-3a901deac6d2",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 2,
           "avisos": [],
-          "recebido_em": "2026-12-01T09:41:59.673542Z"
+          "recebido_em": "2026-12-01T10:20:34.248384Z"
         },
         "lidas": 2,
         "cet": "448",
@@ -413,7 +413,8 @@
               "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
             ],
             "prazo_med_dias": 80,
-            "id_fim_a_fim": null
+            "id_fim_a_fim": null,
+            "contatos_avisados": 0
           }
         },
         "boleto": {
@@ -463,7 +464,8 @@
               "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
             ],
             "prazo_med_dias": 80,
-            "id_fim_a_fim": null
+            "id_fim_a_fim": null,
+            "contatos_avisados": 0
           }
         },
         "juntos": {
@@ -532,7 +534,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "67d406e1-2c87-4b8c-b9bf-ba38bbc8c5a4",
+              "transacao_id": "cbf8aa92-34cb-4940-b19f-16d38efe64d8",
               "data": "2026-11-30",
               "hora": "22:30:00",
               "valor_centavos": 80000,
@@ -722,11 +724,11 @@
           "sem_horario": 0
         },
         "compra": {
-          "id": "bba2fc84-2543-4578-92bf-31430c0e9057",
+          "id": "0b767edc-060f-4605-998c-cb13e94a6b53",
           "descricao": "Tênis em promoção",
           "valor_centavos": 45000,
-          "criada_em": "2026-12-01T09:44:24.015210Z",
-          "libera_em": "2026-12-03T09:44:24.015210Z",
+          "criada_em": "2026-12-01T10:22:06.235343Z",
+          "libera_em": "2026-12-03T10:22:06.235343Z",
           "situacao": "esperando",
           "decidida_em": null,
           "cabe_no_mes": true
