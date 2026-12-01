@@ -11,6 +11,7 @@ from uuid import UUID
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
+from pandora_api.dominio.cofre import CreditoDeBeneficio, vigiar
 from pandora_api.dominio.contraproposta import Contraproposta, montar_contraproposta
 from pandora_api.dominio.dossie import montar_dossie
 from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada
@@ -107,6 +108,9 @@ class Diagnostico:
             [a.divida for a in self._dividas.mapa(usuario_id)],
             self._relogio.agora(),
         )
+
+    def cofre_do_beneficio(self, usuario_id: UUID) -> tuple[CreditoDeBeneficio, ...]:
+        return vigiar(self._historico(usuario_id), self._detector_apostas, self._relogio.agora())
 
     def atipicas(self, usuario_id: UUID, dias: int) -> list[tuple[Transacao, Atipica]]:
         """Saídas recentes fora do padrão da própria pessoa, da mais nova para a mais antiga."""

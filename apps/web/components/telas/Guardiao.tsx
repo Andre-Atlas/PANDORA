@@ -7,6 +7,7 @@ import { ForaDoPadrao, RetratoDasApostas } from "@/components/guardiao/Apostas";
 import { ComprasDaSemana, RegraDas48Horas } from "@/components/guardiao/Compras";
 import { DiarioDeHumor } from "@/components/guardiao/Diario";
 import { LinkGuiaAutoexclusao } from "@/components/guardiao/LinkGuiaAutoexclusao";
+import { LinkProtegerConta } from "@/components/guardiao/LinkProtegerConta";
 import { Travas } from "@/components/guardiao/Travas";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -99,6 +100,7 @@ function Apostas() {
       <RetratoDasApostas />
       <Travas />
       <LinkGuiaAutoexclusao />
+      <LinkProtegerConta />
       <LinkApoio />
     </>
   );

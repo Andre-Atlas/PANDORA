@@ -360,3 +360,22 @@ export const DADOS_DO_MED = {
     },
   ],
 };
+
+export const COFRE = {
+  ligado: true,
+  limite_centavos: 5_000,
+  horas: 48,
+  creditos: [
+    {
+      data_hora: "2026-10-17T06:40:00-03:00",
+      descricao: "CREDITO BOLSA FAMILIA",
+      valor_centavos: 70_000,
+      saiu_centavos: 32_000,
+      saidas: [
+        { data_hora: "2026-10-17T23:12:00-03:00", descricao: "PIX BET.BR", valor_centavos: 12_000, aposta: true },
+        { data_hora: "2026-10-18T00:00:00-03:00", descricao: "PIX ENVIADO ***", valor_centavos: 20_000, aposta: false },
+      ],
+      calculo: { fonte: "motor_deterministico", entradas: [] },
+    },
+  ],
+};

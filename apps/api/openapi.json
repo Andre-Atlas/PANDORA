@@ -2206,6 +2206,44 @@
         ]
       }
     },
+    "/protecao/beneficio": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "O que saiu da conta logo depois de o benefício cair (RF11)",
+        "description": "Olha os lançamentos enviados ou conectados: o PANDORA não vê a conta ao vivo nem bloqueia saída. `ligado` diz se a pessoa pediu o aviso; ligar e desligar é pela trava `cofre_do_beneficio`.",
+        "operationId": "cofre_do_beneficio",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CofreDoBeneficioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/atipicos": {
       "get": {
         "tags": [
@@ -5614,6 +5652,40 @@
         ],
         "title": "CodigoDeConvite"
       },
+      "CofreDoBeneficioSaida": {
+        "properties": {
+          "ligado": {
+            "type": "boolean",
+            "title": "Ligado",
+            "description": "A pessoa pediu o aviso (trava `cofre_do_beneficio`)."
+          },
+          "limite_centavos": {
+            "type": "integer",
+            "title": "Limite Centavos",
+            "description": "Só saídas acima deste valor entram."
+          },
+          "horas": {
+            "type": "integer",
+            "title": "Horas"
+          },
+          "creditos": {
+            "items": {
+              "$ref": "#/components/schemas/CreditoDeBeneficioSaida"
+            },
+            "type": "array",
+            "title": "Creditos",
+            "description": "Do mais novo para o mais antigo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ligado",
+          "limite_centavos",
+          "horas",
+          "creditos"
+        ],
+        "title": "CofreDoBeneficioSaida"
+      },
       "ComparacaoDaNoiteSaida": {
         "properties": {
           "desde": {
@@ -6583,6 +6655,47 @@
           "senha"
         ],
         "title": "Credenciais"
+      },
+      "CreditoDeBeneficioSaida": {
+        "properties": {
+          "data_hora": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Hora"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "saiu_centavos": {
+            "type": "integer",
+            "title": "Saiu Centavos"
+          },
+          "saidas": {
+            "items": {
+              "$ref": "#/components/schemas/SaidaVigiadaSaida"
+            },
+            "type": "array",
+            "title": "Saidas"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_hora",
+          "descricao",
+          "valor_centavos",
+          "saiu_centavos",
+          "saidas",
+          "calculo"
+        ],
+        "title": "CreditoDeBeneficioSaida"
       },
       "Decisao": {
         "type": "string",
@@ -9283,6 +9396,37 @@
         ],
         "title": "ResumoApostas"
       },
+      "SaidaVigiadaSaida": {
+        "properties": {
+          "data_hora": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Hora",
+            "description": "Meia-noite quando o extrato só informa o dia."
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos",
+            "description": "Positivo: quanto saiu."
+          },
+          "aposta": {
+            "type": "boolean",
+            "title": "Aposta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_hora",
+          "descricao",
+          "valor_centavos",
+          "aposta"
+        ],
+        "title": "SaidaVigiadaSaida"
+      },
       "Saude": {
         "properties": {
           "status": {
@@ -9837,7 +9981,8 @@
         "type": "string",
         "enum": [
           "pausa_noturna",
-          "aviso_pos_renda"
+          "aviso_pos_renda",
+          "cofre_do_beneficio"
         ],
         "title": "TipoTrava"
       },

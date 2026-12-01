@@ -4,6 +4,8 @@ Respostas que o app escreve sem o modelo de linguagem, porque ele errava ou podi
 
 Os temas 5 a 8 acompanham outras respostas (crise, recusa de recomendação, simulação). Neles, o parágrafo sem o trecho citado fica de fora, e a seção some quando falta o trecho essencial. O código está em `services/rag/src/pandora_rag/agents/secoes_fixas.py`. O tema 9 é uma orientação da tela, sem citação.
 
+O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
+
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
 
 Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4) e com o código sobre o acervo coletado (temas 5 a 8, 10 e 11). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
@@ -541,6 +543,22 @@ Art. 104-C. Compete concorrente e facultativamente aos órgãos públicos integr
 > **Pedido de ajuda:** [nome] pediu para você entrar em contato.
 
 A menção ao MED não tem trecho próprio no aviso; a base é a Resolução BCB 147/2021, já citada na verificação de golpe.
+
+## 12. Proteger a conta e conversar em casa (tela)
+
+- **Quando aparece:** na tela “Proteger a minha conta”, aberta pelo Guardião, pela pergunta sobre apostas depois do envio do extrato e pelo aviso do benefício.
+- **Fontes mostradas:** Resolução BCB 142/2021, art. 2º (limite do Pix e as 24 horas para aumentar) e a página do Ministério da Saúde sobre apostas e atendimento no SUS.
+- **Revisão:** pendente
+
+### Textos
+
+> **Deixe a senha só com você:** troque a senha do app do banco e a do celular; apague a digital ou o rosto de outra pessoa; remova os aparelhos que não são seus; sem essas opções, ligue para o banco pelo número do cartão.
+>
+> **Baixe o limite do Pix:** deixe o limite do dia e o da noite no valor que você costuma usar. Para aumentar de novo, o banco só libera depois de pelo menos 24 horas.
+>
+> **Como conversar:** hora calma; comece pelo que viu, sem rótulos; diga o que isso mexe na casa; pergunte e escute; combinem proteção, não castigo; ofereça ir junto ao SUS (unidade de saúde e CAPS). Com ameaça ou risco, 190; para conversar, CVV 188.
+
+A ficha da persona citava a autoexclusão nas operadoras autorizadas (Lei 14.790/2023). Com a proibição das apostas, a tela indica o bloqueio dos sites no aparelho, se a própria pessoa aceitar, e o SUS.
 
 ## Pontos para a equipe decidir
 

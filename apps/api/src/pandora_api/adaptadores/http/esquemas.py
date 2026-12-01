@@ -562,6 +562,29 @@ class SituacaoDoRepasse(Esquema):
     aviso: AvisoDoRepasseSaida | None = Field(description="Nulo quando não há o que avisar agora.")
 
 
+class SaidaVigiadaSaida(Esquema):
+    data_hora: datetime = Field(description="Meia-noite quando o extrato só informa o dia.")
+    descricao: str
+    valor_centavos: int = Field(description="Positivo: quanto saiu.")
+    aposta: bool
+
+
+class CreditoDeBeneficioSaida(Esquema):
+    data_hora: datetime
+    descricao: str
+    valor_centavos: int
+    saiu_centavos: int
+    saidas: list[SaidaVigiadaSaida]
+    calculo: Calculo
+
+
+class CofreDoBeneficioSaida(Esquema):
+    ligado: bool = Field(description="A pessoa pediu o aviso (trava `cofre_do_beneficio`).")
+    limite_centavos: int = Field(description="Só saídas acima deste valor entram.")
+    horas: int
+    creditos: list[CreditoDeBeneficioSaida] = Field(description="Do mais novo para o mais antigo.")
+
+
 class PixParaContestarSaida(Esquema):
     transacao_id: UUID
     data: date

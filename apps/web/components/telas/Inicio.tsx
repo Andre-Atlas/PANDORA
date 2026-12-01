@@ -6,6 +6,7 @@ import { AvisosRecebidos } from "@/components/apoio/AvisosRecebidos";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Falha } from "@/components/Estados";
 import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
+import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
@@ -15,6 +16,7 @@ import {
   listarTransacoes,
   listarTravas,
   obterAvisoDoRepasse,
+  obterCofre,
   obterRaioX,
   obterScore,
 } from "@/lib/api/cliente";
@@ -152,11 +154,17 @@ function Lembretes() {
   const { Cartao } = usePandora();
   const travas = useCarregar(listarTravas);
   const repasse = useCarregar(obterAvisoDoRepasse);
+  const cofre = useCarregar(obterCofre);
 
   // Sem resposta, o lembrete não aparece: a tela do Guardião mostra o erro.
   const valendo = travas.carga.tipo === "pronto" ? travas.carga.dados.filter((t) => t.valendo_agora) : [];
   const noturna = valendo.some((t) => t.tipo === "pausa_noturna");
   const aviso = repasse.carga.tipo === "pronto" ? repasse.carga.dados.aviso : null;
+  // O cofre só aparece para quem ligou o aviso e teve saída depois do último benefício.
+  const beneficio =
+    cofre.carga.tipo === "pronto" && cofre.carga.dados.ligado && cofre.carga.dados.creditos[0]?.saidas.length
+      ? cofre.carga.dados
+      : null;
   // Se o aviso detalhado falhar, o lembrete do dia escolhido continua aparecendo.
   const soODia = repasse.carga.tipo === "erro" && valendo.some((t) => t.tipo === "aviso_pos_renda");
 
@@ -169,6 +177,9 @@ function Lembretes() {
             calma.
           </p>
         </Cartao>
+      ) : null}
+      {beneficio ? (
+        <CartaoDoCofre credito={beneficio.creditos[0]} horas={beneficio.horas} limite={beneficio.limite_centavos} />
       ) : null}
       {aviso ? (
         <CartaoDoRepasse

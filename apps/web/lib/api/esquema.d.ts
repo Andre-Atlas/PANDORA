@@ -586,6 +586,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/protecao/beneficio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O que saiu da conta logo depois de o benefício cair (RF11)
+         * @description Olha os lançamentos enviados ou conectados: o PANDORA não vê a conta ao vivo nem bloqueia saída. `ligado` diz se a pessoa pediu o aviso; ligar e desligar é pela trava `cofre_do_beneficio`.
+         */
+        get: operations["cofre_do_beneficio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/atipicos": {
         parameters: {
             query?: never;
@@ -1444,6 +1464,26 @@ export interface components {
             /** Codigo */
             codigo: string;
         };
+        /** CofreDoBeneficioSaida */
+        CofreDoBeneficioSaida: {
+            /**
+             * Ligado
+             * @description A pessoa pediu o aviso (trava `cofre_do_beneficio`).
+             */
+            ligado: boolean;
+            /**
+             * Limite Centavos
+             * @description Só saídas acima deste valor entram.
+             */
+            limite_centavos: number;
+            /** Horas */
+            horas: number;
+            /**
+             * Creditos
+             * @description Do mais novo para o mais antigo.
+             */
+            creditos: components["schemas"]["CreditoDeBeneficioSaida"][];
+        };
         /**
          * ComparacaoDaNoiteSaida
          * @description Compras não essenciais e apostas à noite, nos dias difíceis e nos outros. Não prova causa.
@@ -1867,6 +1907,23 @@ export interface components {
             email: string;
             /** Senha */
             senha: string;
+        };
+        /** CreditoDeBeneficioSaida */
+        CreditoDeBeneficioSaida: {
+            /**
+             * Data Hora
+             * Format: date-time
+             */
+            data_hora: string;
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Saiu Centavos */
+            saiu_centavos: number;
+            /** Saidas */
+            saidas: components["schemas"]["SaidaVigiadaSaida"][];
+            calculo: components["schemas"]["Calculo"];
         };
         /**
          * Decisao
@@ -2937,6 +2994,24 @@ export interface components {
             aviso_legal: string;
             calculo: components["schemas"]["Calculo"];
         };
+        /** SaidaVigiadaSaida */
+        SaidaVigiadaSaida: {
+            /**
+             * Data Hora
+             * Format: date-time
+             * @description Meia-noite quando o extrato só informa o dia.
+             */
+            data_hora: string;
+            /** Descricao */
+            descricao: string;
+            /**
+             * Valor Centavos
+             * @description Positivo: quanto saiu.
+             */
+            valor_centavos: number;
+            /** Aposta */
+            aposta: boolean;
+        };
         /** Saude */
         Saude: {
             /**
@@ -3186,7 +3261,7 @@ export interface components {
          * TipoTrava
          * @enum {string}
          */
-        TipoTrava: "pausa_noturna" | "aviso_pos_renda";
+        TipoTrava: "pausa_noturna" | "aviso_pos_renda" | "cofre_do_beneficio";
         /** TokenOpenFinanceEntrada */
         TokenOpenFinanceEntrada: {
             /**
@@ -4994,6 +5069,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SituacaoDoRepasse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cofre_do_beneficio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CofreDoBeneficioSaida"];
                 };
             };
             /** @description Unauthorized */

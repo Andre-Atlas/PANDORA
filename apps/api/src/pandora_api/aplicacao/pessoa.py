@@ -201,10 +201,12 @@ class Travas:
             inicio, fim, dia_da_semana = inicio or time(23), fim or time(3), None
             if inicio == fim:
                 raise RespostaInvalida("O começo e o fim da pausa precisam ser diferentes.")
-        else:
+        elif tipo == TipoTrava.AVISO_POS_RENDA:
             if dia_da_semana is None or not 0 <= dia_da_semana <= 6:
                 raise RespostaInvalida("Escolha o dia da semana em que o dinheiro costuma entrar.")
             inicio = fim = None
+        else:
+            inicio = fim = dia_da_semana = None
         agora = self._relogio.agora()
         with self._trava:
             for existente in self._repo.do_usuario(usuario_id):

@@ -10,11 +10,13 @@ from fastapi import APIRouter, Query
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
     AvisoDoRepasseSaida,
+    CofreDoBeneficioSaida,
     ComprasANoiteSaida,
     ComprometidoSaida,
     CompromissoSaida,
     ContaQuePesaSaida,
     ContestacaoDePixSaida,
+    CreditoDeBeneficioSaida,
     DiaDaSemanaSaida,
     FuroDeCaixaSaida,
     Horizonte,
@@ -28,13 +30,16 @@ from pandora_api.adaptadores.http.esquemas import (
     Previsao,
     ReferenciaDoRepasse,
     ResumoApostas,
+    SaidaVigiadaSaida,
     SemanaDeComprasSaida,
     SituacaoDoRepasse,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
+from pandora_api.dominio.cofre import HORAS_DE_VIGIA, LIMITE_CENTAVOS
 from pandora_api.dominio.med import PRAZO_DO_MED_DIAS
+from pandora_api.dominio.travas import SituacaoTrava, TipoTrava
 
 previsao = APIRouter(tags=["previsao"], responses=respostas(401, 409))
 protecao = APIRouter(tags=["protecao"], responses=respostas(401))
@@ -242,6 +247,38 @@ def obter_aviso_do_repasse(usuario: UsuarioDep, c: ConteinerDep) -> SituacaoDoRe
             pausa_noturna_ativa=a.pausa_noturna_ativa,
             calculo=calculo(a.entradas),
         )
+    )
+
+
+@protecao.get(
+    "/protecao/beneficio",
+    summary="O que saiu da conta logo depois de o benefício cair (RF11)",
+    description=(
+        "Olha os lançamentos enviados ou conectados: o PANDORA não vê a conta ao vivo nem bloqueia saída. "
+        "`ligado` diz se a pessoa pediu o aviso; ligar e desligar é pela trava `cofre_do_beneficio`."
+    ),
+)
+def cofre_do_beneficio(usuario: UsuarioDep, c: ConteinerDep) -> CofreDoBeneficioSaida:
+    agora = c.relogio.agora()
+    ligado = any(
+        t.tipo == TipoTrava.COFRE_DO_BENEFICIO and t.situacao(agora) != SituacaoTrava.DESLIGADA
+        for t in c.travas.listar(usuario.id)
+    )
+    return CofreDoBeneficioSaida(
+        ligado=ligado,
+        limite_centavos=LIMITE_CENTAVOS,
+        horas=HORAS_DE_VIGIA,
+        creditos=[
+            CreditoDeBeneficioSaida(
+                data_hora=x.data_hora,
+                descricao=x.descricao,
+                valor_centavos=x.valor_centavos,
+                saiu_centavos=x.saiu_centavos,
+                saidas=[SaidaVigiadaSaida.model_validate(s) for s in x.saidas],
+                calculo=calculo(x.entradas),
+            )
+            for x in c.diagnostico.cofre_do_beneficio(usuario.id)
+        ],
     )
 
 

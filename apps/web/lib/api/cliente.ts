@@ -48,6 +48,7 @@ import type {
   Simulacao,
   SimulacaoDeRenovacao,
   SituacaoDoRepasse,
+  CofreDoBeneficio,
   SugestaoDeHumor,
   Suitability,
   TipoAviso,
@@ -418,6 +419,7 @@ export const responderSuitability = (respostas: Record<string, string>) =>
 
 export const obterApostas = (sinal?: AbortSignal) => pedir<ResumoApostas>("/apostas", {}, sinal);
 
+export const obterCofre = (sinal?: AbortSignal) => pedir<CofreDoBeneficio>("/protecao/beneficio", {}, sinal);
 export const obterAvisoDoRepasse = (sinal?: AbortSignal) =>
   pedir<SituacaoDoRepasse>("/apostas/repasse", {}, sinal);
 
