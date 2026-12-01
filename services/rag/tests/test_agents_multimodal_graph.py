@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from reportlab.pdfgen import canvas
 from typer.testing import CliRunner
 
@@ -19,6 +20,7 @@ from pandora_rag.agents.voz import SintetizadorVoz
 from pandora_rag.cli import app
 
 
+@pytest.mark.ao_vivo
 def test_grafo_multimodal_extrato_pdf_quebrado_estagio_2_aciona_coach_ao_vivo(tmp_path: Path):
     retr, orig = construir_retriever_padrao(usar_reranker=False, preferir_embutido=False)
     grafo = GrafoPandora(retriever=retr, origem_retriever=orig)
@@ -50,6 +52,7 @@ def test_grafo_multimodal_extrato_pdf_quebrado_estagio_2_aciona_coach_ao_vivo(tm
     assert "LEITURA MULTIMODAL DO CONTEÚDO ENVIADO" in res.resposta_final
 
 
+@pytest.mark.ao_vivo
 def test_grafo_multimodal_audio_e_boleto_pdf_adulterado_com_tts_ao_vivo(tmp_path: Path):
     retr, orig = construir_retriever_padrao(usar_reranker=False, preferir_embutido=False)
     grafo = GrafoPandora(retriever=retr, origem_retriever=orig)
@@ -86,6 +89,7 @@ def test_grafo_multimodal_audio_e_boleto_pdf_adulterado_com_tts_ao_vivo(tmp_path
         assert store.obter_bytes(res.audio_saida.artefato_id)[:4] == b"RIFF"
 
 
+@pytest.mark.ao_vivo
 def test_cli_agent_multimodal_png_pix_crc_invalido_e_tts_ao_vivo(tmp_path: Path):
     qr_png = tmp_path / "pix_golpe.png"
     _desenhar_qr_png(
@@ -118,6 +122,7 @@ def test_cli_agent_multimodal_png_pix_crc_invalido_e_tts_ao_vivo(tmp_path: Path)
     assert tts_out.exists() and tts_out.read_bytes()[:4] == b"RIFF"
 
 
+@pytest.mark.ao_vivo
 def test_grafo_multimodal_audio_e_png_boleto_legitimo_ao_vivo(tmp_path: Path):
     retr, orig = construir_retriever_padrao(usar_reranker=False, preferir_embutido=False)
     grafo = GrafoPandora(retriever=retr, origem_retriever=orig)

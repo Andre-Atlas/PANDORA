@@ -3,9 +3,9 @@
 Rota pública: o app ainda não tem login e nada aqui guarda dado pessoal.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from pandora_api.adaptadores.http.dependencias import ConteinerDep
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, limite_de_chat
 from pandora_api.adaptadores.http.esquemas import CitacaoSaida, PerguntaChat, RespostaChat
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.portas.assistente import RespostaElpis
@@ -33,6 +33,8 @@ def saida_do_chat(r: RespostaElpis) -> RespostaChat:
         "Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o modelo. "
         "Pública, sem token: o app ainda não tem login. Leva de 8 a 15 s."
     ),
+    responses=respostas(429),
+    dependencies=[Depends(limite_de_chat)],
 )
 def perguntar(dados: PerguntaChat, c: ConteinerDep) -> RespostaChat:
     return saida_do_chat(c.chat.perguntar(dados.pergunta))

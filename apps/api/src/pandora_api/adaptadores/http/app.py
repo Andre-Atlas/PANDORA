@@ -13,6 +13,7 @@ API do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.
 
 - **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.
 - **Erros** em `application/problem+json`.
+- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.
 - Recursos que ainda não existem respondem **501** com a issue que vai implementá-los.
 - **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`. Não guardam dado pessoal.
 - **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.

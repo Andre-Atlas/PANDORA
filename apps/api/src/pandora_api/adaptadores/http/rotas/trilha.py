@@ -3,9 +3,9 @@
 Rotas públicas, como o chat: o conteúdo é o mesmo para todos e o progresso fica no navegador.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from pandora_api.adaptadores.http.dependencias import ConteinerDep
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, limite_de_chat
 from pandora_api.adaptadores.http.esquemas import EtapaTrilha, LicaoSaida, PorqueEntrada, RespostaChat
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.chat import saida_do_chat
@@ -30,7 +30,8 @@ def obter_licao(licao_id: str, c: ConteinerDep) -> LicaoSaida:
     "/trilha/licoes/{licao_id}/porque",
     summary="Por quê? A Elpis explica a resposta de uma questão, com fontes",
     description="Leva de 8 a 15 s, como o chat.",
-    responses=respostas(422, 503),
+    responses=respostas(422, 429, 503),
+    dependencies=[Depends(limite_de_chat)],
 )
 def explicar_resposta(licao_id: str, dados: PorqueEntrada, c: ConteinerDep) -> RespostaChat:
     return saida_do_chat(c.trilha.porque(licao_id, dados.pergunta_idx, dados.opcao))

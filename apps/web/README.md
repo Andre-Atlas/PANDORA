@@ -34,7 +34,7 @@ A URL da API vem de `NEXT_PUBLIC_PANDORA_API_URL` (padrão `http://localhost:800
 Fica **desligado por padrão**: sem a variável, o app não pede login e o Início mostra a demonstração (Carla), para testar as outras telas sem conta e sem enviar dados. Para ligar:
 
 ```bash
-cp apps/web/.env.example apps/web/.env.local   # e troque para NEXT_PUBLIC_PANDORA_DADOS_REAIS=1
+echo 'NEXT_PUBLIC_PANDORA_DADOS_REAIS=1' > apps/web/.env.local
 docker compose up -d db                        # banco da API em :5434
 cd apps/api && PANDORA_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora \
   uv run uvicorn pandora_api.principal:app --port 8000

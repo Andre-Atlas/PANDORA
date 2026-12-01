@@ -1,10 +1,12 @@
 /**
  * Fontes do guia de autoexclusão, conferidas no texto oficial.
  *
- * As regras de apostas mudaram em setembro de 2026 e ainda podem mudar: a
- * MP nº 1.394/2026 precisa ser votada pelo Congresso até `REVISAR_ATE`.
- * Depois dessa data, confira de novo cada fonte e o texto do guia, e atualize
- * `conferidoEm` e `REVISAR_ATE`. O teste de fontes falha para lembrar.
+ * As regras de apostas mudaram em setembro de 2026 e ainda podem mudar. Em
+ * 2026-11-30 a MP nº 1.394/2026 estava em vigor e aguardando a comissão mista,
+ * com prazo prorrogado até 04/03/2027. A revisão vem antes disso porque a
+ * Resolução BCB nº 584/2026 altera a nº 142/2021 a partir de 01/01/2027.
+ * Depois de `REVISAR_ATE`, confira de novo cada fonte e o texto do guia, e
+ * atualize `conferidoEm` e `REVISAR_ATE`. O teste de fontes falha para lembrar.
  */
 export interface Fonte {
   /** Como a norma aparece na citação, ex.: "Resolução BCB nº 142/2021, art. 2º". */
@@ -14,10 +16,10 @@ export interface Fonte {
   conferidoEm: string;
 }
 
-const CONFERIDO_EM = "2026-11-05";
+const CONFERIDO_EM = "2026-11-30";
 
-/** Prazo de deliberação da MP no Congresso (página da MPV 1394/2026). */
-export const REVISAR_ATE = "2026-11-23";
+/** Próxima revisão das fontes. O prazo da MP no Congresso é 04/03/2027. */
+export const REVISAR_ATE = "2027-01-04";
 
 export const FONTES = {
   proibicao: {

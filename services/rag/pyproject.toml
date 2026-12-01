@@ -62,3 +62,4 @@ pandora-ingestion = { path = "../../workers/ingestion", editable = true }
 [tool.pytest.ini_options]
 testpaths = ["tests", "../../evals/metrics/tests"]
 pythonpath = ["src", "../..", "../../workers/ingestion/src"]
+markers = ["ao_vivo: precisa de Ollama ou de modelos baixados; a CI roda com -m \"not ao_vivo\""]

@@ -16,3 +16,7 @@ services/rag/data/
 training/**/saida/
 mlruns/
 mlflow.db
+
+# Ambiente local de homologação (logs e PID do RAG) e pacotes de entrega
+.homolog/
+PANDORA-*.zip

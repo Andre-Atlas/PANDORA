@@ -335,13 +335,15 @@ flowchart LR
 
 A Camada 6 sustenta a execução distribuída entre **containers Docker** (banco transacional `:5434`, banco vetorial `:5433` e API FastAPI `:8000`), **processos nativos no host** (serviço cognitivo `:8010` com acesso à GPU Apple Silicon `MPS` e daemon `Ollama` `:11434`) e **fontes públicas externas**:
 
+Em homologação, um comando sobe tudo e confere as ligações: `scripts/homolog.sh` (`parar` e `status` também). Os contêineres escutam só na própria máquina (`127.0.0.1`).
+
 | Serviço / Processo | Porta Local | Onde Roda | Tecnologia / Imagem | Comando de Inicialização | Papel na Arquitetura |
 |---|---|---|---|---|---|
-| **App Web (PWA)** | `:3000` | Host (Node.js) | Next.js 16 + React 19 (`apps/web`) | `npm run dev` | Interface do usuário, fluxo de crise e consumo tipado da API |
+| **App Web (PWA)** | `:3000` | Docker ou Host | Next.js 16 + React 19 (`apps/web`) | `docker compose up -d web` ou `npm run dev` | Interface do usuário, fluxo de crise e consumo tipado da API |
 | **API Backend Hexagonal** | `:8000` | Docker ou Host | FastAPI + Python 3.12 (`apps/api`) | `docker compose up api` ou `uv run uvicorn pandora_api.principal:app --port 8000` | Regras de domínio, autenticação, consentimentos LGPD, Raio-X e cliente `AssistenteHttp` para o RAG |
 | **Serviço Cognitivo RAG & Agentes** | `:8010` | Host (MPS / GPU) | Python 3.12 + `sentence-transformers` + `LangGraph` (`services/rag`) | `cd services/rag && uv run pandora-rag servir` | Carrega `BAAI/bge-m3` e `bge-reranker-v2-m3` na GPU/MPS e expõe `GET /saude` e `POST /responder` |
 | **Banco Transacional da Aplicação** | `:5434` (`-> 5432`) | Docker (`docker-compose.yml` raiz) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora`) | `docker compose up -d db` | Armazena usuários, sessões, consentimentos, extratos e transações (isolado para `DELETE /eu/dados`) |
-| **Banco Vetorial do RAG** | `:5433` (`-> 5432`) | Docker ([`services/rag/docker-compose.yml`](../services/rag/docker-compose.yml)) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora_rag`) | `cd services/rag && docker compose up -d` | Armazena os chunks das 33 fontes oficiais e o índice vetorial HNSW de 1024 dimensões |
+| **Banco Vetorial do RAG** | `:5433` (`-> 5432`) | Docker ([`services/rag/docker-compose.yml`](../services/rag/docker-compose.yml)) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora_rag`) | `docker compose up -d db-rag` | Armazena os chunks das 33 fontes oficiais e o índice vetorial HNSW de 1024 dimensões |
 | **Servidor de Inferência LLM** | `:11434` | Host (Daemon Nativo) | `Ollama` (`qwen2.5:14b` e `qwen2.5:7b`) | `ollama serve` | Executa geração de respostas com citação (`14b`) e *Tool Calling* dos 7 agentes (`7b`) com custo zero |
 
 ### 8.1. Comunicação Rede Docker ↔ Host (`PANDORA_RAG_URL`)

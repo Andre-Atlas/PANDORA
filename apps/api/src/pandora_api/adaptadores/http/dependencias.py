@@ -26,6 +26,18 @@ def usuario_atual(token: Annotated[str, Depends(token_atual)], c: Annotated[Cont
     return c.contas.usuario_da_sessao(token)
 
 
+def _origem(request: Request) -> str:
+    return request.client.host if request.client else "desconhecida"
+
+
+def limite_de_auth(request: Request, c: Annotated[Conteiner, Depends(conteiner)]) -> None:
+    c.limites.auth.registrar(_origem(request))
+
+
+def limite_de_chat(request: Request, c: Annotated[Conteiner, Depends(conteiner)]) -> None:
+    c.limites.chat.registrar(_origem(request))
+
+
 ConteinerDep = Annotated[Conteiner, Depends(conteiner)]
 UsuarioDep = Annotated[Usuario, Depends(usuario_atual)]
 TokenDep = Annotated[str, Depends(token_atual)]

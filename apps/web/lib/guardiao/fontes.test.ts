@@ -21,7 +21,7 @@ describe("fontes do guia de autoexclusão", () => {
     const hoje = new Date().toISOString().slice(0, 10);
     expect(
       hoje <= REVISAR_ATE,
-      `Passou de ${REVISAR_ATE}, o prazo para o Congresso votar a MP nº 1.394/2026. ` +
+      `Passou de ${REVISAR_ATE}, a data de revisão do guia (a MP nº 1.394/2026 ainda pode mudar). ` +
         "Confira de novo as fontes e o texto do guia, e atualize conferidoEm e REVISAR_ATE em lib/guardiao/fontes.ts.",
     ).toBe(true);
   });

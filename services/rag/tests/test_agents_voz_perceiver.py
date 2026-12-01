@@ -5,6 +5,7 @@ import io
 import wave
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 from reportlab.graphics.barcode.common import I2of5
 from reportlab.lib.pagesizes import A4
@@ -34,6 +35,7 @@ def _barras_44_valida(banco: str = "001", valor_centavos: int = 119800) -> str:
     return f"{sem_dv[:4]}{dv}{sem_dv[4:]}"
 
 
+@pytest.mark.ao_vivo
 def test_normalizacao_voz_decodificacao_pyav_e_transcricao_real_whisper():
     texto = normalizar_transcricao_financeira_ptbr(
         "Meu CPF 123.456.789-00 pagou r$ 500 e 20 por cento via pix no med"
@@ -76,6 +78,7 @@ def test_tts_resumo_e_sintetizador_criam_wav_valido():
         assert wav_bytes[:4] == b"RIFF"
 
 
+@pytest.mark.ao_vivo
 def test_perceiver_audio_e_pdf_boleto_com_visual_injection_ao_vivo(tmp_path: Path):
     with ArtifactStore() as store:
         wav_ref = store.registrar_bytes(
@@ -110,6 +113,7 @@ def test_perceiver_audio_e_pdf_boleto_com_visual_injection_ao_vivo(tmp_path: Pat
         assert "123.456.789-00" not in (out.documento_ocr or "")
 
 
+@pytest.mark.ao_vivo
 def test_perceiver_imagem_print_whatsapp_com_vlm_real_em_quarentena(tmp_path: Path):
     with ArtifactStore() as store:
         img = Image.new("RGB", (760, 420), color="#ECE5DD")

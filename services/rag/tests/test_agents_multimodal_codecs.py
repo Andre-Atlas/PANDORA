@@ -150,6 +150,7 @@ def test_zxingcpp_le_itf25_e_qrcode_de_pdf_e_png(tmp_path: Path):
     assert achados_png["qr_pix_bruto"] == brcode
 
 
+@pytest.mark.ao_vivo
 def test_ingestao_adapter_descarta_pdf_incompleto_e_usa_estagio_2_vlm_ao_vivo(tmp_path: Path):
     pdf_path = tmp_path / "quebrado.pdf"
     c = canvas.Canvas(str(pdf_path))

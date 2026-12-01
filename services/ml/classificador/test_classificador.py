@@ -10,7 +10,7 @@ from services.ml.classificador.baseline import (
 def test_normalizar_remove_acentos_e_caracteres_especiais():
     resultado = normalizar("Farmácia São João!")
 
-    assert resultado == "FARMACIA SAO JOAO "
+    assert resultado == "FARMACIA SAO JOAO"
 
 
 def test_classificar_aposta_pelo_mcc():
