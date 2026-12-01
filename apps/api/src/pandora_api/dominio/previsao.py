@@ -50,6 +50,24 @@ class DiaPrevisto:
 
 
 @dataclass(frozen=True)
+class ContaQuePesa:
+    descricao: str
+    valor_centavos: int
+    """Positivo: quanto sai."""
+    data: date
+
+
+@dataclass(frozen=True)
+class FuroDeCaixa:
+    data: date
+    """Primeiro dia com saldo previsto negativo."""
+    falta_centavos: int
+    """O pior saldo até voltar a ficar positivo: quanto separar para não ficar no vermelho."""
+    causas: tuple[ContaQuePesa, ...]
+    """As maiores contas que se repetem entre a última entrada esperada e o dia do furo."""
+
+
+@dataclass(frozen=True)
 class PrevisaoDeCaixa:
     dias: tuple[DiaPrevisto, ...]
     saldo_inicial_centavos: int
@@ -63,6 +81,8 @@ class PrevisaoDeCaixa:
     historico_dias: int
     observacoes: tuple[str, ...]
     entradas: tuple[Entrada, ...]
+    furo: FuroDeCaixa | None = None
+    """Detalhe de `dia_do_furo`."""
 
     @property
     def total_entradas_centavos(self) -> int:
@@ -172,17 +192,19 @@ def prever(
         Entrada("Outras entradas por semana (ETS)", reais(arredondar_centavos(nivel_entradas))),
         Entrada("Outras saídas por semana (ETS)", reais(arredondar_centavos(nivel_saidas))),
     )
+    detalhe = _detalhar_furo(furo, dias, recorrentes) if furo else None
     return PrevisaoDeCaixa(
         tuple(dias),
         inicial,
         informado,
         round(risco, 4),
         furo,
-        _alerta(furo, risco, horizonte, None if informado else saldo),
+        _alerta(detalhe, risco, horizonte, None if informado else saldo),
         recorrentes,
         cobertos,
         tuple(observacoes),
         entradas_usadas,
+        detalhe,
     )
 
 
@@ -217,7 +239,30 @@ def _chance_de_negativo(saldo: int, desvio: float) -> float:
     return 0.5 * math.erfc(saldo / (desvio * math.sqrt(2)))
 
 
-def _alerta(furo: date | None, risco: float, horizonte: int, resultado_sem_saldo: int | None) -> str | None:
+CONTAS_QUE_PESAM = 3
+
+
+def _detalhar_furo(quando: date, dias: Sequence[DiaPrevisto], recorrentes: Sequence[Recorrente]) -> FuroDeCaixa:
+    trecho = []
+    for dia in dias:
+        if dia.data >= quando:
+            if dia.saldo_centavos >= 0:
+                break
+            trecho.append(dia.saldo_centavos)
+    entradas = [d for r in recorrentes if r.valor_centavos > 0 for d in r.proximas if d < quando]
+    desde = max(entradas, default=dias[0].data)
+    causas = [
+        ContaQuePesa(r.descricao, -r.valor_centavos, d)
+        for r in recorrentes
+        if r.valor_centavos < 0
+        for d in r.proximas
+        if desde <= d <= quando
+    ]
+    causas.sort(key=lambda c: (-c.valor_centavos, c.data, c.descricao))
+    return FuroDeCaixa(quando, -min(trecho), tuple(causas[:CONTAS_QUE_PESAM]))
+
+
+def _alerta(furo: FuroDeCaixa | None, risco: float, horizonte: int, resultado_sem_saldo: int | None) -> str | None:
     if resultado_sem_saldo is not None:
         if resultado_sem_saldo >= 0:
             return None
@@ -226,9 +271,12 @@ def _alerta(furo: date | None, risco: float, horizonte: int, resultado_sem_saldo
             f"de {reais(-resultado_sem_saldo)}. Confira se o saldo de hoje cobre a diferença."
         )
     if furo is not None:
+        pesam = ", ".join(f"{c.descricao} ({reais(c.valor_centavos)})" for c in furo.causas)
         return (
-            f"Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de {furo:%d/%m}. "
-            "Ainda dá tempo de se preparar."
+            f"Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de {furo.data:%d/%m}, "
+            f"faltando cerca de {reais(furo.falta_centavos)}. "
+            + (f"O que mais pesa antes disso: {pesam}. " if pesam else "")
+            + "Ainda dá tempo de separar esse valor."
         )
     if risco >= LIMIAR_DE_ALERTA:
         return f"Há chance de o saldo ficar negativo nos próximos {horizonte} dias. Vale acompanhar de perto."
@@ -255,9 +303,12 @@ def _recorrentes(historico, a_partir_de: date, horizonte: int) -> tuple[tuple[Re
     achados: list[Recorrente] = []
     usados: set = set()
     for (_, descricao), itens in sorted(grupos.items()):
-        itens.sort(key=lambda item: item[0])
-        recentes = itens[-12:]
-        valores = [t.valor_centavos for _, t in recentes]
+        # Duas faturas pagas no mesmo dia, com a mesma descrição, são um compromisso só, da soma.
+        por_dia: dict[date, int] = {}
+        for dia, t in itens:
+            por_dia[dia] = por_dia.get(dia, 0) + t.valor_centavos
+        recentes = sorted(por_dia.items())[-12:]
+        valores = [valor for _, valor in recentes]
         tipico = _mediana(valores)
         if not tipico:
             continue

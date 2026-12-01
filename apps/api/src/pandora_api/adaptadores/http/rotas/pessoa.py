@@ -11,6 +11,10 @@ from pandora_ingestion.mascara import mascarar
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
     ClasseSimulada,
+    CompraEmEsperaEntrada,
+    CompraEmEsperaSaida,
+    ComprasEmEsperaSaida,
+    DecisaoDaCompra,
     DegrauDaReserva,
     MetaAlteracao,
     MetaEntrada,
@@ -22,6 +26,7 @@ from pandora_api.adaptadores.http.esquemas import (
     ReservaSaida,
     SimulacaoEntrada,
     SimulacaoSaida,
+    SobraDoMesSaida,
     SuitabilityEntrada,
     SuitabilitySaida,
     TravaEntrada,
@@ -32,6 +37,7 @@ from pandora_api.adaptadores.http.rotas.comum import calculo
 from pandora_api.dominio.calculo import Entrada
 from pandora_api.dominio.dinheiro import reais
 from pandora_api.dominio.erros import RespostaInvalida
+from pandora_api.dominio.espera import CompraEmEspera, SobraDoMes
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.suitability import PERGUNTAS, ResultadoSuitability
 from pandora_api.dominio.travas import Trava
@@ -122,11 +128,13 @@ def obter_reserva(
         guardado_centavos=r.guardado_centavos,
         guardado_informado=r.guardado_informado,
         essencial_centavos=r.essencial_centavos,
+        dias_protegidos=r.dias_protegidos,
         degraus=[DegrauDaReserva.model_validate(d) for d in r.degraus],
         calculo=calculo(
             (
                 Entrada("Gastos essenciais por mês", reais(r.essencial_centavos)),
                 Entrada("Guardado", reais(r.guardado_centavos) if r.guardado_informado else "não informado"),
+                Entrada("Dias protegidos = guardado × 30 ÷ essenciais", str(r.dias_protegidos)),
             )
         ),
     )
@@ -245,4 +253,79 @@ def manter_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> TravaS
 )
 def apagar_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
     c.travas.apagar(usuario.id, trava_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Regra das 48 horas ------------------------------------------------------
+
+
+def _compra(compra: CompraEmEspera, sobra: SobraDoMes | None, c) -> CompraEmEsperaSaida:
+    return CompraEmEsperaSaida(
+        id=compra.id,
+        descricao=compra.descricao,
+        valor_centavos=compra.valor_centavos,
+        criada_em=compra.criada_em,
+        libera_em=compra.libera_em,
+        situacao=compra.situacao(c.relogio.agora()),
+        decidida_em=compra.decidida_em,
+        cabe_no_mes=sobra.cabe(compra.valor_centavos) if sobra else None,
+    )
+
+
+@travas.get("/compras-em-espera", summary="Compras anotadas pela Regra das 48 Horas (RF11)")
+def listar_compras_em_espera(usuario: UsuarioDep, c: ConteinerDep) -> ComprasEmEsperaSaida:
+    sobra = c.esperas.sobra_do_mes(usuario.id)
+    entradas = (
+        (
+            Entrada("Renda menos gastos essenciais", reais(sobra.folga_centavos)),
+            Entrada("Parcelas das dívidas", reais(sobra.parcelas_centavos)),
+            Entrada("Metas com prazo, por mês", reais(sobra.metas_centavos)),
+            Entrada("Livre no mês = primeiro − os outros dois", reais(sobra.livre_centavos)),
+        )
+        if sobra
+        else (Entrada("Livre no mês", "falta a renda: envie um extrato ou informe no perfil"),)
+    )
+    return ComprasEmEsperaSaida(
+        itens=[_compra(x, sobra, c) for x in c.esperas.listar(usuario.id)],
+        sobra=sobra and SobraDoMesSaida.model_validate(sobra),
+        calculo=calculo(entradas),
+    )
+
+
+@travas.post(
+    "/compras-em-espera",
+    status_code=status.HTTP_201_CREATED,
+    summary="Anotar uma compra para decidir em 48 horas",
+    description="O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.",
+    responses=_ESCRITA,
+)
+def anotar_compra(dados: CompraEmEsperaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> CompraEmEsperaSaida:
+    descricao = mascarar(" ".join(dados.descricao.split()))
+    if not descricao:
+        raise RespostaInvalida("Diga o que você quer comprar.")
+    compra = c.esperas.anotar(usuario.id, descricao, dados.valor_centavos)
+    return _compra(compra, c.esperas.sobra_do_mes(usuario.id), c)
+
+
+@travas.patch(
+    "/compras-em-espera/{compra_id}",
+    summary="Registrar a decisão sobre uma compra",
+    description="Desistir vale a qualquer hora; `comprou` só depois das 48 horas.",
+    responses=_ESCRITA | respostas(404, 409),
+)
+def decidir_compra(
+    compra_id: UUID, dados: DecisaoDaCompra, usuario: UsuarioDep, c: ConteinerDep
+) -> CompraEmEsperaSaida:
+    compra = c.esperas.decidir(usuario.id, compra_id, dados.decisao)
+    return _compra(compra, c.esperas.sobra_do_mes(usuario.id), c)
+
+
+@travas.delete(
+    "/compras-em-espera/{compra_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Apagar uma anotação de compra",
+    responses=respostas(404),
+)
+def apagar_compra(compra_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.esperas.remover(usuario.id, compra_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

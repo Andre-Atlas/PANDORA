@@ -3,7 +3,7 @@
 import { Carregando, Falha } from "@/components/Estados";
 import { useCarregar } from "@/components/useCarregar";
 import { listarAtipicos, obterApostas } from "@/lib/api/cliente";
-import { dataCurta, nomeDoMes, porcento, reais } from "@/lib/formato";
+import { dataCurta, DIAS_DA_SEMANA, nomeDoMes, porcento, reais } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 /** O retrato das apostas (RF04), calculado pela API a partir das transações da pessoa. */
@@ -64,6 +64,37 @@ export function RetratoDasApostas() {
             ))}
           </ul>
         </>
+      ) : null}
+      {r.dias_da_semana.length > 0 ? (
+        <>
+          <h3 className="app-subtitulo">Dias da semana</h3>
+          <p>
+            O dia em que mais saiu: <strong>{DIAS_DA_SEMANA[r.dias_da_semana[0].dia]}</strong> (
+            {porcento(r.dias_da_semana[0].percentual)} do total).
+          </p>
+          <ul className="pd-lista">
+            {r.dias_da_semana.map((d) => (
+              <li key={d.dia}>
+                <span className="pd-lista-texto">
+                  {DIAS_DA_SEMANA[d.dia]}
+                  <span className="pd-apoio">
+                    {" "}
+                    · {d.quantidade} {d.quantidade === 1 ? "vez" : "vezes"}
+                  </span>
+                </span>
+                <strong className="pd-num">{reais(d.valor_centavos)}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {r.depois_da_proibicao > 0 ? (
+        <p>
+          <strong>
+            Desde a proibição (25/09/2026): {r.depois_da_proibicao}{" "}
+            {r.depois_da_proibicao === 1 ? "envio" : "envios"}, {reais(r.depois_da_proibicao_centavos)}.
+          </strong>
+        </p>
       ) : null}
       {r.operadoras.length > 0 ? <p className="pd-apoio">Aparecem: {r.operadoras.join(", ")}.</p> : null}
       <p className="pd-apoio">{r.aviso_legal}</p>

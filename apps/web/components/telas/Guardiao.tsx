@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LinkApoio } from "@/components/crise/LinkApoio";
 import { ForaDoPadrao, RetratoDasApostas } from "@/components/guardiao/Apostas";
+import { ComprasDaSemana, RegraDas48Horas } from "@/components/guardiao/Compras";
 import { LinkGuiaAutoexclusao } from "@/components/guardiao/LinkGuiaAutoexclusao";
 import { Travas } from "@/components/guardiao/Travas";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 export const ROTA_VERIFICACAO = "/guardiao/verificacao";
 
-const ABAS = ["Golpes", "Apostas"];
+const ABAS = ["Golpes", "Apostas", "Compras"];
 
 const PASSOS_MED = [
   ["Acione o MED no seu banco", "Quanto antes, melhor."],
@@ -21,7 +22,8 @@ const PASSOS_MED = [
 /**
  * Telas 6a e 6b da galeria. Na aba Golpes, a conferência de documentos e o
  * roteiro do MED; na aba Apostas, os números da pessoa, as travas, o guia de
- * autoexclusão (MP nº 1.394/2026) e o apoio.
+ * autoexclusão (MP nº 1.394/2026) e o apoio; na aba Compras, a Regra das 48
+ * Horas, o resumo da semana e o que saiu do padrão.
  */
 export function Guardiao() {
   const { CabecalhoMito, Segmento } = usePandora();
@@ -34,7 +36,9 @@ export function Guardiao() {
       </CabecalhoMito>
       <div className="pd-corpo">
         <Segmento rotulo="Área do Guardião" opcoes={ABAS} valor={aba} onChange={setAba} />
-        {aba === "Golpes" ? <Golpes /> : <Apostas />}
+        {aba === "Golpes" ? <Golpes /> : null}
+        {aba === "Apostas" ? <Apostas /> : null}
+        {aba === "Compras" ? <Compras /> : null}
       </div>
     </>
   );
@@ -76,12 +80,21 @@ function Golpes() {
   );
 }
 
+function Compras() {
+  return (
+    <>
+      <RegraDas48Horas />
+      <ComprasDaSemana />
+      <ForaDoPadrao />
+    </>
+  );
+}
+
 function Apostas() {
   return (
     <>
       <RetratoDasApostas />
       <Travas />
-      <ForaDoPadrao />
       <LinkGuiaAutoexclusao />
       <LinkApoio />
     </>

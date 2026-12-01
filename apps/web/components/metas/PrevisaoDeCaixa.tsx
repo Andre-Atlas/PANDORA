@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Carregando, Falha } from "@/components/Estados";
+import { SepararValor } from "@/components/SepararValor";
 import { useCarregar } from "@/components/useCarregar";
 import { obterPrevisao } from "@/lib/api/cliente";
 import type { Horizonte, Previsao } from "@/lib/api/tipos";
@@ -36,6 +37,32 @@ function Pontos({ horizonte }: { horizonte: Horizonte }) {
   return <Resultado previsao={carga.dados} />;
 }
 
+function Furo({ furo }: { furo: NonNullable<Previsao["furo"]> }) {
+  const dias = furo.dias_de_antecedencia;
+  return (
+    <>
+      <p>
+        Falta cerca de <strong>{reais(furo.falta_centavos)}</strong> em {dataCurta(furo.data)}
+        {dias > 0 ? `, daqui a ${dias} ${dias === 1 ? "dia" : "dias"}` : ""}.
+      </p>
+      {furo.causas.length > 0 ? (
+        <ul className="pd-lista">
+          {furo.causas.map((c) => (
+            <li key={`${c.descricao}-${c.data}`}>
+              <span className="pd-lista-texto">
+                {c.descricao}
+                <span className="pd-apoio app-linha-propria">vence por volta de {dataCurta(c.data)}</span>
+              </span>
+              <strong className="pd-num">{reais(c.valor_centavos)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <SepararValor centavos={furo.falta_centavos} para={`furo de ${dataCurta(furo.data)}`} />
+    </>
+  );
+}
+
 function Resultado({ previsao }: { previsao: Previsao }) {
   const { Selo, SeloCalculado, BlocoCalculado } = usePandora();
   const furo = previsao.dia_do_furo;
@@ -52,6 +79,7 @@ function Resultado({ previsao }: { previsao: Previsao }) {
         )}
       </div>
       {previsao.alerta_furo ? <p>{previsao.alerta_furo}</p> : null}
+      {previsao.furo ? <Furo furo={previsao.furo} /> : null}
       <p className="pd-apoio">
         Chance estimada de o saldo ficar negativo: {Math.round(previsao.probabilidade_furo * 100)}%.
         {previsao.saldo_informado

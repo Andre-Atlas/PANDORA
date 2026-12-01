@@ -1,6 +1,10 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
   Categoria,
+  CompraEmEspera,
+  ComprasEmEspera,
+  Comprometido,
+  Decisao,
   ConexaoOpenFinance,
   Conferencia,
   Consentimento,
@@ -9,6 +13,7 @@ import type {
   EtapaTrilha,
   Extrato,
   Horizonte,
+  Impulso,
   LancamentoAtipico,
   LicaoTrilha,
   Meta,
@@ -287,6 +292,24 @@ export const obterPrevisao = (horizonte: Horizonte, sinal?: AbortSignal) =>
   pedir<Previsao>(`/previsao${consulta({ horizonte })}`, {}, sinal);
 
 export const obterPiso = (sinal?: AbortSignal) => pedir<PisoDeRenda>("/orcamento/piso", {}, sinal);
+
+/** O que do mês que vem já está contratado em parcelas (RF13). */
+export const obterParcelas = (sinal?: AbortSignal) => pedir<Comprometido>("/orcamento/parcelas", {}, sinal);
+
+/* Compras à noite, resumo da semana e a Regra das 48 Horas (RF11). */
+
+export const obterImpulso = (sinal?: AbortSignal) => pedir<Impulso>("/impulso", {}, sinal);
+
+export const listarComprasEmEspera = (sinal?: AbortSignal) =>
+  pedir<ComprasEmEspera>("/compras-em-espera", {}, sinal);
+
+export const anotarCompra = (descricao: string, valorCentavos: number) =>
+  pedir<CompraEmEspera>("/compras-em-espera", post({ descricao, valor_centavos: valorCentavos }));
+
+export const decidirCompra = (compraId: string, decisao: Decisao) =>
+  pedir<CompraEmEspera>(`/compras-em-espera/${id(compraId)}`, patch({ decisao }));
+
+export const apagarCompra = (compraId: string) => pedir<void>(`/compras-em-espera/${id(compraId)}`, APAGAR);
 
 export const obterPerfil = (sinal?: AbortSignal) => pedir<Perfil>("/perfil", {}, sinal);
 

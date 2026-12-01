@@ -8,6 +8,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from pandora_api.dominio.encargos import e_encargo
+from pandora_api.dominio.mei import NegocioDoMes, separar
 from pandora_api.dominio.transacao import Categoria, Transacao
 
 FORA_DOS_GASTOS = frozenset({Categoria.RENDA, Categoria.TRANSFERENCIA, Categoria.INVESTIMENTO})
@@ -31,6 +33,10 @@ class RaioX:
     """Renda menos o Mínimo Existencial. Pode ser negativa: aí o essencial já não cabe na renda."""
     gastos: tuple[GastoCategoria, ...]
     transacoes_consideradas: int
+    encargos_centavos: int = 0
+    """Parte dos gastos que foi só juros, multa, IOF, anuidade ou tarifa."""
+    negocio: NegocioDoMes | None = None
+    """Dinheiro do MEI separado do da pessoa, quando o mês tem sinal de MEI."""
 
 
 def montar_raio_x(mes: str, transacoes: Iterable[Transacao]) -> RaioX:
@@ -52,4 +58,6 @@ def montar_raio_x(mes: str, transacoes: Iterable[Transacao]) -> RaioX:
         )
     )
     minimo = sum(g.essencial_centavos for g in gastos)
-    return RaioX(mes, renda, minimo, renda - minimo, gastos, len(do_mes))
+    encargos = -sum(t.valor_centavos for t in do_mes if t.categoria not in FORA_DOS_GASTOS and e_encargo(t))
+    negocio = separar(do_mes, FORA_DOS_GASTOS)
+    return RaioX(mes, renda, minimo, renda - minimo, gastos, len(do_mes), encargos, negocio)

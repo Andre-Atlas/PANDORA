@@ -14,6 +14,7 @@ from pandora_api.adaptadores.http.esquemas import (
     EntradaCalculo,
     ExtratoSaida,
     GastoPorCategoria,
+    NegocioDoMesSaida,
     PaginaTransacoes,
     ParcelaSaida,
     RaioX,
@@ -70,6 +71,8 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
         renda_centavos=r.renda_centavos,
         minimo_existencial_centavos=r.minimo_existencial_centavos,
         folga_centavos=r.folga_centavos,
+        encargos_centavos=r.encargos_centavos,
+        negocio=r.negocio and NegocioDoMesSaida.model_validate(r.negocio),
         gastos=[
             GastoPorCategoria(
                 categoria=g.categoria, total_centavos=g.total_centavos, essencial_centavos=g.essencial_centavos
@@ -84,6 +87,9 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
                     nome="Gastos essenciais (Mínimo Existencial)", valor=_reais(r.minimo_existencial_centavos)
                 ),
                 EntradaCalculo(nome="Folga = renda − Mínimo Existencial", valor=_reais(r.folga_centavos)),
+                EntradaCalculo(
+                    nome="Encargos (juros, multa, IOF, anuidade e tarifas)", valor=_reais(r.encargos_centavos)
+                ),
             ]
         ),
     )

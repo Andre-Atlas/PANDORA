@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APOSTAS, comSessao, CONFERENCIA, json, simularApi, TRAVA } from "@/test/apiFalsa";
 import { renderizar } from "@/test/renderizar";
+import type { CompraEmEspera } from "@/lib/api/tipos";
 import { Guardiao, ROTA_VERIFICACAO } from "./Guardiao";
 import { Verificacao } from "./Verificacao";
 
@@ -49,6 +50,78 @@ describe("Guardião", () => {
     api({ "GET /apostas": () => json({ ...APOSTAS, quantidade: 0 }) });
     await abrirApostas();
     expect(await screen.findByRole("heading", { name: "Nenhuma aposta encontrada" })).toBeInTheDocument();
+  });
+
+  it("mostra o dia da semana que mais pesa e o que saiu depois da proibição", async () => {
+    api({
+      "GET /apostas": () => json({ ...APOSTAS, depois_da_proibicao: 2, depois_da_proibicao_centavos: 15000 }),
+    });
+    await abrirApostas();
+    expect(await screen.findByText(/O dia em que mais saiu/)).toHaveTextContent("quarta");
+    expect(screen.getByText(/Desde a proibição/)).toHaveTextContent(/2 envios, R\$\s150,00/);
+  });
+
+  const SOBRA = {
+    folga_centavos: 100000,
+    parcelas_centavos: 20000,
+    metas_centavos: 0,
+    livre_centavos: 80000,
+  };
+  const COMPRA: CompraEmEspera = {
+    id: "c-1",
+    descricao: "Fone de ouvido",
+    valor_centavos: 30000,
+    criada_em: "2026-11-08T22:00:00-03:00",
+    libera_em: "2026-11-10T22:00:00-03:00",
+    situacao: "liberada",
+    decidida_em: null,
+    cabe_no_mes: true,
+  };
+
+  it("anota uma compra, mostra a que já esperou 48 horas e registra a desistência", async () => {
+    let itens = [COMPRA];
+    const simulada = api({
+      "GET /impulso": () =>
+        json({
+          semana: { desde: "2026-11-05", ate: "2026-11-11", total_centavos: 12000, media_semanal_centavos: 9000 },
+          noite: {
+            meses: ["2026-10"],
+            quantidade: 2,
+            total_centavos: 94000,
+            media_mensal_centavos: 94000,
+            dias_da_semana: [{ dia: 3, quantidade: 2, valor_centavos: 94000, percentual: "100.0" }],
+            com_horario: 10,
+            sem_horario: 0,
+          },
+          calculo: { fonte: "motor_deterministico", entradas: [] },
+        }),
+      "GET /compras-em-espera": () =>
+        json({ itens, sobra: SOBRA, calculo: { fonte: "motor_deterministico", entradas: [] } }),
+      "POST /compras-em-espera": () => json(COMPRA, 201),
+      "PATCH /compras-em-espera/c-1": () => {
+        itens = [{ ...COMPRA, situacao: "desistida", decidida_em: "2026-11-11T10:00:00-03:00" }];
+        return json(itens[0]);
+      },
+    });
+    await renderizar(<Guardiao />);
+    await userEvent.click(screen.getByRole("radio", { name: "Compras" }));
+
+    expect(await screen.findByText(/o valor cabe no mês/)).toBeInTheDocument();
+    expect(await screen.findByText(/A noite que mais pesa/)).toHaveTextContent(/R\$\s940,00.*quinta/);
+
+    await userEvent.type(screen.getByLabelText("O que você quer comprar"), "Tênis");
+    await userEvent.type(screen.getByLabelText("Preço (R$)"), "250");
+    await userEvent.click(screen.getByRole("button", { name: "Esperar 48 horas" }));
+    await waitFor(() =>
+      expect(simulada.chamadas.find((c) => c.rota === "POST /compras-em-espera")?.corpo).toEqual({
+        descricao: "Tênis",
+        valor_centavos: 25000,
+      }),
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: "Desisti" }));
+    expect(await screen.findByText(/você desistiu/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Comprei" })).not.toBeInTheDocument();
   });
 
   it("liga a trava na API e mostra a espera para desligar", async () => {

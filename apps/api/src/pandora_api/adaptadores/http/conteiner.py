@@ -16,7 +16,7 @@ from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.aplicacao.importacao import Importador
 from pandora_api.aplicacao.open_finance import OpenFinance
-from pandora_api.aplicacao.pessoa import Metas, Perfis, Reserva, Suitability, Travas
+from pandora_api.aplicacao.pessoa import Esperas, Metas, Perfis, Reserva, Suitability, Travas
 from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.trilha import Trilha
@@ -28,6 +28,7 @@ from pandora_api.portas.repositorios import (
     RepositorioConexoes,
     RepositorioConsentimentos,
     RepositorioDividas,
+    RepositorioEsperas,
     RepositorioExtratos,
     RepositorioMetas,
     RepositorioPerfis,
@@ -56,6 +57,7 @@ class Conteiner:
     diagnostico: Diagnostico
     perfis: Perfis
     metas: Metas
+    esperas: Esperas
     travas: Travas
     reserva: Reserva
     suitability: Suitability
@@ -95,6 +97,7 @@ class Motores:
     perfis: RepositorioPerfis
     travas: RepositorioTravas
     metas: RepositorioMetas
+    esperas: RepositorioEsperas
     suitability: RepositorioSuitability
     taxas: TaxasBCB
     detector_apostas: DetectorDeApostas
@@ -140,6 +143,7 @@ def montar(
         dividas,
         agregador.esperar,
     )
+    metas = Metas(motores.metas, casos_consentimento, relogio)
     return Conteiner(
         contas=Contas(usuarios, sessoes, hasher, relogio, duracao_sessao),
         consentimentos=casos_consentimento,
@@ -152,6 +156,7 @@ def montar(
                 motores.perfis,
                 motores.travas,
                 motores.metas,
+                motores.esperas,
                 motores.suitability,
                 financeiro.transacoes,
                 financeiro.extratos,
@@ -182,7 +187,8 @@ def montar(
         dividas=dividas,
         diagnostico=diagnostico,
         perfis=Perfis(motores.perfis, casos_consentimento, relogio),
-        metas=Metas(motores.metas, casos_consentimento, relogio),
+        metas=metas,
+        esperas=Esperas(motores.esperas, diagnostico, dividas, metas, casos_consentimento, relogio),
         travas=Travas(motores.travas, relogio),
         reserva=Reserva(diagnostico, motores.perfis, motores.taxas),
         suitability=Suitability(motores.suitability, casos_consentimento, relogio),

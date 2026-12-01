@@ -151,6 +151,7 @@ export const RAIO_X: RaioX = {
   renda_centavos: 285000,
   minimo_existencial_centavos: 95000,
   folga_centavos: 190000,
+  encargos_centavos: 0,
   gastos: [{ categoria: "MORADIA", total_centavos: 95000, essencial_centavos: 95000 }],
   calculo: {
     fonte: "motor_deterministico",
@@ -227,6 +228,7 @@ export const RESERVA: Reserva = {
   guardado_centavos: 50000,
   guardado_informado: true,
   essencial_centavos: 95000,
+  dias_protegidos: 15,
   degraus: [{ prazo: "1 mês", valor_centavos: 95000, nivel: "0.5263", meses_para_completar: null }],
   calculo: CALCULO,
 };
@@ -269,6 +271,9 @@ export const APOSTAS: ResumoApostas = {
   apos_receber_centavos: 20000,
   dias_desde_a_ultima: 6,
   meses: [],
+  dias_da_semana: [{ dia: 2, quantidade: 4, valor_centavos: 40000, percentual: "100.0" }],
+  depois_da_proibicao: 0,
+  depois_da_proibicao_centavos: 0,
   operadoras: ["BET EXEMPLO"],
   transacoes: [],
   aviso_legal: "Apostas de quota fixa estão proibidas.",

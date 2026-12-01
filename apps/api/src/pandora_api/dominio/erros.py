@@ -97,6 +97,18 @@ class MetaNaoEncontrada(ErroDominio):
     pass
 
 
+class CompraEmEsperaNaoEncontrada(ErroDominio):
+    pass
+
+
+class AindaEsperando(ErroDominio):
+    pass
+
+
+class CompraJaDecidida(ErroDominio):
+    pass
+
+
 class SuitabilityNaoRespondida(ErroDominio):
     pass
 

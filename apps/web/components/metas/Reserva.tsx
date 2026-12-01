@@ -41,6 +41,12 @@ export function Reserva({ onGuardado }: { onGuardado: (texto: string | null) => 
       {reserva ? (
         <>
           <SeloCalculado />
+          {reserva.guardado_informado ? (
+            <p>
+              Você já tem <strong>{reserva.dias_protegidos}</strong>{" "}
+              {reserva.dias_protegidos === 1 ? "dia" : "dias"} de gastos essenciais protegidos.
+            </p>
+          ) : null}
           <div className="app-degraus-reserva">
             {reserva.degraus.map((d) => (
               <div key={d.prazo} className="app-degrau-reserva">

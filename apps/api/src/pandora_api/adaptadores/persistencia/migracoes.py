@@ -184,4 +184,23 @@ MOTORES_FINANCEIROS = Migracao(
     ),
 )
 
-MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL, CONEXOES_OPEN_FINANCE, MOTORES_FINANCEIROS)
+ESPERA_DE_COMPRAS = Migracao(
+    4,
+    "regra das 48 horas: compras em espera",
+    (
+        """
+        CREATE TABLE compras_em_espera (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            descricao TEXT NOT NULL,
+            valor_centavos BIGINT NOT NULL CHECK (valor_centavos > 0),
+            criada_em TIMESTAMPTZ NOT NULL,
+            decisao TEXT,
+            decidida_em TIMESTAMPTZ
+        )
+        """,
+        "CREATE INDEX compras_em_espera_usuario ON compras_em_espera (usuario_id)",
+    ),
+)
+
+MIGRACOES: tuple[Migracao, ...] = (ESQUEMA_INICIAL, CONEXOES_OPEN_FINANCE, MOTORES_FINANCEIROS, ESPERA_DE_COMPRAS)

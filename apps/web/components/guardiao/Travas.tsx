@@ -7,11 +7,8 @@ import { Carregando, Erro, Falha } from "@/components/Estados";
 import { useAcao, useCarregar } from "@/components/useCarregar";
 import { ligarTrava, listarTravas, manterTrava, pedirDesligamento } from "@/lib/api/cliente";
 import type { TipoTrava, Trava, TravaEntrada } from "@/lib/api/tipos";
-import { dataEHora } from "@/lib/formato";
+import { dataEHora, DIAS_DA_SEMANA as DIAS } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
-
-/** 0 = segunda … 6 = domingo, como na API. */
-const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 
 const hora = (valor: string | null) => (valor ?? "").slice(0, 5);
 

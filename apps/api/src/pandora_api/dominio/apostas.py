@@ -13,11 +13,14 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from pandora_api.dominio.calculo import Entrada
 from pandora_api.dominio.dinheiro import reais
+from pandora_api.dominio.semana import DiaDaSemana, por_dia_da_semana
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, OrigemCategoria, Transacao
 
 NOITE_COMECA = 23
 NOITE_TERMINA = 6
 JANELA_POS_RENDA = timedelta(hours=24)
+INICIO_DA_PROIBICAO = date(2026, 9, 25)
+"""MP 1.394/2026. Dinheiro enviado para apostas a partir daqui foi para quem não pode recebê-lo."""
 
 AVISO_PROIBICAO = (
     "Desde 25/09/2026 as apostas de quota fixa estão proibidas no Brasil (MP nº 1.394/2026). "
@@ -66,6 +69,10 @@ class ResumoDeApostas:
     dias_desde_a_ultima: int | None
     operadoras: tuple[str, ...]
     transacoes: tuple[Transacao, ...]
+    dias_da_semana: tuple[DiaDaSemana, ...] = ()
+    """Só os dias em que houve aposta, do maior valor para o menor."""
+    depois_da_proibicao: int = 0
+    depois_da_proibicao_centavos: int = 0
 
     @property
     def perda_liquida_centavos(self) -> int:
@@ -86,6 +93,10 @@ class ResumoDeApostas:
             Entrada("Prêmios recebidos", reais(self.premios_centavos)),
             Entrada("Perda líquida = enviado − prêmios", reais(self.perda_liquida_centavos)),
             Entrada("Renda no período", reais(self.renda_centavos)),
+            Entrada(
+                f"Enviado desde {INICIO_DA_PROIBICAO:%d/%m/%Y} ({self.depois_da_proibicao} lançamentos)",
+                reais(self.depois_da_proibicao_centavos),
+            ),
         )
 
 
@@ -113,7 +124,7 @@ def a_noite(momento: datetime) -> bool:
 
 def resumir(transacoes: Sequence[Transacao], detector: Detector, desde: date, ate: date) -> ResumoDeApostas:
     def no_periodo(t: Transacao) -> bool:
-        return desde <= t.data_hora.astimezone(FUSO_DA_PESSOA).date() <= ate
+        return desde <= _dia(t.data_hora) <= ate
 
     do_periodo = [t for t in transacoes if no_periodo(t)]
     achadas = [(t, indicio) for t in do_periodo if (indicio := e_aposta(t, detector))]
@@ -133,7 +144,8 @@ def resumir(transacoes: Sequence[Transacao], detector: Detector, desde: date, at
         apostado, premios = por_mes.setdefault(t.mes, [0, 0])
         por_mes[t.mes] = [apostado + max(0, -t.valor_centavos), premios + max(0, t.valor_centavos)]
 
-    ultima = max((t.data_hora.astimezone(FUSO_DA_PESSOA).date() for t in saidas), default=None)
+    proibidas = [t for t in saidas if _dia(t.data_hora) >= INICIO_DA_PROIBICAO]
+    ultima = max((_dia(t.data_hora) for t in saidas), default=None)
     return ResumoDeApostas(
         desde=desde,
         ate=ate,
@@ -154,4 +166,12 @@ def resumir(transacoes: Sequence[Transacao], detector: Detector, desde: date, at
         dias_desde_a_ultima=(ate - ultima).days if ultima else None,
         operadoras=tuple(sorted({i.operadora for _, i in achadas if i.operadora})),
         transacoes=tuple(sorted(apostas, key=lambda t: t.data_hora, reverse=True)),
+        dias_da_semana=por_dia_da_semana((_dia(t.data_hora), -t.valor_centavos) for t in saidas),
+        depois_da_proibicao=len(proibidas),
+        depois_da_proibicao_centavos=-sum(t.valor_centavos for t in proibidas),
     )
+
+
+def _dia(momento: datetime) -> date:
+    return momento.astimezone(FUSO_DA_PESSOA).date()
+

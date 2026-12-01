@@ -9,8 +9,12 @@ from threading import Lock
 from uuid import UUID, uuid4
 
 from pandora_api.aplicacao.diagnostico import Diagnostico
+from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.erros import (
+    AindaEsperando,
+    CompraEmEsperaNaoEncontrada,
+    CompraJaDecidida,
     DadosInsuficientes,
     MetaNaoEncontrada,
     RespostaInvalida,
@@ -20,6 +24,7 @@ from pandora_api.dominio.erros import (
     TravaJaExiste,
     TravaNaoEncontrada,
 )
+from pandora_api.dominio.espera import CompraEmEspera, Decisao, SobraDoMes
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.perfil import Perfil
 from pandora_api.dominio.reserva import (
@@ -29,12 +34,14 @@ from pandora_api.dominio.reserva import (
     Degrau,
     SimulacaoDeReserva,
     degraus,
+    dias_protegidos,
     simular_reserva,
 )
 from pandora_api.dominio.suitability import ResultadoSuitability, avaliar
 from pandora_api.dominio.travas import HORAS_DE_RESFRIAMENTO, SituacaoTrava, TipoTrava, Trava
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.repositorios import (
+    RepositorioEsperas,
     RepositorioMetas,
     RepositorioPerfis,
     RepositorioSuitability,
@@ -91,6 +98,74 @@ class Metas:
         if meta is None:
             raise MetaNaoEncontrada()
         return meta
+
+
+class Esperas:
+    """A Regra das 48 Horas (RF11). O que sobra no mês vem do orçamento, das dívidas e das metas."""
+
+    def __init__(
+        self,
+        repositorio: RepositorioEsperas,
+        diagnostico: Diagnostico,
+        dividas: Dividas,
+        metas: Metas,
+        consentimentos,
+        relogio: Relogio,
+    ) -> None:
+        self._repo = repositorio
+        self._diagnostico = diagnostico
+        self._dividas = dividas
+        self._metas = metas
+        self._consentimentos = consentimentos
+        self._relogio = relogio
+        self._trava = Lock()
+
+    def listar(self, usuario_id: UUID) -> list[CompraEmEspera]:
+        """Sem decisão primeiro, da mais antiga para a mais nova; depois as decididas, da mais recente."""
+        todas = sorted(self._repo.do_usuario(usuario_id), key=lambda c: (c.criada_em, str(c.id)))
+        decididas = [c for c in todas if c.decisao]
+        return [c for c in todas if not c.decisao] + sorted(decididas, key=lambda c: c.decidida_em, reverse=True)
+
+    def anotar(self, usuario_id: UUID, descricao: str, valor_centavos: int) -> CompraEmEspera:
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        compra = CompraEmEspera(uuid4(), usuario_id, descricao, valor_centavos, self._relogio.agora())
+        self._repo.salvar(compra)
+        return compra
+
+    def decidir(self, usuario_id: UUID, compra_id: UUID, decisao: Decisao) -> CompraEmEspera:
+        """Desistir vale a qualquer hora; marcar como comprada, só depois da espera."""
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        with self._trava:
+            compra = self._da_pessoa(usuario_id, compra_id)
+            if compra.decisao:
+                raise CompraJaDecidida()
+            agora = self._relogio.agora()
+            if decisao == Decisao.COMPROU and agora < compra.libera_em:
+                raise AindaEsperando()
+            nova = replace(compra, decisao=decisao, decidida_em=agora)
+            self._repo.salvar(nova)
+            return nova
+
+    def remover(self, usuario_id: UUID, compra_id: UUID) -> None:
+        self._repo.remover(usuario_id, self._da_pessoa(usuario_id, compra_id).id)
+
+    def sobra_do_mes(self, usuario_id: UUID) -> SobraDoMes | None:
+        """Renda menos essenciais, parcelas das dívidas e o que as metas com prazo pedem por mês."""
+        orcamento = self._diagnostico.orcamento(usuario_id)
+        if orcamento is None:
+            return None
+        parcelas = sum(
+            a.divida.parcela_mensal_centavos or 0 for a in self._dividas.mapa(usuario_id) if a.divida.saldo_centavos
+        )
+        hoje = self._diagnostico.hoje()
+        metas = sum(m.aporte_mensal_necessario(hoje) or 0 for m in self._metas.listar(usuario_id))
+        return SobraDoMes(orcamento.folga_centavos, parcelas, metas)
+
+    def _da_pessoa(self, usuario_id: UUID, compra_id: UUID) -> CompraEmEspera:
+        compra = self._repo.por_id(usuario_id, compra_id)
+        if compra is None:
+            raise CompraEmEsperaNaoEncontrada()
+        return compra
 
 
 class Travas:
@@ -169,6 +244,10 @@ class SituacaoDaReserva:
     guardado_informado: bool
     essencial_centavos: int
     degraus: tuple[Degrau, ...]
+
+    @property
+    def dias_protegidos(self) -> int:
+        return dias_protegidos(self.essencial_centavos, self.guardado_centavos)
 
 
 class Reserva:

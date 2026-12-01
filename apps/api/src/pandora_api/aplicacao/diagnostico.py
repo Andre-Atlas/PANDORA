@@ -13,6 +13,7 @@ from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
 from pandora_api.dominio.dossie import montar_dossie
 from pandora_api.dominio.erros import DadosInsuficientes
+from pandora_api.dominio.impulso import Impulso, analisar
 from pandora_api.dominio.orcamento import (
     MESES_NA_MEDIA,
     Orcamento,
@@ -20,6 +21,7 @@ from pandora_api.dominio.orcamento import (
     montar_orcamento,
     montar_piso,
 )
+from pandora_api.dominio.parcelas import ComprometidoNoMes, comprometido
 from pandora_api.dominio.plano import Metodo, PlanoCalculado, montar_plano
 from pandora_api.dominio.previsao import HISTORICO_MINIMO_DIAS, PrevisaoDeCaixa, prever
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
@@ -70,6 +72,18 @@ class Diagnostico:
         if piso is None:
             raise DadosInsuficientes("São precisos pelo menos dois meses fechados com renda nos extratos.")
         return piso
+
+    def parcelas_comprometidas(self, usuario_id: UUID, mes: str | None) -> ComprometidoNoMes:
+        """O que do mês pedido (padrão: o próximo) já está contratado em parcelas, frente ao piso de renda."""
+        hoje = self.hoje()
+        mes = mes or _mes_seguinte(hoje)
+        historico = self._historico(usuario_id)
+        piso = montar_piso(self._raios_x(historico), mes)
+        dividas = [a.divida for a in self._dividas.mapa(usuario_id)]
+        return comprometido(historico, dividas, mes, piso.piso_centavos if piso else None)
+
+    def impulso(self, usuario_id: UUID) -> Impulso:
+        return analisar(self._historico(usuario_id), self.hoje())
 
     def apostas(self, usuario_id: UUID, meses: int) -> ResumoDeApostas:
         hoje = self.hoje()
@@ -143,11 +157,15 @@ class Diagnostico:
             raise DadosInsuficientes("Cadastre uma dívida ou conecte o banco para montar o plano.")
         return montar_plano(dividas, orcamento, metodo)
 
-    def previsao(self, usuario_id: UUID, horizonte: int, a_partir_de: date | None) -> PrevisaoDeCaixa:
+    def previsao(
+        self, usuario_id: UUID, horizonte: int, a_partir_de: date | None, saldo_na_partida: int | None = None
+    ) -> PrevisaoDeCaixa:
         inicio = a_partir_de or self.hoje()
-        perfil = self._perfis.do_usuario(usuario_id)
-        # O saldo informado é o de hoje: não serve de partida para outra data.
-        saldo = perfil.saldo_atual_centavos if perfil and inicio == self.hoje() else None
+        saldo = saldo_na_partida
+        if saldo is None and inicio == self.hoje():
+            # O saldo do perfil é o de hoje: não serve de partida para outra data.
+            perfil = self._perfis.do_usuario(usuario_id)
+            saldo = perfil.saldo_atual_centavos if perfil else None
         quais = _meses_ate(inicio, MESES_DE_HISTORICO)
         previsao = prever(self._transacoes.dos_meses(usuario_id, quais), inicio, horizonte, saldo)
         if previsao is None:
@@ -179,6 +197,10 @@ class Diagnostico:
 
     def _orcamento(self, usuario_id: UUID, raios_x: list[RaioX]) -> Orcamento | None:
         return montar_orcamento(raios_x, f"{self.hoje():%Y-%m}", self._perfis.do_usuario(usuario_id))
+
+
+def _mes_seguinte(dia: date) -> str:
+    return f"{dia.year + dia.month // 12:04d}-{dia.month % 12 + 1:02d}"
 
 
 def _meses_ate(dia: date, quantos: int) -> list[str]:

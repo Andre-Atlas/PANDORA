@@ -250,6 +250,36 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
         <p className="pd-apoio">Nenhum gasto classificado neste mês.</p>
       )}
 
+      {raioX.encargos_centavos > 0 ? (
+        <p>
+          <strong>{reais(raioX.encargos_centavos)}</strong> do que saiu no mês foi só encargo: juros, multa, IOF,
+          anuidade e tarifas.
+        </p>
+      ) : null}
+
+      {raioX.negocio ? (
+        <>
+          <h3 className="app-subtitulo">Seu MEI separado de você</h3>
+          <ul className="pd-lista">
+            {(
+              [
+                ["Entrou de clientes", raioX.negocio.entradas_centavos],
+                ["Saiu pelo negócio (guia e insumos)", raioX.negocio.saidas_centavos],
+                ["Sobrou no negócio", raioX.negocio.resultado_centavos],
+                ["Outras entradas suas", raioX.negocio.entradas_pessoais_centavos],
+                ["Seus gastos pessoais", raioX.negocio.gastos_pessoais_centavos],
+              ] as const
+            ).map(([nome, valor]) => (
+              <li key={nome}>
+                <span className="pd-lista-texto">{nome}</span>
+                <strong className="pd-num">{reais(valor)}</strong>
+              </li>
+            ))}
+          </ul>
+          <p className="pd-apoio">Se algo caiu no lado errado, corrija a categoria: o app aprende para os próximos.</p>
+        </>
+      ) : null}
+
       <details className="app-detalhes">
         <summary>Como foi calculado</summary>
         <BlocoCalculado linhas={raioX.calculo.entradas.map((e): [string, string] => [e.nome, e.valor])} />

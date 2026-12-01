@@ -15,6 +15,7 @@ from pandora_api.adaptadores.persistencia.memoria import (
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
     DividasEmMemoria,
+    EsperasEmMemoria,
     ExtratosEmMemoria,
     MetasEmMemoria,
     PerfisEmMemoria,
@@ -113,6 +114,7 @@ def repos():
         PerfisEmMemoria(),
         TravasEmMemoria(),
         MetasEmMemoria(),
+        EsperasEmMemoria(),
         SuitabilityEmMemoria(),
     )
 
