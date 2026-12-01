@@ -280,6 +280,18 @@ class PropostaDeRenovacao(Esquema):
     parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
 
 
+class ContrapropostaSaida(Esquema):
+    divida_id: UUID
+    credor: str
+    parcela_centavos: int | None = Field(description="Nulo quando não sobra renda para propor uma parcela.")
+    meses: int | None = Field(description="Meses para quitar com a proposta.")
+    comeca_em: str | None = Field(description="AAAA-MM, quando o plano só chega a esta dívida depois.")
+    taxa_proposta_anual: Decimal | None
+    texto: str = Field(description="Mensagem pronta para copiar, com os dados pessoais em branco.")
+    observacoes: list[str]
+    calculo: Calculo
+
+
 class SimulacaoDeRenovacao(Esquema):
     parcelas_atuais: int
     parcela_atual_centavos: int

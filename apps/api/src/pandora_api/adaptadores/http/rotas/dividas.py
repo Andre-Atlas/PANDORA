@@ -12,6 +12,7 @@ from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
     AlertaDivida,
     ComponenteScore,
+    ContrapropostaSaida,
     DividaAlteracao,
     DividaEntrada,
     DividaSaida,
@@ -145,6 +146,30 @@ def simular_renovacao(
         media_bcb_cet_anual=r.media_bcb_anual,
         serie_sgs=r.serie_sgs,
         calculo=calculo(r.entradas),
+    )
+
+
+@router.get(
+    "/dividas/{divida_id}/contraproposta",
+    summary="Mensagem de contraproposta ao credor, pronta para copiar (RF17)",
+    description=(
+        "Usa a parcela que o método Avalanche reserva para a dívida e a média do Banco Central. Nome, CPF e "
+        "contrato ficam em branco. O PANDORA não envia a mensagem e não a guarda."
+    ),
+    responses=respostas(404, 409),
+)
+def obter_contraproposta(divida_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> ContrapropostaSaida:
+    p = c.diagnostico.contraproposta(usuario.id, divida_id)
+    return ContrapropostaSaida(
+        divida_id=p.divida.divida.id,
+        credor=p.divida.divida.credor,
+        parcela_centavos=p.parcela_centavos,
+        meses=p.meses,
+        comeca_em=p.comeca_em,
+        taxa_proposta_anual=p.taxa_proposta_anual,
+        texto=p.texto,
+        observacoes=list(p.observacoes),
+        calculo=calculo(p.entradas),
     )
 
 

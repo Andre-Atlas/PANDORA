@@ -1,5 +1,6 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
+  Contraproposta,
   Categoria,
   CompraEmEspera,
   ComprasEmEspera,
@@ -286,6 +287,9 @@ export const alterarDivida = (dividaId: string, dados: Partial<DividaEntrada>) =
 
 export const simularRenovacao = (dividaId: string, proposta: PropostaDeRenovacao) =>
   pedir<SimulacaoDeRenovacao>(`/dividas/${id(dividaId)}/renovacao`, post(proposta));
+
+export const obterContraproposta = (dividaId: string, sinal?: AbortSignal) =>
+  pedir<Contraproposta>(`/dividas/${id(dividaId)}/contraproposta`, {}, sinal);
 
 export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
 

@@ -31,6 +31,19 @@ class Modalidade(StrEnum):
     OUTRA = "outra"
 
 
+NOMES_DAS_MODALIDADES: dict[Modalidade, str] = {
+    Modalidade.ROTATIVO_CARTAO: "Rotativo do cartão",
+    Modalidade.CHEQUE_ESPECIAL: "Cheque especial",
+    Modalidade.CREDITO_PESSOAL: "Crédito pessoal",
+    Modalidade.CONSIGNADO_INSS: "Consignado INSS",
+    Modalidade.CONSIGNADO: "Consignado",
+    Modalidade.FINANCIAMENTO: "Financiamento",
+    Modalidade.FINANCIAMENTO_IMOVEL: "Financiamento imobiliário",
+    Modalidade.SERVICO_ESSENCIAL: "Serviço essencial",
+    Modalidade.OUTRA: "Outra",
+}
+
+
 class OrigemDivida(StrEnum):
     MANUAL = "manual"
     OPEN_FINANCE = "open_finance"

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Copiar } from "@/components/Copiar";
 import { Carregando, Falha } from "@/components/Estados";
 import { useCarregar } from "@/components/useCarregar";
 import { obterDadosDoMed } from "@/lib/api/cliente";
 import type { PixParaContestar } from "@/lib/api/tipos";
 import { dataCurta, reais } from "@/lib/formato";
-import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 /**
  * Os dados que o banco pede para a devolução de um Pix (MED, RF08), prontos para copiar. O PANDORA
@@ -70,26 +70,5 @@ function PixNoPrazo() {
         ))}
       </ul>
     </>
-  );
-}
-
-function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
-  const { Botao } = usePandora();
-  const [aviso, setAviso] = useState<string | null>(null);
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(texto);
-      setAviso("Copiado.");
-    } catch {
-      setAviso("Não consegui copiar. Selecione o texto e copie à mão.");
-    }
-  }
-  return (
-    <div className="app-acoes">
-      <Botao variante="secundario" onClick={() => void copiar()}>
-        {rotulo}
-      </Botao>
-      <span role="status">{aviso}</span>
-    </div>
   );
 }

@@ -381,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dividas/{divida_id}/contraproposta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mensagem de contraproposta ao credor, pronta para copiar (RF17)
+         * @description Usa a parcela que o método Avalanche reserva para a dívida e a média do Banco Central. Nome, CPF e contrato ficam em branco. O PANDORA não envia a mensagem e não a guarda.
+         */
+        get: operations["obter_contraproposta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/score": {
         parameters: {
             query?: never;
@@ -1410,6 +1430,41 @@ export interface components {
              * @description Os Pix enviados ainda no prazo, do mais novo ao mais antigo.
              */
             pix: components["schemas"]["PixParaContestarSaida"][];
+        };
+        /** ContrapropostaSaida */
+        ContrapropostaSaida: {
+            /**
+             * Divida Id
+             * Format: uuid
+             */
+            divida_id: string;
+            /** Credor */
+            credor: string;
+            /**
+             * Parcela Centavos
+             * @description Nulo quando não sobra renda para propor uma parcela.
+             */
+            parcela_centavos: number | null;
+            /**
+             * Meses
+             * @description Meses para quitar com a proposta.
+             */
+            meses: number | null;
+            /**
+             * Comeca Em
+             * @description AAAA-MM, quando o plano só chega a esta dívida depois.
+             */
+            comeca_em: string | null;
+            /** Taxa Proposta Anual */
+            taxa_proposta_anual: string | null;
+            /**
+             * Texto
+             * @description Mensagem pronta para copiar, com os dados pessoais em branco.
+             */
+            texto: string;
+            /** Observacoes */
+            observacoes: string[];
+            calculo: components["schemas"]["Calculo"];
         };
         /** CorrecaoCategoria */
         CorrecaoCategoria: {
@@ -3945,6 +4000,67 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_contraproposta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                divida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContrapropostaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

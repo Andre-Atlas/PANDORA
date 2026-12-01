@@ -11,8 +11,9 @@ from uuid import UUID
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
+from pandora_api.dominio.contraproposta import Contraproposta, montar_contraproposta
 from pandora_api.dominio.dossie import montar_dossie
-from pandora_api.dominio.erros import DadosInsuficientes
+from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada
 from pandora_api.dominio.impulso import Impulso, analisar
 from pandora_api.dominio.orcamento import (
     MESES_NA_MEDIA,
@@ -156,6 +157,15 @@ class Diagnostico:
         if not any(a.divida.saldo_centavos for a in dividas):
             raise DadosInsuficientes("Cadastre uma dívida ou conecte o banco para montar o plano.")
         return montar_plano(dividas, orcamento, metodo)
+
+    def contraproposta(self, usuario_id: UUID, divida_id: UUID) -> Contraproposta:
+        """Carta para o credor com o que o método Avalanche reserva para esta dívida (RF17)."""
+        divida = next((a for a in self._dividas.mapa(usuario_id) if a.divida.id == divida_id), None)
+        if divida is None:
+            raise DividaNaoEncontrada()
+        if not divida.divida.saldo_centavos:
+            raise DadosInsuficientes("Esta dívida está com saldo zero.")
+        return montar_contraproposta(divida, self.plano(usuario_id, Metodo.AVALANCHE), self.hoje())
 
     def previsao(
         self, usuario_id: UUID, horizonte: int, a_partir_de: date | None, saldo_na_partida: int | None = None

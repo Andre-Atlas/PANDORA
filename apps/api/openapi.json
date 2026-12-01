@@ -1532,6 +1532,88 @@
         }
       }
     },
+    "/dividas/{divida_id}/contraproposta": {
+      "get": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Mensagem de contraproposta ao credor, pronta para copiar (RF17)",
+        "description": "Usa a parcela que o método Avalanche reserva para a dívida e a média do Banco Central. Nome, CPF e contrato ficam em branco. O PANDORA não envia a mensagem e não a guarda.",
+        "operationId": "obter_contraproposta",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContrapropostaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/score": {
       "get": {
         "tags": [
@@ -5078,6 +5160,94 @@
           "pix"
         ],
         "title": "ContestacaoDePixSaida"
+      },
+      "ContrapropostaSaida": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Centavos",
+            "description": "Nulo quando não sobra renda para propor uma parcela."
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses",
+            "description": "Meses para quitar com a proposta."
+          },
+          "comeca_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comeca Em",
+            "description": "AAAA-MM, quando o plano só chega a esta dívida depois."
+          },
+          "taxa_proposta_anual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxa Proposta Anual"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto",
+            "description": "Mensagem pronta para copiar, com os dados pessoais em branco."
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "parcela_centavos",
+          "meses",
+          "comeca_em",
+          "taxa_proposta_anual",
+          "texto",
+          "observacoes",
+          "calculo"
+        ],
+        "title": "ContrapropostaSaida"
       },
       "CorrecaoCategoria": {
         "properties": {

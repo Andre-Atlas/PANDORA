@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { BotaoConfirmado } from "@/components/Campos";
+import { CartaAoCredor } from "@/components/dividas/CartaAoCredor";
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
 import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
 import { Carregando, Erro, Falha } from "@/components/Estados";
@@ -250,6 +251,7 @@ function ListaDeDividas({ dividas, plano, onEditar, onRemovida }: ListaProps) {
             ))}
             {d.nota ? <p className="pd-apoio">{d.nota}</p> : null}
             {podeRenovar(d) ? <SimularRenovacao divida={d} /> : null}
+            {d.saldo_centavos > 0 ? <CartaAoCredor key={d.atualizada_em} divida={d} /> : null}
             {d.modalidade === "consignado_inss" && !podeRenovar(d) ? (
               <p className="pd-apoio">Para simular uma renovação, informe a parcela e quantas faltam.</p>
             ) : null}

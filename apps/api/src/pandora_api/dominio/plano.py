@@ -7,7 +7,7 @@ parcelas, na ordem do plano, e o que sobrar adianta a dívida da vez. Nada além
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
@@ -33,6 +33,8 @@ class Simulacao:
     juros_centavos: int | None
     primeiro_mes: dict[UUID, int]
     """Quanto vai para cada dívida no primeiro mês."""
+    primeiros_pagamentos: dict[UUID, tuple[tuple[int, int], ...]] = field(default_factory=dict)
+    """(mês, valor) dos dois primeiros pagamentos de cada dívida."""
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,7 @@ def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
     margens = {a.divida.id: margem for a in ordem if (margem := margem_de_juros(a)) is not None}
     juros_total = 0
     primeiro_mes: dict[UUID, int] = {a.divida.id: 0 for a in ordem}
+    primeiros: dict[UUID, tuple[tuple[int, int], ...]] = {}
     if not any(saldos.values()):
         return Simulacao(True, 0, 0, primeiro_mes)
     if folga <= 0:
@@ -108,6 +111,7 @@ def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
             saldos[i] += juros
             juros_total += juros
         restante = folga
+        pagos_no_mes = dict.fromkeys(saldos, 0)
         # Primeiro as parcelas contratadas, na ordem; depois o que sobrar adianta a dívida da vez.
         for adiantando in (False, True):
             for a in ordem:
@@ -119,11 +123,15 @@ def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
                 pago = min(quanto, restante)
                 saldos[i] -= pago
                 restante -= pago
-                if mes == 1:
-                    primeiro_mes[i] += pago
+                pagos_no_mes[i] += pago
+        if mes == 1:
+            primeiro_mes = pagos_no_mes
+        for i, pago in pagos_no_mes.items():
+            if pago and len(primeiros.get(i, ())) < 2:
+                primeiros[i] = (*primeiros.get(i, ()), (mes, pago))
         if not any(saldos.values()):
-            return Simulacao(True, mes, juros_total, primeiro_mes)
-    return Simulacao(False, None, None, primeiro_mes)
+            return Simulacao(True, mes, juros_total, primeiro_mes, primeiros)
+    return Simulacao(False, None, None, primeiro_mes, primeiros)
 
 
 def montar_plano(dividas: Sequence[DividaAnalisada], orcamento: Orcamento, metodo: Metodo) -> PlanoCalculado:

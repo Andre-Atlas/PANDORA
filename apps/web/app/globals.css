@@ -383,6 +383,12 @@ body {
 .app-med p {
   margin: 0;
 }
+.app-carta {
+  min-height: 18rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
 .app-codigo {
   font-family: ui-monospace, monospace;
   overflow-wrap: anywhere;

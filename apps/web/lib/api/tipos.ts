@@ -57,6 +57,7 @@ export type AvisoDoRepasse = Esquemas["AvisoDoRepasseSaida"];
 export type SituacaoDoRepasse = Esquemas["SituacaoDoRepasse"];
 export type PropostaDeRenovacao = Esquemas["PropostaDeRenovacao"];
 export type SimulacaoDeRenovacao = Esquemas["SimulacaoDeRenovacao"];
+export type Contraproposta = Esquemas["ContrapropostaSaida"];
 export type LancamentoAtipico = Esquemas["LancamentoAtipico"];
 export type Trava = Esquemas["TravaSaida"];
 export type TravaEntrada = Esquemas["TravaEntrada"];
