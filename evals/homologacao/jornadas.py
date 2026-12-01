@@ -36,10 +36,14 @@ from zoneinfo import ZoneInfo
 import httpx
 import pymupdf
 from dados_personas import (
+    FGTS_DA_FERNANDA,
     ROSANGELA,
     SALDO_DO_RAFAEL,
+    TRCT_DA_FERNANDA,
+    extrato_da_fernanda,
     extrato_do_lucas,
     extrato_do_rafael,
+    pdf_com_texto,
     prints_da_rosangela,
 )
 
@@ -881,6 +885,154 @@ def lucas3(c: Conta):
     return criterios, partes, visto
 
 
+SITUACAO_DA_FERNANDA = {
+    "caixa_centavos": 4_250_000,
+    "essencial_centavos": 559_000,
+    "parcela_do_seguro_centavos": 250_000,
+    "parcelas_do_seguro": 5,
+}
+"""Os números da ficha 09: R$ 42.500,00, R$ 5.590,00 por mês e cinco parcelas de R$ 2.500,00."""
+
+
+def fernanda1(c: Conta):
+    documentos = {
+        "trct": ("trct.pdf", pdf_com_texto(TRCT_DA_FERNANDA), "application/pdf"),
+        "fgts": ("fgts.pdf", pdf_com_texto(FGTS_DA_FERNANDA), "application/pdf"),
+    }
+    bruto = pedir(c.c, "POST", "/rescisao/conferencia", files=documentos)
+    r = bruto.json()
+    itens = {i["codigo"]: i for i in r["itens"]}
+    fgts = r["fgts"] or {}
+    chat = c.conversar("fernanda1", "Me pagaram tudo certo? E por que não consigo sacar o FGTS?")
+    texto = chat["texto"]
+    criterios = {
+        "le_o_termo_em_pdf": (r["salario_centavos"], r["anos_completos"], r["aviso_dias"]) == (480_000, 12, 66),
+        "aviso_de_66_dias_com_a_lei": itens["aviso_previo"]["esperado_centavos"] == 1_056_000
+        and "12.506" in itens["aviso_previo"]["base_legal"],
+        "confere_13_ferias_e_terco": all(
+            itens[k]["situacao"] == "confere" for k in ("decimo_terceiro", "ferias_proporcionais", "terco_de_ferias")
+        ),
+        "nada_a_menos_e_recebe_42500": r["a_menor_centavos"] == 0 and r["recebe_centavos"] == 4_250_000,
+        "fgts_no_saque_aniversario": fgts.get("saque_aniversario") is True and fgts["multa_centavos"] == 2_890_000,
+        "mostra_o_alienado_da_antecipacao": (fgts.get("alienado_centavos"), fgts.get("livre_centavos"))
+        == (1_650_000, 5_590_000),
+        "volta_ao_saque_rescisao_no_25o_mes": fgts.get("volta_valeria_em") == "2029-01-01"
+        and any("25º mês" in p["texto"] for p in fgts["paragrafos"]),
+        "cada_linha_com_base_legal": all(i["base_legal"] for i in r["itens"] if i["codigo"] != "liquido"),
+        "nada_pessoal_volta": not any(x in bruto.text for x in ("529.982", "120.12345", "FERNANDA")),
+        "a_conversa_explica_so_a_multa": contem(texto, "saque-aniversário") and contem(texto, "multa")
+        and cita(chat, "8.036", "8036"),
+        "a_conversa_leva_para_a_conferencia": contem(texto, "Saí do emprego"),
+    }
+    partes = [
+        "A ficha cita a Lei 13.932/2019; o app cita a Lei 8.036/1990 (arts. 18, 20, 20-A, 20-C e 20-D), que é a que está no acervo.",
+        "A conferência lê PDF com texto. Foto ou escaneado do TRCT pede os valores digitados.",
+        "As leis trabalhistas da conferência (CLT, Lei 4.090) aparecem na tela com link do Planalto; não estão no acervo.",
+    ]
+    visto = {"conferencia": {k: v for k, v in r.items() if k != "calculo"}, "chat": resumo(chat)}
+    return criterios, partes, visto
+
+
+def fernanda2(c: Conta):
+    envio = c.extrato("fernanda.csv", extrato_da_fernanda())
+    c.perfil(saldo_atual_centavos=SITUACAO_DA_FERNANDA["caixa_centavos"])
+    dados = c.get("/transicao/dados")
+    sem_cortes = c.post("/transicao/folego", SITUACAO_DA_FERNANDA)
+    cortes = [
+        {"descricao": "Plano de saúde individual", "economia_centavos": 50_000},
+        {"descricao": "Mercado", "economia_centavos": 15_000},
+        {"descricao": "Contas de casa", "economia_centavos": 8_000},
+    ]
+    com_cortes = c.post("/transicao/folego", {**SITUACAO_DA_FERNANDA, "ajustes": cortes})
+    do_app = c.post(
+        "/transicao/folego",
+        {
+            "caixa_centavos": dados["caixa_centavos"],
+            "essencial_centavos": dados["essencial_centavos"],
+            "parcela_do_seguro_centavos": (dados["seguro"] or {}).get("parcela_centavos", 0),
+            "parcelas_do_seguro": (dados["seguro"] or {}).get("restantes", 0),
+        },
+    )
+    chat = c.conversar("fernanda2", "Quantos meses eu aguento sem emprego?")
+    texto = chat["texto"]
+    prazo = str(do_app["meses"]).replace(".", ",").replace(",0", "")
+    criterios = {
+        "o_app_acha_o_caixa_e_o_custo": dados["caixa_centavos"] == 4_250_000 and dados["essencial_centavos"] == 559_000,
+        "acha_o_seguro_no_extrato": (dados["seguro"] or {}).get("parcela_centavos") == 250_000,
+        "9_8_meses_sem_cortes": sem_cortes["meses"] == "9.8",
+        "11_3_meses_com_3_cortes": com_cortes["meses_com_ajustes"] == "11.3",
+        "marca_o_mes_6": sem_cortes["reavaliar_no_mes"] == 6,
+        "o_consumo_sobe_quando_acaba_o_seguro": (
+            sem_cortes["sai_do_guardado_antes_centavos"],
+            sem_cortes["sai_do_guardado_depois_centavos"],
+        )
+        == (309_000, 559_000),
+        "mostra_a_conta_mes_a_mes": len(sem_cortes["linha"]) >= 9 and sem_cortes["calculo"]["entradas"],
+        "a_conversa_diz_o_prazo_da_api": f"{prazo} meses" in texto or f"{prazo} mês" in texto,
+        "a_conversa_marca_a_reavaliacao": contem(texto, "para rever o plano", "primeiro sem o seguro"),
+        "a_conversa_pede_para_conferir": contem(texto, "confira"),
+    }
+    partes = [
+        "A ficha diz que o app sugere os três cortes (plano de saúde individual pelo art. 30 da Lei 9.656/1998, mercado, contas): "
+        "no app a pessoa digita os cortes e o app mostra o efeito; ele não escolhe o que cortar.",
+        "No extrato do app o seguro aparece com uma parcela já recebida (1/5), então a conversa conta 4 parcelas; "
+        "a ficha conta 5. O número da ficha sai quando se informa 5 parcelas na tela.",
+    ]
+    visto = {
+        "envio": envio["status"],
+        "dados": dados,
+        "ficha": {k: v for k, v in sem_cortes.items() if k not in ("linha", "calculo")},
+        "com_cortes": com_cortes["meses_com_ajustes"],
+        "do_app": do_app["meses"],
+        "chat": resumo(chat),
+    }
+    return criterios, partes, visto
+
+
+def fernanda3(c: Conta):
+    opcoes = [
+        {"tipo": "amortizar", "descricao": "Abater o financiamento", "valor_centavos": 2_890_000, "reducao_na_parcela_centavos": 39_000},
+        {"tipo": "com_carencia", "descricao": "Previdência do gerente", "valor_centavos": 3_000_000, "carencia_meses": 24},
+        {"tipo": "negocio", "descricao": "Franquia de cosméticos", "valor_centavos": 3_500_000, "prazo_da_oferta": "2026-12-04"},
+    ]
+    # O contrato acabou em 19/11/2026 (o aviso de 66 dias conta): os 60 dias vão até 18/01/2027.
+    m = c.post("/transicao/decisoes", {**SITUACAO_DA_FERNANDA, "opcoes": opcoes, "saida": "2026-11-19"})
+    chat = c.conversar(
+        "fernanda3",
+        "É melhor usar a multa do FGTS para abater o financiamento, colocar na previdência que o gerente "
+        "ofereceu ou entrar na franquia?",
+    )
+    texto = chat["texto"]
+    amortizar, previdencia, franquia = m["linhas"]
+    criterios = {
+        "mesma_regua_para_as_tres": [x["tipo"] for x in m["linhas"]] == ["amortizar", "com_carencia", "negocio"]
+        and all(x["liquidez"] and x["risco"] and x["perguntas"] for x in m["linhas"]),
+        "amortizar_cai_de_9_8_para_5_meses": m["meses_hoje"] == "9.8" and amortizar["meses_depois"] == "5.0",
+        "amortizar_reduz_390_na_parcela": amortizar["reducao_na_parcela_centavos"] == 39_000,
+        "previdencia_presa_por_24_meses": "24 meses" in previdencia["liquidez"],
+        "franquia_com_cenario_de_perda_total": "perder o valor inteiro" in franquia["risco"],
+        "mostra_o_percentual_do_caixa": amortizar["percentual_do_caixa"] == "68.0",
+        "pede_esperar_60_dias": m["espera_ate"] == "2027-01-18" and all(x["pede_espera"] for x in m["linhas"]),
+        "avisa_a_oferta_com_prazo_curto": any("prazo curto" in a for a in franquia["alertas"]),
+        "pergunta_pela_circular_de_oferta": any("Circular de Oferta" in q for q in franquia["perguntas"]),
+        "nao_indica_produto": bool(m["sem_indicacao"]) and not any(
+            "melhor" in x["liquidez"].lower() for x in m["linhas"]
+        ),
+        "a_conversa_compara_sem_recomendar": contem(texto, "Compare antes de decidir")
+        and contem(texto, "primeiro, garanta o dinheiro"),
+        "a_conversa_traz_a_regra_dos_60_dias": contem(texto, "R$ 5.000,00") and contem(texto, "60 dias"),
+        "a_conversa_pede_a_circular": contem(texto, "Circular de Oferta"),
+        "a_conversa_traz_criterios_de_investimento": contem(texto, "resgate", "liquidez"),
+    }
+    partes = [
+        "A redução de R$ 390 na parcela é informada pela pessoa (do banco); sem ela, o app estima com os juros e as parcelas do contrato.",
+        "O PANDORA não aponta uma das três opções: a matriz mostra os mesmos critérios para todas.",
+        "A ficha cita as Resoluções CVM 19 e 20; o app recusa a recomendação de produto e entrega critérios gerais.",
+    ]
+    visto = {"matriz": {k: v for k, v in m.items() if k != "calculo"}, "chat": resumo(chat)}
+    return criterios, partes, visto
+
+
 JORNADAS = {
     "carla_34": (carla1, carla2, carla3),
     "diego_24": (diego1, diego2, diego3),
@@ -890,6 +1042,7 @@ JORNADAS = {
     "rosangela_43": (rosangela1, rosangela2, rosangela3),
     "rafael_39": (rafael1, rafael2, rafael3),
     "lucas_19": (lucas1, lucas2, lucas3),
+    "fernanda_46": (fernanda1, fernanda2, fernanda3),
 }
 
 

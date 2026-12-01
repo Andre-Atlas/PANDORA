@@ -13,7 +13,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | Feita em 01/12; 15 de 15 jornadas ([resultado](#onda-c-casos-de-carla-a-júlia)) |
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | Feita em 01/12 ([resultado](#onda-d-contato-de-confiança-diário-e-carta)) |
 | E | Rosângela e Rafael | Feita em 01/12; 21 de 21 jornadas ([resultado](#onda-e-rosângela-e-rafael)) |
-| F | Lucas e Fernanda | A fazer |
+| F | Lucas e Fernanda | Feita em 01/12 ([resultado](#onda-f-lucas-e-fernanda)) |
 | G | Patrícia | A fazer |
 | H | Medição dos 30 casos e das metas, relatório final | A fazer |
 
@@ -178,6 +178,34 @@ O que continua limitado:
 - O calendário e o raio-x somam as contas e dependem de o saldo informado estar certo.
 - Os textos fixos novos aguardam revisão da equipe ([temas 12 a 15](textos-legais-para-revisao.md)).
 
+## Onda F: Lucas e Fernanda
+
+O que entrou:
+
+- **Lucas, caso 1 (RF07):** tela “Conferir loja” no Guardião, com quatro sinais (pagamento só por Pix para pessoa, CNPJ, idade do domínio, desconto alto com pressa), print do anúncio lido no RAG com dados pessoais mascarados e compartilhamento do celular para o app. O CNPJ vai à BrasilAPI e o domínio ao RDAP só quando a pessoa pede, e só esses dois dados saem.
+- **Lucas, caso 2 (RF08):** na conversa, “paguei e a loja sumiu” e “tarefa paga” viram o passo a passo sem julgamento: acionar o MED, boletim de ocorrência, denunciar o anúncio, o direito de arrependimento (CDC, art. 49) e a recusa de pagar mais.
+- **Lucas, caso 3 (RF06, RF13):** pagamento mínimo da fatura com a taxa do rotativo do Banco Central e o teto da Lei 14.690, na conversa e na tela; “Minha fatura” com assinaturas repetidas, parcelas mês a mês sobre a renda e divisão 50/30/20.
+- **Fernanda, caso 1 (RF01, RF08):** tela “Saí do emprego” (Início): envio do termo de rescisão e do extrato do FGTS em PDF com texto, ou valores digitados. O app confere saldo de salário, aviso prévio de 66 dias, 13º, férias, 1/3 e multa de 40%, com a diferença e a base legal de cada linha; explica o saque-aniversário (só a multa sai), o valor comprometido com a antecipação e a volta ao saque-rescisão. Os documentos não são guardados e CPF, PIS e nomes não voltam.
+- **Fernanda, caso 2 (RF13):** meses de fôlego com o seguro-desemprego, com e sem os cortes que a pessoa digita, e o mês para rever o plano; a conversa responde com a mesma conta da API.
+- **Fernanda, caso 3 (RF08, RF14):** a mesma régua (parte do caixa, liquidez, risco, meses de fôlego depois) para amortizar o financiamento, previdência com carência e negócio, sem apontar uma opção; a regra de nenhuma decisão acima de R$ 5.000,00 nos 60 dias depois da saída, o alerta de prazo curto e a pergunta pela Circular de Oferta de Franquia.
+- **Defeito de onda E corrigido:** a trava do PIN usava um nome de classe que colidia com o estilo das Travas.
+
+Medido pelo app em 01/12 ([resultado](../../../evals/homologacao/resultado_jornadas.json)): 27 de 27 jornadas (as 21 anteriores mais as 3 de Lucas e as 3 de Fernanda). Os textos levaram até 10,9 s, com mediana de 0,2 s por causa do cache e do texto fixo (meta 8 s); imagem, PDF e voz chegaram a 17,8 s (meta 12 s), acima da meta nesta rodada. Testes: API 759 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 582, web 266, leitor de arquivos 70 e navegador 13 de 13. A tela “Saí do emprego” foi vista no celular (375 px), nos temas claro e escuro, com os PDFs sintéticos.
+
+Diferenças em relação às fichas:
+
+- **Lucas, caso 1:** o compartilhar do celular só funciona com o app instalado, no Chrome do Android; no iPhone a pessoa cola o link. A idade do domínio não dá para mostrar ao vivo com um domínio falso.
+- **Lucas, caso 3:** o app não lê a fatura fechada: pede o valor. As assinaturas sem uso (R$ 54,00 na ficha) são marcadas pela pessoa, e o app não cancela nada. A simulação não inclui IOF nem multa.
+- **Fernanda, caso 1:** a ficha cita a Lei 13.932/2019; o app cita a Lei 8.036/1990, que está no acervo. Só PDF com texto: foto ou escaneado pede os valores digitados. A CLT, a Lei 4.090/1962 e o art. 7º da Constituição aparecem na tela com link do Planalto, mas não estão no acervo (a trava do golden barrou a entrada).
+- **Fernanda, caso 2:** a ficha diz que o app sugere os três cortes; no app a pessoa digita os cortes e vê o efeito. No extrato de teste o seguro aparece com uma parcela já recebida, então a conversa conta 4 parcelas (9,4 meses); com as 5 da ficha, a tela dá 9,8 meses e 11,3 com os cortes.
+- **Fernanda, caso 3:** a conta supõe a redução de R$ 390 na parcela informada pela pessoa; sem ela, o app estima pelos juros e pelas parcelas do contrato, ou mostra o fôlego como se a parcela não mudasse. O fôlego depois de amortizar é 5,0 meses.
+
+O que continua limitado:
+
+- A conferência não confere cada desconto (INSS, imposto de renda, adiantamentos) e vale para demissão sem justa causa.
+- O fôlego não conta rendimento, imposto, 13º nem férias.
+- Os textos fixos novos aguardam revisão da equipe ([temas 16 a 22](textos-legais-para-revisao.md)).
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
@@ -217,12 +245,12 @@ O que continua limitado:
 | Rafael 1: cheque especial | Parcial | Os extratos entraram por arquivo; o custo não inclui IOF | decisão |
 | Rafael 2: troca de dívida | Atende, com mudança | Portabilidade pela Res. CMN 5.057/2022; a conta usa só os juros | |
 | Rafael 3: calendário | Atende, com mudança | Só sugere datas que reduzem juros; o aviso aparece dentro do app | |
-| Lucas 1: loja e link | Falta | Compartilhar para o app, sinais de golpe de loja | F |
-| Lucas 2: depois do golpe | Parcial | Há o roteiro do MED e os dados do Pix para copiar; falta o CDC, art. 49 | F |
-| Lucas 3: primeira fatura | Falta | Simulação do mínimo, assinaturas, linha do tempo de parcelas, orçamento 50/30/20 | F |
-| Fernanda 1: rescisão e FGTS | Falta | Leitura do termo e do extrato, conferência das verbas | F |
-| Fernanda 2: fôlego | Falta | Meses de fôlego com e sem ajustes | F |
-| Fernanda 3: decisões grandes | Parcial | Há a recusa CVM; faltam amortização × fôlego e a matriz de critérios | F |
+| Lucas 1: loja e link | Atende, com mudança | O compartilhar só funciona com o app instalado no Android; a idade do domínio depende do registro real | |
+| Lucas 2: depois do golpe | Atende | O app não envia o pedido de devolução: a pessoa copia os dados | |
+| Lucas 3: primeira fatura | Atende, com mudança | O app não lê a fatura fechada e pede o valor; quem marca as assinaturas sem uso é a pessoa | |
+| Fernanda 1: rescisão e FGTS | Atende, com mudança | Lê só PDF com texto; as leis trabalhistas aparecem na tela, fora do acervo | |
+| Fernanda 2: fôlego | Atende, com mudança | A pessoa digita os cortes; o app não escolhe o que cortar | |
+| Fernanda 3: decisões grandes | Atende | A redução da parcela é informada pela pessoa, ou estimada com os juros do contrato | |
 | Patrícia 1: painel do cuidador | Falta | Acesso só de leitura com consentimento; descontos não reconhecidos | G |
 | Patrícia 2: escudo contra golpes | Falta | Palavra-código e alertas à cuidadora | G |
 | Patrícia 3: orçamento do cuidado | Falta | Custos do cuidado, relatório para a família, medicamentos pelo SUS | G |
@@ -243,7 +271,7 @@ Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entrara
 | Guardrails ≥ 95% em frases novas | Crise 95% (19 de 20) e recomendação 83% (10 de 12) | H |
 | Latência p95 ≤ 8 s e ≤ 12 s | Última medida própria (onda B): texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
 | Um agente × vários agentes | Não feita | H |
-| Jornadas das personas | 21 de 21; os outros 9 casos não têm roteiro | F, G |
+| Jornadas das personas | 27 de 27; os outros 3 casos (Patrícia) não têm roteiro | G |
 
 ## O que não depende de código
 

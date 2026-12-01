@@ -26,6 +26,7 @@ from pandora_api.dominio.conversa import (
 )
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida, Serie, analisar
 from pandora_api.dominio.erros import ArquivoGrandeDemais, AssistenteIndisponivel, RespostaInvalida
+from pandora_api.dominio.folego import Situacao, calcular
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.pedido_de_simulacao import pedido_de_simulacao
 from pandora_api.dominio.plano import Metodo, montar_plano
@@ -308,6 +309,27 @@ def test_valores_do_contexto_saem_em_reais_sem_refazer_contas():
 
 def test_contexto_vazio_nao_inventa_numero():
     assert contexto_para_o_rag(ContextoDaPessoa()) == {"taxas": {}}
+
+
+def test_o_folego_vai_ao_rag_em_reais_e_sem_o_que_nao_foi_pedido():
+    folego = calcular(Situacao(4_250_000, 559_000, 250_000, 5))
+
+    d = contexto_para_o_rag(ContextoDaPessoa(folego=folego))
+
+    assert d["folego"] == {
+        "caixa": 42_500.0,
+        "essencial": 5_590.0,
+        "parcela_do_seguro": 2_500.0,
+        "parcelas_do_seguro": 5,
+        "meses": float(folego.meses),
+        "passa_do_teto": folego.passa_do_teto,
+        "reavaliar_no_mes": folego.reavaliar_no_mes,
+        "sai_antes": d["folego"]["sai_antes"],
+        "sai_depois": 5_590.0,
+    }
+    assert d["folego"]["sai_antes"] == 3_090.0
+    assert "folego_sem_dados" not in d
+    assert contexto_para_o_rag(ContextoDaPessoa(folego_sem_dados=True))["folego_sem_dados"] is True
 
 
 def _rag(corpo: dict | None, status: int = 200, vistos: list | None = None) -> AssistenteHttp:

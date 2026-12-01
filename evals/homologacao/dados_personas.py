@@ -165,3 +165,100 @@ def print_do_banco(linhas: tuple[Linha, ...]) -> bytes:
 
 def prints_da_rosangela() -> list[bytes]:
     return [print_do_banco(ROSANGELA[inicio:fim]) for inicio, fim in CORTES_DOS_PRINTS]
+
+
+def pdf_com_texto(texto: str) -> bytes:
+    """PDF de uma página só com texto selecionável (fonte padrão Helvetica), sem biblioteca de PDF.
+
+    É o que o app lê: um PDF com texto, como o que o RH e a Caixa mandam. Foto ou escaneado fica de fora.
+    """
+    linhas = [linha for linha in texto.strip("\n").splitlines()]
+    por_pagina = 52
+    paginas = [linhas[i : i + por_pagina] for i in range(0, len(linhas), por_pagina)] or [[]]
+    objetos: list[bytes] = []
+
+    def novo(corpo: bytes) -> int:
+        objetos.append(corpo)
+        return len(objetos)
+
+    novo(b"")  # 1: catálogo, preenchido no fim
+    novo(b"")  # 2: páginas, preenchido no fim
+    fonte = novo(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+    ids = []
+    for pagina in paginas:
+        partes = [b"BT /F1 9 Tf 12 TL 40 800 Td"]
+        for linha in pagina:
+            seguro = linha.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+            partes.append(b"(" + seguro + b") Tj T*")
+        partes.append(b"ET")
+        conteudo = b"\n".join(partes)
+        c = novo(b"<< /Length %d >>\nstream\n" % len(conteudo) + conteudo + b"\nendstream")
+        ids.append(novo(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 {fonte} 0 R >> >> /Contents {c} 0 R >>".encode()))
+    objetos[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
+    objetos[1] = ("<< /Type /Pages /Kids [" + " ".join(f"{i} 0 R" for i in ids) + f"] /Count {len(ids)} >>").encode()
+    saida = bytearray(b"%PDF-1.4\n")
+    posicoes = []
+    for numero, corpo in enumerate(objetos, 1):
+        posicoes.append(len(saida))
+        saida += f"{numero} 0 obj\n".encode() + corpo + b"\nendobj\n"
+    inicio = len(saida)
+    saida += f"xref\n0 {len(objetos) + 1}\n0000000000 65535 f \n".encode()
+    for posicao in posicoes:
+        saida += f"{posicao:010d} 00000 n \n".encode()
+    saida += f"trailer\n<< /Size {len(objetos) + 1} /Root 1 0 R >>\nstartxref\n{inicio}\n%%EOF\n".encode()
+    return bytes(saida)
+
+
+TRCT_DA_FERNANDA = """
+TERMO DE RESCISÃO DO CONTRATO DE TRABALHO (documento fictício)
+10 Nome FERNANDA EXEMPLO DA SILVA          11 CPF 529.982.247-25
+13 PIS/PASEP 120.12345.67-8
+22 Causa do Afastamento: Despedida sem justa causa, pelo empregador
+23 Remuneração Mês Ant. 4.800,00
+24 Data de Admissão 12/05/2014   25 Data do Aviso Prévio 14/09/2026   26 Data de Afastamento 14/09/2026
+DISCRIMINAÇÃO DAS VERBAS RESCISÓRIAS
+50 Saldo de 14/dias Salário 2.240,00   51 Comissões 0,00
+63 13º Salário Proporcional 11/12 avos 4.400,00   65 Férias Proporc. 6/12 avos 2.400,00
+68 Terço Constitucional de Férias 800,00   69 Aviso Prévio Indenizado (66 dias) 10.560,00
+TOTAL BRUTO 20.400,00
+112.1 Previdência Social 900,00   114.1 IRRF 1.200,00
+115 Adiantamento Salarial 4.700,00
+TOTAL DAS DEDUÇÕES 6.800,00
+VALOR LÍQUIDO 13.600,00
+"""
+"""O termo da ficha 09: líquido de R$ 13.600,00, com o aviso de 66 dias e as verbas que conferem com a lei."""
+
+FGTS_DA_FERNANDA = """
+CAIXA - EXTRATO DE CONTA DO FUNDO DE GARANTIA - FGTS (documento fictício)
+TRABALHADOR: FERNANDA EXEMPLO DA SILVA     PIS/PASEP: 120.12345.67-8
+Sistemática de saque: SAQUE-ANIVERSÁRIO
+SALDO ATUAL R$ 72.400,00
+VALOR PARA FINS RESCISÓRIOS R$ 72.250,00
+MULTA RESCISÓRIA 40% R$ 28.900,00
+VALOR ALIENADO (antecipação do saque-aniversário) R$ 16.500,00
+"""
+
+_MES_DA_FERNANDA = (
+    (5, "FINANCIAMENTO APARTAMENTO", -145_000, "DEBITO_AUTOMATICO"),
+    (7, "PLANO DE SAUDE", -115_000, "BOLETO"),
+    (8, "SUPERMERCADO", -110_000, "CARTAO_DEBITO"),
+    (10, "MENSALIDADE FACULDADE", -89_000, "BOLETO"),
+    (12, "CONDOMINIO", -52_000, "BOLETO"),
+    (15, "CONTAS DE CASA", -48_000, "DEBITO_AUTOMATICO"),
+)
+"""Os R$ 5.590,00 de despesas essenciais da ficha 09."""
+
+
+def extrato_da_fernanda() -> bytes:
+    """Outubro e novembro: as despesas essenciais e a primeira das cinco parcelas do seguro, em 20/11.
+
+    O caixa de R$ 42.500,00 não vem do extrato: a pessoa informa no perfil.
+    """
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["data", "descricao", "valor", "forma_pagamento"])
+    for mes in (10, 11):
+        for dia, descricao, centavos, forma in _MES_DA_FERNANDA:
+            escritor.writerow([f"2026-{mes:02d}-{dia:02d}T12:00:00", descricao, f"{centavos / 100:.2f}", forma])
+    escritor.writerow(["2026-11-20T09:00:00", "CREDITO SEGURO DESEMPREGO 1/5", "2500.00", "TED"])
+    return saida.getvalue().encode()
