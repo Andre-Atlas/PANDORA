@@ -46,11 +46,15 @@ _DA_CATEGORIA: dict[Categoria, Envelope] = {
 
 # O gás de cozinha não tem categoria própria: é reconhecido pelo nome. "Gasolina" não entra.
 _GAS = re.compile(r"\b(g[aá]s|botij[aã]o|ultragaz|liquig[aá]s|supergasbras|copagaz)\b", re.IGNORECASE)
+# Internet e telefone são contas de consumo, mas não são água nem luz.
+_TELEFONE_E_INTERNET = re.compile(r"\b(internet|telefon\w*|celular|banda larga|fibra)\b", re.IGNORECASE)
 
 
 def envelope_de(transacao: Transacao) -> Envelope:
     if _GAS.search(transacao.descricao_mascarada):
         return Envelope.GAS
+    if transacao.categoria == Categoria.UTILIDADES and _TELEFONE_E_INTERNET.search(transacao.descricao_mascarada):
+        return Envelope.OUTROS
     return _DA_CATEGORIA.get(transacao.categoria, Envelope.OUTROS)
 
 
