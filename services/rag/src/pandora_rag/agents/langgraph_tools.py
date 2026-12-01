@@ -123,6 +123,7 @@ _TERMOS_DOMINIO_PANDORA = frozenset(
         "14181",
         "14690",
         "14790",
+        "1394",
         "147",
         "833",
         "8078",
@@ -267,7 +268,7 @@ def criar_tool_coach(
         """Apura a perda líquida real em apostas (MCC 7995), apostas de madrugada (23h–06h), gatilho pós-salário e custo de oportunidade.
 
         Args:
-            queries_normativas: Queries regulatórias sobre apostas de quota fixa, jogo responsável e bloqueios de proteção.
+            queries_normativas: Queries regulatórias sobre a proibição das apostas (MP 1.394/2026), bloqueios de proteção e atendimento no SUS.
             mensagem_acolhimento_sem_julgamento: Orientação empática e sem julgamento moral propondo pausa noturna e pausa de 48h.
         """
         analise = analise_pronta or analisar_compulsao_bets(

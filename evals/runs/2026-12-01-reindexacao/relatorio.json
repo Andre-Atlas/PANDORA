@@ -1,0 +1,40 @@
+{
+ "data": "2026-12-01",
+ "trocou": false,
+ "motivo": "as mudanças das fontes atuais pioram a busca: nada foi trocado",
+ "incremental": "",
+ "promovidas": [],
+ "barradas": {},
+ "retidas": "novas=19 alteradas=1 removidas=0 iguais=51 embedados=178 total=1699 corpus b0185f50def0 -> 4c3b246adc80 | recall@5 caiu de 0.7047 para 0.6846 (tolerância 0.01); artigo_top3 caiu de 0.8152 para 0.7935 (tolerância 0.01)",
+ "lotes": [
+  {
+   "lote": "fontes atuais",
+   "passou": false,
+   "mudou": true,
+   "resumo": "novas=19 alteradas=1 removidas=0 iguais=51 embedados=178 total=1699 corpus b0185f50def0 -> 4c3b246adc80 | recall@5 caiu de 0.7047 para 0.6846 (tolerância 0.01); artigo_top3 caiu de 0.8152 para 0.7935 (tolerância 0.01)"
+  }
+ ],
+ "veredito": {
+  "passou": false,
+  "motivos": [
+   "recall@5 caiu de 0.7047 para 0.6846 (tolerância 0.01)",
+   "artigo_top3 caiu de 0.8152 para 0.7935 (tolerância 0.01)"
+  ],
+  "atual": {
+   "recall@5": 0.7046979865771812,
+   "mrr": 0.5907238734419942,
+   "artigo_top3": 0.8152173913043478
+  },
+  "candidata": {
+   "recall@5": 0.6845637583892618,
+   "mrr": 0.593099499307553,
+   "artigo_top3": 0.7934782608695652
+  },
+  "pioraram": [
+   "g-026",
+   "g-052",
+   "g-075"
+  ]
+ },
+ "recarga": ""
+}

@@ -7,12 +7,17 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import date
 
 from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, Citacao, Resposta
 from pandora_rag.retrieve.hybrid import Hit
 
 MODELO_REVISADO = "revisada"
+# A MP das apostas ainda depende do Congresso (prazo até 04/03/2027). O teste falha depois desta data
+# para lembrar a equipe de conferir as fontes dos textos abaixo.
+REVISAR_ATE = date(2027, 1, 4)
 
 _PROTEGIDO = r"(?:salarios?\b(?![\s-]+minimos?)|aposentadoria|pensao|proventos|vencimentos|conta[\s-]+salario)"
 _RE_PENHORA_DE_SALARIO = re.compile(
@@ -86,6 +91,101 @@ _ORIENTACAO = (
 )
 
 
+_RE_APOSTA = re.compile(
+    r"\b(?:apost(?:a|as|ar|ando)|bets?|tigrinho|jogo\s+do\s+tigre|(?:cassinos?|jogos?)\s+(?:de\s+azar\s+)?(?:on[\s-]?line|virtua\w+))\b"
+)
+_RE_LEGALIDADE = re.compile(
+    r"\b(?:permitid\w+|proibid\w+|proibiu|proibicao|legal|legais|legalizad\w+|ilegal|ilegais|autorizad\w+|"
+    r"regulamentad\w+|liberad\w+|crime|posso\s+apostar|pode(?:m)?\s+apostar|confiavel|confiaveis)\b"
+)
+_RE_SAQUE_ANIVERSARIO = re.compile(r"\bsaque[\s-]+aniversario\b")
+_RE_DEMISSAO = re.compile(
+    r"\b(?:demit\w+|demiss\w+|dispensad[oa]|despedid[oa]|mandad[oa]\s+embora|rescisao|sem\s+justa\s+causa|"
+    r"perdi\s+(?:o|meu)\s+emprego|desempregad[oa])\b"
+)
+_RE_COM_JUSTA_CAUSA = re.compile(r"\b(?:por|com)\s+justa\s+causa\b")
+
+
+@dataclass(frozen=True)
+class _Paragrafo:
+    """Um parágrafo fixo e os trechos que o sustentam: (fonte, frase do trecho). Os marcadores {0}, {1}
+    recebem o número das citações. Sem um trecho de parágrafo essencial, a resposta toda é recusada."""
+
+    texto: str
+    trechos: tuple[tuple[str, str], ...] = ()
+    essencial: bool = True
+
+
+@dataclass(frozen=True)
+class _Tema:
+    vale: Callable[[str], bool]  # recebe a pergunta normalizada
+    paragrafos: tuple[_Paragrafo, ...]
+
+
+def _sobre_legalidade_das_apostas(pergunta: str) -> bool:
+    return any(_RE_APOSTA.search(f) and _RE_LEGALIDADE.search(f) for f in _FRASES.split(pergunta))
+
+
+def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
+    # a demissão e o saque-aniversário costumam vir em frases diferentes
+    return bool(
+        _RE_SAQUE_ANIVERSARIO.search(pergunta) and _RE_DEMISSAO.search(pergunta)
+        and not _RE_COM_JUSTA_CAUSA.search(pergunta)
+    )
+
+
+_TEMAS = (
+    _Tema(_sobre_legalidade_das_apostas, (
+        _Paragrafo(
+            "Não. Desde 25 de setembro de 2026 é proibido explorar, oferecer, intermediar e anunciar apostas de "
+            "quota fixa no Brasil, tanto as esportivas quanto os jogos on-line, mesmo quando o site é de fora do "
+            "país (Medida Provisória 1.394/2026, art. 1º) [{0}]. As outras loterias autorizadas por lei continuam.",
+            (("mpv-1394", "Art. 1º Ficam proibidas"),),
+        ),
+        _Paragrafo(
+            "Bancos e instituições de pagamento não podem processar transações destinadas a essas apostas, salvo "
+            "para encerrar as operações e devolver dinheiro a quem apostou (art. 14) [{0}].",
+            (("mpv-1394", "Art. 14. Ressalvadas as transações"),),
+        ),
+        _Paragrafo(
+            "A medida vale desde a publicação, mas ainda depende de votação no Congresso. Se um site continuar "
+            "pedindo dinheiro, não envie Pix, TED nem boleto."
+        ),
+        _Paragrafo(
+            "Se parar está difícil, o SUS atende de graça nas unidades básicas de saúde, nos CAPS e por "
+            "teleatendimento no aplicativo Meu SUS Digital [{0}].",
+            (("sus-apostas", "Na rede presencial"),),
+            essencial=False,
+        ),
+    )),
+    _Tema(_sobre_saque_aniversario_na_demissao, (
+        _Paragrafo(
+            "Quem está no saque-aniversário e é demitido sem justa causa não saca o saldo da conta do FGTS por causa "
+            "da demissão (Lei 8.036/1990, art. 20-A, § 2º, que deixa de fora o inciso I do art. 20) [{0}] [{1}].",
+            (
+                ("lei-8036", "II - para a sistemática de saque-aniversário"),
+                ("lei-8036", "I - despedida sem justa causa"),
+            ),
+        ),
+        _Paragrafo(
+            "O que a demissão libera é a multa rescisória depositada pelo empregador (art. 20-D, § 7º) [{0}], que é "
+            "de 40% dos depósitos feitos durante o contrato (art. 18, § 1º) [{1}].",
+            (
+                ("lei-8036", "§ 7º Na hipótese de despedida sem justa causa"),
+                ("lei-8036", "§ 1º Na hipótese de despedida pelo empregador sem justa causa"),
+            ),
+        ),
+        _Paragrafo(
+            "Dá para pedir a volta ao saque-rescisão, mas a mudança só vale a partir do primeiro dia do 25º mês "
+            "depois do pedido, e desde que não exista antecipação do saque-aniversário contratada (art. 20-C, "
+            "§ 1º) [{0}].",
+            (("lei-8036", "§ 1º Caso o titular solicite novas alterações"),),
+        ),
+        _Paragrafo("Confira no extrato do FGTS quanto do seu saldo está comprometido com antecipação."),
+    )),
+)
+
+
 def _normalizar(texto: str) -> str:
     sem_acentos = "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
     return re.sub(r"\s+", " ", sem_acentos.lower())
@@ -133,20 +233,51 @@ def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
     """A resposta fixa do tema, ou None quando a pergunta segue o caminho comum (busca e modelo)."""
     salario = pergunta_sobre_penhora_de_salario(pergunta)
     casa = pergunta_sobre_penhora_de_casa(pergunta)
-    if not salario and not casa:
+    tema = None if salario or casa else tema_revisado(pergunta)
+    if not salario and not casa and tema is None:
         return None
     registros = getattr(retriever, "registros", None) or []
     citada = _decisao_fora_do_acervo(registros, pergunta)
     if citada is not None:
         # Fora do acervo: não há como confirmar. No acervo: a busca responde sobre ela.
-        return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO) if citada else None
+        return _recusa() if citada else None
+    if tema is not None:
+        return _responder_tema(registros, tema)
+    return _responder_penhora(registros, salario, casa)
+
+
+def tema_revisado(pergunta: str) -> _Tema | None:
+    normalizada = _normalizar(pergunta)
+    return next((t for t in _TEMAS if t.vale(normalizada)), None)
+
+
+def _recusa() -> Resposta:
+    return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO)
+
+
+def _responder_tema(registros: list, tema: _Tema) -> Resposta:
+    achados: list = []
+    paragrafos: list[str] = []
+    for p in tema.paragrafos:
+        trechos = [_achar(registros, fonte, marca) for fonte, marca in p.trechos]
+        if any(a is None for a in trechos):
+            if p.essencial:
+                return _recusa()
+            continue
+        numeros = range(len(achados) + 1, len(achados) + len(trechos) + 1)
+        achados += trechos
+        paragrafos.append(p.texto.format(*numeros))
+    return _montar(paragrafos, achados)
+
+
+def _responder_penhora(registros: list, salario: bool, casa: bool) -> Resposta:
     achados: list = []
     paragrafos: list[str] = []
     if salario:
         regra = _achar(registros, "cpc", "IV - os vencimentos")
         excecao = _achar(registros, "cpc", "§ 2º O disposto nos incisos IV")
         if regra is None or excecao is None:
-            return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO)
+            return _recusa()
         decisao = _achar(registros, "mj-produto-2", "tornou-se legal o bloqueio")
         achados += [a for a in (regra, excecao, decisao) if a is not None]
         paragrafos += [_REGRA, *([_DECISAO] if decisao else [])]
@@ -154,7 +285,7 @@ def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
         protecao = _achar(registros, "lei-8009", "Art. 1º O imóvel residencial")
         ressalvas = _achar(registros, "lei-8009", "Art. 3º A impenhorabilidade")
         if protecao is None or ressalvas is None:
-            return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO)
+            return _recusa()
         n = len(achados) + 1
         achados += [protecao, ressalvas]
         paragrafos += [_CASA.format(tambem="também " if salario else "", n=n), _EXCECOES_DA_CASA.format(n=n + 1)]
@@ -162,6 +293,10 @@ def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
         paragrafos.append(_ORIENTACAO_COM_CASA if casa else _ORIENTACAO)
     else:
         paragrafos.append(_ORIENTACAO_DA_CASA)
+    return _montar(paragrafos, achados)
+
+
+def _montar(paragrafos: list[str], achados: list) -> Resposta:
     citacoes = [
         Citacao(n, r.norma, r.artigo, r.link, r.texto[inicio : inicio + 400], r.pagina, r.ressalva)
         for n, (r, inicio) in enumerate(achados, start=1)

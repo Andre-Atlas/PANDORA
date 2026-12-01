@@ -4,6 +4,10 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Acervo para as fichas 6 a 10:** Lei da usura (1.521/1951, art. 4º), aviso prévio (12.506/2011), FGTS (8.036/1990), seguro-desemprego (7.998/1990), plano de saúde após demissão (9.656/1998), Estatuto da Pessoa Idosa, LGPD, Código Civil (prescrição, juros do mútuo e tomada de decisão apoiada), cheque especial (Resolução CMN 4.765/2019) e páginas oficiais do INSS e do Ministério da Saúde. Entram com `origem: ampliacao`; só os artigos usados nos casos.
+- **Proibição das apostas no acervo:** MP 1.394/2026, Resoluções BCB 595, 596 e 597/2026 e o limite noturno do Pix (Resolução BCB 142/2021). A Lei 14.790/2023 passa a trazer a ressalva de que a maior parte foi revogada. O Coach deixou de buscar e sugerir as regras de operadoras autorizadas.
+- **Duas respostas revisadas** (`generate/revisadas.py`): se apostar é permitido (MP 1.394/2026, arts. 1º e 14) e o que o saque-aniversário libera na demissão sem justa causa (Lei 8.036/1990). O modelo respondia que as apostas são permitidas e que o saldo podia ser sacado. Os textos estão em [revisão](../entregas/07-escopo-completo/textos-legais-para-revisao.md).
+- **Perguntas frequentes do gov.br:** a extração guarda a pergunta que abre cada resposta (antes ela se perdia).
 - **Decisão numerada:** pergunta sobre penhora que cita súmula, tema ou enunciado que o acervo não tem recebe a recusa padrão, e não o texto revisado.
 - **Resposta revisada também para a casa própria** (Lei 8.009/1990, arts. 1º e 3º). A exclusão do consignado passa a valer só na frase em que ele aparece.
 - **Renovação de empréstimo:** a resposta aponta o simulador da tela Dívidas.

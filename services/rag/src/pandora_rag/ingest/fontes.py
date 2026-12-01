@@ -54,7 +54,7 @@ class Fonte(BaseModel):
     ressalva: str | None = None  # nota de vigência exibida junto do trecho
     recorte_inicio: str | None = None  # páginas de notícia: começa no bloco com este texto
     recorte_fim: str | None = None  # e termina antes do bloco com este texto
-    origem: str | None = None  # como a fonte entrou: None (curadoria), "crawler", "bcb_busca", "lacuna"
+    origem: str | None = None  # como a fonte entrou: None (catálogo), "ampliacao", "crawler", "bcb_busca", "lacuna"
 
     @field_validator("id")
     @classmethod

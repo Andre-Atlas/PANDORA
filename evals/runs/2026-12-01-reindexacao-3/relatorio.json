@@ -1,0 +1,37 @@
+{
+ "data": "2026-12-01",
+ "trocou": true,
+ "motivo": "índice trocado (0 candidata(s) promovida(s))",
+ "incremental": "novas=19 alteradas=1 removidas=0 iguais=51 embedados=146 total=1667 corpus b0185f50def0 -> 5c131627f20c | nenhuma métrica caiu além da tolerância",
+ "promovidas": [],
+ "barradas": {},
+ "retidas": "",
+ "lotes": [
+  {
+   "lote": "fontes atuais",
+   "passou": true,
+   "mudou": true,
+   "resumo": "novas=19 alteradas=1 removidas=0 iguais=51 embedados=146 total=1667 corpus b0185f50def0 -> 5c131627f20c | nenhuma métrica caiu além da tolerância"
+  }
+ ],
+ "veredito": {
+  "passou": true,
+  "motivos": [
+   "nenhuma métrica caiu além da tolerância"
+  ],
+  "atual": {
+   "recall@5": 0.7785234899328859,
+   "mrr": 0.6734047086396079,
+   "artigo_top3": 0.8695652173913043
+  },
+  "candidata": {
+   "recall@5": 0.7785234899328859,
+   "mrr": 0.6702247789496112,
+   "artigo_top3": 0.8695652173913043
+  },
+  "pioraram": [
+   "g-108"
+  ]
+ },
+ "recarga": ""
+}

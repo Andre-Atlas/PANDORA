@@ -138,7 +138,7 @@ def test_coach_e_guardiao_geram_queries_e_analises():
     est_diego = CoachAgent().executar(est_diego)
     assert est_diego.analise_compulsao is not None
     assert est_diego.analise_compulsao.perda_liquida == 700.0
-    assert any("14.790" in q for q in est_diego.queries_normativas)
+    assert any("1.394" in q for q in est_diego.queries_normativas)
 
     est_ant = EstadoMultiagente(
         persona_id="antonio_67",
