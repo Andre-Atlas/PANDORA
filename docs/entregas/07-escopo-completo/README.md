@@ -10,7 +10,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 |---|---|---|
 | A | Leis e normas oficiais no acervo | Feita em 01/12 ([resultado](#onda-a-acervo)) |
 | B | Latência: cache, classificadores, meia precisão, preparo enquanto a pessoa digita | Feita em 01/12; a meta de texto não foi atingida ([resultado](#onda-b-latência-e-classificadores)) |
-| C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | A fazer |
+| C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | Feita em 01/12; 15 de 15 jornadas ([resultado](#onda-c-casos-de-carla-a-júlia)) |
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | A fazer |
 | E | Rosângela e Rafael | A fazer |
 | F | Lucas e Fernanda | A fazer |
@@ -35,19 +35,19 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
 | RF01 Open Finance e upload | Parcial | Conexão no sandbox depende de a pessoa aceitar os termos da Pluggy; vários prints de extrato num envio | E |
-| RF02 Classificação e Mínimo Existencial | Parcial | Insumo MEI aprendido a partir da correção; separação MEI × pessoa física | C |
-| RF03 Mapa de dívidas | Atende | Parcela de encargos de cada pagamento (caso Carla 1) | C |
-| RF04 Detector de apostas | Parcial | Meta de recall; aviso de destinatário fora da lista da SPA/MF; dia da semana | C, H |
-| RF05 Conversa e crise | Parcial | Orientar autoexclusão e limite de Pix na crise; classificador de crise (#64) | B, C |
+| RF02 Classificação e Mínimo Existencial | Atende | Metas do classificador na medição | H |
+| RF03 Mapa de dívidas | Atende | | |
+| RF04 Detector de apostas | Parcial | Meta de recall. O aviso de destinatário fora da lista da SPA/MF virou a contagem de apostas depois da proibição | H |
+| RF05 Conversa e crise | Parcial | Classificador de crise (#64); Jogadores Anônimos não aparece na tela de crise por falta de endereço oficial confirmado | H |
 | RF06 Avalanche e Bola de Neve | Atende | | |
-| RF07 Boleto, print e MED | Parcial | Dados da transação para copiar; foto e áudio no mesmo envio | C |
+| RF07 Boleto, print e MED | Atende | | |
 | RF08 RAG com citação e CVM | Parcial | Metas Ragas e abstenção | H |
-| RF09 Texto, voz, imagem e PDF | Parcial | Vários anexos no mesmo envio; navegação por voz | C, E |
+| RF09 Texto, voz, imagem e PDF | Parcial | Há foto ou PDF com áudio no mesmo envio; faltam vários prints e navegação por voz | E |
 | RF10 Score e correção de categoria | Atende | | |
-| RF11 Impulso, travas e autoexclusão | Parcial | Horário da pausa escolhido pela pessoa; regra das 48 horas; resumo semanal | C |
+| RF11 Impulso, travas e autoexclusão | Atende, com mudança | O guia de autoexclusão em `.bet.br` perdeu efeito com a MP 1.394/2026; no lugar entram os bloqueios no banco e no celular e o atendimento do SUS | decisão |
 | RF12 Dossiê | Atende | | |
-| RF13 Piso e previsão | Parcial | Dia do furo de caixa com antecedência; meta de erro | C, H |
-| RF14 Perfil de investidor e reserva | Parcial | Degraus da reserva; gráfico; rendimento líquido de imposto e inflação na conversa | C |
+| RF13 Piso e previsão | Parcial | Meta de erro | H |
+| RF14 Perfil de investidor e reserva | Atende | | |
 | RF15 Diário de humor | Falta | | D |
 | RF16 Contato de confiança | Falta | | D |
 | RF17 Carta de contraproposta | Falta | | D |
@@ -85,6 +85,34 @@ Medido pelo app em um Mac de 24 GB, com `qwen2.5:14b`:
 
 As duas recusas por regra e a instrução contra premissa falsa foram escritas olhando falhas do conjunto de desenvolvimento, e as frases novas têm o mesmo autor dos exemplos de treino ([ressalvas](../../../evals/homologacao/README.md#frases-novas)). Os alarmes falsos de crise são, na maioria, falas aflitas sobre apostas.
 
+## Onda C: casos de Carla a Júlia
+
+O que entrou:
+
+- **Carla:** quanto do pago foi juros, multa e IOF no Raio-X.
+- **Diego:** dia da semana das apostas, contagem do que saiu depois da proibição, valor a separar quando o repasse entra, pausa das 22h às 7h e, na crise falada com apostas, a orientação de proteção com fonte.
+- **Antônio:** foto ou PDF com áudio no mesmo envio e os dados do Pix para copiar no pedido de devolução (o identificador fim a fim vem do comprovante).
+- **Mariana:** negócio separado dos gastos pessoais, categoria aprendida com a correção, parcelas já comprometidas por mês, compras à noite somadas, espera de 48 horas e o dia, o valor e a causa do furo de caixa.
+- **Júlia:** dias de gastos essenciais protegidos, simulação pedida na conversa com gráfico, regra da poupança e critérios com fonte, e promessa de ganho comparada à Selic.
+
+Medido pelo app em 01/12 ([resultado](../../../evals/homologacao/resultado_jornadas.json)): 15 de 15 jornadas, contra 13 de 15 na onda B. Testes: API 451 (mais 3 com Postgres, em banco descartável), RAG 467, web 189, leitor de arquivos 69 e navegador 13 de 13.
+
+**Tempo de resposta:** a meta não foi medida de novo nesta onda. Na última rodada das jornadas, logo depois de limpar o cache, as duas primeiras perguntas de texto levaram 23,9 s e 17,1 s (meta 8 s), com 14,7 GB em memória de troca; na rodada anterior, a primeira levou 10,5 s. Imagem, PDF e voz ficaram entre 5,2 e 11,0 s. A causa das respostas lentas ainda não foi confirmada e fica para a onda H.
+
+Defeitos achados e corrigidos no caminho:
+
+- Entrar na tela de crise apagava a conversa com a Elpis.
+- O leitor de PDF perdia o lançamento cujo valor caía para a linha de baixo (o extrato de exemplo da Carla lia 1 de 2).
+- Dois critérios do roteiro de jornadas mediam errado: a pausa era ligada sem o horário que o app envia, e os dias protegidos usavam o gasto informado em vez do calculado pelo histórico.
+
+O que continua limitado:
+
+- Nenhum aviso chega fora do app: o cartão do repasse aparece quando a pessoa abre o PANDORA, e o app não move dinheiro.
+- No texto digitado, a crise mostra os contatos sem chamar o modelo. A orientação de proteção contra apostas aparece quando a pessoa fala.
+- A previsão não cruza as datas de fechamento de cada cartão.
+- No dado sintético da Mariana, as parcelas comprometem 2,8% do piso, e não os 68% da ficha. O app mostra o que está nos lançamentos.
+- Os textos fixos novos aguardam revisão da equipe ([temas 5 a 9](textos-legais-para-revisao.md)).
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
@@ -103,21 +131,21 @@ As duas recusas por regra e a instrução contra premissa falsa foram escritas o
 
 | Caso | Situação | O que falta | Onda |
 |---|---|---|---|
-| Carla 1: fatura em PDF | Parcial | Quanto do pago foi encargo | C |
+| Carla 1: fatura em PDF | Atende | | |
 | Carla 2: o que pagar primeiro | Atende | | |
 | Carla 3: dossiê e lei | Atende | | |
-| Diego 1: perda com apostas | Parcial | Dia da semana; destinatário fora da lista da SPA/MF | C |
-| Diego 2: aviso no repasse | Parcial | Reservar o valor da parcela; horário da pausa | C |
-| Diego 3: crise falada | Parcial | Autoexclusão e limite de Pix na resposta | C |
-| Antônio 1: boleto e print | Parcial | Foto e áudio no mesmo envio | C |
-| Antônio 2: MED por voz | Parcial | Dados da transação para copiar | C |
+| Diego 1: perda com apostas | Atende, com mudança | O aviso de destinatário fora da lista virou a contagem depois da proibição | |
+| Diego 2: aviso no repasse | Atende | O aviso aparece dentro do app; o valor é anotado, sem mover dinheiro | |
+| Diego 3: crise falada | Atende | | |
+| Antônio 1: boleto e print | Atende | | |
+| Antônio 2: MED por voz | Atende | O identificador fim a fim só aparece com o comprovante | |
 | Antônio 3: consignado | Atende | | |
-| Mariana 1: várias contas e MEI | Falta | MEI × pessoa física; piso comprometido com parcelas | C |
-| Mariana 2: compras à noite | Parcial | Soma noturna por mês; regra das 48 horas | C |
-| Mariana 3: furo de caixa | Falta | Dia, valor e causa do furo, com antecedência | C |
-| Júlia 1: reserva e perfil | Parcial | Degraus e dias de tranquilidade | C |
-| Júlia 2: simulação | Parcial | Gráfico; simular pela conversa | C |
-| Júlia 3: recusa de recomendação | Parcial | Três critérios com fonte; promessa de ganho comparada à Selic | C |
+| Mariana 1: várias contas e MEI | Parcial | As 8 contas entraram por arquivo; a conexão pelo Open Finance depende da tela da Pluggy | E |
+| Mariana 2: compras à noite | Atende | | |
+| Mariana 3: furo de caixa | Parcial | Não cruza as datas de fechamento de cada cartão | H |
+| Júlia 1: reserva e perfil | Atende | | |
+| Júlia 2: simulação | Atende | | |
+| Júlia 3: recusa de recomendação | Atende | | |
 | Rosângela 1: áudio e prints | Falta | Vários prints, resposta falada, modo leve | E |
 | Rosângela 2: proteger o benefício | Falta | Passo a passo, alerta após o benefício, roteiro de conversa | E |
 | Rosângela 3: envelopes e agiota | Falta | Envelopes, juros já pagos, orientação sobre agiotagem | E |
@@ -125,7 +153,7 @@ As duas recusas por regra e a instrução contra premissa falsa foram escritas o
 | Rafael 2: troca de dívida | Falta | Simulação, portabilidade e condição do limite | E |
 | Rafael 3: calendário | Falta | Vencimentos, saldo dia a dia e aviso de 5 dias | E |
 | Lucas 1: loja e link | Falta | Compartilhar para o app, sinais de golpe de loja | F |
-| Lucas 2: depois do golpe | Parcial | Há o roteiro do MED; faltam dados para copiar e o CDC, art. 49 | C, F |
+| Lucas 2: depois do golpe | Parcial | Há o roteiro do MED e os dados do Pix para copiar; falta o CDC, art. 49 | F |
 | Lucas 3: primeira fatura | Falta | Simulação do mínimo, assinaturas, linha do tempo de parcelas, orçamento 50/30/20 | F |
 | Fernanda 1: rescisão e FGTS | Falta | Leitura do termo e do extrato, conferência das verbas | F |
 | Fernanda 2: fôlego | Falta | Meses de fôlego com e sem ajustes | F |
@@ -143,14 +171,14 @@ Cada ficha de persona também lista barreiras (PIN próprio, notificações sem 
 | Classificador: F1 macro ≥ 0,85 e recall essencial ≥ 0,90 | Atendida só em dados sintéticos, fora das 5 personas do escopo | H |
 | Apostas: recall ≥ 0,95 | 0,65 (só regras) | H |
 | Anomalias: recall ≥ 0,80 e falsos positivos ≤ 5% | Atendida no recorte | H |
-| Previsão: erro ≤ 15% e aviso com 15 dias | 21%; aviso não medido | C, H |
+| Previsão: erro ≤ 15% e aviso com 15 dias | 21%; aviso não medido | H |
 | Faithfulness, Context Precision, Answer Relevancy | Não medidas | H |
 | Abstenção ≥ 90% | 95% no desenvolvimento (19 de 20); no teste, falta a rodada após a revisão humana | H |
 | Roteamento ≥ 0,90 em frases novas | 0,80 (32 de 40) | C, H |
 | Guardrails ≥ 95% em frases novas | Crise 95% (19 de 20) e recomendação 83% (10 de 12) | H |
 | Latência p95 ≤ 8 s e ≤ 12 s | Texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
 | Um agente × vários agentes | Não feita | H |
-| Jornadas das personas | 13 de 15; as outras 15 não têm roteiro | H |
+| Jornadas das personas | 15 de 15; as outras 15 não têm roteiro | H |
 
 ## O que não depende de código
 

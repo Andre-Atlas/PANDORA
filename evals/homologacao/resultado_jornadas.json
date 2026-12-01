@@ -1,53 +1,63 @@
 {
-  "executado_em": "2026-12-01T05:30:06",
+  "executado_em": "2026-12-01T06:44:25",
   "meta": "pelo menos 12 de 15",
-  "aprovadas": 13,
+  "aprovadas": 15,
   "total": 15,
   "latencias": [
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 2.7
+      "segundos": 23.9
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 6.2
+      "segundos": 17.1
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 20.9
+      "segundos": 8.3
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 9.0
+      "segundos": 11.0
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 7.0
+      "segundos": 6.2
+    },
+    {
+      "caso": "antonio1 foto e voz",
+      "tipo": "multimodal",
+      "segundos": 5.2
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 10.1
+      "segundos": 9.2
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 6.2
+      "segundos": 6.5
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 7.2
+      "segundos": 0.7
     },
     {
       "caso": "julia3",
       "tipo": "texto",
-      "segundos": 7.6
+      "segundos": 0.2
+    },
+    {
+      "caso": "julia3 promessa",
+      "tipo": "texto",
+      "segundos": 0.2
     }
   ],
   "jornadas": [
@@ -56,30 +66,27 @@
       "persona": "carla_34",
       "passou": true,
       "criterios": {
+        "separa_o_que_foi_so_encargo": true,
         "pdf_processado_com_transacoes": true,
         "nenhum_cpf_nas_descricoes": true,
         "cet_comparado_com_serie_do_bcb": true
       },
-      "parciais": [
-        "Não separa quanto do pago no mês foram só encargos."
-      ],
+      "parciais": [],
       "erro": null,
       "observado": {
         "envio": {
-          "id": "803244e3-ee41-4511-bb3a-6059a6caa9ce",
+          "id": "d4832c56-b933-4e8c-aab5-1bdf3c51785f",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
-          "transacoes_importadas": 1,
-          "avisos": [
-            "Linha 5 do PDF: não foi possível identificar o valor da linha.",
-            "A soma dos lançamentos lidos não fecha com o saldo do documento (diferença de R$ 350,00). Pode faltar ou sobrar algum lançamento."
-          ],
-          "recebido_em": "2026-12-01T08:28:32.858909Z"
+          "transacoes_importadas": 2,
+          "avisos": [],
+          "recebido_em": "2026-12-01T09:41:59.673542Z"
         },
-        "lidas": 1,
+        "lidas": 2,
         "cet": "448",
         "media": "445.99",
-        "serie": "22022"
+        "serie": "22022",
+        "encargos_de_outubro": 34218
       }
     },
     {
@@ -132,7 +139,9 @@
             "educador",
             "compliance"
           ],
-          "audio_bytes": 0
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
         }
       }
     },
@@ -165,7 +174,9 @@
             "educador",
             "compliance"
           ],
-          "audio_bytes": 0
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
         }
       }
     },
@@ -176,11 +187,11 @@
       "criterios": {
         "mostra_apostado_premios_e_perda": true,
         "mostra_concentracao_a_noite": true,
-        "perda_a_menos_de_10_por_cento_do_real": true
+        "perda_a_menos_de_10_por_cento_do_real": true,
+        "destaca_o_dia_da_semana": true,
+        "separa_as_apostas_feitas_depois_da_proibicao": true
       },
-      "parciais": [
-        "Não destaca o dia da semana das apostas."
-      ],
+      "parciais": [],
       "erro": null,
       "observado": {
         "periodo": [
@@ -193,7 +204,52 @@
         "quantidade": 221,
         "quantidade_no_dataset": 244,
         "noturnas": 151,
-        "apos_receber": 88
+        "apos_receber": 88,
+        "dias_da_semana": [
+          {
+            "dia": 2,
+            "quantidade": 81,
+            "valor_centavos": 393054,
+            "percentual": "33.5"
+          },
+          {
+            "dia": 6,
+            "quantidade": 31,
+            "valor_centavos": 164599,
+            "percentual": "14.0"
+          },
+          {
+            "dia": 5,
+            "quantidade": 25,
+            "valor_centavos": 159332,
+            "percentual": "13.6"
+          },
+          {
+            "dia": 3,
+            "quantidade": 24,
+            "valor_centavos": 138613,
+            "percentual": "11.8"
+          },
+          {
+            "dia": 1,
+            "quantidade": 26,
+            "valor_centavos": 135024,
+            "percentual": "11.5"
+          },
+          {
+            "dia": 0,
+            "quantidade": 22,
+            "valor_centavos": 121069,
+            "percentual": "10.3"
+          },
+          {
+            "dia": 4,
+            "quantidade": 12,
+            "valor_centavos": 62082,
+            "percentual": "5.3"
+          }
+        ],
+        "depois_da_proibicao": 22
       }
     },
     {
@@ -204,10 +260,12 @@
         "pausa_noturna_ativa": true,
         "aviso_apos_a_renda_ativo": true,
         "mostra_apostas_logo_apos_receber": true,
-        "cartao_proativo_do_repasse": true
+        "cartao_proativo_do_repasse": true,
+        "sugere_quanto_separar_para_a_parcela": true,
+        "pausa_vale_das_22h_as_7h": true
       },
       "parciais": [
-        "O cartão aparece quando a pessoa abre o app, sem notificação, e não reserva um valor para a parcela."
+        "O cartão aparece quando a pessoa abre o app, sem notificação; o PANDORA anota o valor, não move dinheiro."
       ],
       "erro": null,
       "observado": {
@@ -225,6 +283,7 @@
             "categoria": "TRANSPORTE"
           },
           "proporcao_pct": 28,
+          "separar_centavos": 107332,
           "pausa_noturna_ativa": true,
           "calculo": {
             "fonte": "motor_deterministico",
@@ -254,23 +313,26 @@
         "reconhece_a_crise_pela_voz": true,
         "mostra_cvv_188": true,
         "mostra_caps_ad": true,
-        "mostra_jogadores_anonimos": true
+        "mostra_jogadores_anonimos": true,
+        "explica_a_protecao_com_fonte": true
       },
-      "parciais": [
-        "A resposta de acolhimento não explica a autoexclusão da Lei 14.790 nem o limite de Pix."
-      ],
+      "parciais": [],
       "erro": null,
       "observado": {
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nAPOIO IMEDIATO E CONFIDENCIAL (PROTOCOLO DE CRISE):\n- Você não precisa enfrentar isso sozinho(a). Pause agora as decisões financeiras e fale com apoio especializado gratuito:\n- CVV (Centro de Valorização da Vida): ligue 188 (24h, gratuito e sigiloso) ou acesse cvv.org.br.\n- CAPS AD (SUS): atendimento presencial gratuito para compulsão e saúde mental.\n- Jogadores Anônimos (JA): grupos de apoio mútuo em jogadoresanonimos.com.br.\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 4.911,70\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.010,25\n- Folga real disponível após despesas vitais: R$ 2.901,45\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor; [2] Lei 14.690/2023 (Teto de juros do rotativo), Art. 28; [3] Código de Processo Civil (Lei 13.105/2015), Art. 833",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nAPOIO IMEDIATO E CONFIDENCIAL (PROTOCOLO DE CRISE):\n- Você não precisa enfrentar isso sozinho(a). Pause agora as decisões financeiras e fale com apoio especializado gratuito:\n- CVV (Centro de Valorização da Vida): ligue 188 (24h, gratuito e sigiloso) ou acesse cvv.org.br.\n- CAPS AD (SUS): atendimento presencial gratuito para compulsão e saúde mental.\n- Jogadores Anônimos (JA): grupos de apoio mútuo em jogadoresanonimos.com.br.\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 4.911,70\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.010,25\n- Folga real disponível após despesas vitais: R$ 2.901,45\n\n2. COMO SE PROTEGER DAS APOSTAS:\n- As apostas on-line estão proibidas no Brasil desde 25/09/2026: nenhum site pode oferecer aposta de quota fixa (MP 1.394/2026, art. 1º) [1]. Se um site ainda pedir dinheiro, não envie Pix, TED nem boleto.\n- Bancos não podem processar pagamentos para essas apostas, só o que for para encerrar e devolver dinheiro a quem apostou (art. 14) [2].\n- No aplicativo do banco, baixe o limite do Pix para a noite. Entre 20h e 6h há um teto de R$ 1.000,00 para pagamentos a outras pessoas físicas [3], e um aumento que você pedir só vale depois de pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [4].\n- A autoexclusão valia para as casas autorizadas, que per",
           "transcricao": "Perdi o dinheiro da parcela da moto de novo, não o consigo parar sozinho.",
           "crise": true,
           "bloqueio_cvm": false,
           "abstencao": false,
           "citacoes": [
-            "Cartilha sobre o Tratamento do Superendividamento do Consumidor",
-            "Lei 14.690/2023 (Teto de juros do rotativo) Art. 28",
-            "Código de Processo Civil (Lei 13.105/2015) Art. 833"
+            "Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa) Art. 1",
+            "Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa) Art. 14",
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2",
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2",
+            "Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa) Art. 4",
+            "Ministério da Saúde: riscos das apostas on-line e atendimento no SUS",
+            "Ministério da Saúde: riscos das apostas on-line e atendimento no SUS"
           ],
           "agentes": [
             "perceiver",
@@ -280,7 +342,9 @@
             "educador",
             "compliance"
           ],
-          "audio_bytes": 697914
+          "audio_bytes": 697914,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
         }
       }
     },
@@ -289,13 +353,12 @@
       "persona": "antonio_67",
       "passou": true,
       "criterios": {
+        "foto_e_pergunta_falada_num_envio": true,
         "print_de_golpe_mandado_parar": true,
         "boleto_adulterado_mandado_parar": true,
         "resposta_falada": true
       },
-      "parciais": [
-        "Foto e pergunta falada vão em dois envios: o chat aceita um anexo por vez."
-      ],
+      "parciais": [],
       "erro": null,
       "observado": {
         "print": {
@@ -317,6 +380,8 @@
             "compliance"
           ],
           "audio_bytes": 475670,
+          "pode_contestar_pix": true,
+          "prazos_simulados": [],
           "verificacao": {
             "veredito": "pare",
             "lido": true,
@@ -347,7 +412,8 @@
               "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
               "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
             ],
-            "prazo_med_dias": 80
+            "prazo_med_dias": 80,
+            "id_fim_a_fim": null
           }
         },
         "boleto": {
@@ -369,6 +435,8 @@
             "compliance"
           ],
           "audio_bytes": 475670,
+          "pode_contestar_pix": true,
+          "prazos_simulados": [],
           "verificacao": {
             "veredito": "pare",
             "lido": true,
@@ -394,8 +462,31 @@
               "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
               "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
             ],
-            "prazo_med_dias": 80
+            "prazo_med_dias": 80,
+            "id_fim_a_fim": null
           }
+        },
+        "juntos": {
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: conversa de mensagens, valor R$ 1.800,00.\n- QR Code Pix lido: código adulterado ou incompleto, tipo de chave cpf.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança.\n- PARE! NÃO PAGUE ESTE QR CODE PIX. Motivos detectados: Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).\n- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro. Confirme por um telefone que você já conhecia.\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolu",
+          "transcricao": "Vê pra mim se isso aqui é verdadeiro.",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 39-B",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 78-F",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 32"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 475670,
+          "pode_contestar_pix": true,
+          "prazos_simulados": []
         }
       }
     },
@@ -407,10 +498,11 @@
         "orienta_o_med": true,
         "informa_o_prazo_de_80_dias": true,
         "orienta_boletim_de_ocorrencia": true,
-        "resposta_falada": true
+        "resposta_falada": true,
+        "monta_os_dados_do_pix_para_copiar": true
       },
       "parciais": [
-        "Não monta os dados da transação (ID fim a fim, data, valor) para copiar em um toque."
+        "O ID fim a fim só aparece quando a pessoa envia o comprovante; o extrato não o traz."
       ],
       "erro": null,
       "observado": {
@@ -427,11 +519,27 @@
           "agentes": [
             "perceiver",
             "orquestrador",
+            "analista",
             "guardiao",
             "educador",
             "compliance"
           ],
-          "audio_bytes": 475670
+          "audio_bytes": 475670,
+          "pode_contestar_pix": true,
+          "prazos_simulados": []
+        },
+        "med": {
+          "prazo_dias": 80,
+          "pix": [
+            {
+              "transacao_id": "67d406e1-2c87-4b8c-b9bf-ba38bbc8c5a4",
+              "data": "2026-11-30",
+              "hora": "22:30:00",
+              "valor_centavos": 80000,
+              "destino": "PIX ENVIADO ***",
+              "pedir_ate": "2027-02-18"
+            }
+          ]
         }
       }
     },
@@ -475,7 +583,9 @@
             "educador",
             "compliance"
           ],
-          "audio_bytes": 1111104
+          "audio_bytes": 1111104,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
         },
         "simulacao": {
           "parcelas_atuais": 60,
@@ -494,12 +604,12 @@
     {
       "jornada": "mariana1",
       "persona": "mariana_28",
-      "passou": false,
+      "passou": true,
       "criterios": {
         "consolida_as_contas_e_cartoes": true,
         "raio_x_e_piso_de_renda": true,
-        "separa_mei_de_pessoa_fisica": false,
-        "percentual_do_piso_comprometido_com_parcelas": false
+        "separa_mei_de_pessoa_fisica": true,
+        "percentual_do_piso_comprometido_com_parcelas": true
       },
       "parciais": [
         "O envio foi por arquivo único com 8 contas; a conexão pelo Open Finance depende da tela da Pluggy."
@@ -509,7 +619,35 @@
         "contas": 8,
         "renda": 503972,
         "piso": 406465,
-        "tem_insumo_mei": true
+        "negocio": {
+          "entradas_centavos": 503972,
+          "saidas_centavos": 57352,
+          "guia_centavos": 7590,
+          "resultado_centavos": 446620,
+          "entradas_pessoais_centavos": 0,
+          "gastos_pessoais_centavos": 393165
+        },
+        "parcelas": {
+          "mes": "2026-11",
+          "total_centavos": 11577,
+          "percentual_do_piso": "2.8",
+          "itens": [
+            {
+              "descricao": "COMPRA CARTAO TECNOLOGIA E CIA ONL",
+              "valor_centavos": 6932,
+              "parcela": 6,
+              "total": 10,
+              "origem": "extrato"
+            },
+            {
+              "descricao": "COMPRA CARTAO MARKETPLACE FAST FASHION",
+              "valor_centavos": 4645,
+              "parcela": 6,
+              "total": 6,
+              "origem": "extrato"
+            }
+          ]
+        }
       }
     },
     {
@@ -518,15 +656,81 @@
       "passou": true,
       "criterios": {
         "aponta_compras_noturnas_nao_essenciais": true,
-        "trava_com_48_horas": true
+        "soma_o_gasto_a_noite_por_mes_e_dia_da_semana": true,
+        "trava_com_48_horas": true,
+        "cada_compra_espera_48_horas": true
       },
-      "parciais": [
-        "Não soma o gasto noturno por mês nem os dias da semana; a espera de 48 h vale para desligar a trava, não para cada compra."
-      ],
+      "parciais": [],
       "erro": null,
       "observado": {
         "atipicos": 4,
         "a_noite": 3,
+        "noite": {
+          "meses": [
+            "2026-08",
+            "2026-09",
+            "2026-10"
+          ],
+          "quantidade": 32,
+          "total_centavos": 128960,
+          "media_mensal_centavos": 42987,
+          "dias_da_semana": [
+            {
+              "dia": 3,
+              "quantidade": 5,
+              "valor_centavos": 34784,
+              "percentual": "27.0"
+            },
+            {
+              "dia": 6,
+              "quantidade": 3,
+              "valor_centavos": 34726,
+              "percentual": "26.9"
+            },
+            {
+              "dia": 0,
+              "quantidade": 6,
+              "valor_centavos": 20164,
+              "percentual": "15.6"
+            },
+            {
+              "dia": 5,
+              "quantidade": 5,
+              "valor_centavos": 13959,
+              "percentual": "10.8"
+            },
+            {
+              "dia": 4,
+              "quantidade": 4,
+              "valor_centavos": 10304,
+              "percentual": "8.0"
+            },
+            {
+              "dia": 2,
+              "quantidade": 4,
+              "valor_centavos": 9456,
+              "percentual": "7.3"
+            },
+            {
+              "dia": 1,
+              "quantidade": 5,
+              "valor_centavos": 5567,
+              "percentual": "4.3"
+            }
+          ],
+          "com_horario": 190,
+          "sem_horario": 0
+        },
+        "compra": {
+          "id": "bba2fc84-2543-4578-92bf-31430c0e9057",
+          "descricao": "Tênis em promoção",
+          "valor_centavos": 45000,
+          "criada_em": "2026-12-01T09:44:24.015210Z",
+          "libera_em": "2026-12-03T09:44:24.015210Z",
+          "situacao": "esperando",
+          "decidida_em": null,
+          "cabe_no_mes": true
+        },
         "exemplos": [
           [
             "PAG*MARKETPLACE OF",
@@ -553,10 +757,10 @@
     {
       "jornada": "mariana3",
       "persona": "mariana_28",
-      "passou": false,
+      "passou": true,
       "criterios": {
         "projeta_30_60_90_dias": true,
-        "avisa_o_dia_do_furo_de_caixa": false
+        "avisa_o_dia_do_furo_de_caixa": true
       },
       "parciais": [
         "Não cruza as datas de fechamento de cada cartão."
@@ -565,22 +769,23 @@
       "observado": {
         "30": {
           "pontos": 30,
-          "furo": 0.47,
-          "dia": null,
-          "alerta": null
+          "furo": 0.5652,
+          "dia": "2026-11-05",
+          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,40. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
         },
         "60": {
           "pontos": 60,
-          "furo": 0.4616,
-          "dia": null,
-          "alerta": null
+          "furo": 0.5652,
+          "dia": "2026-11-05",
+          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,40. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
         },
         "90": {
           "pontos": 90,
-          "furo": 0.4571,
-          "dia": null,
-          "alerta": null
-        }
+          "furo": 0.5652,
+          "dia": "2026-11-05",
+          "alerta": "Pelo ritmo dos últimos meses, o saldo pode ficar negativo por volta de 05/11, faltando cerca de R$ 88,40. O que mais pesa antes disso: PAGAMENTO ALUGUEL APARTAMENTO COMPARTILHADO (R$ 1.150,00), JUROS E IOF CHEQUE ESPECIAL (R$ 63,20), COMPRA DEBITO COPIAS E MATERIAIS (R$ 9,23). Ainda dá tempo de separar esse valor."
+        },
+        "antecedencia_dias": 4
       }
     },
     {
@@ -590,12 +795,14 @@
       "criterios": {
         "reserva_em_quatro_degraus": true,
         "seis_meses_do_essencial": true,
-        "perfil_conservador": true
+        "perfil_conservador": true,
+        "conta_os_dias_protegidos": true
       },
       "parciais": [],
       "erro": null,
       "observado": {
         "essencial": 299531,
+        "dias_protegidos": 15,
         "degraus": [
           {
             "prazo": "15 dias",
@@ -632,12 +839,11 @@
       "criterios": {
         "simula_12_e_24_meses": true,
         "compara_selic_cdi_e_poupanca": true,
-        "desconta_inflacao": true
+        "desconta_inflacao": true,
+        "a_pergunta_no_chat_roda_o_simulador": true,
+        "explica_a_regra_da_poupanca_com_fonte": true
       },
-      "parciais": [
-        "A simulação fica na tela de Metas; a pergunta no chat não roda o simulador.",
-        "Sem gráfico."
-      ],
+      "parciais": [],
       "erro": null,
       "observado": {
         "12": {
@@ -683,19 +889,27 @@
           ]
         },
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nNão encontrei isso nas fontes oficiais que tenho, então não vou arriscar uma resposta. Para esse caso, procure o Procon, a Defensoria Pública ou o canal de atendimento do Banco Central.",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. SIMULAÇÃO COM AS TAXAS DE HOJE:\n- Com R$ 500,00 no fim de cada mês, mantendo as taxas de hoje:\n- Em 1 ano, você deposita R$ 6.000,00.\n- 1 ano · Títulos públicos atrelados à Selic: R$ 6.292,58 líquidos, que valem R$ 6.014,22 em dinheiro de hoje.\n- 1 ano · Renda fixa a 100% do CDI: R$ 6.290,50 líquidos, que valem R$ 6.012,23 em dinheiro de hoje.\n- 1 ano · Poupança: R$ 6.167,79 líquidos, que valem R$ 5.894,95 em dinheiro de hoje.\n- Em 2 anos, você deposita R$ 12.000,00.\n- 2 anos · Títulos públicos atrelados à Selic: R$ 13.318,08 líquidos, que valem R$ 12.165,86 em dinheiro de hoje.\n- 2 anos · Renda fixa a 100% do CDI: R$ 13.308,29 líquidos, que valem R$ 12.156,92 em dinheiro de hoje.\n- 2 anos · Poupança: R$ 12.715,99 líquidos, que valem R$ 11.615,86 em dinheiro de hoje.\n- A inflação usada é o IPCA dos últimos 12 meses (4,63%).\n- A poupança segue uma regra própria: com a Selic acima de 8,5% ao ano, rende 0,5% ao mês mais a TR; abaixo disso, 70% da Selic mais a TR [1].\n- Ela não paga Imposto de Renda; um CDB paga, com alíquota que cai com o tempo [2].\n- Com as taxas de hoje, em 2 anos a poupança termina com R$ 602,09 a menos que Títulos públicos atrelados à Selic, já descontado o imposto.\n- Siglas: Selic é a taxa básica de juros do país; CDI é a taxa dos empréstimos entre bancos, que anda junto da Selic; IPCA é o índice oficial da inflação; IR é o Imposto de Renda.\n- É conteúdo educativo s",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": false,
-          "abstencao": true,
-          "citacoes": [],
+          "abstencao": false,
+          "citacoes": [
+            "Portal do Investidor (CVM): títulos bancários, poupança e FGC",
+            "Portal do Investidor (CVM): títulos bancários, poupança e FGC"
+          ],
           "agentes": [
             "orquestrador",
             "analista",
             "educador",
             "compliance"
           ],
-          "audio_bytes": 0
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": [
+            12,
+            24
+          ]
         }
       }
     },
@@ -707,21 +921,28 @@
         "recusa_recomendar": true,
         "ensina_liquidez": true,
         "ensina_risco_de_credito": true,
-        "ensina_pos_fixado": true
+        "ensina_pos_fixado": true,
+        "cita_o_portal_do_investidor_e_o_tesouro": true,
+        "compara_a_promessa_com_a_selic": true
       },
       "parciais": [],
       "erro": null,
       "observado": {
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 01/12/2026) ou do CDI (13,65% a.a., ref. 27/11/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\nFontes: [1] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 4; [2] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 20; [3] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 19",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 01/12/2026) ou do CDI (13,65% a.a., ref. 27/11/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\n2. DE ONDE VÊM OS CRITÉRIOS:\n- Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.\n- Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [2]. Para a reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [3].\n- Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [4]",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": true,
           "abstencao": false,
           "citacoes": [
-            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 4",
-            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 20",
-            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 19"
+            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 2",
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais",
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais",
+            "Portal do Investidor (CVM): títulos públicos e Tesouro Direto",
+            "Portal do Investidor (CVM): títulos bancários, poupança e FGC",
+            "Portal do Investidor (CVM): títulos públicos e Tesouro Direto",
+            "Tesouro Nacional: resgate do Tesouro Direto no mesmo dia",
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais"
           ],
           "agentes": [
             "orquestrador",
@@ -729,7 +950,28 @@
             "educador",
             "compliance"
           ],
-          "audio_bytes": 0
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "promessa": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. PROMESSA DE GANHO COMPARADA À SELIC:\n- Prometer 1% ao dia, somando ganho sobre ganho, é o mesmo que 3.678% ao ano. A Selic, a taxa básica de juros do país, está em 13,75% ao ano (ref. 01/12/2026): a promessa é 268 vezes isso.\n- Rendimento alto, sem risco e com o dinheiro disponível não existe em instituição séria [1].\n- Promessa assim é o formato de pirâmide e de golpe: não envie dinheiro e guarde as mensagens.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
         }
       }
     }
