@@ -1,5 +1,5 @@
 {
-  "executado_em": "2026-12-01T02:32:16",
+  "executado_em": "2026-12-01T05:30:06",
   "meta": "pelo menos 12 de 15",
   "aprovadas": 13,
   "total": 15,
@@ -7,47 +7,47 @@
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 10.4
+      "segundos": 2.7
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 12.8
+      "segundos": 6.2
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 7.9
+      "segundos": 20.9
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 9.3
+      "segundos": 9.0
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 7.3
+      "segundos": 7.0
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 12.7
+      "segundos": 10.1
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 3.0
+      "segundos": 6.2
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 27.6
+      "segundos": 7.2
     },
     {
       "caso": "julia3",
       "tipo": "texto",
-      "segundos": 3.6
+      "segundos": 7.6
     }
   ],
   "jornadas": [
@@ -66,7 +66,7 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "3724606e-eed5-41c6-9040-0b63c02455fd",
+          "id": "803244e3-ee41-4511-bb3a-6059a6caa9ce",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 1,
@@ -74,7 +74,7 @@
             "Linha 5 do PDF: não foi possível identificar o valor da linha.",
             "A soma dos lançamentos lidos não fecha com o saldo do documento (diferença de R$ 350,00). Pode faltar ou sobrar algum lançamento."
           ],
-          "recebido_em": "2026-12-01T05:30:27.776166Z"
+          "recebido_em": "2026-12-01T08:28:32.858909Z"
         },
         "lidas": 1,
         "cet": "448",
@@ -150,15 +150,13 @@
       "observado": {
         "paginas": 2,
         "chat": {
-          "texto": "Para renegociar suas dívidas pela lei do superendividamento, você deve procurar o Cejuscom (Centro Judiciário de Solução de Conflitos e Cidadania) ou o Procon do seu estado. Antes disso, organize uma lista de todas as suas dívidas e despesas, incluindo documentos que comprovem essas dívidas. Não é necessário esperar o vencimento das parcelas para buscar ajuda, pois a intenção é evitar a incidência de multas, juros e outros encargos [1].\n\nA lei permite a renegociação de dívidas de consumo, como boletos, carnês, empréstimos e parcelamentos, mas exclui dívidas fiscais, pensão alimentícia, produtos e serviços de luxo, créditos habitacionais ou rurais [2][3].\n\nSe o credor não comparecer na audiência, o processo pode continuar sem ele, e um plano de pagamento será elaborado com base nas informações fornecidas por você [1].",
+          "texto": "Você pode procurar ajuda no Cejuscom ou no Procon para renegociar suas dívidas. Organize uma lista de todas as suas dívidas e despesas, incluindo documentos relacionados, e busque atendimento antes do vencimento das parcelas para evitar multas e juros [1].",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": false,
           "abstencao": false,
           "citacoes": [
-            "Manual do Superendividamento do TJSP",
-            "Cartilha do Superendividamento do Procon de Juiz de Fora",
-            "Cartilha do Superendividamento do Procon de Juiz de Fora"
+            "Manual do Superendividamento do TJSP"
           ],
           "agentes": [
             "orquestrador",
@@ -417,14 +415,14 @@
       "erro": null,
       "observado": {
         "chat": {
-          "texto": "Se você enviou um Pix para um golpista, você deve entrar em contato com o seu banco ou instituição financeira imediatamente para informar sobre a transação fraudulenta. O banco pode bloquear o Pix e iniciar o processo de devolução, desde que haja fundada suspeita de fraude [1][2]. Você também pode solicitar a devolução diretamente, conforme previsto na Resolução BCB 587/2026 [2].\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
+          "texto": "Você deve solicitar a devolução do Pix diretamente ao seu banco [2]. Se necessário, o banco pode bloquear os recursos temporariamente para garantir a devolução [1].\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
           "transcricao": "Fiz um Pix para um golpista ontem à noite, como eu recupero meu dinheiro?",
           "crise": false,
           "bloqueio_cvm": false,
           "abstencao": false,
           "citacoes": [
-            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 39-B",
-            "Resolução BCB 587/2026 (Altera a Resolução BCB nº 1, de 12 de agosto de 2020, que institui o arranjo de pagamentos), trecho inserido em Resolução BCB nº 1, de 12 de agosto de 2020 Art. 40"
+            "Resolução BCB 587/2026 (Altera a Resolução BCB nº 1, de 12 de agosto de 2020, que institui o arranjo de pagamentos), trecho inserido em Resolução BCB nº 1, de 12 de agosto de 2020 Art. 40",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 39-B"
           ],
           "agentes": [
             "perceiver",
@@ -527,7 +525,7 @@
       ],
       "erro": null,
       "observado": {
-        "atipicos": 5,
+        "atipicos": 4,
         "a_noite": 3,
         "exemplos": [
           [

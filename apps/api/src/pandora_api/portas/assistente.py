@@ -51,3 +51,7 @@ class AssistenteElpis(Protocol):
     def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
         """A conversa pelos agentes, com os números da pessoa e o que ela anexou."""
         ...
+
+    def preparar(self, pergunta: str) -> None:
+        """Adianta a busca de uma pergunta ainda em digitação. Falha aqui é ignorada: é só ganho de tempo."""
+        ...

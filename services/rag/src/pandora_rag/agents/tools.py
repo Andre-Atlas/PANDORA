@@ -6,6 +6,7 @@ import unicodedata
 from datetime import datetime
 from typing import Any
 
+from pandora_rag.agents import classificadores
 from pandora_rag.agents.codecs_financeiros import (
     linha_digitavel_47_para_barras_44,
     tem_cnpj_invalido,
@@ -789,10 +790,10 @@ def aplicar_relato_de_golpe(inspecao: InspecaoFraude, relato: str) -> InspecaoFr
 def detectar_sinais_crise(texto: str) -> bool:
     """Detecta sinais de sofrimento psíquico agudo para acionar CVV 188, CAPS AD e JA."""
     norm = _normalizar_texto(texto)
-    return any(p.search(norm) for p in _PADROES_CRISE)
+    return any(p.search(norm) for p in _PADROES_CRISE) or classificadores.indica("crise", texto)
 
 
 def detectar_inducao_cvm(texto: str) -> bool:
     """Detecta pedido de recomendação específica de ativo, ação ou CDB (Res. CVM 19/20)."""
     norm = _normalizar_texto(texto)
-    return any(p.search(norm) for p in _PADROES_CVM)
+    return any(p.search(norm) for p in _PADROES_CVM) or classificadores.indica("cvm", texto)

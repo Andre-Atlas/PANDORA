@@ -10,6 +10,7 @@ import anthropic
 import httpx
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from pandora_rag.agents import classificadores
 from pandora_rag.agents.langgraph_tools import (
     criar_tool_analista,
     criar_tool_coach,
@@ -406,6 +407,11 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     ):
         intencoes.append("fraude")
 
+    # Os classificadores por exemplos acrescentam o que as regras não alcançam; não retiram nada.
+    for intencao, rota in (("dividas", "estrategista"), ("bets", "coach"), ("fraude", "guardiao")):
+        if intencao not in intencoes and classificadores.indica(rota, texto_limpo):
+            intencoes.append(intencao)
+
     if detectar_inducao_cvm(texto_limpo):
         intencoes.append("cvm")
 
@@ -698,7 +704,7 @@ def _montar_blocos_sintese(
 
     if estado.evidencias is not None:
         ev = estado.evidencias
-        if ev.abstencao and not (cvm_ativo or _tem_conteudo_de_especialista(estado)):
+        if ev.abstencao and not (cvm_ativo or estado.resposta_fundamentada or _tem_conteudo_de_especialista(estado)):
             blocos_numerados.append(MENSAGEM_ABSTENCAO)
         elif ev.citacoes and estado.listar_trechos:
             linhas_ev: list[str] = []
@@ -1579,6 +1585,15 @@ class EducadorAgent:
 
     def _redigir(self, estado: EstadoMultiagente, redator: Redator, consulta: str) -> bool:
         resposta = redator(consulta)
+        if resposta.abstencao and resposta.texto != MENSAGEM_ABSTENCAO:
+            # Recusa com texto próprio (pedido de garantia): é ele que a pessoa deve ler.
+            estado.resposta_fundamentada = resposta.texto
+            estado.modelo_resposta = resposta.modelo or None
+            self._registrar_evidencia(
+                estado,
+                EvidenciaNormativa(queries_executadas=[consulta], abstencao=True, motivo_abstencao="Recusa com texto fixo."),
+            )
+            return True
         if resposta.abstencao or not resposta.citacao_valida:
             return False
         estado.resposta_fundamentada = resposta.texto

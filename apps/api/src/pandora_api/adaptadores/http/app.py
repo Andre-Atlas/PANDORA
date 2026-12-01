@@ -81,6 +81,7 @@ def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan
         pessoa.perfil,
         pessoa.reserva,
         chat.router,
+        chat.preparo,
         trilha.router,
     )
     for router in routers:

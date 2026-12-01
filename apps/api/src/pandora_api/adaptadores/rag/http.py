@@ -16,6 +16,8 @@ from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 TEMPO_MAXIMO = httpx.Timeout(60.0, connect=3.0)
 # A conversa ainda pode ler imagem (modelo de visão) ou áudio antes de responder.
 TEMPO_MAXIMO_DA_CONVERSA = httpx.Timeout(120.0, connect=3.0)
+# O RAG aceita o adiantamento e trabalha depois de responder: não há por que esperar.
+TEMPO_MAXIMO_DO_PREPARO = httpx.Timeout(2.0, connect=1.0)
 
 
 class AssistenteHttp:
@@ -50,6 +52,12 @@ class AssistenteHttp:
             )
         except (ValueError, KeyError, TypeError) as exc:
             raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+
+    def preparar(self, pergunta: str) -> None:
+        try:
+            self._cliente.post("/preparar", json={"pergunta": pergunta, "k": self._k}, timeout=TEMPO_MAXIMO_DO_PREPARO)
+        except httpx.HTTPError:
+            pass
 
     def _pedir(self, caminho: str, corpo: dict, tempo: httpx.Timeout) -> dict:
         try:

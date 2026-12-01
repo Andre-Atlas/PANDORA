@@ -36,6 +36,14 @@ def test_chat_e_porque_da_trilha_dividem_o_limite_do_modelo(autenticado, assiste
     assert len(assistente.pedidos) == 20 and assistente.chamadas == []  # acima do limite, o modelo nem é consultado
 
 
+def test_preparar_tem_limite_proprio_e_nao_gasta_o_da_conversa(autenticado, assistente):
+    texto = {"pergunta": "O que é o crédito rotativo?"}
+    for _ in range(60):
+        assert autenticado.post("/chat/preparar", json=texto).status_code == 204
+    assert autenticado.post("/chat/preparar", json=texto).status_code == 429
+    assert autenticado.post("/chat", json=texto).status_code == 200
+
+
 def test_cada_endereco_tem_a_sua_conta(relogio):
     limite = Limite(1, relogio)
     limite.registrar("10.0.0.1")

@@ -5,6 +5,17 @@ MODELO_EMBEDDING = "BAAI/bge-m3"
 LLM_PADRAO = "qwen25-14b"
 
 
+def reduzir_precisao(*modelos) -> bool:
+    """Meia precisão nos modelos de busca quando há GPU: três a quatro vezes mais rápido, com os mesmos
+    três primeiros trechos nas 46 perguntas de desenvolvimento (medição de 01/12/2026). Na CPU não muda nada."""
+    reduziu = False
+    for m in modelos:
+        if m is not None and str(getattr(m, "device", "")).startswith(("mps", "cuda")):
+            m.half()
+            reduziu = True
+    return reduziu
+
+
 def montar_retriever(modelo: str = MODELO_EMBEDDING, tabela: str = "chunks", rerank: bool = True, reaproveitar=None):
     """Carrega embedder, índice vetorial, BM25 e reranker. É a parte lenta: faça uma vez só.
 
@@ -20,6 +31,7 @@ def montar_retriever(modelo: str = MODELO_EMBEDDING, tabela: str = "chunks", rer
         emb, rr = reaproveitar.embedder, reaproveitar.reranker
     else:
         emb, rr = Embedder(modelo), (Reranker() if rerank else None)
+        reduzir_precisao(emb._modelo, rr._ce.model if rr else None)
     pg = PgVectorStore(DB_URL, tabela, emb.dim)
     regs = pg.carregar_registros()
     return Retriever(pg, IndiceBM25(regs), emb, rr)

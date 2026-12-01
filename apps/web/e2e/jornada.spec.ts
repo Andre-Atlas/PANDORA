@@ -175,6 +175,16 @@ test("Elpis responde com fonte e usa os números da pessoa", async () => {
   await expect(sobra).toContainText(/Folga real disponível/);
 });
 
+test("o que está sendo digitado adianta a busca das fontes", async () => {
+  const campo = page.getByRole("textbox", { name: "Pergunte à Elpis" });
+  const mensagensAntes = await mensagens();
+  const preparo = page.waitForResponse((r) => r.url().endsWith("/chat/preparar"));
+  await campo.pressSequentially("O banco pode descontar a parcela do meu salário?", { delay: 30 });
+  expect((await preparo).status()).toBe(204);
+  expect(await mensagens()).toBe(mensagensAntes);
+  await campo.fill("");
+});
+
 test("Elpis lê um print anexado e uma pergunta falada", async () => {
   const anexo = await perguntarElpis("print anexado", "multimodal", async () => {
     await page.getByLabel("Foto, PDF ou áudio para a Elpis").setInputFiles(`${ARQUIVOS}/jornada3_print_whatsapp_pix_injection.png`);

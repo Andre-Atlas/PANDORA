@@ -106,7 +106,7 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 | Proteção | `GET /apostas`, `GET /apostas/repasse`, `GET /atipicos`, `GET/POST /travas`, `POST/DELETE /travas/{id}/desligamento`, `DELETE /travas/{id}` | RF04, RF11 |
 | Perfil | `GET/PATCH /perfil`, `GET/POST /metas`, `PATCH/DELETE /metas/{id}` | Respostas da abertura e metas |
 | Reserva | `GET /reserva`, `POST /reserva/simulacao`, `GET /suitability/perguntas`, `GET/POST /suitability` | RF14 |
-| Elpis | `POST /chat`, `POST /chat/anexos` | Pede conta. A pergunta (com foto, PDF ou áudio, se houver) passa pelos agentes do RAG, que recebem os números da pessoa. Em crise, mensagem fixa de apoio e `crise=true`. 503 se o RAG estiver fora (RF05, RF07, RF09) |
+| Elpis | `POST /chat`, `POST /chat/anexos`, `POST /chat/preparar` | Pede conta. A pergunta (com foto, PDF ou áudio, se houver) passa pelos agentes do RAG, que recebem os números da pessoa. Em crise, mensagem fixa de apoio e `crise=true`. 503 se o RAG estiver fora (RF05, RF07, RF09) |
 | Verificação | `POST /verificacoes` | Boleto, print, PDF, linha digitável ou código Pix: `pare`, `sem_indicios` ou `nao_lido`, com o roteiro do MED (RF08) |
 | Trilha | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | **Pública, sem Bearer.** Conteúdo pré-gerado e triado (`dados/trilha.v1.json`); o "por quê?" é respondido ao vivo pelo RAG |
 
@@ -176,6 +176,7 @@ Usa a [Pluggy](https://docs.pluggy.ai) no ambiente de testes. Preencha `PLUGGY_C
 - **Números** são repetidos pelos agentes como chegaram (RNF03). O modelo de texto só recebe a pergunta mascarada e as fontes, e escreve a parte normativa com citação.
 - **Anexos**: o tipo é lido do conteúdo (PNG, JPG, WEBP, PDF, WAV, OGG, WEBM, MP4 ou MP3). Vivem num diretório temporário do RAG durante o pedido. Foto HEIC ainda não é aceita.
 - **Voz**: o áudio é transcrito localmente. A resposta falada (`gerar_audio`) só sai quando a máquina do RAG tem o comando `say` (macOS).
+- **Preparo** (`POST /chat/preparar`, 204): a tela envia o texto digitado até ali para o RAG adiantar a busca. Não leva o contexto, não responde, não guarda o texto e não é chamado se houver sinal de crise. Limite próprio (`PANDORA_LIMITE_PREPARO_POR_MINUTO`, padrão 60); a falha do RAG é ignorada.
 - **Verificação**: não leva nada sobre a pessoa. `sem_indicios` quer dizer que nada conhecido de golpe apareceu, não que o documento é verdadeiro.
 
 ### Trilha (pública)

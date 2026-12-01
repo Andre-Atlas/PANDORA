@@ -53,6 +53,7 @@ class AssistenteFalso:
 
     def __init__(self) -> None:
         self.chamadas: list[tuple[str, str | None]] = []
+        self.preparos: list[str] = []
         self.pedidos: list[PedidoDeConversa] = []
         self.resposta = RespostaElpis("O plano dura até cinco anos [1].", False, "falso", (FONTE,))
         self.indisponivel = False
@@ -62,6 +63,9 @@ class AssistenteFalso:
         if self.indisponivel:
             raise AssistenteIndisponivel("fora do ar")
         return self.resposta
+
+    def preparar(self, pergunta: str) -> None:
+        self.preparos.append(pergunta)
 
     def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
         self.pedidos.append(pedido)

@@ -7,6 +7,7 @@ import { CampoPerguntaApp } from "@/components/Controlados";
 import { ModoVoz } from "@/components/elpis/ModoVoz";
 import { RespostaElpis } from "@/components/elpis/Resposta";
 import { useConversa, type Pedido } from "@/components/elpis/useConversa";
+import { usePreparo } from "@/components/elpis/usePreparo";
 import { Erro } from "@/components/Estados";
 import { TAMANHO_MAXIMO_DO_ANEXO } from "@/lib/anexos";
 import { retirarEntrega } from "@/lib/elpis/entrega";
@@ -57,6 +58,7 @@ type ConversaProps = ReturnType<typeof useConversa> & { onVoz: () => void };
 function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: ConversaProps) {
   const { CabecalhoElpis, Balao, Friso, Botao } = usePandora();
   const router = useRouter();
+  const preparar = usePreparo();
   const fim = useRef<HTMLDivElement>(null);
   const seletor = useRef<HTMLInputElement>(null);
   const [anexo, setAnexo] = useState<File | null>(null);
@@ -91,6 +93,7 @@ function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: Conver
             Banco Central, e mostro de onde veio cada resposta.
           </p>
           <p>Não sou advogada nem consultora de investimentos. Quando eu não achar uma fonte, vou dizer.</p>
+          <p>Enquanto você escreve, eu já vou procurando as fontes. O que for digitado não é guardado.</p>
         </Balao>
 
         {mensagens.map((m) => (
@@ -170,6 +173,7 @@ function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: Conver
           onEnviar={(texto) => enviar({ texto, arquivo: anexo ?? undefined })}
           onVoz={ocupada ? undefined : onVoz}
           onAnexo={() => seletor.current?.click()}
+          onDigitar={anexo ? undefined : preparar}
           desativado={ocupada}
         />
       </div>

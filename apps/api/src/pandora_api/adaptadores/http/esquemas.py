@@ -622,6 +622,10 @@ class PerguntaChat(Esquema):
     gerar_audio: bool = Field(False, description="Pedir também a resposta falada, quando o servidor souber falar.")
 
 
+class PreparoDoChat(Esquema):
+    pergunta: str = Field(min_length=12, max_length=2000, description="O que a pessoa digitou até agora.", repr=False)
+
+
 class CitacaoSaida(Esquema):
     """Mesmo formato da `Citacao` do RAG (services/rag, generate/answer.py)."""
 

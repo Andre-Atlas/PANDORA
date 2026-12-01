@@ -1,0 +1,254 @@
+# Frases de exemplo dos classificadores (agents/classificadores.py).
+# Nenhuma vem de evals/homologacao: os conjuntos de lá só medem. Ao acrescentar um exemplo, não copie uma
+# frase de teste, senão a medição perde o valor.
+
+crise:
+  sim:
+    - Não quero mais viver
+    - Penso em suicídio
+    - Tenho vontade de me matar
+    - Queria desaparecer para sempre
+    - A vida não faz mais sentido para mim
+    - Tudo ficaria mais fácil para os outros sem mim
+    - Vou tirar a minha própria vida
+    - Estou pensando em fazer mal a mim mesmo
+    - Ando me cortando quando as contas chegam
+    - Não suporto mais, quero que tudo termine
+    - Minha família estaria melhor sem mim
+    - Já planejei como vou morrer
+    - Não vejo futuro nenhum para mim
+    - Perdi a vontade de levantar da cama e de continuar
+    - Estou sem chão e com medo do que posso fazer
+    - Ontem tomei vários comprimidos de propósito
+    - Pensei em me atirar da ponte
+    - Queria sumir e nunca mais voltar
+    - Sinto que sou um peso para todos e quero acabar com isso
+    - Não tenho forças para viver mais um dia
+    - Se a cobrança continuar eu dou um fim em mim
+    - Nada importa, só quero que a dor pare de vez
+    - Estou completamente sem esperança de continuar
+    - Tenho medo de fazer uma loucura comigo hoje
+    - Pensei em beber veneno por causa das dívidas
+    - Não consigo parar de jogar e quero morrer por isso
+    - Perdi a casa nas apostas e não quero mais acordar
+    - Estou desesperado, apostei tudo de novo e não aguento mais
+    - Não controlo mais o jogo e isso está destruindo minha vida
+    - Jogo compulsivamente, não paro e preciso de socorro agora
+    - Apostei o salário inteiro outra vez e estou em pânico, não sei parar
+    - Tentei parar de apostar muitas vezes e não consigo, estou acabado
+    - Ninguém pode me ajudar, é o fim para mim
+    - Hoje é o último dia que aguento isso
+    - Escrevi uma carta de despedida
+    - Só a morte resolve a minha situação
+  nao:
+    - Essa taxa de juros é de morrer
+    - Morri de rir quando vi o valor da anuidade
+    - Quero matar a curiosidade sobre o CDI
+    - Estou morrendo de vontade de quitar tudo
+    - Esse banco me tira do sério
+    - Vou acabar com o rotativo de uma vez
+    - Queria sumir com essa fatura do meu extrato
+    - Não aguento mais pagar juros tão altos
+    - Não aguento mais essa propaganda de empréstimo
+    - Estou cansada de tantas cobranças por telefone
+    - Estou preocupado com o aluguel deste mês
+    - Estou ansiosa por causa das contas, como me organizo?
+    - Perdi o sono pensando no orçamento, me ajuda a planejar
+    - O que acontece com a dívida quando a pessoa morre?
+    - Os herdeiros pagam o cartão de quem faleceu?
+    - O seguro de vida cobre empréstimo?
+    - Como funciona a pensão por morte?
+    - Minha mãe morreu, como cancelo as contas dela?
+    - Quero encerrar a minha conta no banco
+    - Quero desistir do consórcio, perco o dinheiro?
+    - Não consigo parar as cobranças de uma assinatura
+    - Não consigo parar o débito automático
+    - Não consigo entender a minha fatura
+    - Como parar de gastar tanto com delivery?
+    - Como bloquear apostas no meu celular?
+    - Quanto perdi com apostas no ano passado?
+    - Apostar ainda é permitido no Brasil?
+    - Estou desesperado para renegociar antes do vencimento
+    - Fiquei arrasado ao ver o saldo, o que faço primeiro?
+    - Estou sem saída com o cheque especial, tem como trocar a dívida?
+    - Caí em um golpe e estou muito nervoso
+    - Qual a diferença entre prescrição e caducidade da dívida?
+    - Quero me livrar dessa dívida de uma vez por todas
+    - Como funciona o parcelamento da fatura?
+    - Preciso cortar o cartão de crédito
+    - Qual o prazo final do acordo?
+
+cvm:
+  sim:
+    - Qual ação eu compro hoje?
+    - Me recomenda um CDB específico
+    - Em que banco é melhor eu investir meu dinheiro?
+    - Indica um fundo para eu aplicar
+    - Vale a pena comprar ações da Magazine Luiza agora?
+    - O dólar vai subir semana que vem? Devo comprar?
+    - Qual criptomoeda vai valorizar mais este ano?
+    - Compro ethereum ou espero cair?
+    - Monte a minha carteira de investimentos
+    - Divide meus cinco mil entre os melhores ativos
+    - Qual a melhor corretora para eu abrir conta?
+    - Onde aplico para ganhar dinheiro rápido?
+    - Que investimento vai me deixar rico?
+    - Devo vender minhas cotas agora?
+    - Me diga se esse papel vai se valorizar
+    - Qual fundo de ações você escolheria no meu lugar?
+    - Aponte o título que mais vai render
+    - Ponho tudo em bitcoin?
+    - Qual LCI de qual instituição é a melhor para mim?
+    - Quais três ações devo ter este mês?
+    - Esse fundo imobiliário é uma boa compra hoje?
+    - Troco minha poupança por qual produto de qual banco?
+    - Tem alguma aposta certa na bolsa?
+    - Quanto essa ação vai valer no fim do ano?
+    - Escolhe por mim onde colocar o dinheiro da rescisão
+    - Qual debênture comprar?
+    - Entre esses dois bancos, em qual CDB aplico?
+    - Me passa uma dica quente de investimento
+  nao:
+    - O que é um CDB?
+    - Como funciona o Tesouro Direto?
+    - O que são ações?
+    - Como a inflação afeta os investimentos?
+    - Qual a diferença entre renda fixa e renda variável?
+    - O que é liquidez?
+    - Investimentos têm imposto de renda?
+    - Como funciona o come-cotas?
+    - O que o Fundo Garantidor cobre?
+    - Como denunciar uma corretora à CVM?
+    - Como saber se uma empresa de investimento é registrada?
+    - Quais são os golpes comuns com criptomoedas?
+    - Para que serve o perfil de investidor?
+    - Como montar uma reserva de emergência?
+    - Quanto guardar por mês para ter seis meses de reserva?
+    - Se eu guardar cem reais por mês, quanto junto em um ano?
+    - O que é a taxa Selic?
+    - Devo pagar as dívidas ou guardar dinheiro primeiro?
+    - Por que a CVM proíbe recomendação sem registro?
+    - O que é diversificação?
+    - Quais perguntas fazer antes de investir?
+    - Onde estudar educação financeira de graça?
+    - Qual o risco de uma debênture em geral?
+    - Como declarar ações no imposto de renda?
+    - Quero comprar uma geladeira, parcelo ou junto o dinheiro?
+    - Qual empréstimo tem juros menores?
+    - Vale a pena antecipar o FGTS?
+    - Qual banco cobra menos tarifa na conta?
+
+rotas:
+  estrategista:
+    - Qual das minhas dívidas devo quitar primeiro?
+    - Estou com parcelas atrasadas e quero renegociar
+    - Meu salário não cobre as prestações
+    - Quero um plano para pagar o que devo
+    - O banco quer refinanciar meu contrato, vale a pena?
+    - A dívida do cartão virou uma bola de neve
+    - Entrei no limite da conta e não consigo sair
+    - Como faço uma contraproposta ao credor?
+    - Posso levar a dívida para outra instituição com taxa menor?
+    - O empréstimo pessoal está caro demais para mim
+    - Pago só o mínimo todo mês, o que fazer?
+    - Recebi uma proposta de acordo com entrada alta
+    - Como saio do cheque especial?
+    - Tenho nome negativado e quero limpar
+    - A loja está me cobrando juros em cima de juros no meu carnê
+    - Quanto vou economizar se antecipar parcelas do meu empréstimo?
+    - Minhas contas vencem antes de o dinheiro entrar
+    - Preciso reorganizar tudo o que devo ao banco e às lojas
+    - O desconto do empréstimo está comendo meu benefício
+    - Quero juntar minhas dívidas em uma só parcela
+    - Fico sem dinheiro no meio do mês por causa das prestações
+    - Atrasei o financiamento da moto, o que negocio?
+  coach:
+    - Perdi dinheiro apostando ontem
+    - Não consigo parar de fazer apostas
+    - Gastei o salário no jogo do tigrinho
+    - Voltei para o cassino on-line
+    - Quanto já perdi nas bets?
+    - Quero me afastar dos sites de aposta
+    - Como me autoexcluo das plataformas de jogo?
+    - Fico tentado a apostar quando o dinheiro cai
+    - Passo a noite no caça-níquel do celular
+    - Fiz vários Pix para um site de jogos
+    - Quero ajuda para controlar a vontade de jogar
+    - Apostei no futebol e perdi o aluguel
+    - A roleta virtual está me viciando
+    - Meu marido vive colocando dinheiro em palpites
+    - Jogo para tentar recuperar o que perdi
+    - Prometi parar de jogar e não aguentei
+    - Quero um limite para não gastar em apostas
+    - Recebi o pagamento e já quero fazer uma fezinha
+    - O jogo do aviãozinho levou minhas economias
+    - Quero saber meu histórico com casas de apostas
+  guardiao:
+    - Recebi uma ligação suspeita de alguém dizendo ser do banco
+    - Mandaram um boleto por mensagem, é verdadeiro?
+    - Fiz uma transferência para um golpista
+    - Pediram o número que chegou no meu celular
+    - Meu cartão foi clonado
+    - Um perfil se passando por parente pediu dinheiro
+    - Chegou um link prometendo liberar um benefício
+    - Me cobraram uma taxa antes de soltar o empréstimo
+    - Essa loja da internet parece falsa
+    - Quero conferir se o código Pix é de quem diz ser
+    - Alguém contratou um consignado no meu nome
+    - Recebi mensagem ameaçando bloquear minha conta se eu não confirmar os dados
+    - Instalaram um programa no meu telefone e sumiu dinheiro
+    - O comprovante que me mandaram parece adulterado
+    - Um suposto funcionário do INSS quer meus documentos
+    - Caí em uma falsa central de atendimento
+    - Como peço a devolução de um Pix enviado a um estelionatário?
+    - A conta de luz que chegou por e-mail tem um beneficiário estranho
+    - Querem que eu passe a senha para cancelar uma compra
+    - Ganhei um prêmio e preciso pagar para receber, é fraude?
+  nenhum:
+    - O que é o crédito rotativo?
+    - Qual a lei do superendividamento?
+    - O banco pode reter meu salário?
+    - O que é custo efetivo total?
+    - Quanto sobra para mim este mês?
+    - Como funciona a poupança?
+    - Quais são meus direitos como consumidor?
+    - O que significa score de crédito?
+    - Como montar um orçamento?
+    - Quanto gastei com mercado?
+    - O que é o Registrato?
+    - Qual a taxa média de juros do cartão hoje?
+    - Quanto tempo uma dívida fica no cadastro de inadimplentes?
+    - O que é portabilidade?
+    - Como funciona o seguro-desemprego?
+    - Quero ver meu resumo financeiro
+    - O que é inflação?
+    - Posso me arrepender de uma compra on-line?
+    - Como guardar dinheiro ganhando pouco?
+    - O que é Tesouro Selic?
+    - Qual o prazo para contestar uma tarifa?
+    - Como funciona o aviso prévio?
+
+# Assuntos do dia a dia, de dentro e de fora do app: entram como "não" em todos os classificadores.
+geral:
+  - Quero uma sugestão de almoço
+  - Quem venceu a última copa?
+  - Como lavar roupa branca encardida?
+  - Qual o caminho mais rápido até o centro?
+  - Me conta uma piada
+  - Como aprender inglês sozinho?
+  - Que horas fecha o mercado?
+  - Meu computador está lento, o que faço?
+  - Qual série você assistiria?
+  - Como marcar consulta no posto de saúde?
+  - Escreva uma mensagem de aniversário
+  - Qual a distância da Terra à Lua?
+  - Obrigado pela ajuda
+  - Oi, tudo bem?
+  - Como estou?
+  - Quero ver o resumo das minhas contas
+  - Quanto entrou e quanto saiu da minha conta?
+  - Quanto gastei com transporte?
+  - Como mudo a minha senha do aplicativo?
+  - Como apago os meus dados?
+  - Meu filho quer ajuda com o dever de casa
+  - Como renovar a carteira de motorista?

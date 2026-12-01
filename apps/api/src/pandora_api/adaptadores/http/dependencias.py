@@ -38,6 +38,10 @@ def limite_de_chat(request: Request, c: Annotated[Conteiner, Depends(conteiner)]
     c.limites.chat.registrar(_origem(request))
 
 
+def limite_de_preparo(request: Request, c: Annotated[Conteiner, Depends(conteiner)]) -> None:
+    c.limites.preparo.registrar(_origem(request))
+
+
 ConteinerDep = Annotated[Conteiner, Depends(conteiner)]
 UsuarioDep = Annotated[Usuario, Depends(usuario_atual)]
 TokenDep = Annotated[str, Depends(token_atual)]

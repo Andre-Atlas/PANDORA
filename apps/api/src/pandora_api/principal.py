@@ -92,6 +92,7 @@ def criar_app_padrao():
         ),
         config.limite_auth_por_minuto,
         config.limite_chat_por_minuto,
+        config.limite_preparo_por_minuto,
     )
     return criar_app(conteiner, config.origens_cors, lifespan=ciclo)
 

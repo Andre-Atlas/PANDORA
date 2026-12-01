@@ -100,6 +100,8 @@ interface CampoPerguntaAppProps {
   onEnviar: (texto: string) => void;
   onVoz?: () => void;
   onAnexo?: () => void;
+  /** Chamado a cada mudança do texto; o envio avisa com texto vazio. */
+  onDigitar?: (texto: string) => void;
   /** Bloqueia a digitação enquanto uma resposta está a caminho. */
   desativado?: boolean;
 }
@@ -111,6 +113,7 @@ export function CampoPerguntaApp({
   onEnviar,
   onVoz,
   onAnexo,
+  onDigitar,
   desativado = false,
 }: CampoPerguntaAppProps) {
   const { BotaoIcone } = usePandora();
@@ -120,6 +123,7 @@ export function CampoPerguntaApp({
     evento.preventDefault();
     const limpo = texto.trim();
     if (!limpo || desativado) return;
+    onDigitar?.("");
     onEnviar(limpo);
     setTexto("");
   }
@@ -135,7 +139,10 @@ export function CampoPerguntaApp({
         enterKeyHint="send"
         disabled={desativado}
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          onDigitar?.(e.target.value);
+        }}
         style={anexo ? undefined : { paddingLeft: 2 }}
       />
       <BotaoIcone icone="microfone" tom="acao" rotulo="Falar com Elpis" onClick={onVoz} />

@@ -52,3 +52,4 @@ class Limite:
 class Limites:
     auth: Limite  # cadastro e login: contra tentativa de senha em massa
     chat: Limite  # rotas que chamam o modelo de linguagem
+    preparo: Limite  # adiantamento enquanto a pessoa digita: não consome o limite da conversa

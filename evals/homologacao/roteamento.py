@@ -1,6 +1,6 @@
 """Acerto do roteamento do orquestrador em 50 intenções (meta: pelo menos 0,90).
 
-Roda o mesmo código que atende o app, no modo padrão (regras, sem modelo). O acerto é por
+Roda o mesmo código que atende o app: regras e classificadores por exemplos, sem o LLM dentro dos agentes. O acerto é por
 pergunta: o conjunto de especialistas planejados tem de ser igual ao esperado.
 As anotações de `roteamento.jsonl` foram feitas por quem também leu as regras de
 roteamento: o conjunto não é independente.
@@ -27,6 +27,10 @@ PERSONAS = {"carla": "carla_34", "diego": "diego_24", "antonio": "antonio_67", "
 
 
 def main() -> None:
+    from pandora_rag.agents.classificadores import ativar
+    from pandora_rag.index.embedder import Embedder
+
+    ativar(Embedder("BAAI/bge-m3").consultas)
     casos = [json.loads(l) for l in (AQUI / (sys.argv[1] if len(sys.argv) > 1 else "roteamento.jsonl")).read_text(encoding="utf-8").splitlines() if l.strip()]
     contextos = {nome: contexto_persona(identificador) for nome, identificador in PERSONAS.items()}
     erros = []

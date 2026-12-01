@@ -175,3 +175,22 @@ def test_detecta_sinais_de_crise(texto):
 )
 def test_nao_dispara_crise_em_pergunta_financeira(texto):
     assert not detecta_crise(texto)
+
+
+def test_preparar_leva_o_texto_ao_rag_sem_resposta_nem_dados_da_pessoa(autenticado, assistente):
+    r = autenticado.post("/chat/preparar", json={"pergunta": "Qual o prazo para pedir o"})
+    assert r.status_code == 204 and r.content == b""
+    assert assistente.preparos == ["Qual o prazo para pedir o"]
+    assert assistente.pedidos == []
+
+
+def test_preparar_pede_login_e_texto_com_algum_tamanho(cliente, autenticado, assistente):
+    assert autenticado.post("/chat/preparar", json={"pergunta": "curta"}).status_code == 422
+    sem_token = cliente.post("/chat/preparar", json={"pergunta": "x" * 20}, headers={"Authorization": ""})
+    assert sem_token.status_code == 401
+    assert assistente.preparos == []
+
+
+def test_preparar_em_crise_nao_sai_da_api(autenticado, assistente):
+    assert autenticado.post("/chat/preparar", json={"pergunta": "Não aguento mais, quero me matar"}).status_code == 204
+    assert assistente.preparos == []
