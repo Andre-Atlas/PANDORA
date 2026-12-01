@@ -8,6 +8,7 @@ Pacote Python usado pela API (`apps/api`) como dependência de caminho.
 | Detector de apostas (MCC 7995 e lista de operadoras SPA/MF) | RF04 | `src/pandora_ml/apostas/` |
 | Lançamentos fora do padrão (Isolation Forest) | RF11 | `src/pandora_ml/anomalias/` |
 | Gerador de dados sintéticos | #51 | [`sintetico/`](sintetico/README.md) |
+| Forecast de saldo: backtesting e baselines | RF13, #60 | `src/pandora_ml/forecast/` ([guia](../../docs/ml/forecast.md)) |
 
 ## Classificador
 
