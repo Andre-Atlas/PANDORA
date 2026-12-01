@@ -127,6 +127,27 @@ _RE_DEMISSAO = re.compile(
 _RE_COM_JUSTA_CAUSA = re.compile(r"\b(?:por|com)\s+justa\s+causa\b")
 
 
+# Confiança numa loja antes de comprar. Quem já pagou segue para o Guardião, com o pedido de devolução.
+_RE_LOJA = re.compile(
+    r"\b(?:lojas?|lojinhas?|vendedor(?:a|es)?|e-?commerce|promoc(?:ao|oes)|ofertas?|anuncios?|"
+    r"sites?\s+de\s+(?:compras?|vendas?|roupas?))\b|"
+    r"\bcompr(?:a|ar|ando)\b[^.?!]{0,40}?\bsite\b|\bsite\b[^.?!]{0,40}?\bcompr(?:a|ar)\b"
+)
+_RE_CONFIANCA = re.compile(
+    r"\bconfiave(?:l|is)\b|\b(?:posso|da\s+para|devo)\s+confiar\b|\bgolpes?\b|\bfraude\b|\bfurada\b|"
+    r"\b(?:e|eh|esta|parece|sera\s+que\s+e)\s+(?:mesmo\s+|realmente\s+)?(?:segur[oa]|verdadeir[oa]|fals[oa])\b|"
+    r"\bsegur[oa]\s+(?:comprar|pagar)\b"
+)
+_RE_NAO_E_LOJA = re.compile(
+    r"\b(?:apost\w+|bets?|banco|bancos|emprestimos?|consignad\w+|credito\s+pessoal|invest\w+|corretora|cripto\w*|"
+    r"boletos?|empregos?|vagas?|tarefas?|renda\s+extra|premio|sorteio|dinheiro\s+esquecido|governo|inss)\b"
+)
+_RE_JA_PAGOU = re.compile(
+    r"\b(?:cai|caiu|paguei|comprei|transferi|mandei\s+(?:o\s+|um\s+)?pix|fiz\s+(?:o\s+|um\s+)?pix|"
+    r"nao\s+(?:entregaram|chegou|recebi)|sumiu|me\s+bloque\w+)\b"
+)
+
+
 @dataclass(frozen=True)
 class Paragrafo:
     """Um parágrafo fixo e os trechos que o sustentam: (fonte, frase do trecho). Os marcadores {0}, {1}
@@ -180,6 +201,13 @@ def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
     return bool(
         _RE_SAQUE_ANIVERSARIO.search(pergunta) and _RE_DEMISSAO.search(pergunta)
         and not _RE_COM_JUSTA_CAUSA.search(pergunta)
+    )
+
+
+def _sobre_confianca_em_loja(pergunta: str) -> bool:
+    return bool(
+        _RE_LOJA.search(pergunta) and _RE_CONFIANCA.search(pergunta)
+        and not _RE_NAO_E_LOJA.search(pergunta) and not _RE_JA_PAGOU.search(pergunta)
     )
 
 
@@ -287,6 +315,29 @@ _TEMAS = (
             (("lei-8036", "§ 1º Caso o titular solicite novas alterações"),),
         ),
         Paragrafo("Confira no extrato do FGTS quanto do seu saldo está comprometido com antecipação."),
+    )),
+    _Tema(_sobre_confianca_em_loja, (
+        Paragrafo(
+            "Antes de pagar, confira:\n"
+            "- Pedem só Pix, no nome de uma pessoa? O dinheiro sai na hora e é difícil de reaver.\n"
+            "- Mostram um CNPJ que existe e está ativo? Sem ele, não dá para saber quem vende.\n"
+            "- O site foi criado há pouco tempo? Loja falsa costuma durar poucas semanas.\n"
+            "- O desconto passa da metade do preço e há pressa? A pressa faz pagar antes de conferir."
+        ),
+        Paragrafo(
+            "Se aparecer algum sinal, não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito, "
+            "que permite contestar a compra."
+        ),
+        Paragrafo(
+            "No PANDORA, em Guardião, abra “Conferir loja” e mande o link, o print ou o CNPJ. Não achar sinais "
+            "não prova que a loja é confiável."
+        ),
+        Paragrafo(
+            "Em loja de verdade, compra feita pela internet pode ser desfeita em 7 dias (CDC, art. 49) [{0}]. "
+            "Isso não resolve golpe: quem vende some.",
+            (("cdc", "Art. 49. O consumidor pode desistir do contrato"),),
+            essencial=False,
+        ),
     )),
 )
 

@@ -5579,6 +5579,98 @@
         ]
       }
     },
+    "/lojas/verificacao": {
+      "post": {
+        "tags": [
+          "chat",
+          "protecao"
+        ],
+        "summary": "Conferir uma loja ou um anúncio antes de pagar (RF07)",
+        "description": "Envie ao menos um: `link`, `texto`, `cnpj` ou `arquivo` (print ou foto do anúncio). Confere quatro sinais: pagamento só por Pix para pessoa, CNPJ ausente ou divergente, site registrado há pouco tempo e desconto alto com pressa. Para as bases públicas (BrasilAPI e RDAP) vão só o CNPJ e o domínio. Nada é guardado.",
+        "operationId": "conferir_loja",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_conferir_loja"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConferenciaDeLojaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/chat/preparar": {
       "post": {
         "tags": [
@@ -6170,6 +6262,83 @@
         },
         "type": "object",
         "title": "Body_conferir_documento"
+      },
+      "Body_conferir_loja": {
+        "properties": {
+          "arquivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arquivo"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 8000,
+            "title": "Texto",
+            "default": ""
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "sem_cnpj": {
+            "type": "boolean",
+            "title": "Sem Cnpj",
+            "description": "Procurou no site e não achou CNPJ.",
+            "default": false
+          },
+          "pagamento": {
+            "$ref": "#/components/schemas/Pagamento",
+            "default": "nao_sei"
+          },
+          "desconto_percentual": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desconto Percentual"
+          },
+          "pressa": {
+            "type": "boolean",
+            "title": "Pressa",
+            "description": "Há contagem regressiva ou aviso de que acaba logo.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Body_conferir_loja"
       },
       "Body_enviar_extrato": {
         "properties": {
@@ -6785,6 +6954,16 @@
         ],
         "title": "CodigoDeConvite"
       },
+      "CodigoDoSinal": {
+        "type": "string",
+        "enum": [
+          "pagamento",
+          "cnpj",
+          "dominio",
+          "desconto"
+        ],
+        "title": "CodigoDoSinal"
+      },
       "CofreDoBeneficioSaida": {
         "properties": {
           "ligado": {
@@ -7359,6 +7538,61 @@
           "transacoes_importadas"
         ],
         "title": "ConexaoSaida"
+      },
+      "ConferenciaDeLojaSaida": {
+        "properties": {
+          "risco": {
+            "$ref": "#/components/schemas/RiscoDaLoja"
+          },
+          "veredito": {
+            "type": "string",
+            "title": "Veredito"
+          },
+          "conselho": {
+            "type": "string",
+            "title": "Conselho"
+          },
+          "sinais": {
+            "items": {
+              "$ref": "#/components/schemas/SinalDaLojaSaida"
+            },
+            "type": "array",
+            "title": "Sinais"
+          },
+          "cnpj_consultado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj Consultado"
+          },
+          "dominio_consultado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominio Consultado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "risco",
+          "veredito",
+          "conselho",
+          "sinais",
+          "cnpj_consultado",
+          "dominio_consultado"
+        ],
+        "title": "ConferenciaDeLojaSaida",
+        "description": "Quatro sinais objetivos de loja falsa. Não achar sinal não é um aval."
       },
       "ConferenciaSaida": {
         "properties": {
@@ -10113,6 +10347,16 @@
         ],
         "title": "OrigemDoRegistro"
       },
+      "Pagamento": {
+        "type": "string",
+        "enum": [
+          "so_pix_pessoa",
+          "so_pix_empresa",
+          "aceita_cartao",
+          "nao_sei"
+        ],
+        "title": "Pagamento"
+      },
       "PagandoOMesmoSaida": {
         "properties": {
           "meses": {
@@ -12026,6 +12270,16 @@
         ],
         "title": "ResumoSemanalSaida"
       },
+      "RiscoDaLoja": {
+        "type": "string",
+        "enum": [
+          "alto",
+          "medio",
+          "atencao",
+          "sem_sinais"
+        ],
+        "title": "RiscoDaLoja"
+      },
       "SaidaVigiadaSaida": {
         "properties": {
           "data_hora": {
@@ -12447,6 +12701,37 @@
         ],
         "title": "SimulacaoSaida"
       },
+      "SinalDaLojaSaida": {
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoDoSinal"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoSinal"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "detalhe": {
+            "type": "string",
+            "title": "Detalhe"
+          },
+          "porque": {
+            "type": "string",
+            "title": "Porque"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "situacao",
+          "titulo",
+          "detalhe",
+          "porque"
+        ],
+        "title": "SinalDaLojaSaida"
+      },
       "SituacaoDaEspera": {
         "type": "string",
         "enum": [
@@ -12520,6 +12805,15 @@
           "aviso"
         ],
         "title": "SituacaoDoRepasse"
+      },
+      "SituacaoDoSinal": {
+        "type": "string",
+        "enum": [
+          "encontrado",
+          "nao_encontrado",
+          "nao_conferido"
+        ],
+        "title": "SituacaoDoSinal"
       },
       "SituacaoTrava": {
         "type": "string",

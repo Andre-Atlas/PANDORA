@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
-from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, TaxasFalsas, lancamento
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, ConsultaFalsa, TaxasFalsas, lancamento
 
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
 from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
@@ -132,6 +132,7 @@ def test_fluxo_completo_e_exclusao(banco):
             DetectorSpa(),
             AnomaliasIsolationForest(),
             DossiePdf(),
+            ConsultaFalsa(),
         ),
         Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
     )

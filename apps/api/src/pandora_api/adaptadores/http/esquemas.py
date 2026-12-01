@@ -18,6 +18,7 @@ from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.espera import Decisao, SituacaoDaEspera, TipoDeEspera
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
+from pandora_api.dominio.loja import CodigoDoSinal, RiscoDaLoja, SituacaoDoSinal
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Envelope, Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
@@ -1537,3 +1538,23 @@ class ConviteDoCasalPrevia(Esquema):
     aparece: list[str]
     nao_aparece: str
     deducao: str
+
+
+class SinalDaLojaSaida(Esquema):
+    codigo: CodigoDoSinal
+    situacao: SituacaoDoSinal
+    titulo: str
+    detalhe: str
+    porque: str
+
+
+class ConferenciaDeLojaSaida(Esquema):
+    """Quatro sinais objetivos de loja falsa. Não achar sinal não é um aval."""
+
+    risco: RiscoDaLoja
+    veredito: str
+    conselho: str
+    sinais: list[SinalDaLojaSaida]
+    cnpj_consultado: str | None
+    """O que saiu para a consulta pública: só o CNPJ e o domínio."""
+    dominio_consultado: str | None

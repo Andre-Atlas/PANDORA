@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CriseProvider } from "@/components/crise/CriseProvider";
 import { aberturaVista, CHAVE_ABERTURA } from "@/lib/abertura/portao";
+import { CHAVE_COMPARTILHADO } from "@/lib/guardiao/compartilhado";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
 import { Abertura } from "./Abertura";
 import { PortaoAbertura } from "./PortaoAbertura";
@@ -13,7 +14,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("PortaoAbertura", () => {
-  beforeEach(() => navegacao.replace.mockClear());
+  beforeEach(() => {
+    navegacao.replace.mockClear();
+    sessionStorage.clear();
+  });
 
   it("manda para a abertura quem abre o site direto numa tela do app", () => {
     render(
@@ -34,6 +38,19 @@ describe("PortaoAbertura", () => {
     );
     expect(screen.getByText("Tela de dívidas")).toBeInTheDocument();
     expect(navegacao.replace).not.toHaveBeenCalled();
+  });
+
+  it("deixa passar direto o anúncio compartilhado e guarda o conteúdo", () => {
+    window.history.replaceState(null, "", "/guardiao/loja?link=https%3A%2F%2Floja.exemplo");
+    render(
+      <PortaoAbertura>
+        <p>Conferir loja</p>
+      </PortaoAbertura>,
+    );
+    expect(screen.getByText("Conferir loja")).toBeInTheDocument();
+    expect(navegacao.replace).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(CHAVE_COMPARTILHADO)).toContain("https://loja.exemplo");
+    window.history.replaceState(null, "", "/");
   });
 
   it("a abertura marca a sessão como vista", async () => {

@@ -8,7 +8,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from pandora_api.dominio.divida import Serie
-from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.erros import ConsultaIndisponivel, OpenFinanceIndisponivel
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, FormaPagamento, Transacao, TransacaoLida
 from pandora_api.portas.ingestao import Classificacao, LeituraExtrato
 from pandora_api.portas.open_finance import DividaNoBanco, ItemNoAgregador, LeituraDividas, SituacaoNoBanco
@@ -187,3 +187,26 @@ class TaxasFalsas:
 
     def historico(self, codigo: str, quantos: int) -> list[Serie]:
         return [] if self.fora_do_ar or codigo != "433" else self.ipca[-quantos:]
+
+
+class ConsultaFalsa:
+    """Bases públicas de mentira: o teste diz o que consta; o registro mostra o que saiu para consulta."""
+
+    def __init__(self) -> None:
+        self.empresas: dict = {}
+        self.dominios: dict = {}
+        self.consultas: list[str] = []
+        self.indisponivel = False
+
+    def empresa(self, cnpj: str):
+        return self._consultar(cnpj, self.empresas)
+
+    def registro_do_dominio(self, dominio: str):
+        return self._consultar(dominio, self.dominios)
+
+    def _consultar(self, chave: str, base: dict):
+        self.consultas.append(chave)
+        if self.indisponivel:
+            raise ConsultaIndisponivel("fora do ar")
+        return base.get(chave)
+

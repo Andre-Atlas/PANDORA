@@ -1323,6 +1323,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lojas/verificacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir uma loja ou um anúncio antes de pagar (RF07)
+         * @description Envie ao menos um: `link`, `texto`, `cnpj` ou `arquivo` (print ou foto do anúncio). Confere quatro sinais: pagamento só por Pix para pessoa, CNPJ ausente ou divergente, site registrado há pouco tempo e desconto alto com pressa. Para as bases públicas (BrasilAPI e RDAP) vão só o CNPJ e o domínio. Nada é guardado.
+         */
+        post: operations["conferir_loja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat/preparar": {
         parameters: {
             query?: never;
@@ -1538,6 +1558,36 @@ export interface components {
             linha_digitavel?: string | null;
             /** Qrcode Pix */
             qrcode_pix?: string | null;
+        };
+        /** Body_conferir_loja */
+        Body_conferir_loja: {
+            /** Arquivo */
+            arquivo?: string | null;
+            /** Link */
+            link?: string | null;
+            /**
+             * Texto
+             * @default
+             */
+            texto: string;
+            /** Cnpj */
+            cnpj?: string | null;
+            /**
+             * Sem Cnpj
+             * @description Procurou no site e não achou CNPJ.
+             * @default false
+             */
+            sem_cnpj: boolean;
+            /** @default nao_sei */
+            pagamento: components["schemas"]["Pagamento"];
+            /** Desconto Percentual */
+            desconto_percentual?: number | null;
+            /**
+             * Pressa
+             * @description Há contagem regressiva ou aviso de que acaba logo.
+             * @default false
+             */
+            pressa: boolean;
         };
         /** Body_enviar_extrato */
         Body_enviar_extrato: {
@@ -1774,6 +1824,11 @@ export interface components {
             /** Codigo */
             codigo: string;
         };
+        /**
+         * CodigoDoSinal
+         * @enum {string}
+         */
+        CodigoDoSinal: "pagamento" | "cnpj" | "dominio" | "desconto";
         /** CofreDoBeneficioSaida */
         CofreDoBeneficioSaida: {
             /**
@@ -2011,6 +2066,23 @@ export interface components {
             transacoes_importadas: number | null;
             /** Avisos */
             avisos?: string[];
+        };
+        /**
+         * ConferenciaDeLojaSaida
+         * @description Quatro sinais objetivos de loja falsa. Não achar sinal não é um aval.
+         */
+        ConferenciaDeLojaSaida: {
+            risco: components["schemas"]["RiscoDaLoja"];
+            /** Veredito */
+            veredito: string;
+            /** Conselho */
+            conselho: string;
+            /** Sinais */
+            sinais: components["schemas"]["SinalDaLojaSaida"][];
+            /** Cnpj Consultado */
+            cnpj_consultado: string | null;
+            /** Dominio Consultado */
+            dominio_consultado: string | null;
         };
         /** ConferenciaSaida */
         ConferenciaSaida: {
@@ -3160,6 +3232,11 @@ export interface components {
          * @enum {string}
          */
         OrigemDoRegistro: "toque" | "voz";
+        /**
+         * Pagamento
+         * @enum {string}
+         */
+        Pagamento: "so_pix_pessoa" | "so_pix_empresa" | "aceita_cartao" | "nao_sei";
         /** PagandoOMesmoSaida */
         PagandoOMesmoSaida: {
             /** Meses */
@@ -3906,6 +3983,11 @@ export interface components {
             texto: string;
             calculo: components["schemas"]["Calculo"];
         };
+        /**
+         * RiscoDaLoja
+         * @enum {string}
+         */
+        RiscoDaLoja: "alto" | "medio" | "atencao" | "sem_sinais";
         /** SaidaVigiadaSaida */
         SaidaVigiadaSaida: {
             /**
@@ -4102,6 +4184,17 @@ export interface components {
             avisos: string[];
             calculo: components["schemas"]["Calculo"];
         };
+        /** SinalDaLojaSaida */
+        SinalDaLojaSaida: {
+            codigo: components["schemas"]["CodigoDoSinal"];
+            situacao: components["schemas"]["SituacaoDoSinal"];
+            /** Titulo */
+            titulo: string;
+            /** Detalhe */
+            detalhe: string;
+            /** Porque */
+            porque: string;
+        };
         /**
          * SituacaoDaEspera
          * @enum {string}
@@ -4129,6 +4222,11 @@ export interface components {
             /** @description Nulo quando não há o que avisar agora. */
             aviso: components["schemas"]["AvisoDoRepasseSaida"] | null;
         };
+        /**
+         * SituacaoDoSinal
+         * @enum {string}
+         */
+        SituacaoDoSinal: "encontrado" | "nao_encontrado" | "nao_conferido";
         /**
          * SituacaoTrava
          * @enum {string}
@@ -8696,6 +8794,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConferenciaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    conferir_loja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_conferir_loja"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenciaDeLojaSaida"];
                 };
             };
             /** @description Unauthorized */

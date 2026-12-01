@@ -155,3 +155,7 @@ class PainelNaoEncontrado(ErroDominio):
 
 class RegistroNaoEncontrado(ErroDominio):
     pass
+
+
+class ConsultaIndisponivel(ErroDominio):
+    """A base pública de CNPJ ou de domínios não respondeu. O sinal fica sem conferir."""

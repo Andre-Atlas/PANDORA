@@ -73,6 +73,7 @@ def gerar() -> str:
             _SemMotor(),
             _SemMotor(),
             _SemMotor(),
+            _SemMotor(),
         ),
         Apoio(VinculosEmMemoria(), AvisosEmMemoria(), DiarioEmMemoria(), CasaisEmMemoria()),
     )

@@ -14,6 +14,7 @@ from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro,
 from pandora_api.adaptadores.ingestao.classificador import ClassificadorLightGBM
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.ingestao.ocr_http import OcrHttp
+from pandora_api.adaptadores.lojas.publicas import ConsultaPublicaHttp
 from pandora_api.adaptadores.open_finance.pluggy import PluggyHttp
 from pandora_api.adaptadores.persistencia.postgres import (
     AvisosPostgres,
@@ -95,6 +96,7 @@ def criar_app_padrao():
             DetectorSpa(),
             AnomaliasIsolationForest(),
             DossiePdf(),
+            ConsultaPublicaHttp(),
         ),
         Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
         config.limite_auth_por_minuto,

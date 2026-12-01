@@ -9,6 +9,8 @@ import { cadastrar, entrar, ErroApi } from "@/lib/api/cliente";
 import { destinoDepoisDeEntrar } from "@/lib/conta/consentimento";
 import { esquecerPinDeOutraConta } from "@/lib/conta/pin";
 import { guardarSessao } from "@/lib/conta/sessao";
+import { temCompartilhado } from "@/lib/guardiao/compartilhado";
+import { ROTA_CONFERIR_LOJA } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const CRIAR = "Criar conta";
@@ -41,7 +43,9 @@ export function Entrar() {
       esquecerPinDeOutraConta(email);
       guardarSessao(sessao);
       const destino = await destinoDepoisDeEntrar();
-      router.replace(destino === "inicio" ? ROTA_DEPOIS_DAS_PERGUNTAS : ROTA_COMECAR);
+      // Quem compartilhou um anúncio e precisou entrar volta para a conferência.
+      const dentro = temCompartilhado() ? ROTA_CONFERIR_LOJA : ROTA_DEPOIS_DAS_PERGUNTAS;
+      router.replace(destino === "inicio" ? dentro : ROTA_COMECAR);
     } catch (falha) {
       setErro(falha instanceof ErroApi ? falha.message : "Algo deu errado. Tente de novo.");
       setEnviando(false);

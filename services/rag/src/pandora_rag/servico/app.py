@@ -116,6 +116,10 @@ class OcrSaida(BaseModel):
     divergencia_centavos: int
 
 
+class TextoDeImagemSaida(BaseModel):
+    texto: str
+
+
 class TranscricaoEntrada(BaseModel):
     conteudo_base64: str = Field(min_length=1, max_length=MAX_ANEXO_BASE64, repr=False)
 
@@ -171,6 +175,7 @@ def criar_app(
     vlm: str | None = None,
     ligar_classificadores: Callable[[object], list[str]] | None = None,
     transcrever: Callable[[bytes], str] | None = None,
+    ler_anuncio: Callable[[bytes], str] | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina.
@@ -471,6 +476,30 @@ def criar_app(
             divergencia_centavos=leitura.divergencia_centavos,
         )
 
+    @app.post("/ocr/texto", response_model=TextoDeImagemSaida)
+    async def ler_print_de_anuncio(entrada: OcrEntrada) -> TextoDeImagemSaida:
+        """O texto de um print de anúncio, transcrito pelo modelo visual em quarentena e sem dado pessoal (o CNPJ
+        fica). É dado não confiável. Nada do arquivo é guardado ou registrado."""
+        if ler_anuncio is None:
+            raise HTTPException(501, "leitura de imagem não configurada")
+        try:
+            conteudo = base64.b64decode(entrada.conteudo_base64, validate=True)
+        except ValueError:  # cobre `binascii.Error` e texto fora do ASCII
+            raise HTTPException(422, "conteúdo não está em base64") from None
+
+        def _ler() -> str:
+            with trava_ocr:
+                return ler_anuncio(conteudo)
+
+        try:
+            texto = await run_in_threadpool(_ler)
+        except ArquivoIlegivel as erro:
+            raise HTTPException(422, str(erro)) from None
+        except Exception as exc:
+            logger.warning("leitura de anúncio falhou: %s", type(exc).__name__)
+            raise HTTPException(502, f"falha ao ler a imagem: {type(exc).__name__}") from exc
+        return TextoDeImagemSaida(texto=texto)
+
     return app
 
 
@@ -479,7 +508,7 @@ def app_padrao() -> FastAPI:
     import os
 
     from pandora_rag.agents import classificadores
-    from pandora_rag.agents.ingestao_adapter import ler_documento_escaneado
+    from pandora_rag.agents.ingestao_adapter import ler_anuncio, ler_documento_escaneado
     from pandora_rag.agents.perceiver import MODELO_VLM_PADRAO
     from pandora_rag.agents.voz import TranscritorVoz
     from pandora_rag.config import LIMIAR_ABSTENCAO
@@ -503,6 +532,7 @@ def app_padrao() -> FastAPI:
     return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
                      token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
                      consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_documento_escaneado,
+                     ler_anuncio=ler_anuncio,
                      llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
                      vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO,
                      ligar_classificadores=lambda r: sorted(classificadores.ativar(r.embedder.consultas).modelos),

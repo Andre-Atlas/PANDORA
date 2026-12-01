@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 from typing import Protocol
 from uuid import UUID
 
@@ -10,6 +11,7 @@ from pandora_api.dominio.anomalia import Atipica
 from pandora_api.dominio.apostas import IndicioDeAposta
 from pandora_api.dominio.divida import Serie
 from pandora_api.dominio.dossie import Dossie
+from pandora_api.dominio.loja import Empresa
 from pandora_api.dominio.transacao import Transacao
 
 
@@ -36,4 +38,16 @@ class DetectorDeAnomalias(Protocol):
 class GeradorDeDossie(Protocol):
     def gerar(self, dossie: Dossie) -> bytes:
         """PDF."""
+        ...
+
+
+class ConsultaDeLoja(Protocol):
+    """Bases públicas. Para fora vão só o CNPJ ou o domínio, e só quando a pessoa pede a conferência."""
+
+    def empresa(self, cnpj: str) -> Empresa | None:
+        """None quando o CNPJ não consta. Levanta `ConsultaIndisponivel`."""
+        ...
+
+    def registro_do_dominio(self, dominio: str) -> date | None:
+        """Quando o domínio foi registrado; None quando a base não informa. Levanta `ConsultaIndisponivel`."""
         ...

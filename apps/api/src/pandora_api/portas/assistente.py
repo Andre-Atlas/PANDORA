@@ -69,3 +69,8 @@ class AssistenteElpis(Protocol):
     def transcrever(self, audio: Anexo) -> str:
         """O que foi dito, sem dado pessoal e sem passar pelo modelo de linguagem. Nada é guardado."""
         ...
+
+    def ler_anuncio(self, imagem: Anexo) -> str:
+        """O texto visível num print de anúncio, como dado não confiável e sem dado pessoal, exceto o CNPJ.
+        Nada é guardado."""
+        ...

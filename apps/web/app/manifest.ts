@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ROTA_CONFERIR_LOJA } from "@/lib/navegacao";
 import { corDoToken } from "@/lib/tokens";
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -10,6 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "ltr",
     start_url: "/",
     scope: "/",
+    // "Compartilhar → PANDORA" num anúncio abre a conferência de loja (app instalado, no Android).
+    share_target: { action: ROTA_CONFERIR_LOJA, method: "get", params: { title: "titulo", text: "texto", url: "link" } },
     display: "standalone",
     orientation: "portrait",
     // O manifesto não lê variáveis CSS, então as cores vêm de tokens.json.

@@ -101,6 +101,9 @@ export type RespostaChat = Esquemas["RespostaChat"];
 export type Citacao = Esquemas["CitacaoSaida"];
 export type Verificacao = Esquemas["VerificacaoSaida"];
 export type Conferencia = Esquemas["ConferenciaSaida"];
+export type ConferenciaDeLoja = Esquemas["ConferenciaDeLojaSaida"];
+export type SinalDaLoja = Esquemas["SinalDaLojaSaida"];
+export type PagamentoDaLoja = Esquemas["Pagamento"];
 export type PixParaContestar = Esquemas["PixParaContestarSaida"];
 export type DadosParaContestar = Esquemas["ContestacaoDePixSaida"];
 

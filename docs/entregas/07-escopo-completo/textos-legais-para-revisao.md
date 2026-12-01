@@ -10,6 +10,8 @@ O tema 14 é a resposta fixa de quando alguém de casa mexe no dinheiro (`revisa
 
 O tema 15 é a troca de dívida: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/TrocaDeDivida.tsx`).
 
+Os temas 16 e 17 são sobre loja falsa: a resposta fixa da conversa (`revisadas.py`) e os textos da tela “Conferir loja” (`apps/api/src/pandora_api/dominio/loja.py`).
+
 O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
 
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
@@ -703,6 +705,56 @@ O valor e o prazo da operação na instituição proponente não podem ser super
 § 1º Na hipótese de o valor da prestação da operação de crédito objeto da portabilidade na instituição proponente ser maior do que o valor da prestação 
 ```
 
+## 16. Essa loja é confiável? (conversa)
+
+- **Quando responde:** A pergunta fala de loja, vendedor, anúncio, promoção ou compra num site e pergunta se é confiável, segura ou golpe. Quem conta que já pagou recebe o roteiro de devolução do Pix.
+- **Pergunta usada:** Essa loja é confiável?
+- **Revisão:** pendente
+
+### Texto
+
+> Antes de pagar, confira:
+> - Pedem só Pix, no nome de uma pessoa? O dinheiro sai na hora e é difícil de reaver.
+> - Mostram um CNPJ que existe e está ativo? Sem ele, não dá para saber quem vende.
+> - O site foi criado há pouco tempo? Loja falsa costuma durar poucas semanas.
+> - O desconto passa da metade do preço e há pressa? A pressa faz pagar antes de conferir.
+>
+> Se aparecer algum sinal, não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito, que permite contestar a compra.
+>
+> No PANDORA, em Guardião, abra “Conferir loja” e mande o link, o print ou o CNPJ. Não achar sinais não prova que a loja é confiável.
+>
+> Em loja de verdade, compra feita pela internet pode ser desfeita em 7 dias (CDC, art. 49) [1]. Isso não resolve golpe: quem vende some.
+
+### Trechos citados
+
+**[1] Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 49** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm))
+
+```text
+Art. 49. O consumidor pode desistir do contrato, no prazo de 7 dias a contar de sua assinatura ou do ato de recebimento do produto ou serviço, sempre que a contratação de fornecimento de produtos e serviços ocorrer fora do estabelecimento comercial, especialmente por telefone ou a domicílio.
+```
+
+## 17. Conferir loja (tela)
+
+- **Quando aparece:** No resultado da conferência de loja. Os sinais são calculados pela API; os textos abaixo são fixos.
+- **Revisão:** pendente
+
+### Textos
+
+| Sinal | Por que importa |
+|---|---|
+| Só Pix, para uma pessoa | Loja de verdade costuma receber no nome da empresa. No Pix para uma pessoa o dinheiro sai na hora e é difícil de recuperar. |
+| CNPJ ausente ou que não confere | Sem um CNPJ que exista e esteja ativo, não dá para saber quem responde pela venda. |
+| Site registrado há pouco tempo | Loja falsa costuma usar um endereço criado há dias, que some depois das primeiras reclamações. |
+| Desconto alto com pressa | Preço muito baixo com relógio correndo faz pagar antes de conferir. |
+
+Com algum sinal:
+
+> Não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito: dá para contestar a compra com o banco do cartão. No Pix para uma pessoa, recuperar o dinheiro é bem mais difícil.
+
+Sem sinal nenhum:
+
+> Não achar sinais não prova que a loja é confiável. Pesquise reclamações e, na dúvida, prefira o cartão de crédito, que permite contestar a compra.
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -716,4 +768,5 @@ O valor e o prazo da operação na instituição proponente não podem ser super
 - **Resolução CMN 4.292/2013.** As fichas de Rafael citam essa norma para portabilidade, mas ela foi revogada pela Resolução CMN 5.057/2022, que é a que está no acervo.
 - **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.
 - **Teto do rotativo (tema 10).** O app compara o saldo com o valor original informado, sem olhar a data da dívida. O limite do art. 28 da Lei 14.690 depende do § 1º e vale para dívidas contratadas a partir de janeiro de 2024 (conferir na Resolução CMN 5.112/2023). Decidir se o app deve pedir a data.
+- **Loja falsa (temas 16 e 17).** Confirmar a afirmação de que o cartão permite contestar a compra (não há trecho do acervo para ela). O Decreto 7.962/2013, que obriga a loja a mostrar o CNPJ, ficou fora do acervo: a trava do golden barrou a reindexação (artigo_top3 caiu de 0,815 para 0,804).
 - **Troca de dívida (tema 15).** A conta usa só os juros informados, sem IOF, seguro ou tarifas. A condição de reduzir o limite do cheque especial, com R$ 500,00 de padrão, vem da ficha do Rafael. Confirmar a conduta.

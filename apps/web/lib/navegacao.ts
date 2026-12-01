@@ -16,6 +16,9 @@ export const ROTA_METAS = "/inicio/metas";
 /** Passo a passo para proteger a conta e o benefício, aberto pelo Guardião (RF11). */
 export const ROTA_PROTEGER_CONTA = "/guardiao/proteger-conta";
 
+/** Conferência de loja antes de pagar (RF07). Recebe o que é compartilhado de outro app. */
+export const ROTA_CONFERIR_LOJA = "/guardiao/loja";
+
 /** Conta, autorização e dados da pessoa, aberta pelo Início. */
 export const ROTA_CONTA = "/inicio/conta";
 

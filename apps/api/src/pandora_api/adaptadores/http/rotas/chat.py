@@ -12,12 +12,14 @@ from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, 
 from pandora_api.adaptadores.http.esquemas import (
     BoletoConferidoSaida,
     CitacaoSaida,
+    ConferenciaDeLojaSaida,
     ConferenciaSaida,
     PerguntaChat,
     PixConferidoSaida,
     PreparoDoChat,
     RespostaChat,
     SimulacaoNaConversa,
+    SinalDaLojaSaida,
     VerificacaoSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
@@ -31,6 +33,7 @@ from pandora_api.dominio.conversa import (
     identificar_anexo,
 )
 from pandora_api.dominio.erros import RespostaInvalida
+from pandora_api.dominio.loja import Anuncio, Pagamento
 from pandora_api.portas.assistente import RespostaElpis
 
 router = APIRouter(tags=["chat"], responses=respostas(401, 429, 503), dependencies=[Depends(limite_de_chat)])
@@ -158,6 +161,44 @@ def conferir_documento(
         **_campos_da_verificacao(resposta.verificacao),
         contatos_avisados=resposta.contatos_avisados,
         explicacao=resposta.texto,
+    )
+
+
+@router.post(
+    "/lojas/verificacao",
+    tags=["protecao"],
+    summary="Conferir uma loja ou um anúncio antes de pagar (RF07)",
+    description=(
+        "Envie ao menos um: `link`, `texto`, `cnpj` ou `arquivo` (print ou foto do anúncio). Confere quatro sinais: "
+        "pagamento só por Pix para pessoa, CNPJ ausente ou divergente, site registrado há pouco tempo e desconto alto "
+        "com pressa. Para as bases públicas (BrasilAPI e RDAP) vão só o CNPJ e o domínio. Nada é guardado."
+    ),
+    responses=respostas(413, 422),
+)
+def conferir_loja(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    arquivo: Annotated[UploadFile | None, File()] = None,
+    link: Annotated[str | None, Form(max_length=2048)] = None,
+    texto: Annotated[str, Form(max_length=8000)] = "",
+    cnpj: Annotated[str | None, Form(max_length=20)] = None,
+    sem_cnpj: Annotated[bool, Form(description="Procurou no site e não achou CNPJ.")] = False,
+    pagamento: Annotated[Pagamento, Form()] = Pagamento.NAO_SEI,
+    desconto_percentual: Annotated[int | None, Form(ge=0, le=100)] = None,
+    pressa: Annotated[bool, Form(description="Há contagem regressiva ou aviso de que acaba logo.")] = False,
+) -> ConferenciaDeLojaSaida:
+    anuncio = Anuncio(
+        (link or "").strip() or None, texto, (cnpj or "").strip() or None, sem_cnpj, pagamento, desconto_percentual,
+        pressa,
+    )
+    v = c.loja.verificar(anuncio, _anexo(arquivo) if arquivo is not None else None)
+    return ConferenciaDeLojaSaida(
+        risco=v.risco,
+        veredito=v.veredito,
+        conselho=v.conselho,
+        sinais=[SinalDaLojaSaida.model_validate(s) for s in v.sinais],
+        cnpj_consultado=v.cnpj_consultado,
+        dominio_consultado=v.dominio_consultado,
     )
 
 
