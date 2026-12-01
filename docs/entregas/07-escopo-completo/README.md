@@ -121,7 +121,7 @@ O que entrou:
 - **Diário de humor (RF15):** cinco opções com um toque ou pela fala, com causa opcional e sem texto livre. A fala é transcrita no próprio computador, sem modelo de linguagem; a sugestão sai de uma lista de palavras e só é guardada com a confirmação. Fala com sinal de crise abre o apoio. Com pelo menos 3 dias difíceis e 3 dos outros, o app compara as compras não essenciais e apostas das 22h à 1h, dizendo que isso não prova causa. O diário não vai à Elpis nem ao contato.
 - **Carta ao credor (RF17):** parcela e prazo do método Avalanche, taxa média do Banco Central, pedido de informações do CDC e, quando cabe, o teto do rotativo e do cheque especial. Nome, CPF e contrato ficam em branco; o PANDORA não envia.
 
-As 15 jornadas das personas continuam passando (15 de 15, [resultado](../../../evals/homologacao/resultado_jornadas.json)). Nessa rodada, o texto levou de 0,2 a 11,0 s (meta 8 s) e imagem, PDF ou voz de 5,6 a 13,8 s (meta 12 s).
+As 15 jornadas das personas continuam passando (15 de 15, [resultado](../../../evals/homologacao/resultado_jornadas.json)). Nessa rodada, o texto levou de 0,2 s (pergunta em cache) a 11,0 s (meta 8 s) e imagem, PDF ou voz de 5,6 a 13,8 s (meta 12 s).
 
 Conferido no app em 01/12, com duas contas de teste (apagadas ao fim): convite, aceite, aviso da pausa noturna recebido, diário com uma fala sintética transcrita em 2,3 s e carta, em tela de celular clara e escura. Testes: API 536 (mais 3 com Postgres, em banco descartável), RAG 471, web 208 e navegador 13 de 13.
 
