@@ -276,6 +276,29 @@ ESPERA_DE_CREDITO = Migracao(
     ),
 )
 
+PAINEL_DO_CASAL = Migracao(
+    9,
+    "painel do casal",
+    (
+        """
+        CREATE TABLE paineis_do_casal (
+            id UUID PRIMARY KEY,
+            convidante_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            nome_do_convidante TEXT NOT NULL,
+            nome_do_convidado TEXT NOT NULL,
+            codigo_hash TEXT NOT NULL UNIQUE,
+            criado_em TIMESTAMPTZ NOT NULL,
+            expira_em TIMESTAMPTZ NOT NULL,
+            convidado_id UUID REFERENCES usuarios(id) ON DELETE CASCADE,
+            aceito_em TIMESTAMPTZ,
+            metas UUID[] NOT NULL DEFAULT '{}'
+        )
+        """,
+        "CREATE INDEX paineis_do_casal_convidante ON paineis_do_casal (convidante_id)",
+        "CREATE INDEX paineis_do_casal_convidado ON paineis_do_casal (convidado_id)",
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -285,4 +308,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     DIARIO_DE_HUMOR,
     ENVELOPES,
     ESPERA_DE_CREDITO,
+    PAINEL_DO_CASAL,
 )

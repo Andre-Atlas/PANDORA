@@ -11,6 +11,8 @@ import type {
   ConexaoOpenFinance,
   Conferencia,
   Consentimento,
+  ConviteDoCasalCriado,
+  ConviteDoCasalPrevia,
   Contato,
   Contatos,
   ChequeEspecial,
@@ -37,6 +39,7 @@ import type {
   PaginaTransacoes,
   PedidoDoCheque,
   PedidoDeTroca,
+  PainelDoCasal,
   PedidoDeAjuda,
   Perfil,
   PerfilEntrada,
@@ -251,6 +254,29 @@ export const registrarConsentimento = (versaoTermo: string = VERSAO_TERMO) =>
 /** Autorização à parte: contar a quem a pessoa escolher que algo aconteceu (RF16). */
 export const autorizarAvisos = () =>
   pedir<Consentimento>("/consentimentos", post({ finalidade: "contato_de_confianca", versao_termo: VERSAO_TERMO }));
+
+/* Painel do Casal (RF16): opt-in das duas pessoas, metas escolhidas e saldo somado. */
+
+export const autorizarPainel = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "painel_do_casal", versao_termo: VERSAO_TERMO }));
+
+export const obterPainel = (sinal?: AbortSignal) => pedir<PainelDoCasal>("/casal", {}, sinal);
+
+export const convidarParaPainel = (seuNome: string, nomeDaOutra: string) =>
+  pedir<ConviteDoCasalCriado>(
+    "/casal/convite",
+    post({ seu_nome: seuNome, nome_da_outra_pessoa: nomeDaOutra }),
+  );
+
+export const consultarConviteDoPainel = (codigo: string) =>
+  pedir<ConviteDoCasalPrevia>("/casal/convites/consulta", post({ codigo }));
+
+export const aceitarPainel = (codigo: string) => pedir<PainelDoCasal>("/casal/convites/aceite", post({ codigo }));
+
+export const mostrarMetasNoPainel = (metas: string[]) =>
+  pedir<PainelDoCasal>("/casal/metas", { method: "PUT", body: JSON.stringify({ metas }) });
+
+export const sairDoPainel = () => pedir<void>("/casal", APAGAR);
 
 /* Diário de humor (RF15). A autorização é própria: é um dado sensível. */
 

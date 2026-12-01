@@ -18,6 +18,7 @@ from pandora_api.adaptadores.open_finance.pluggy import PluggyHttp
 from pandora_api.adaptadores.persistencia.postgres import (
     AvisosPostgres,
     BancoPostgres,
+    CasaisPostgres,
     ConexoesPostgres,
     ConsentimentosPostgres,
     DiarioPostgres,
@@ -95,7 +96,7 @@ def criar_app_padrao():
             AnomaliasIsolationForest(),
             DossiePdf(),
         ),
-        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco)),
+        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
         config.limite_auth_por_minuto,
         config.limite_chat_por_minuto,
         config.limite_preparo_por_minuto,

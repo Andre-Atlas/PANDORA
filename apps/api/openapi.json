@@ -4225,6 +4225,428 @@
         }
       }
     },
+    "/casal": {
+      "get": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Painel do Casal: metas escolhidas e saldo previsto somado (RF16)",
+        "description": "Nenhum lançamento, dívida ou gasto de uma pessoa aparece para a outra.",
+        "operationId": "obter_painel",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDoCasalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Sair do painel ou cancelar o convite",
+        "description": "Vale para qualquer uma das duas pessoas: o painel some para as duas.",
+        "operationId": "sair_do_painel",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/convite": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Convidar para o Painel do Casal",
+        "description": "Pede consentimento para `painel_do_casal`. Devolve um código de uso único, válido por 7 dias. Um convite novo cancela o anterior.",
+        "operationId": "convidar_para_o_painel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConviteDoCasalEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteDoCasalCriado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/convites/consulta": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Ver o que o painel mostra, antes de aceitar",
+        "operationId": "consultar_convite_do_painel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteDoCasalPrevia"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/convites/aceite": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Entrar no Painel do Casal",
+        "description": "Pede consentimento para `painel_do_casal`.",
+        "operationId": "aceitar_painel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDoCasalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/metas": {
+      "put": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Escolher quais das minhas metas aparecem no painel",
+        "operationId": "mostrar_metas",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetasDoCasalEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDoCasalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/perfil": {
       "get": {
         "tags": [
@@ -7431,6 +7853,83 @@
         ],
         "title": "ConviteCriado"
       },
+      "ConviteDoCasalCriado": {
+        "properties": {
+          "painel": {
+            "$ref": "#/components/schemas/PainelDoCasalSaida"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "Só aparece agora."
+          }
+        },
+        "type": "object",
+        "required": [
+          "painel",
+          "codigo"
+        ],
+        "title": "ConviteDoCasalCriado"
+      },
+      "ConviteDoCasalEntrada": {
+        "properties": {
+          "seu_nome": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Seu Nome"
+          },
+          "nome_da_outra_pessoa": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nome Da Outra Pessoa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seu_nome",
+          "nome_da_outra_pessoa"
+        ],
+        "title": "ConviteDoCasalEntrada"
+      },
+      "ConviteDoCasalPrevia": {
+        "properties": {
+          "de": {
+            "type": "string",
+            "title": "De"
+          },
+          "para": {
+            "type": "string",
+            "title": "Para"
+          },
+          "aparece": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aparece"
+          },
+          "nao_aparece": {
+            "type": "string",
+            "title": "Nao Aparece"
+          },
+          "deducao": {
+            "type": "string",
+            "title": "Deducao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "de",
+          "para",
+          "aparece",
+          "nao_aparece",
+          "deducao"
+        ],
+        "title": "ConviteDoCasalPrevia"
+      },
       "ConvitePrevia": {
         "properties": {
           "de": {
@@ -8537,7 +9036,8 @@
         "enum": [
           "diagnostico_financeiro",
           "contato_de_confianca",
-          "diario_de_humor"
+          "diario_de_humor",
+          "painel_do_casal"
         ],
         "title": "Finalidade",
         "description": "Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I)."
@@ -9132,6 +9632,76 @@
         "type": "object",
         "title": "MetaAlteracao"
       },
+      "MetaDoCasalSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "minha": {
+            "type": "boolean",
+            "title": "Minha"
+          },
+          "de": {
+            "type": "string",
+            "title": "De",
+            "description": "Nome de quem é a meta, como aparece no painel."
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "alvo_centavos": {
+            "type": "integer",
+            "title": "Alvo Centavos"
+          },
+          "guardado_centavos": {
+            "type": "integer",
+            "title": "Guardado Centavos"
+          },
+          "falta_centavos": {
+            "type": "integer",
+            "title": "Falta Centavos"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          },
+          "aporte_mensal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aporte Mensal Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "minha",
+          "de",
+          "nome",
+          "alvo_centavos",
+          "guardado_centavos",
+          "falta_centavos",
+          "prazo",
+          "aporte_mensal_centavos"
+        ],
+        "title": "MetaDoCasalSaida"
+      },
       "MetaEntrada": {
         "properties": {
           "nome": {
@@ -9240,6 +9810,26 @@
         ],
         "title": "MetaSaida"
       },
+      "MetasDoCasalEntrada": {
+        "properties": {
+          "metas": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Metas",
+            "description": "Só as suas. Vazio: nenhuma aparece."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metas"
+        ],
+        "title": "MetasDoCasalEntrada"
+      },
       "Metodo": {
         "type": "string",
         "enum": [
@@ -9247,6 +9837,30 @@
           "bola_de_neve"
         ],
         "title": "Metodo"
+      },
+      "MinhaMetaNoPainel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "compartilhada": {
+            "type": "boolean",
+            "title": "Compartilhada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "compartilhada"
+        ],
+        "title": "MinhaMetaNoPainel"
       },
       "Modalidade": {
         "type": "string",
@@ -9547,6 +10161,127 @@
           "por_pagina"
         ],
         "title": "PaginaTransacoes"
+      },
+      "PainelDoCasalSaida": {
+        "properties": {
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoPainel"
+          },
+          "consentimento_ativo": {
+            "type": "boolean",
+            "title": "Consentimento Ativo"
+          },
+          "seu_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seu Nome"
+          },
+          "com": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Com",
+            "description": "Nome da outra pessoa."
+          },
+          "convite_expira_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convite Expira Em"
+          },
+          "aparece": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aparece"
+          },
+          "nao_aparece": {
+            "type": "string",
+            "title": "Nao Aparece"
+          },
+          "deducao": {
+            "type": "string",
+            "title": "Deducao",
+            "description": "O limite do sigilo numa soma de duas contas."
+          },
+          "minhas_metas": {
+            "items": {
+              "$ref": "#/components/schemas/MinhaMetaNoPainel"
+            },
+            "type": "array",
+            "title": "Minhas Metas"
+          },
+          "metas": {
+            "items": {
+              "$ref": "#/components/schemas/MetaDoCasalSaida"
+            },
+            "type": "array",
+            "title": "Metas"
+          },
+          "saldo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaldoDoCasalSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sem_saldo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sem Saldo",
+            "description": "Quem ainda precisa informar o saldo ou enviar um extrato."
+          },
+          "calculo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Calculo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "situacao",
+          "consentimento_ativo",
+          "seu_nome",
+          "com",
+          "convite_expira_em",
+          "aparece",
+          "nao_aparece",
+          "deducao",
+          "minhas_metas",
+          "metas",
+          "saldo",
+          "sem_saldo",
+          "calculo"
+        ],
+        "title": "PainelDoCasalSaida"
       },
       "ParcelaSaida": {
         "properties": {
@@ -11322,6 +12057,41 @@
         ],
         "title": "SaidaVigiadaSaida"
       },
+      "SaldoDoCasalSaida": {
+        "properties": {
+          "hoje_centavos": {
+            "type": "integer",
+            "title": "Hoje Centavos"
+          },
+          "menor_centavos": {
+            "type": "integer",
+            "title": "Menor Centavos"
+          },
+          "menor_em": {
+            "type": "string",
+            "format": "date",
+            "title": "Menor Em"
+          },
+          "fim_centavos": {
+            "type": "integer",
+            "title": "Fim Centavos"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hoje_centavos",
+          "menor_centavos",
+          "menor_em",
+          "fim_centavos",
+          "ate"
+        ],
+        "title": "SaldoDoCasalSaida"
+      },
       "SaldoDoDiaSaida": {
         "properties": {
           "data": {
@@ -11720,6 +12490,16 @@
           "calendario"
         ],
         "title": "SituacaoDoCalendarioSaida"
+      },
+      "SituacaoDoPainel": {
+        "type": "string",
+        "enum": [
+          "sem_painel",
+          "convite_enviado",
+          "ativo",
+          "pausado"
+        ],
+        "title": "SituacaoDoPainel"
       },
       "SituacaoDoRepasse": {
         "properties": {
@@ -12710,7 +13490,7 @@
     },
     {
       "name": "apoio",
-      "description": "Diário de humor (RF15), contato de confiança e avisos dentro do app (RF16)."
+      "description": "Diário de humor (RF15), contato de confiança e Painel do Casal (RF16)."
     },
     {
       "name": "reserva",

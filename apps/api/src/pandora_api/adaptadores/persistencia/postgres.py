@@ -14,6 +14,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
+from pandora_api.dominio.casal import Casal
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
 from pandora_api.dominio.espera import CompraEmEspera, Decisao, TipoDeEspera
@@ -566,6 +567,32 @@ class SuitabilityPostgres(_UmPorPessoa):
         return ResultadoSuitability(
             **{**linha, "perfil": PerfilDeInvestidor(linha["perfil"]), "motivos": tuple(linha["motivos"])}
         )
+
+
+class CasaisPostgres(_TabelaDaPessoa):
+    tabela, tipo, colunas = "paineis_do_casal", Casal, _colunas(Casal)
+
+    def _para_o_banco(self, campo: str, valor):
+        return list(valor) if campo == "metas" else super()._para_o_banco(campo, valor)
+
+    def _de_linha(self, linha: dict) -> Casal:
+        return Casal(**{**linha, "metas": tuple(linha["metas"])})
+
+    def por_codigo(self, codigo_hash: str) -> Casal | None:
+        return next(iter(self._buscar("codigo_hash = %s", (codigo_hash,))), None)
+
+    def da_pessoa(self, usuario_id: UUID) -> list[Casal]:
+        return self._buscar("convidante_id = %s OR convidado_id = %s", (usuario_id, usuario_id))
+
+    def remover(self, casal_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM paineis_do_casal WHERE id = %s", (casal_id,))
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "DELETE FROM paineis_do_casal WHERE convidante_id = %s OR convidado_id = %s", (usuario_id, usuario_id)
+            )
 
 
 class VinculosPostgres(_TabelaDaPessoa):

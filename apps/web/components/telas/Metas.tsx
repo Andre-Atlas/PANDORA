@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CabecalhoMitoVoltar } from "@/components/Controlados";
 import { MinhasMetas } from "@/components/metas/MinhasMetas";
+import { PainelDoCasal } from "@/components/metas/PainelDoCasal";
 import { PerfilDeInvestidor } from "@/components/metas/PerfilDeInvestidor";
 import { PisoDeRenda } from "@/components/metas/PisoDeRenda";
 import { PrevisaoDeCaixa } from "@/components/metas/PrevisaoDeCaixa";
@@ -35,6 +36,7 @@ export function Metas() {
         <PrevisaoDeCaixa />
         <PisoDeRenda />
         <MinhasMetas />
+        <PainelDoCasal />
         <Simulacao />
         <PerfilDeInvestidor />
       </div>

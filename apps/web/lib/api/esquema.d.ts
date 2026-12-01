@@ -1039,6 +1039,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/casal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Painel do Casal: metas escolhidas e saldo previsto somado (RF16)
+         * @description Nenhum lançamento, dívida ou gasto de uma pessoa aparece para a outra.
+         */
+        get: operations["obter_painel"];
+        put?: never;
+        post?: never;
+        /**
+         * Sair do painel ou cancelar o convite
+         * @description Vale para qualquer uma das duas pessoas: o painel some para as duas.
+         */
+        delete: operations["sair_do_painel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/casal/convite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convidar para o Painel do Casal
+         * @description Pede consentimento para `painel_do_casal`. Devolve um código de uso único, válido por 7 dias. Um convite novo cancela o anterior.
+         */
+        post: operations["convidar_para_o_painel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/casal/convites/consulta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver o que o painel mostra, antes de aceitar */
+        post: operations["consultar_convite_do_painel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/casal/convites/aceite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar no Painel do Casal
+         * @description Pede consentimento para `painel_do_casal`.
+         */
+        post: operations["aceitar_painel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/casal/metas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escolher quais das minhas metas aparecem no painel */
+        put: operations["mostrar_metas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/perfil": {
         parameters: {
             query?: never;
@@ -2139,6 +2237,35 @@ export interface components {
              */
             codigo: string;
         };
+        /** ConviteDoCasalCriado */
+        ConviteDoCasalCriado: {
+            painel: components["schemas"]["PainelDoCasalSaida"];
+            /**
+             * Codigo
+             * @description Só aparece agora.
+             */
+            codigo: string;
+        };
+        /** ConviteDoCasalEntrada */
+        ConviteDoCasalEntrada: {
+            /** Seu Nome */
+            seu_nome: string;
+            /** Nome Da Outra Pessoa */
+            nome_da_outra_pessoa: string;
+        };
+        /** ConviteDoCasalPrevia */
+        ConviteDoCasalPrevia: {
+            /** De */
+            de: string;
+            /** Para */
+            para: string;
+            /** Aparece */
+            aparece: string[];
+            /** Nao Aparece */
+            nao_aparece: string;
+            /** Deducao */
+            deducao: string;
+        };
         /**
          * ConvitePrevia
          * @description O que a pessoa vai receber, antes de aceitar.
@@ -2580,7 +2707,7 @@ export interface components {
          * @description Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I).
          * @enum {string}
          */
-        Finalidade: "diagnostico_financeiro" | "contato_de_confianca" | "diario_de_humor";
+        Finalidade: "diagnostico_financeiro" | "contato_de_confianca" | "diario_de_humor" | "painel_do_casal";
         /**
          * FormaPagamento
          * @enum {string}
@@ -2817,6 +2944,33 @@ export interface components {
             /** Prazo */
             prazo?: string | null;
         };
+        /** MetaDoCasalSaida */
+        MetaDoCasalSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minha */
+            minha: boolean;
+            /**
+             * De
+             * @description Nome de quem é a meta, como aparece no painel.
+             */
+            de: string;
+            /** Nome */
+            nome: string;
+            /** Alvo Centavos */
+            alvo_centavos: number;
+            /** Guardado Centavos */
+            guardado_centavos: number;
+            /** Falta Centavos */
+            falta_centavos: number;
+            /** Prazo */
+            prazo: string | null;
+            /** Aporte Mensal Centavos */
+            aporte_mensal_centavos: number | null;
+        };
         /** MetaEntrada */
         MetaEntrada: {
             /** Nome */
@@ -2859,11 +3013,31 @@ export interface components {
              */
             criada_em: string;
         };
+        /** MetasDoCasalEntrada */
+        MetasDoCasalEntrada: {
+            /**
+             * Metas
+             * @description Só as suas. Vazio: nenhuma aparece.
+             */
+            metas: string[];
+        };
         /**
          * Metodo
          * @enum {string}
          */
         Metodo: "avalanche" | "bola_de_neve";
+        /** MinhaMetaNoPainel */
+        MinhaMetaNoPainel: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Compartilhada */
+            compartilhada: boolean;
+        };
         /**
          * Modalidade
          * @enum {string}
@@ -3003,6 +3177,41 @@ export interface components {
             pagina: number;
             /** Por Pagina */
             por_pagina: number;
+        };
+        /** PainelDoCasalSaida */
+        PainelDoCasalSaida: {
+            situacao: components["schemas"]["SituacaoDoPainel"];
+            /** Consentimento Ativo */
+            consentimento_ativo: boolean;
+            /** Seu Nome */
+            seu_nome: string | null;
+            /**
+             * Com
+             * @description Nome da outra pessoa.
+             */
+            com: string | null;
+            /** Convite Expira Em */
+            convite_expira_em: string | null;
+            /** Aparece */
+            aparece: string[];
+            /** Nao Aparece */
+            nao_aparece: string;
+            /**
+             * Deducao
+             * @description O limite do sigilo numa soma de duas contas.
+             */
+            deducao: string;
+            /** Minhas Metas */
+            minhas_metas: components["schemas"]["MinhaMetaNoPainel"][];
+            /** Metas */
+            metas: components["schemas"]["MetaDoCasalSaida"][];
+            saldo: components["schemas"]["SaldoDoCasalSaida"] | null;
+            /**
+             * Sem Saldo
+             * @description Quem ainda precisa informar o saldo ou enviar um extrato.
+             */
+            sem_saldo: string[];
+            calculo: components["schemas"]["Calculo"] | null;
         };
         /** ParcelaSaida */
         ParcelaSaida: {
@@ -3715,6 +3924,25 @@ export interface components {
             /** Aposta */
             aposta: boolean;
         };
+        /** SaldoDoCasalSaida */
+        SaldoDoCasalSaida: {
+            /** Hoje Centavos */
+            hoje_centavos: number;
+            /** Menor Centavos */
+            menor_centavos: number;
+            /**
+             * Menor Em
+             * Format: date
+             */
+            menor_em: string;
+            /** Fim Centavos */
+            fim_centavos: number;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+        };
         /** SaldoDoDiaSaida */
         SaldoDoDiaSaida: {
             /**
@@ -3891,6 +4119,11 @@ export interface components {
             /** @description `null` enquanto falta o saldo. */
             calendario: components["schemas"]["CalendarioSaida"] | null;
         };
+        /**
+         * SituacaoDoPainel
+         * @enum {string}
+         */
+        SituacaoDoPainel: "sem_painel" | "convite_enviado" | "ativo" | "pausado";
         /** SituacaoDoRepasse */
         SituacaoDoRepasse: {
             /** @description Nulo quando não há o que avisar agora. */
@@ -7447,6 +7680,350 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_painel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDoCasalSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    sair_do_painel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    convidar_para_o_painel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConviteDoCasalEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteDoCasalCriado"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    consultar_convite_do_painel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteDoCasalPrevia"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aceitar_painel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDoCasalSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mostrar_metas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetasDoCasalEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDoCasalSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };

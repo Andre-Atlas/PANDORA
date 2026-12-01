@@ -87,6 +87,7 @@ def banco():
 def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
         AvisosPostgres,
+    CasaisPostgres,
         ConexoesPostgres,
         ConsentimentosPostgres,
         DiarioPostgres,
@@ -132,7 +133,7 @@ def test_fluxo_completo_e_exclusao(banco):
             AnomaliasIsolationForest(),
             DossiePdf(),
         ),
-        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco)),
+        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -209,6 +210,7 @@ def test_fluxo_completo_e_exclusao(banco):
 
     _motores(c, usuario.id)
     _contatos(c, usuario.id)
+    _painel(c, usuario.id)
     c.consentimentos.registrar(usuario.id, Finalidade.DIARIO_DE_HUMOR, "2026-11")
     registro = c.diario.registrar(usuario.id, 2, CausaDoHumor.TRABALHO, OrigemDoRegistro.VOZ)
     assert c.diario.listar(usuario.id) == [registro]
@@ -237,6 +239,8 @@ def test_fluxo_completo_e_exclusao(banco):
             "suitability",
             "diario_de_humor",
         )
+        pares = con.execute("SELECT count(*) AS n FROM paineis_do_casal").fetchone()
+        assert pares["n"] == 0
         for tabela in tabelas:
             coluna = "id" if tabela == "usuarios" else "usuario_id"
             restantes = con.execute(f"SELECT count(*) AS n FROM {tabela} WHERE {coluna} = %s", (usuario.id,)).fetchone()
@@ -272,6 +276,21 @@ def _contatos(c, usuario_id):
     _, codigo = c.contatos.convidar(usuario_id, "Diego", "Bia", [])
     c.contatos.aceitar(terceira.id, codigo)
     assert c.contatos.pedir_ajuda(usuario_id).novos == 1
+
+
+def _painel(c, usuario_id):
+    """O painel grava, volta igual e some quando uma das duas pessoas apaga a conta."""
+    outra = c.contas.cadastrar(f"par-{uuid4().hex[:8]}@exemplo.com", "senha-forte-1")
+    for pessoa in (usuario_id, outra.id):
+        c.consentimentos.registrar(pessoa, Finalidade.PAINEL_DO_CASAL, "2026-11")
+    convite, codigo = c.casal.convidar(usuario_id, "Rafael", "Camila")
+    assert c.casal.painel(usuario_id).casal == convite
+    c.casal.aceitar(outra.id, codigo)
+    meta = c.metas.listar(usuario_id)[0]
+    c.casal.mostrar_metas(usuario_id, [meta.id])
+    assert c.casal.painel(outra.id).casal.metas == (meta.id,)
+    c.privacidade.apagar_tudo(outra.id)
+    assert c.casal.painel(usuario_id).casal is None
 
 
 def _motores(c, usuario_id):

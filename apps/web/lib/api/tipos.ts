@@ -40,6 +40,9 @@ export type DiaDaSemana = Esquemas["DiaDaSemanaSaida"];
 export type ComprasEmEspera = Esquemas["ComprasEmEsperaSaida"];
 export type CompraEmEspera = Esquemas["CompraEmEsperaSaida"];
 export type CompraEmEsperaEntrada = Esquemas["CompraEmEsperaEntrada"];
+export type PainelDoCasal = Esquemas["PainelDoCasalSaida"];
+export type ConviteDoCasalCriado = Esquemas["ConviteDoCasalCriado"];
+export type ConviteDoCasalPrevia = Esquemas["ConviteDoCasalPrevia"];
 export type Decisao = Esquemas["Decisao"];
 
 export type ConexaoOpenFinance = Esquemas["ConexaoSaida"];

@@ -249,6 +249,27 @@ class SuitabilityEmMemoria(_UmPorPessoa):
     pass
 
 
+class CasaisEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict = {}
+
+    def salvar(self, casal) -> None:
+        self.dados[casal.id] = casal
+
+    def por_codigo(self, codigo_hash: str):
+        return next((c for c in self.dados.values() if c.codigo_hash == codigo_hash), None)
+
+    def da_pessoa(self, usuario_id: UUID) -> list:
+        return [c for c in self.dados.values() if usuario_id in c.pessoas()]
+
+    def remover(self, casal_id: UUID) -> None:
+        self.dados.pop(casal_id, None)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        for casal in self.da_pessoa(usuario_id):
+            self.remover(casal.id)
+
+
 class VinculosEmMemoria:
     def __init__(self) -> None:
         self.dados: dict = {}

@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from pandora_api.dominio.calendario import TipoDeMudanca
+from pandora_api.dominio.casal import MAXIMO_DE_METAS, SituacaoDoPainel
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
@@ -1468,3 +1469,71 @@ class SugestaoDeHumor(Esquema):
     humor: NivelDeHumor | None = None
     causa: CausaDoHumor | None = None
     crise: bool = Field(False, description="A fala tem sinais de crise: o front abre o fluxo de apoio.")
+
+
+class ConviteDoCasalEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    seu_nome: str = Field(min_length=1, max_length=80)
+    nome_da_outra_pessoa: str = Field(min_length=1, max_length=80)
+
+
+class MetasDoCasalEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    metas: list[UUID] = Field(max_length=MAXIMO_DE_METAS, description="Só as suas. Vazio: nenhuma aparece.")
+
+
+class MinhaMetaNoPainel(Esquema):
+    id: UUID
+    nome: str
+    compartilhada: bool
+
+
+class MetaDoCasalSaida(Esquema):
+    id: UUID
+    minha: bool
+    de: str = Field(description="Nome de quem é a meta, como aparece no painel.")
+    nome: str
+    alvo_centavos: int
+    guardado_centavos: int
+    falta_centavos: int
+    prazo: date | None
+    aporte_mensal_centavos: int | None
+
+
+class SaldoDoCasalSaida(Esquema):
+    hoje_centavos: int
+    menor_centavos: int
+    menor_em: date
+    fim_centavos: int
+    ate: date
+
+
+class PainelDoCasalSaida(Esquema):
+    situacao: SituacaoDoPainel
+    consentimento_ativo: bool
+    seu_nome: str | None
+    com: str | None = Field(description="Nome da outra pessoa.")
+    convite_expira_em: datetime | None
+    aparece: list[str]
+    nao_aparece: str
+    deducao: str = Field(description="O limite do sigilo numa soma de duas contas.")
+    minhas_metas: list[MinhaMetaNoPainel]
+    metas: list[MetaDoCasalSaida]
+    saldo: SaldoDoCasalSaida | None
+    sem_saldo: list[str] = Field(description="Quem ainda precisa informar o saldo ou enviar um extrato.")
+    calculo: Calculo | None
+
+
+class ConviteDoCasalCriado(Esquema):
+    painel: PainelDoCasalSaida
+    codigo: str = Field(description="Só aparece agora.")
+
+
+class ConviteDoCasalPrevia(Esquema):
+    de: str
+    para: str
+    aparece: list[str]
+    nao_aparece: str
+    deducao: str
