@@ -122,6 +122,16 @@ describe("Diário de humor", () => {
     });
   });
 
+  it("depois de um dia muito ruim, o apoio aparece junto do registro", async () => {
+    simularApi({ "GET /diario": () => json(diario()), "POST /diario": () => json(REGISTRO, 201) });
+    await renderizar(<DiarioDeHumor />);
+    await userEvent.click(await screen.findByRole("button", { name: "Muito mal" }));
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(await screen.findByText(/há apoio aqui/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Precisa de apoio agora/ })).toHaveLength(2);
+  });
+
   it("a fala vira uma sugestão que só é guardada com a confirmação", async () => {
     comMicrofone();
     const api = simularApi({

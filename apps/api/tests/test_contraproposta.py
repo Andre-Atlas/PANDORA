@@ -46,6 +46,7 @@ def test_propoe_a_parcela_do_plano_com_a_media_do_banco_central():
         "arts. 104-A e 104-C",
     ):
         assert trecho in c.texto, trecho
+    assert "a.a.." not in c.texto, "a taxa já termina em ponto"
 
 
 def test_taxa_ja_abaixo_da_media_nao_e_aumentada():

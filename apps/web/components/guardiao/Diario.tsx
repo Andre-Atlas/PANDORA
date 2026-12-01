@@ -157,7 +157,7 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
 
       {ouvido ? (
         <p role="status">
-          Ouvi: “{ouvido.transcricao}”.{" "}
+          <span className="app-linha-propria">Ouvi: “{ouvido.transcricao}”</span>
           {ouvido.humor
             ? "Confira a opção marcada e toque em Guardar."
             : "Não entendi como você está: toque em uma opção."}
@@ -210,10 +210,15 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
       {guardado ? (
         <p role="status">
           Anotado: {nomeDoHumor(guardado).toLowerCase()}.
-          {guardado === 1 ? " Se quiser conversar com alguém agora, o apoio está logo abaixo." : ""}
+          {guardado === 1 ? " Se quiser conversar com alguém agora, há apoio aqui." : ""}
         </p>
       ) : null}
-      {guardado === 1 ? <PedirContato /> : null}
+      {guardado === 1 ? (
+        <>
+          <LinkApoio />
+          <PedirContato />
+        </>
+      ) : null}
     </Cartao>
   );
 }

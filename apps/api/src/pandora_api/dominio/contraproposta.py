@@ -106,7 +106,7 @@ def montar_contraproposta(
             linhas.append("- suspensão de juros, multa e cobrança até a primeira parcela;")
         linhas.append("- sem multa nem encargos de atraso enquanto as parcelas estiverem em dia.")
         if cet is not None and usa_media:
-            linhas += ["", f"Hoje a taxa informada para esta dívida é de {taxa(cet)}."]
+            linhas += ["", f"Hoje a taxa informada para esta dívida é de {taxa(cet)}"]
     else:
         linhas.append(
             "Hoje não sobra renda depois dos gastos de que preciso para viver (mínimo existencial de "
