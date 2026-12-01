@@ -23,11 +23,13 @@ import type {
   Horizonte,
   HumorEntrada,
   Impulso,
+  JurosPagos,
   LancamentoAtipico,
   LicaoTrilha,
   Meta,
   MetaEntrada,
   MetodoPlano,
+  OrcamentoEmEnvelopes,
   PaginaTransacoes,
   PedidoDeAjuda,
   Perfil,
@@ -43,6 +45,7 @@ import type {
   Reserva,
   RespostaChat,
   ResumoApostas,
+  ResumoSemanal,
   Score,
   Sessao,
   Simulacao,
@@ -348,6 +351,10 @@ export const simularRenovacao = (dividaId: string, proposta: PropostaDeRenovacao
 export const obterContraproposta = (dividaId: string, sinal?: AbortSignal) =>
   pedir<Contraproposta>(`/dividas/${id(dividaId)}/contraproposta`, {}, sinal);
 
+/** Quanto do que já foi pago virou juros, com a mesma parcela todo mês. */
+export const obterJurosPagos = (dividaId: string, meses: number) =>
+  pedir<JurosPagos>(`/dividas/${id(dividaId)}/juros-pagos${consulta({ meses })}`);
+
 export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
 
 export const calcularPlano = (metodo: MetodoPlano, sinal?: AbortSignal) =>
@@ -364,6 +371,12 @@ export const obterPiso = (sinal?: AbortSignal) => pedir<PisoDeRenda>("/orcamento
 
 /** O que do mês que vem já está contratado em parcelas (RF13). */
 export const obterParcelas = (sinal?: AbortSignal) => pedir<Comprometido>("/orcamento/parcelas", {}, sinal);
+
+/** O que separar para viver antes das dívidas. */
+export const obterEnvelopes = (sinal?: AbortSignal) =>
+  pedir<OrcamentoEmEnvelopes>("/orcamento/envelopes", {}, sinal);
+
+export const obterResumoSemanal = (sinal?: AbortSignal) => pedir<ResumoSemanal>("/resumo-semanal", {}, sinal);
 
 /* Compras à noite, resumo da semana e a Regra das 48 Horas (RF11). */
 
@@ -417,7 +430,8 @@ export const responderSuitability = (respostas: Record<string, string>) =>
 
 /* Apostas, lançamentos atípicos e travas (RF04, RF11). */
 
-export const obterApostas = (sinal?: AbortSignal) => pedir<ResumoApostas>("/apostas", {}, sinal);
+export const obterApostas = (sinal?: AbortSignal, meses?: number) =>
+  pedir<ResumoApostas>(meses ? `/apostas?meses=${meses}` : "/apostas", {}, sinal);
 
 export const obterCofre = (sinal?: AbortSignal) => pedir<CofreDoBeneficio>("/protecao/beneficio", {}, sinal);
 export const obterAvisoDoRepasse = (sinal?: AbortSignal) =>

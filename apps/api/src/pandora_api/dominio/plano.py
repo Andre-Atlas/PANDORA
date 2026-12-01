@@ -14,7 +14,7 @@ from uuid import UUID
 
 from pandora_api.dominio.calculo import Entrada
 from pandora_api.dominio.dinheiro import arredondar_centavos, reais
-from pandora_api.dominio.divida import DividaAnalisada, Modalidade
+from pandora_api.dominio.divida import ORIENTACAO_INFORMAL, DividaAnalisada, Modalidade
 from pandora_api.dominio.orcamento import Orcamento
 
 MESES_NO_MAXIMO = 360
@@ -134,9 +134,21 @@ def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
     return Simulacao(False, None, None, primeiro_mes, primeiros)
 
 
+def pago_em_informais(dividas: Sequence[DividaAnalisada]) -> int:
+    """O que a pessoa paga hoje por mês em empréstimos informais. O plano não mexe nesse dinheiro."""
+    return sum(
+        a.divida.parcela_mensal_centavos or 0
+        for a in dividas
+        if a.divida.modalidade == Modalidade.INFORMAL and a.divida.saldo_centavos > 0
+    )
+
+
 def montar_plano(dividas: Sequence[DividaAnalisada], orcamento: Orcamento, metodo: Metodo) -> PlanoCalculado:
-    ativas = [a for a in dividas if a.divida.saldo_centavos > 0]
-    folga = max(0, orcamento.folga_centavos)
+    """Empréstimo informal não entra na ordem: o app não manda pagar mais, nem parar de pagar."""
+    abertas = [a for a in dividas if a.divida.saldo_centavos > 0]
+    ativas = [a for a in abertas if a.divida.modalidade != Modalidade.INFORMAL]
+    reservado = pago_em_informais(abertas)
+    folga = max(0, orcamento.folga_centavos - reservado)
     deficit = max(0, -orcamento.folga_centavos)
     parcelas = sum(a.divida.parcela_mensal_centavos or 0 for a in ativas)
     outro = Metodo.BOLA_DE_NEVE if metodo == Metodo.AVALANCHE else Metodo.AVALANCHE
@@ -152,7 +164,7 @@ def montar_plano(dividas: Sequence[DividaAnalisada], orcamento: Orcamento, metod
             f"Os gastos essenciais passam da renda em {reais(deficit)}. O Mínimo Existencial fica protegido: "
             "procure a repactuação das dívidas (Lei 14.181/2021)."
         )
-    elif parcelas > folga:
+    elif parcelas > folga and ativas:
         alertas.append(
             f"As parcelas ({reais(parcelas)}) passam da folga ({reais(folga)}). Dá para pedir a repactuação "
             "global das dívidas (Lei 14.181/2021) no Procon, na Defensoria ou no CEJUSC."
@@ -161,21 +173,27 @@ def montar_plano(dividas: Sequence[DividaAnalisada], orcamento: Orcamento, metod
         alertas.append("Com esta folga os juros crescem mais rápido que os pagamentos. Procure a repactuação.")
     if any(a.divida.cet_anual is None for a in ativas):
         alertas.append("Há dívidas sem taxa informada: o resultado é uma estimativa.")
+    if len(abertas) > len(ativas):
+        pago = f" Os {reais(reservado)} que você paga nele por mês ficaram separados." if reservado else ""
+        alertas.append(f"O empréstimo informal não entra no plano.{pago} {ORIENTACAO_INFORMAL}")
 
     itens = tuple(
         ItemDoPlano(posicao, a.divida.id, _motivo(a, metodo), simulacao.primeiro_mes[a.divida.id])
         for posicao, a in enumerate(ordem, start=1)
     )
+    total = sum(a.divida.saldo_centavos for a in abertas)
+    separado = (Entrada("Separado para o empréstimo informal", reais(reservado)),) if reservado else ()
     entradas = (
         *orcamento.entradas,
-        Entrada("Total das dívidas", reais(sum(a.divida.saldo_centavos for a in ativas))),
+        *separado,
+        Entrada("Total das dívidas", reais(total)),
         Entrada("Parcelas contratadas por mês", reais(parcelas)),
     )
     return PlanoCalculado(
         metodo,
         orcamento.minimo_existencial_centavos,
         folga,
-        sum(a.divida.saldo_centavos for a in ativas),
+        total,
         parcelas,
         deficit,
         requer,

@@ -1532,6 +1532,102 @@
         }
       }
     },
+    "/dividas/{divida_id}/juros-pagos": {
+      "get": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Quanto do que já foi pago virou juros",
+        "description": "Supõe a mesma parcela em todos os meses. Usa o valor original, o saldo e a parcela informados na dívida.",
+        "operationId": "obter_juros_pagos",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          },
+          {
+            "name": "meses",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 600,
+              "minimum": 1,
+              "description": "Há quantos meses a pessoa paga.",
+              "title": "Meses"
+            },
+            "description": "Há quantos meses a pessoa paga."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JurosPagosSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/dividas/{divida_id}/contraproposta": {
       "get": {
         "tags": [
@@ -1931,6 +2027,135 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ComprometidoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orcamento/envelopes": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Quanto separar para viver e o que pagar com o que sobra (RF02, RF06)",
+        "description": "Os valores informados entram pelo perfil (`envelopes`). Empréstimo informal fica fora do plano.",
+        "operationId": "obter_envelopes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoEmEnvelopesSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/resumo-semanal": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Os últimos 7 dias numa mensagem só",
+        "description": "Sem lançamento na semana, o texto diz a data do último que o app tem.",
+        "operationId": "obter_resumo_semanal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Último dia. Padrão: hoje.",
+              "title": "Ate"
+            },
+            "description": "Último dia. Padrão: hoje."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoSemanalSaida"
                 }
               }
             }
@@ -7079,6 +7304,77 @@
         ],
         "title": "DividaEntrada"
       },
+      "DividaForaDoPlano": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "pago_hoje_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pago Hoje Centavos",
+            "description": "Parcela que a pessoa informou, separada da sobra."
+          },
+          "orientacao": {
+            "type": "string",
+            "title": "Orientacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "pago_hoje_centavos",
+          "orientacao"
+        ],
+        "title": "DividaForaDoPlano"
+      },
+      "DividaNaSobra": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/Modalidade"
+          },
+          "pagar_centavos": {
+            "type": "integer",
+            "title": "Pagar Centavos",
+            "description": "Quanto do que sobra vai para ela no primeiro mês."
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "modalidade",
+          "pagar_centavos",
+          "motivo"
+        ],
+        "title": "DividaNaSobra"
+      },
       "DividaSaida": {
         "properties": {
           "id": {
@@ -7263,6 +7559,75 @@
           "valor"
         ],
         "title": "EntradaCalculo"
+      },
+      "Envelope": {
+        "type": "string",
+        "enum": [
+          "alimentacao",
+          "agua_e_luz",
+          "gas",
+          "escola",
+          "transporte",
+          "moradia",
+          "saude",
+          "outros"
+        ],
+        "title": "Envelope",
+        "description": "Para onde vai o dinheiro de viver (`dominio/envelopes.py`)."
+      },
+      "EnvelopeSaida": {
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos",
+            "description": "O informado ou, sem ele, a média. Nulo quando não há nenhum."
+          },
+          "no_extrato_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Extrato Centavos"
+          },
+          "informado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Informado Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "envelope",
+          "nome",
+          "valor_centavos",
+          "no_extrato_centavos",
+          "informado_centavos"
+        ],
+        "title": "EnvelopeSaida"
       },
       "EtapaTrilha": {
         "properties": {
@@ -7582,6 +7947,58 @@
           "pagamento_primeiro_mes_centavos"
         ],
         "title": "ItemPlano"
+      },
+      "JurosPagosSaida": {
+        "properties": {
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "parcela_centavos": {
+            "type": "integer",
+            "title": "Parcela Centavos"
+          },
+          "emprestado_centavos": {
+            "type": "integer",
+            "title": "Emprestado Centavos"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
+          "pago_centavos": {
+            "type": "integer",
+            "title": "Pago Centavos"
+          },
+          "abatido_centavos": {
+            "type": "integer",
+            "title": "Abatido Centavos"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          },
+          "percentual_do_emprestado": {
+            "type": "string",
+            "title": "Percentual Do Emprestado"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "parcela_centavos",
+          "emprestado_centavos",
+          "saldo_centavos",
+          "pago_centavos",
+          "abatido_centavos",
+          "juros_centavos",
+          "percentual_do_emprestado",
+          "calculo"
+        ],
+        "title": "JurosPagosSaida"
       },
       "LadoDaComparacaoSaida": {
         "properties": {
@@ -7935,6 +8352,7 @@
           "financiamento",
           "financiamento_imovel",
           "servico_essencial",
+          "informal",
           "outra"
         ],
         "title": "Modalidade"
@@ -7996,6 +8414,83 @@
           "texto"
         ],
         "title": "OpcaoSuitability"
+      },
+      "OrcamentoEmEnvelopesSaida": {
+        "properties": {
+          "meses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meses",
+            "description": "Meses dos extratos usados na média."
+          },
+          "renda_centavos": {
+            "type": "integer",
+            "title": "Renda Centavos"
+          },
+          "envelopes": {
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeSaida"
+            },
+            "type": "array",
+            "title": "Envelopes"
+          },
+          "essenciais_centavos": {
+            "type": "integer",
+            "title": "Essenciais Centavos",
+            "description": "Mínimo Existencial: sai antes de qualquer dívida."
+          },
+          "nao_distribuido_centavos": {
+            "type": "integer",
+            "title": "Nao Distribuido Centavos",
+            "description": "Gasto declarado no perfil que não está em envelope."
+          },
+          "sobra_centavos": {
+            "type": "integer",
+            "title": "Sobra Centavos",
+            "description": "Renda menos essenciais. Negativa quando o essencial não cabe."
+          },
+          "dividas": {
+            "items": {
+              "$ref": "#/components/schemas/DividaNaSobra"
+            },
+            "type": "array",
+            "title": "Dividas",
+            "description": "Na ordem de pagamento (Avalanche)."
+          },
+          "fora_do_plano": {
+            "items": {
+              "$ref": "#/components/schemas/DividaForaDoPlano"
+            },
+            "type": "array",
+            "title": "Fora Do Plano"
+          },
+          "alertas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "renda_centavos",
+          "envelopes",
+          "essenciais_centavos",
+          "nao_distribuido_centavos",
+          "sobra_centavos",
+          "dividas",
+          "fora_do_plano",
+          "alertas",
+          "calculo"
+        ],
+        "title": "OrcamentoEmEnvelopesSaida"
       },
       "OrigemCategoria": {
         "type": "string",
@@ -8187,6 +8682,26 @@
               }
             ],
             "title": "Saldo Atual Centavos"
+          },
+          "envelopes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer",
+                  "maximum": 100000000000.0,
+                  "minimum": 0.0
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelopes",
+            "description": "Quanto separar por mês em cada envelope. Substitui a lista inteira; `null` apaga. O valor informado vale no lugar da média dos extratos e entra no Mínimo Existencial."
           }
         },
         "additionalProperties": false,
@@ -8270,6 +8785,23 @@
               }
             ],
             "title": "Saldo Atual Centavos"
+          },
+          "envelopes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelopes"
           },
           "atualizado_em": {
             "anyOf": [
@@ -9396,6 +9928,95 @@
         ],
         "title": "ResumoApostas"
       },
+      "ResumoSemanalSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "lancamentos": {
+            "type": "integer",
+            "title": "Lancamentos"
+          },
+          "entrou_centavos": {
+            "type": "integer",
+            "title": "Entrou Centavos"
+          },
+          "gasto_centavos": {
+            "type": "integer",
+            "title": "Gasto Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "title": "Essencial Centavos"
+          },
+          "apostas": {
+            "type": "integer",
+            "title": "Apostas"
+          },
+          "apostas_centavos": {
+            "type": "integer",
+            "title": "Apostas Centavos"
+          },
+          "maior_categoria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Categoria"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maior_categoria_centavos": {
+            "type": "integer",
+            "title": "Maior Categoria Centavos"
+          },
+          "ultimo_lancamento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Lancamento"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto",
+            "description": "A semana numa mensagem só, para ler ou ouvir."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "lancamentos",
+          "entrou_centavos",
+          "gasto_centavos",
+          "essencial_centavos",
+          "apostas",
+          "apostas_centavos",
+          "maior_categoria",
+          "maior_categoria_centavos",
+          "ultimo_lancamento",
+          "texto",
+          "calculo"
+        ],
+        "title": "ResumoSemanalSaida"
+      },
       "SaidaVigiadaSaida": {
         "properties": {
           "data_hora": {
@@ -9948,7 +10569,8 @@
           "teto_cheque_especial",
           "acima_media_bcb",
           "taxa_estimada",
-          "taxa_nao_informada"
+          "taxa_nao_informada",
+          "credito_informal"
         ],
         "title": "TipoAlerta"
       },

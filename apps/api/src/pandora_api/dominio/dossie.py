@@ -7,15 +7,16 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from pandora_api.dominio.calculo import Entrada
-from pandora_api.dominio.dinheiro import reais
+from pandora_api.dominio.dinheiro import ratear, reais
 from pandora_api.dominio.divida import DividaAnalisada, Modalidade
 from pandora_api.dominio.orcamento import Orcamento
+from pandora_api.dominio.plano import pago_em_informais
 from pandora_api.dominio.raio_x import RaioX
 from pandora_api.dominio.transacao import Categoria
 
 PRAZO_MAXIMO_MESES = 60
 """CDC art. 104-A: o plano de pagamento tem prazo máximo de 5 anos."""
-FORA_DA_REPACTUACAO = frozenset({Modalidade.FINANCIAMENTO_IMOVEL})
+FORA_DA_REPACTUACAO = frozenset({Modalidade.FINANCIAMENTO_IMOVEL, Modalidade.INFORMAL})
 
 
 @dataclass(frozen=True)
@@ -43,18 +44,6 @@ class Dossie:
     @property
     def total_centavos(self) -> int:
         return sum(a.divida.saldo_centavos for a in self.dividas)
-
-
-def ratear(valor: int, pesos: Sequence[int]) -> list[int]:
-    """Divide `valor` na proporção dos pesos, sem sobrar nem faltar centavo (maiores restos)."""
-    total = sum(pesos)
-    if total <= 0:
-        return [0] * len(pesos)
-    partes = [valor * p // total for p in pesos]
-    restos = sorted(range(len(pesos)), key=lambda i: (-(valor * pesos[i] % total), i))
-    for i in restos[: valor - sum(partes)]:
-        partes[i] += 1
-    return partes
 
 
 def montar_proposta(dividas: Sequence[DividaAnalisada], folga: int) -> tuple[PropostaPorCredor, ...]:
@@ -95,7 +84,9 @@ def montar_dossie(
         sorted(((c, (v + len(usados) // 2) // len(usados)) for c, v in totais.items()), key=lambda i: -i[1])
     )
 
-    proposta = montar_proposta(dentro, orcamento.folga_centavos)
+    reservado = pago_em_informais(ativas)
+    disponivel = orcamento.folga_centavos - reservado
+    proposta = montar_proposta(dentro, disponivel)
     observacoes = [
         "Rascunho para levar ao Procon, à Defensoria Pública, ao CEJUSC ou ao consumidor.gov.br. "
         "Os valores são negociados com os credores e podem mudar.",
@@ -105,7 +96,18 @@ def montar_dossie(
         "O Mínimo Existencial acima é o gasto essencial real da pessoa. O valor protegido no processo segue "
         "a regulamentação (Decreto 11.150/2022) e a decisão de quem conduz a negociação.",
     ]
-    if orcamento.folga_centavos <= 0:
+    if any(a.divida.modalidade == Modalidade.INFORMAL for a in fora):
+        pago = f" A proposta separa os {reais(reservado)} pagos nele por mês." if reservado else ""
+        observacoes.append(
+            f"Empréstimo informal entre pessoas fica fora da proposta.{pago} Leve o caso à Defensoria Pública; "
+            "se houver ameaça, ligue 190."
+        )
+    if orcamento.ajuste_informado_centavos:
+        observacoes.append(
+            "O Mínimo Existencial inclui valores que a pessoa informou nos envelopes. A tabela de gastos "
+            "essenciais mostra só o que está nos extratos."
+        )
+    if disponivel <= 0:
         observacoes.insert(
             0,
             "Hoje não sobra renda depois dos gastos essenciais: não há parcela a propor. Peça orientação à "

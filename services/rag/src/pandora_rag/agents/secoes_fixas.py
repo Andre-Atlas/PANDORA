@@ -20,7 +20,12 @@ from pandora_rag.agents.tools import (
     detectar_sinais_crise,
 )
 from pandora_rag.generate.answer import Citacao
-from pandora_rag.generate.revisadas import Paragrafo, secoes_com_fonte
+from pandora_rag.generate.revisadas import (
+    LEI_DA_USURA,
+    Paragrafo,
+    pergunta_sobre_agiota,
+    secoes_com_fonte,
+)
 
 Secao = tuple[str, tuple[Paragrafo, ...]]
 
@@ -117,6 +122,33 @@ _CRITERIOS_DE_INVESTIMENTO: Secao = (
         ),
     ),
 )
+
+_EMPRESTIMO_INFORMAL: Secao = (
+    "EMPRÉSTIMO COM PESSOA",
+    (
+        Paragrafo("O empréstimo informal ficou fora da ordem de pagamento.", essencial=False),
+        Paragrafo(
+            "Cobrar juros acima do que a lei permite é crime de usura (Lei 1.521/1951, art. 4º) [{0}].",
+            (LEI_DA_USURA,),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190. Não "
+            "enfrente quem emprestou.",
+            essencial=False,
+        ),
+    ),
+)
+
+_RE_VAI_MANDAR_EXTRATO = re.compile(
+    r"\b(?:vou|quero|posso|como)\s+(?:eu\s+)?(?:te\s+)?(?:mando|mandar|envio|enviar|mostro|mostrar)\b"
+    r"[^.?!]{0,30}?\b(?:fotos?|prints?|extratos?)\b"
+)
+_ONDE_MANDAR = (
+    "Mande as fotos na tela Início, no botão de enviar extrato. Pode escolher várias de uma vez. Depois eu mostro "
+    "o que achei."
+)
+_ENVIO_DO_EXTRATO: Secao = ("COMO ENVIAR O EXTRATO", (Paragrafo(_ONDE_MANDAR, essencial=False),))
 
 # --- Promessa de ganho -------------------------------------------------------------------------------
 
@@ -273,6 +305,12 @@ def _crise_com_apostas(estado: EstadoMultiagente, consulta: str) -> bool:
     return tem_historico and bool(_RE_PERDA_DE_CONTROLE.search(_normalizar_texto(consulta)))
 
 
+def _deve_a_pessoa(estado: EstadoMultiagente) -> bool:
+    """Há empréstimo informal com saldo entre as dívidas de quem pergunta."""
+    diagnostico = estado.diagnostico or (estado.contexto.diagnostico if estado.contexto else None)
+    return bool(diagnostico) and any(d.informal and d.saldo > 0 for d in diagnostico.dividas_identificadas)
+
+
 def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[list[tuple[str, str]], list[Citacao], str]:
     """As seções fixas que a conversa pede, as citações delas e a versão falada (se houver)."""
     secoes: list[Secao] = []
@@ -282,6 +320,12 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
         secoes.append(_PROTECAO_DAS_APOSTAS)
     # Em crise, nada de investimento: só o apoio e a proteção.
     if not crise:
+        # Quem pergunta sobre o agiota já recebe a resposta revisada: a seção não se repete.
+        if "dividas" in estado.intencoes_detectadas and _deve_a_pessoa(estado) and not pergunta_sobre_agiota(consulta):
+            secoes.append(_EMPRESTIMO_INFORMAL)
+        if _RE_VAI_MANDAR_EXTRATO.search(_normalizar_texto(consulta)):
+            secoes.append(_ENVIO_DO_EXTRATO)
+            resumo = _ONDE_MANDAR
         selic = estado.contexto.taxas.get("432") if estado.contexto else None
         if promessa := promessa_de_ganho(consulta, selic):
             secoes.append(promessa)

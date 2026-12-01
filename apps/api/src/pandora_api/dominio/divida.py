@@ -13,6 +13,12 @@ from pandora_api.dominio.dinheiro import reais, taxa
 from pandora_api.dominio.financeiro import anual_para_mensal, excedente_do_rotativo, mensal_para_anual
 
 CEM = Decimal(100)
+ORIENTACAO_INFORMAL = "Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190."
+AVISO_CREDITO_INFORMAL = (
+    "Cobrar juros acima do que a lei permite é crime de usura (Lei 1.521/1951, art. 4º). Antes de decidir o que "
+    "fazer com este empréstimo, procure a Defensoria Pública. Se houver ameaça, ligue 190 e registre ocorrência. "
+    "Não enfrente quem emprestou por conta própria."
+)
 TETO_MENSAL_CHEQUE_ESPECIAL = Decimal(8)
 """Resolução CMN 4.765/2019: no máximo 8% ao mês."""
 
@@ -28,6 +34,8 @@ class Modalidade(StrEnum):
     FINANCIAMENTO_IMOVEL = "financiamento_imovel"
     SERVICO_ESSENCIAL = "servico_essencial"
     """Luz, água, gás: atraso traz risco de corte."""
+    INFORMAL = "informal"
+    """Empréstimo com pessoa, fora do sistema financeiro. Fica fora do plano, da carta e da repactuação."""
     OUTRA = "outra"
 
 
@@ -40,6 +48,7 @@ NOMES_DAS_MODALIDADES: dict[Modalidade, str] = {
     Modalidade.FINANCIAMENTO: "Financiamento",
     Modalidade.FINANCIAMENTO_IMOVEL: "Financiamento imobiliário",
     Modalidade.SERVICO_ESSENCIAL: "Serviço essencial",
+    Modalidade.INFORMAL: "Empréstimo informal (pessoa)",
     Modalidade.OUTRA: "Outra",
 }
 
@@ -111,6 +120,7 @@ class TipoAlerta(StrEnum):
     ACIMA_MEDIA_BCB = "acima_media_bcb"
     TAXA_ESTIMADA = "taxa_estimada"
     TAXA_NAO_INFORMADA = "taxa_nao_informada"
+    CREDITO_INFORMAL = "credito_informal"
 
 
 @dataclass(frozen=True)
@@ -158,6 +168,8 @@ def analisar(divida: Divida, series: dict[str, Serie]) -> DividaAnalisada:
 
     if divida.servico_essencial and divida.dias_atraso > 0:
         avisar(TipoAlerta.RISCO_CORTE, f"Serviço essencial com {divida.dias_atraso} dia(s) de atraso: risco de corte.")
+    if divida.modalidade == Modalidade.INFORMAL:
+        avisar(TipoAlerta.CREDITO_INFORMAL, AVISO_CREDITO_INFORMAL)
     if divida.modalidade == Modalidade.ROTATIVO_CARTAO and divida.saldo_original_centavos:
         excedente = excedente_do_rotativo(divida.saldo_centavos, divida.saldo_original_centavos)
         entradas.append(Entrada("Valor original da dívida", reais(divida.saldo_original_centavos)))

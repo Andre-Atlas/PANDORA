@@ -379,3 +379,35 @@ export const COFRE = {
     },
   ],
 };
+
+export const ENVELOPES = {
+  meses: ["2026-09", "2026-10"],
+  renda_centavos: 156_000,
+  envelopes: [
+    { envelope: "alimentacao", nome: "Comida", valor_centavos: 60_000, no_extrato_centavos: 60_000, informado_centavos: null },
+    { envelope: "agua_e_luz", nome: "Água e luz", valor_centavos: 9_500, no_extrato_centavos: null, informado_centavos: 9_500 },
+    { envelope: "escola", nome: "Escola", valor_centavos: null, no_extrato_centavos: null, informado_centavos: null },
+  ],
+  essenciais_centavos: 69_500,
+  nao_distribuido_centavos: 0,
+  sobra_centavos: 86_500,
+  dividas: [
+    {
+      divida_id: "d-agua",
+      credor: "Embasa",
+      modalidade: "servico_essencial",
+      pagar_centavos: 19_000,
+      motivo: "Serviço essencial em atraso: evita o corte",
+    },
+  ],
+  fora_do_plano: [
+    {
+      divida_id: "d-ze",
+      credor: "Seu Zé",
+      pago_hoje_centavos: 16_000,
+      orientacao: "Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190.",
+    },
+  ],
+  alertas: [],
+  calculo: { fonte: "motor_deterministico", entradas: [] },
+};

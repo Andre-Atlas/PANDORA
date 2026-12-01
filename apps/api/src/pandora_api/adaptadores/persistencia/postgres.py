@@ -21,7 +21,7 @@ from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro, RegistroDeHumor
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
-from pandora_api.dominio.perfil import Perfil, Preocupacao, TipoRenda
+from pandora_api.dominio.perfil import Envelope, Perfil, Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PerfilDeInvestidor, ResultadoSuitability
 from pandora_api.dominio.transacao import (
     FUSO_DA_PESSOA,
@@ -525,11 +525,17 @@ class DiarioPostgres(_VariosPorPessoa):
 class PerfisPostgres(_UmPorPessoa):
     tabela, tipo, colunas = "perfis", Perfil, _colunas(Perfil)
 
+    def _para_o_banco(self, campo: str, valor):
+        if campo == "envelopes":
+            return None if valor is None else Jsonb({str(k): v for k, v in valor.items()})
+        return super()._para_o_banco(campo, valor)
+
     def _de_linha(self, linha: dict) -> Perfil:
-        preocupacao, tipo_renda = linha["preocupacao"], linha["tipo_renda"]
+        preocupacao, tipo_renda, envelopes = linha["preocupacao"], linha["tipo_renda"], linha["envelopes"]
         return Perfil(
             **{
                 **linha,
+                "envelopes": None if envelopes is None else {Envelope(k): v for k, v in envelopes.items()},
                 "preocupacao": Preocupacao(preocupacao) if preocupacao else None,
                 "tipo_renda": TipoRenda(tipo_renda) if tipo_renda else None,
             }

@@ -23,6 +23,19 @@ class Preocupacao(StrEnum):
     RESERVA = "reserva"
 
 
+class Envelope(StrEnum):
+    """Para onde vai o dinheiro de viver (`dominio/envelopes.py`)."""
+
+    ALIMENTACAO = "alimentacao"
+    AGUA_E_LUZ = "agua_e_luz"
+    GAS = "gas"
+    ESCOLA = "escola"
+    TRANSPORTE = "transporte"
+    MORADIA = "moradia"
+    SAUDE = "saude"
+    OUTROS = "outros"
+
+
 @dataclass(frozen=True)
 class Perfil:
     usuario_id: UUID
@@ -37,3 +50,5 @@ class Perfil:
     reserva_centavos: int | None = None
     saldo_atual_centavos: int | None = None
     """Saldo em conta hoje, ponto de partida da previsão de caixa."""
+    envelopes: dict[Envelope, int] | None = None
+    """Quanto a pessoa separa por mês em cada envelope, em centavos."""

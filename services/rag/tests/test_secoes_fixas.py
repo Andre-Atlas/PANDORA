@@ -34,6 +34,7 @@ def _acervo():
     todas = [
         *secoes_fixas._PROTECAO_DAS_APOSTAS[1],
         *secoes_fixas._CRITERIOS_DE_INVESTIMENTO[1],
+        *secoes_fixas._EMPRESTIMO_INFORMAL[1],
         Paragrafo("", (("investidor-titulos-bancarios", "Rentabilidade: O rendimento é definido por lei"),)),
         Paragrafo("", (("investidor-titulos-bancarios", "Diferente da poupança, aqui incide"),)),
     ]
@@ -250,3 +251,53 @@ def test_a_fala_usa_o_resumo_do_texto_fixo():
     e = estado("quanto rende?")
     e.resumo_fixo = "Em 1 ano, líquido: Poupança R$ 6.193,55. É só uma simulação."
     assert compilar_resumo_falado_tts(e) == e.resumo_fixo
+
+
+def _contexto_com_informal(saldo=800.0):
+    return {
+        "diagnostico": {
+            "persona_id": "usuario",
+            "renda_mensal": 1560.0,
+            "minimo_existencial": 1100.0,
+            "folga_disponivel": 460.0,
+            "dividas_identificadas": [
+                {"credor": "Seu Ze", "modalidade": "informal", "saldo": saldo, "cet_anual_pct": 791.6,
+                 "parcela_mensal": 160.0},
+            ],
+        }
+    }
+
+
+def test_quem_deve_a_uma_pessoa_recebe_a_orientacao_com_a_lei():
+    titulos, texto, citacoes, _ = montar("O que eu pago primeiro?", ["dividas"], _contexto_com_informal())
+
+    assert titulos == ["EMPRÉSTIMO COM PESSOA"]
+    for trecho in ("fora da ordem de pagamento", "crime de usura", "Defensoria Pública", "190", "Não enfrente"):
+        assert trecho in texto, trecho
+    assert fontes(citacoes) == ["lei-1521"]
+
+
+@pytest.mark.parametrize(
+    ("consulta", "intencoes", "saldo"),
+    [
+        ("O agiota está me cobrando, o que eu faço?", ["dividas"], 800.0),
+        ("O que eu pago primeiro?", ["dividas"], 0.0),
+        ("Quanto rende a poupança?", [], 800.0),
+    ],
+)
+def test_a_orientacao_nao_aparece_fora_de_hora(consulta, intencoes, saldo):
+    titulos, *_ = montar(consulta, intencoes, _contexto_com_informal(saldo))
+
+    assert "EMPRÉSTIMO COM PESSOA" not in titulos
+
+
+def test_quem_avisa_que_vai_mandar_o_extrato_aprende_onde():
+    titulos, texto, citacoes, falado = montar("Meu dinheiro tá sumindo. Vou mandar a foto do extrato.")
+
+    assert titulos == ["COMO ENVIAR O EXTRATO"] and citacoes == []
+    assert "tela Início" in texto and "várias de uma vez" in falado
+
+
+@pytest.mark.parametrize("consulta", ["Quanto gastei no extrato?", "Vou mandar dinheiro para minha mãe."])
+def test_outras_frases_nao_ensinam_a_mandar_extrato(consulta):
+    assert montar(consulta) == ([], "", [], "")

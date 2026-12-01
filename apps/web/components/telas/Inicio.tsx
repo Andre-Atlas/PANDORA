@@ -8,6 +8,7 @@ import { Carregando, Falha } from "@/components/Estados";
 import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
 import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
+import { ResumoDaSemana } from "@/components/ResumoDaSemana";
 import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
 import { CATEGORIAS, NOME_DA_CATEGORIA } from "@/lib/api/categorias";
@@ -89,7 +90,7 @@ export function Inicio() {
             </p>
             <p className="pd-valor-xl">{reais(raioX.minimo_existencial_centavos)}</p>
             <p className="pd-mito-sub">
-              Seu mínimo existencial: aluguel, mercado, contas e transporte. Nenhum plano mexe nesse valor.
+              O essencial que aparece neste mês: aluguel, mercado, contas e transporte. Nenhum plano mexe no essencial.
             </p>
           </>
         ) : raioX ? (
@@ -126,6 +127,7 @@ export function Inicio() {
 
         {mes?.tipo === "pronto" ? (
           <>
+            <ResumoDaSemana key={`semana-${dados}`} />
             <CartaoRaioX raioX={mes.raioX} />
             <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
           </>

@@ -381,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dividas/{divida_id}/juros-pagos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quanto do que já foi pago virou juros
+         * @description Supõe a mesma parcela em todos os meses. Usa o valor original, o saldo e a parcela informados na dívida.
+         */
+        get: operations["obter_juros_pagos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dividas/{divida_id}/contraproposta": {
         parameters: {
             query?: never;
@@ -484,6 +504,46 @@ export interface paths {
         };
         /** Quanto de um mês que vem já está comprometido com parcelas (RF13) */
         get: operations["obter_parcelas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orcamento/envelopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quanto separar para viver e o que pagar com o que sobra (RF02, RF06)
+         * @description Os valores informados entram pelo perfil (`envelopes`). Empréstimo informal fica fora do plano.
+         */
+        get: operations["obter_envelopes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resumo-semanal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Os últimos 7 dias numa mensagem só
+         * @description Sem lançamento na semana, o texto diz a data do último que o app tem.
+         */
+        get: operations["obter_resumo_semanal"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2053,6 +2113,41 @@ export interface components {
              */
             dias_atraso: number;
         };
+        /** DividaForaDoPlano */
+        DividaForaDoPlano: {
+            /**
+             * Divida Id
+             * Format: uuid
+             */
+            divida_id: string;
+            /** Credor */
+            credor: string;
+            /**
+             * Pago Hoje Centavos
+             * @description Parcela que a pessoa informou, separada da sobra.
+             */
+            pago_hoje_centavos: number | null;
+            /** Orientacao */
+            orientacao: string;
+        };
+        /** DividaNaSobra */
+        DividaNaSobra: {
+            /**
+             * Divida Id
+             * Format: uuid
+             */
+            divida_id: string;
+            /** Credor */
+            credor: string;
+            modalidade: components["schemas"]["Modalidade"];
+            /**
+             * Pagar Centavos
+             * @description Quanto do que sobra vai para ela no primeiro mês.
+             */
+            pagar_centavos: number;
+            /** Motivo */
+            motivo: string;
+        };
         /** DividaSaida */
         DividaSaida: {
             /**
@@ -2122,6 +2217,27 @@ export interface components {
              * @example R$ 2.850,00
              */
             valor: string;
+        };
+        /**
+         * Envelope
+         * @description Para onde vai o dinheiro de viver (`dominio/envelopes.py`).
+         * @enum {string}
+         */
+        Envelope: "alimentacao" | "agua_e_luz" | "gas" | "escola" | "transporte" | "moradia" | "saude" | "outros";
+        /** EnvelopeSaida */
+        EnvelopeSaida: {
+            envelope: components["schemas"]["Envelope"];
+            /** Nome */
+            nome: string;
+            /**
+             * Valor Centavos
+             * @description O informado ou, sem ele, a média. Nulo quando não há nenhum.
+             */
+            valor_centavos: number | null;
+            /** No Extrato Centavos */
+            no_extrato_centavos: number | null;
+            /** Informado Centavos */
+            informado_centavos: number | null;
         };
         /**
          * EtapaTrilha
@@ -2276,6 +2392,26 @@ export interface components {
             /** Pagamento Primeiro Mes Centavos */
             pagamento_primeiro_mes_centavos: number;
         };
+        /** JurosPagosSaida */
+        JurosPagosSaida: {
+            /** Meses */
+            meses: number;
+            /** Parcela Centavos */
+            parcela_centavos: number;
+            /** Emprestado Centavos */
+            emprestado_centavos: number;
+            /** Saldo Centavos */
+            saldo_centavos: number;
+            /** Pago Centavos */
+            pago_centavos: number;
+            /** Abatido Centavos */
+            abatido_centavos: number;
+            /** Juros Centavos */
+            juros_centavos: number;
+            /** Percentual Do Emprestado */
+            percentual_do_emprestado: string;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** LadoDaComparacaoSaida */
         LadoDaComparacaoSaida: {
             /** Dias */
@@ -2400,7 +2536,7 @@ export interface components {
          * Modalidade
          * @enum {string}
          */
-        Modalidade: "rotativo_cartao" | "cheque_especial" | "credito_pessoal" | "consignado_inss" | "consignado" | "financiamento" | "financiamento_imovel" | "servico_essencial" | "outra";
+        Modalidade: "rotativo_cartao" | "cheque_especial" | "credito_pessoal" | "consignado_inss" | "consignado" | "financiamento" | "financiamento_imovel" | "servico_essencial" | "informal" | "outra";
         /** NegocioDoMesSaida */
         NegocioDoMesSaida: {
             /**
@@ -2428,6 +2564,43 @@ export interface components {
             id: string;
             /** Texto */
             texto: string;
+        };
+        /** OrcamentoEmEnvelopesSaida */
+        OrcamentoEmEnvelopesSaida: {
+            /**
+             * Meses
+             * @description Meses dos extratos usados na média.
+             */
+            meses: string[];
+            /** Renda Centavos */
+            renda_centavos: number;
+            /** Envelopes */
+            envelopes: components["schemas"]["EnvelopeSaida"][];
+            /**
+             * Essenciais Centavos
+             * @description Mínimo Existencial: sai antes de qualquer dívida.
+             */
+            essenciais_centavos: number;
+            /**
+             * Nao Distribuido Centavos
+             * @description Gasto declarado no perfil que não está em envelope.
+             */
+            nao_distribuido_centavos: number;
+            /**
+             * Sobra Centavos
+             * @description Renda menos essenciais. Negativa quando o essencial não cabe.
+             */
+            sobra_centavos: number;
+            /**
+             * Dividas
+             * @description Na ordem de pagamento (Avalanche).
+             */
+            dividas: components["schemas"]["DividaNaSobra"][];
+            /** Fora Do Plano */
+            fora_do_plano: components["schemas"]["DividaForaDoPlano"][];
+            /** Alertas */
+            alertas: string[];
+            calculo: components["schemas"]["Calculo"];
         };
         /**
          * OrigemCategoria
@@ -2497,6 +2670,13 @@ export interface components {
             reserva_centavos?: number | null;
             /** Saldo Atual Centavos */
             saldo_atual_centavos?: number | null;
+            /**
+             * Envelopes
+             * @description Quanto separar por mês em cada envelope. Substitui a lista inteira; `null` apaga. O valor informado vale no lugar da média dos extratos e entra no Mínimo Existencial.
+             */
+            envelopes?: {
+                [key: string]: number;
+            } | null;
         };
         /** PerfilSaida */
         PerfilSaida: {
@@ -2512,6 +2692,10 @@ export interface components {
             reserva_centavos?: number | null;
             /** Saldo Atual Centavos */
             saldo_atual_centavos?: number | null;
+            /** Envelopes */
+            envelopes?: {
+                [key: string]: number;
+            } | null;
             /** Atualizado Em */
             atualizado_em?: string | null;
         };
@@ -2994,6 +3178,42 @@ export interface components {
             aviso_legal: string;
             calculo: components["schemas"]["Calculo"];
         };
+        /** ResumoSemanalSaida */
+        ResumoSemanalSaida: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            /** Lancamentos */
+            lancamentos: number;
+            /** Entrou Centavos */
+            entrou_centavos: number;
+            /** Gasto Centavos */
+            gasto_centavos: number;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /** Apostas */
+            apostas: number;
+            /** Apostas Centavos */
+            apostas_centavos: number;
+            maior_categoria: components["schemas"]["Categoria"] | null;
+            /** Maior Categoria Centavos */
+            maior_categoria_centavos: number;
+            /** Ultimo Lancamento */
+            ultimo_lancamento: string | null;
+            /**
+             * Texto
+             * @description A semana numa mensagem só, para ler ou ouvir.
+             */
+            texto: string;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** SaidaVigiadaSaida */
         SaidaVigiadaSaida: {
             /**
@@ -3241,7 +3461,7 @@ export interface components {
          * TipoAlerta
          * @enum {string}
          */
-        TipoAlerta: "risco_corte" | "teto_rotativo" | "teto_cheque_especial" | "acima_media_bcb" | "taxa_estimada" | "taxa_nao_informada";
+        TipoAlerta: "risco_corte" | "teto_rotativo" | "teto_cheque_especial" | "acima_media_bcb" | "taxa_estimada" | "taxa_nao_informada" | "credito_informal";
         /**
          * TipoAviso
          * @enum {string}
@@ -4599,6 +4819,71 @@ export interface operations {
             };
         };
     };
+    obter_juros_pagos: {
+        parameters: {
+            query: {
+                /** @description Há quantos meses a pessoa paga. */
+                meses: number;
+            };
+            header?: never;
+            path: {
+                divida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JurosPagosSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
     obter_contraproposta: {
         parameters: {
             query?: never;
@@ -4868,6 +5153,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComprometidoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_envelopes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrcamentoEmEnvelopesSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_resumo_semanal: {
+        parameters: {
+            query?: {
+                /** @description Último dia. Padrão: hoje. */
+                ate?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoSemanalSaida"];
                 };
             };
             /** @description Unauthorized */

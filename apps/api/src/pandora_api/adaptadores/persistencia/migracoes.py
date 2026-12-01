@@ -259,6 +259,12 @@ DIARIO_DE_HUMOR = Migracao(
     ),
 )
 
+ENVELOPES = Migracao(
+    7,
+    "envelopes do orçamento no perfil",
+    ("ALTER TABLE perfis ADD COLUMN envelopes JSONB",),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -266,4 +272,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     ESPERA_DE_COMPRAS,
     CONTATO_DE_CONFIANCA,
     DIARIO_DE_HUMOR,
+    ENVELOPES,
 )

@@ -18,18 +18,23 @@ from pandora_api.adaptadores.http.esquemas import (
     ContestacaoDePixSaida,
     CreditoDeBeneficioSaida,
     DiaDaSemanaSaida,
+    DividaForaDoPlano,
+    DividaNaSobra,
+    EnvelopeSaida,
     FuroDeCaixaSaida,
     Horizonte,
     ImpulsoSaida,
     LancamentoAtipico,
     LancamentoRecorrente,
     MesDeApostasSaida,
+    OrcamentoEmEnvelopesSaida,
     PisoDeRendaSaida,
     PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
     ReferenciaDoRepasse,
     ResumoApostas,
+    ResumoSemanalSaida,
     SaidaVigiadaSaida,
     SemanaDeComprasSaida,
     SituacaoDoRepasse,
@@ -38,6 +43,8 @@ from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
 from pandora_api.dominio.cofre import HORAS_DE_VIGIA, LIMITE_CENTAVOS
+from pandora_api.dominio.divida import ORIENTACAO_INFORMAL, Modalidade
+from pandora_api.dominio.envelopes import NOMES_DOS_ENVELOPES
 from pandora_api.dominio.med import PRAZO_DO_MED_DIAS
 from pandora_api.dominio.travas import SituacaoTrava, TipoTrava
 
@@ -130,6 +137,86 @@ def obter_parcelas(
         piso_centavos=r.piso_centavos,
         percentual_do_piso=r.percentual_do_piso,
         itens=[CompromissoSaida.model_validate(i) for i in r.itens],
+        calculo=calculo(r.entradas),
+    )
+
+
+@previsao.get(
+    "/orcamento/envelopes",
+    summary="Quanto separar para viver e o que pagar com o que sobra (RF02, RF06)",
+    description="Os valores informados entram pelo perfil (`envelopes`). Empréstimo informal fica fora do plano.",
+)
+def obter_envelopes(usuario: UsuarioDep, c: ConteinerDep) -> OrcamentoEmEnvelopesSaida:
+    r = c.diagnostico.envelopes(usuario.id)
+    dividas = {a.divida.id: a.divida for a in r.dividas}
+    ordem = r.plano.ordem if r.plano else ()
+    return OrcamentoEmEnvelopesSaida(
+        meses=list(r.orcamento.meses),
+        renda_centavos=r.orcamento.renda_centavos,
+        envelopes=[
+            EnvelopeSaida(
+                envelope=e.envelope,
+                nome=NOMES_DOS_ENVELOPES[e.envelope],
+                valor_centavos=e.valor_centavos,
+                no_extrato_centavos=e.no_extrato_centavos,
+                informado_centavos=e.informado_centavos,
+            )
+            for e in r.envelopes
+        ],
+        essenciais_centavos=r.orcamento.minimo_existencial_centavos,
+        nao_distribuido_centavos=r.nao_distribuido_centavos,
+        sobra_centavos=r.orcamento.folga_centavos,
+        dividas=[
+            DividaNaSobra(
+                divida_id=i.divida_id,
+                credor=dividas[i.divida_id].credor,
+                modalidade=dividas[i.divida_id].modalidade,
+                pagar_centavos=i.pagamento_primeiro_mes_centavos,
+                motivo=i.motivo,
+            )
+            for i in ordem
+        ],
+        fora_do_plano=[
+            DividaForaDoPlano(
+                divida_id=d.id,
+                credor=d.credor,
+                pago_hoje_centavos=d.parcela_mensal_centavos,
+                orientacao=ORIENTACAO_INFORMAL,
+            )
+            for d in dividas.values()
+            if d.modalidade == Modalidade.INFORMAL and d.saldo_centavos > 0
+        ],
+        alertas=list(r.plano.alertas) if r.plano else [],
+        calculo=calculo(r.plano.entradas if r.plano else r.orcamento.entradas),
+    )
+
+
+@previsao.get(
+    "/resumo-semanal",
+    summary="Os últimos 7 dias numa mensagem só",
+    description="Sem lançamento na semana, o texto diz a data do último que o app tem.",
+)
+def obter_resumo_semanal(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    ate: Annotated[
+        date | None, Query(ge=date(2000, 1, 1), le=date(2100, 1, 1), description="Último dia. Padrão: hoje.")
+    ] = None,
+) -> ResumoSemanalSaida:
+    r = c.diagnostico.resumo_semanal(usuario.id, ate)
+    return ResumoSemanalSaida(
+        desde=r.desde,
+        ate=r.ate,
+        lancamentos=r.lancamentos,
+        entrou_centavos=r.entrou_centavos,
+        gasto_centavos=r.gasto_centavos,
+        essencial_centavos=r.essencial_centavos,
+        apostas=r.apostas,
+        apostas_centavos=r.apostas_centavos,
+        maior_categoria=r.maior_categoria,
+        maior_categoria_centavos=r.maior_categoria_centavos,
+        ultimo_lancamento=r.ultimo_lancamento,
+        texto=r.texto,
         calculo=calculo(r.entradas),
     )
 

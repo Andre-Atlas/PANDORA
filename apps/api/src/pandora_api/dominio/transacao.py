@@ -37,6 +37,24 @@ class Categoria(StrEnum):
     FRAUDE_SUSPEITA = "FRAUDE_SUSPEITA"
 
 
+NOMES_DAS_CATEGORIAS: dict[Categoria, str] = {
+    Categoria.MORADIA: "Moradia",
+    Categoria.UTILIDADES: "Água, luz, gás e telefone",
+    Categoria.ALIMENTACAO: "Alimentação",
+    Categoria.SAUDE: "Saúde",
+    Categoria.TRANSPORTE: "Transporte",
+    Categoria.EDUCACAO: "Educação",
+    Categoria.LAZER: "Lazer",
+    Categoria.COMPRAS_IMPULSO: "Compras",
+    Categoria.INSUMO_MEI: "Insumos de trabalho",
+    Categoria.RENDA: "Renda",
+    Categoria.DIVIDA_JUROS: "Dívidas e juros",
+    Categoria.INVESTIMENTO: "Aplicações",
+    Categoria.TRANSFERENCIA: "Transferências",
+    Categoria.APOSTAS_BETS: "Apostas",
+    Categoria.FRAUDE_SUSPEITA: "Suspeita de golpe",
+}
+
 CATEGORIAS_CONSUMO = frozenset(
     {
         Categoria.MORADIA,

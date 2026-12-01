@@ -218,7 +218,10 @@
   function LinhaDivida(p) {
     return h('article', { className: 'pd-divida' },
       h('div', { className: 'pd-divida-cabeca' },
-        h('span', { className: cx('pd-divida-ordem', p.protegida && 'pd-divida-ordem-ok') }, p.protegida ? h(Icone, { nome: 'escudo', tamanho: 20 }) : p.ordem),
+        /* Dívida fora do plano não tem ordem: sem número, sem círculo vazio. */
+        p.protegida || p.ordem != null
+          ? h('span', { className: cx('pd-divida-ordem', p.protegida && 'pd-divida-ordem-ok') }, p.protegida ? h(Icone, { nome: 'escudo', tamanho: 20 }) : p.ordem)
+          : null,
         h('span', { className: 'pd-divida-nome' }, p.nome), h('span', { className: 'pd-valor-lg' }, p.valor)),
       p.children);
   }

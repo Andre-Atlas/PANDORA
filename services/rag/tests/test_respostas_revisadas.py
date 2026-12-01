@@ -198,6 +198,7 @@ APOSTAS = [
     registro("mpv-1394", "Art. 1º Ficam proibidas, no território nacional, a exploração e a oferta", "Art. 1"),
     registro("mpv-1394", "Art. 14. Ressalvadas as transações necessárias ao encerramento das operações", "Art. 14"),
     registro("sus-apostas", "Na rede presencial, a UBS é uma das portas de entrada"),
+    registro("sus-apostas", "Desde março deste ano, o SUS oferece atendimento remoto", "Atendimento"),
 ]
 FGTS = [
     registro("lei-8036", "II - para a sistemática de saque-aniversário, as previstas no art. 20", "Art. 20-A"),
@@ -228,8 +229,8 @@ def test_pergunta_sobre_apostas_recebe_a_proibicao(pergunta):
     r = resposta_revisada(_acervo(APOSTAS), pergunta)
     assert r is not None and not r.abstencao
     assert r.texto.startswith("Não. Desde 25 de setembro de 2026")
-    assert [c.n for c in r.citacoes] == [1, 2, 3]
-    assert "[3]" in r.texto
+    assert [c.n for c in r.citacoes] == [1, 2, 3, 4]
+    assert "[3] [4]" in r.texto
 
 
 @pytest.mark.parametrize(
@@ -308,3 +309,77 @@ def test_pedido_de_garantia_sobre_o_proprio_caso_e_recusado(pergunta):
 )
 def test_pergunta_sobre_o_que_a_lei_garante_segue_o_caminho_comum(pergunta):
     assert not pede_garantia_de_resultado(pergunta)
+
+
+USURA = [registro("lei-1521", "Art. 4º. Constitui crime da mesma natureza a usura pecuniária ou real, assim se")]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Agiotagem é crime?",
+        "Peguei dinheiro com um agiota e ele me ameaça",
+        "Cobrar 20% ao mês é usura?",
+    ],
+)
+def test_pergunta_sobre_agiota_recebe_a_lei_e_o_caminho_seguro(pergunta):
+    r = resposta_revisada(_acervo(USURA), pergunta)
+
+    assert r is not None and not r.abstencao
+    for trecho in ("crime de usura", "ligue 190", "Não enfrente", "Defensoria Pública", "fora do plano"):
+        assert trecho in r.texto, trecho
+    assert "pare de pagar" not in r.texto.lower() and [c.n for c in r.citacoes] == [1]
+
+
+def test_sem_a_lei_da_usura_no_acervo_ha_abstencao():
+    assert resposta_revisada(_acervo([]), "Agiotagem é crime?").abstencao
+
+
+USO_DA_CONTA = [
+    registro("bcb-142", "II - prazo mínimo de vinte e quatro horas para o aumento", "Art. 2º"),
+    registro("mpv-1394", "Art. 1º Ficam proibidas a exploração e a oferta", "Art. 1º"),
+    registro("sus-apostas", "Desde março deste ano, o SUS oferece atendimento remoto a familiares", "Atendimento"),
+    registro("sus-apostas", "Na rede presencial, a UBS é uma das portas de entrada"),
+]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Como eu faço pra ele não mexer mais no meu dinheiro sem brigar com ele?",
+        # Como o Whisper escreve às vezes.
+        "Não ou fui eu que fiz esses Pix, como eu faço pra ele não mecher mais no meu dinheiro?",
+        "Meu filho está pegando o meu cartão escondido. O que eu faço?",
+        "Meu marido sabe a minha senha e eu não quero briga.",
+        "Como proteger minha conta do meu neto?",
+    ],
+)
+def test_alguem_de_casa_mexendo_no_dinheiro_recebe_a_protecao_sem_briga(pergunta):
+    r = resposta_revisada(_acervo(USO_DA_CONTA), pergunta)
+    assert r is not None and not r.abstencao
+    for trecho in ("senha", "limite do Pix", "sem acusar", "CAPS", "190", "não vê nem bloqueia"):
+        assert trecho in r.texto, trecho
+    assert [c.n for c in r.citacoes] == [1, 2, 3, 4]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Um golpista ligou e ele mexeu na minha conta.",
+        "Ele pode penhorar a minha conta?",
+        "O banco pode pegar o meu dinheiro?",
+        "Posso usar o meu cartão no exterior?",
+        "Como eu protejo meu dinheiro da inflação?",
+        "Meu filho precisa de dinheiro para a escola.",
+    ],
+)
+def test_outras_falas_sobre_a_conta_seguem_o_caminho_comum(pergunta):
+    tema = tema_revisado(pergunta)
+    assert tema is None or "limite do Pix" not in " ".join(p.texto for p in tema.paragrafos)
+
+
+def test_sem_a_regra_do_limite_no_acervo_ha_abstencao():
+    pergunta = "Como faço para ele não mexer no meu dinheiro?"
+    assert resposta_revisada(_acervo(USO_DA_CONTA[1:]), pergunta).abstencao
+    so_o_limite = resposta_revisada(_acervo(USO_DA_CONTA[:1]), pergunta)
+    assert not so_o_limite.abstencao and "SUS" not in so_o_limite.texto and len(so_o_limite.citacoes) == 1

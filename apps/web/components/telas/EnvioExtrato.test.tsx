@@ -84,6 +84,7 @@ describe("Envio de extrato", () => {
     expect(api.chamadas.filter((c) => c.rota === "POST /extratos")).toHaveLength(2);
     expect(onConcluido).toHaveBeenCalled();
     const pergunta = await screen.findByText(/Encontrei 9 envios para sites de aposta/);
+    expect(api.pedidos.find((p) => p.rota === "GET /apostas")?.busca).toBe("?meses=12");
     expect(pergunta).toHaveTextContent(/R\$\s1\.100,00\. 7 foram entre 23h e 6h\. Você reconhece esses envios\?/);
 
     await userEvent.click(screen.getByRole("button", { name: "Ouvir" }));

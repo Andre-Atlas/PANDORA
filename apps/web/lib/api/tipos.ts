@@ -60,6 +60,11 @@ export type CreditoDeBeneficio = Esquemas["CreditoDeBeneficioSaida"];
 export type PropostaDeRenovacao = Esquemas["PropostaDeRenovacao"];
 export type SimulacaoDeRenovacao = Esquemas["SimulacaoDeRenovacao"];
 export type Contraproposta = Esquemas["ContrapropostaSaida"];
+export type OrcamentoEmEnvelopes = Esquemas["OrcamentoEmEnvelopesSaida"];
+export type EnvelopeCalculado = Esquemas["EnvelopeSaida"];
+export type Envelope = Esquemas["Envelope"];
+export type JurosPagos = Esquemas["JurosPagosSaida"];
+export type ResumoSemanal = Esquemas["ResumoSemanalSaida"];
 
 export type Contatos = Esquemas["ContatosSaida"];
 export type Contato = Esquemas["ContatoSaida"];

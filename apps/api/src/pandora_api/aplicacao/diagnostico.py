@@ -13,7 +13,9 @@ from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
 from pandora_api.dominio.cofre import CreditoDeBeneficio, vigiar
 from pandora_api.dominio.contraproposta import Contraproposta, montar_contraproposta
+from pandora_api.dominio.divida import Modalidade
 from pandora_api.dominio.dossie import montar_dossie
+from pandora_api.dominio.envelopes import OrcamentoEmEnvelopes, ajustar, montar_envelopes
 from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada
 from pandora_api.dominio.impulso import Impulso, analisar
 from pandora_api.dominio.orcamento import (
@@ -28,6 +30,7 @@ from pandora_api.dominio.plano import Metodo, PlanoCalculado, montar_plano
 from pandora_api.dominio.previsao import HISTORICO_MINIMO_DIAS, PrevisaoDeCaixa, prever
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
 from pandora_api.dominio.repasse import AvisoDoRepasse, avisar
+from pandora_api.dominio.resumo_semanal import ResumoSemanal, resumir_semana
 from pandora_api.dominio.score import ScoreCalculado, calcular_score
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, Transacao
 from pandora_api.dominio.travas import Trava
@@ -37,6 +40,10 @@ from pandora_api.portas.servicos import Relogio
 
 MESES_DE_HISTORICO = 13
 SEM_RENDA = "Envie um extrato, conecte o banco ou informe sua renda no perfil."
+SEM_CARTA_INFORMAL = (
+    "Não há carta para empréstimo informal. Procure a Defensoria Pública antes de decidir o que fazer. "
+    "Se houver ameaça, ligue 190."
+)
 DIVIDA_SEM_CADASTRO = (
     "O extrato tem parcelas ou juros, mas nenhuma dívida está cadastrada. Cadastre as suas dívidas para ver o score."
 )
@@ -67,7 +74,24 @@ class Diagnostico:
         return self._relogio.agora().astimezone(FUSO_DA_PESSOA).date()
 
     def orcamento(self, usuario_id: UUID) -> Orcamento | None:
-        return self._orcamento(usuario_id, self._raios_x(self._historico(usuario_id)))
+        return self._orcamento(usuario_id, self._historico(usuario_id))
+
+    def envelopes(self, usuario_id: UUID) -> OrcamentoEmEnvelopes:
+        """O que separar para viver e, com o que sobra, a ordem das dívidas."""
+        historico = self._historico(usuario_id)
+        orcamento = self._orcamento(usuario_id, historico)
+        if orcamento is None:
+            raise DadosInsuficientes(SEM_RENDA)
+        perfil = self._perfis.do_usuario(usuario_id)
+        envelopes = montar_envelopes(orcamento, historico, (perfil and perfil.envelopes) or {})
+        dividas = self._dividas.mapa(usuario_id)
+        plano = None
+        if any(a.divida.saldo_centavos for a in dividas):
+            plano = montar_plano(dividas, orcamento, Metodo.AVALANCHE)
+        return OrcamentoEmEnvelopes(orcamento, envelopes, tuple(dividas), plano)
+
+    def resumo_semanal(self, usuario_id: UUID, ate: date | None) -> ResumoSemanal:
+        return resumir_semana(self._historico(usuario_id), self._detector_apostas, ate or self.hoje())
 
     def piso_de_renda(self, usuario_id: UUID) -> PisoDeRenda:
         piso = montar_piso(self._raios_x(self._historico(usuario_id)), f"{self.hoje():%Y-%m}")
@@ -135,7 +159,7 @@ class Diagnostico:
         hoje = self.hoje()
         desde = date.fromisoformat(f"{_meses_ate(hoje, 6)[0]}-01")
         apostas = resumir(historico, self._detector_apostas, desde, hoje) if historico else None
-        orcamento = self._orcamento(usuario_id, self._raios_x(historico))
+        orcamento = self._orcamento(usuario_id, historico)
         dividas = self._dividas.mapa(usuario_id)
         recentes = set(_meses_ate(hoje, MESES_NA_MEDIA + 1))
         paga_dividas = any(
@@ -167,6 +191,8 @@ class Diagnostico:
         divida = next((a for a in self._dividas.mapa(usuario_id) if a.divida.id == divida_id), None)
         if divida is None:
             raise DividaNaoEncontrada()
+        if divida.divida.modalidade == Modalidade.INFORMAL:
+            raise DadosInsuficientes(SEM_CARTA_INFORMAL)
         if not divida.divida.saldo_centavos:
             raise DadosInsuficientes("Esta dívida está com saldo zero.")
         return montar_contraproposta(divida, self.plano(usuario_id, Metodo.AVALANCHE), self.hoje())
@@ -192,7 +218,7 @@ class Diagnostico:
     def dossie(self, usuario_id: UUID) -> bytes:
         historico = self._historico(usuario_id)
         raios_x = self._raios_x(historico)
-        orcamento = self._orcamento(usuario_id, raios_x)
+        orcamento = self._orcamento(usuario_id, historico)
         if orcamento is None:
             raise DadosInsuficientes(SEM_RENDA)
         dividas = self._dividas.mapa(usuario_id)
@@ -209,8 +235,12 @@ class Diagnostico:
     def _raios_x(self, historico: list[Transacao]) -> list[RaioX]:
         return [montar_raio_x(mes, historico) for mes in sorted({t.mes for t in historico})]
 
-    def _orcamento(self, usuario_id: UUID, raios_x: list[RaioX]) -> Orcamento | None:
-        return montar_orcamento(raios_x, f"{self.hoje():%Y-%m}", self._perfis.do_usuario(usuario_id))
+    def _orcamento(self, usuario_id: UUID, historico: list[Transacao]) -> Orcamento | None:
+        perfil = self._perfis.do_usuario(usuario_id)
+        orcamento = montar_orcamento(self._raios_x(historico), f"{self.hoje():%Y-%m}", perfil)
+        if orcamento is None or perfil is None:
+            return orcamento
+        return ajustar(orcamento, historico, perfil.envelopes or {})
 
 
 def _mes_seguinte(dia: date) -> str:

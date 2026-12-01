@@ -26,7 +26,7 @@ from pandora_api.dominio.espera import Decisao
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
-from pandora_api.dominio.perfil import Preocupacao, TipoRenda
+from pandora_api.dominio.perfil import Envelope, Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PERGUNTAS
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria
 from pandora_api.dominio.travas import TipoTrava
@@ -297,6 +297,10 @@ def _motores(c, usuario_id):
     assert c.perfis.obter(usuario_id) == perfil
     perfil = c.perfis.atualizar(usuario_id, {"preocupacao": None, "tipo_renda": TipoRenda.VARIAVEL})
     assert c.perfis.obter(usuario_id) == perfil and perfil.reserva_centavos == 10_000
+    perfil = c.perfis.atualizar(usuario_id, {"envelopes": {Envelope.GAS: 12_000, Envelope.ESCOLA: 0}})
+    assert c.perfis.obter(usuario_id) == perfil and perfil.envelopes[Envelope.GAS] == 12_000
+    perfil = c.perfis.atualizar(usuario_id, {"envelopes": None})
+    assert c.perfis.obter(usuario_id) == perfil and perfil.envelopes is None
 
     compra = c.esperas.anotar(usuario_id, "Fone de ouvido", 30_000)
     assert c.esperas.listar(usuario_id) == [compra]

@@ -76,6 +76,11 @@ class DividaItem(BaseModel):
     essencial: bool = False
     saldo_original: float | None = Field(default=None, ge=0.0)
 
+    @property
+    def informal(self) -> bool:
+        """Empréstimo com pessoa: fica fora da ordem de pagamento, como na API."""
+        return self.modalidade == "informal"
+
 
 class DiagnosticoFinanceiro(BaseModel):
     """Saída determinística do AnalistaAgent com renda, mínimo existencial e comparativos SGS."""

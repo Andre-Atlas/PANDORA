@@ -192,11 +192,14 @@ export function fraseDasApostas(r: ResumoApostas): string {
   );
 }
 
+// Um print mandado agora pode ser de meses atrás: a pergunta olha um ano, não só o trimestre do Guardião.
+const apostasDoUltimoAno = (sinal: AbortSignal) => obterApostas(sinal, 12);
+
 /** Depois do envio, o que merece uma pergunta: envios para apostas (RF04). Sem acusar ninguém. */
 function ApostasEncontradas() {
   const { Botao } = usePandora();
   const router = useRouter();
-  const { carga } = useCarregar(obterApostas);
+  const { carga } = useCarregar(apostasDoUltimoAno);
   const [reconhecidos, setReconhecidos] = useState(false);
 
   // Sem resposta ou sem apostas, nada a perguntar: o Guardião mostra o retrato e os erros.

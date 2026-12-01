@@ -147,6 +147,34 @@ def _sobre_legalidade_das_apostas(pergunta: str) -> bool:
     return any(_RE_APOSTA.search(f) and _RE_LEGALIDADE.search(f) for f in _FRASES.split(pergunta))
 
 
+_RE_AGIOTA = re.compile(r"\bagiot\w+|\busura\b")
+
+LEI_DA_USURA = ("lei-1521", "Art. 4º. Constitui crime da mesma natureza a usura")
+
+
+def pergunta_sobre_agiota(pergunta: str) -> bool:
+    return bool(_RE_AGIOTA.search(_normalizar(pergunta)))
+
+
+# Alguém da casa mexe no dinheiro de quem pergunta. Golpe de desconhecido é outro assunto.
+_PARENTE = (
+    r"(?:ele|ela|(?:meu|minha)\s+(?:filh[oa]|marido|esposa|mulher|companheir[oa]|namorad[oa]|irmao?|irma|net[oa]|"
+    r"sobrinh[oa]|entead[oa]|pai|mae)|alguem\s+(?:de|da|em)\s+casa)"
+)
+_O_QUE_E_MEU = r"(?:meu|minha)\s+(?:dinheiro|conta|beneficio|bolsa|cartao|senha|pix)"
+_RE_USO_DA_CONTA = re.compile(
+    rf"\b{_PARENTE}\b[^.?!]{{0,60}}?\b(?:me(?:x|ch)\w*|peg\w+|us(?:a|ar|ando|ou)|tir(?:a|ar|ando|ou)|"
+    rf"gast(?:a|ar|ando|ou))\s+(?:mais\s+)?(?:(?:no|na|o|a)\s+)?{_O_QUE_E_MEU}\b|"
+    rf"\b{_PARENTE}\b[^.?!]{{0,40}}?\b(?:sabe|tem|descobriu)\s+(?:a\s+)?minha\s+senha\b|"
+    rf"\bprote(?:ger|jo)\s+(?:o\s+|a\s+)?{_O_QUE_E_MEU}\b[^.?!]{{0,40}}?\b(?:d[oa]\s+)?{_PARENTE}\b"
+)
+_RE_GOLPE = re.compile(r"\bgolp\w+|\bcentral\b|\bhacke\w+|\bclona\w+")
+
+
+def _sobre_uso_da_conta_em_casa(pergunta: str) -> bool:
+    return bool(_RE_USO_DA_CONTA.search(pergunta)) and not _RE_GOLPE.search(pergunta)
+
+
 def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
     # a demissão e o saque-aniversário costumam vir em frases diferentes
     return bool(
@@ -156,6 +184,25 @@ def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
 
 
 _TEMAS = (
+    _Tema(_RE_AGIOTA.search, (
+        Paragrafo(
+            "Cobrar juros acima do que a lei permite numa dívida em dinheiro é crime de usura, com pena de detenção "
+            "e multa (Lei 1.521/1951, art. 4º) [{0}].",
+            (LEI_DA_USURA,),
+        ),
+        Paragrafo(
+            "Se houver ameaça, ligue 190 e registre ocorrência. Não enfrente quem emprestou nem vá conversar sem "
+            "apoio."
+        ),
+        Paragrafo(
+            "Antes de mudar o pagamento, procure a Defensoria Pública. Leve anotado quanto pegou, quando, quanto já "
+            "pagou e as mensagens de cobrança."
+        ),
+        Paragrafo(
+            "No PANDORA, cadastre a dívida como “Empréstimo informal (pessoa)” para ver quanto do que você pagou "
+            "foi só juros. Ela fica fora do plano de pagamento."
+        ),
+    )),
     _Tema(_sobre_legalidade_das_apostas, (
         Paragrafo(
             "Não. Desde 25 de setembro de 2026 é proibido explorar, oferecer, intermediar e anunciar apostas de "
@@ -174,9 +221,46 @@ _TEMAS = (
         ),
         Paragrafo(
             "Se parar está difícil, o SUS atende de graça nas unidades básicas de saúde, nos CAPS e por "
-            "teleatendimento no aplicativo Meu SUS Digital [{0}].",
-            (("sus-apostas", "Na rede presencial"),),
+            "teleatendimento no aplicativo Meu SUS Digital [{0}] [{1}].",
+            (
+                ("sus-apostas", "Na rede presencial"),
+                ("sus-apostas", "Desde março deste ano, o SUS oferece atendimento remoto"),
+            ),
             essencial=False,
+        ),
+    )),
+    _Tema(_sobre_uso_da_conta_em_casa, (
+        Paragrafo(
+            "Comece pela sua conta: troque a senha do aplicativo do banco e a do celular, apague a digital ou o "
+            "rosto de outra pessoa e remova os aparelhos que não são seus."
+        ),
+        Paragrafo(
+            "No aplicativo do banco, baixe o limite do Pix. Um aumento pedido depois só vale após pelo menos 24 "
+            "horas (Resolução BCB 142/2021, art. 2º) [{0}].",
+            (("bcb-142", "II - prazo mínimo de vinte e quatro horas"),),
+        ),
+        Paragrafo(
+            "Para conversar sem briga, escolha uma hora calma, conte o que você viu sem acusar e diga o que esse "
+            "dinheiro paga em casa. Pergunte o que está acontecendo e combinem proteção, não castigo."
+        ),
+        Paragrafo(
+            "Se o dinheiro foi para apostas: elas estão proibidas no Brasil desde 25/09/2026 (MP 1.394/2026, "
+            "art. 1º) [{0}].",
+            (("mpv-1394", "Art. 1º Ficam proibidas"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "O SUS atende de graça e com sigilo, inclusive quem convive com quem aposta, pelo aplicativo Meu SUS "
+            "Digital [{0}]. Presencialmente, comece pela unidade básica de saúde, que pode encaminhar ao CAPS [{1}].",
+            (
+                ("sus-apostas", "Desde março deste ano, o SUS oferece atendimento remoto"),
+                ("sus-apostas", "Na rede presencial"),
+            ),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Se houver ameaça ou risco para alguém, ligue 190. No PANDORA, em Guardião, abra “Proteger a conta” e "
+            "ligue o Cofre do Benefício. O PANDORA não vê nem bloqueia a conta de ninguém."
         ),
     )),
     _Tema(_sobre_saque_aniversario_na_demissao, (

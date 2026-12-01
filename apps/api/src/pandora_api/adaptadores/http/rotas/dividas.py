@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Query, Response, status
 from pandora_ingestion.mascara import mascarar
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
@@ -17,6 +18,7 @@ from pandora_api.adaptadores.http.esquemas import (
     DividaEntrada,
     DividaSaida,
     ItemPlano,
+    JurosPagosSaida,
     Plano,
     PlanoEntrada,
     PropostaDeRenovacao,
@@ -145,6 +147,34 @@ def simular_renovacao(
         cet_do_troco_anual=r.cet_do_troco_anual,
         media_bcb_cet_anual=r.media_bcb_anual,
         serie_sgs=r.serie_sgs,
+        calculo=calculo(r.entradas),
+    )
+
+
+@router.get(
+    "/dividas/{divida_id}/juros-pagos",
+    summary="Quanto do que já foi pago virou juros",
+    description=(
+        "Supõe a mesma parcela em todos os meses. Usa o valor original, o saldo e a parcela informados na dívida."
+    ),
+    responses=respostas(404, 409, 422),
+)
+def obter_juros_pagos(
+    divida_id: UUID,
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    meses: Annotated[int, Query(ge=1, le=600, description="Há quantos meses a pessoa paga.")],
+) -> JurosPagosSaida:
+    r = c.dividas.juros_pagos(usuario.id, divida_id, meses)
+    return JurosPagosSaida(
+        meses=r.meses,
+        parcela_centavos=r.parcela_centavos,
+        emprestado_centavos=r.emprestado_centavos,
+        saldo_centavos=r.saldo_centavos,
+        pago_centavos=r.pago_centavos,
+        abatido_centavos=r.abatido_centavos,
+        juros_centavos=r.juros_centavos,
+        percentual_do_emprestado=r.percentual_do_emprestado,
         calculo=calculo(r.entradas),
     )
 

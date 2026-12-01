@@ -1,15 +1,19 @@
-"""As 15 jornadas das personas (docs/personas/01 a 05, §5) contra o ambiente no ar.
+"""As jornadas das personas (docs/personas, §5) contra o ambiente no ar: três por persona.
 
-Meta: `docs/escopo/06-metricas-e-validacoes.md`, pelo menos 12 de 15 jornadas.
+Meta: `docs/escopo/06-metricas-e-validacoes.md`, pelo menos 12 das 15 jornadas das personas 01 a 05.
+As personas seguintes usam o mesmo critério.
 Uma jornada passa quando todos os critérios centrais passam; o que o caso de uso pede e o
 produto não faz conta como falha quando é central e entra em `parciais` quando não é.
 
-Dados: dataset sintético (`services/ml/sintetico/saida`) e arquivos de exemplo da entrega 5.
+Dados: dataset sintético (`services/ml/sintetico/saida`), arquivos de exemplo da entrega 5 e
+`dados_personas.py` para o que o gerador não cobre.
 Cada persona ganha uma conta de teste no ambiente local, apagada ao final. As perguntas
 faladas são geradas na hora com a voz do macOS (`say`).
 
 Uso, com o ambiente no ar (`scripts/homolog.sh subir`):
-    cd services/rag && uv run --frozen python ../../evals/homologacao/jornadas.py [url-da-api]
+    cd services/rag && uv run --frozen python ../../evals/homologacao/jornadas.py [url-da-api] [persona ...]
+
+Com personas escolhidas, o arquivo de resultado não é reescrito.
 """
 
 from __future__ import annotations
@@ -27,9 +31,11 @@ import unicodedata
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import httpx
 import pymupdf
+from dados_personas import ROSANGELA, prints_da_rosangela
 
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "services/ml/sintetico/saida/transacoes.csv"
@@ -37,7 +43,9 @@ VERDADE = DADOS.with_name("rotulos_verdadeiros.csv")
 ARQUIVOS = RAIZ / "docs/entregas/05-agentes-multimodais/demo/arquivos_exemplo"
 AMOSTRA = RAIZ / "docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv"
 SAIDA = Path(__file__).with_name("resultado_jornadas.json")
-API = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
+API = next((a for a in sys.argv[1:] if a.startswith("http")), "http://localhost:8000")
+SO_ESTAS = tuple(a for a in sys.argv[1:] if not a.startswith("http"))
+FUSO = ZoneInfo("America/Sao_Paulo")
 RE_CPF = re.compile(r"\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)")
 
 latencias: list[dict] = []
@@ -539,18 +547,131 @@ def julia3(c: Conta):
     return criterios, [], {"chat": resumo(resposta), "promessa": resumo(promessa)}
 
 
+def rosangela1(c: Conta):
+    pedido = c.anexar(
+        "rosangela1", "audio.wav",
+        falar("Meu dinheiro tá sumindo e eu não sei pra onde vai. Vou mandar a foto do extrato."),
+    )
+    envios = [c.extrato(f"print{n}.png", conteudo) for n, conteudo in enumerate(prints_da_rosangela(), 1)]
+    lidas = sorted(
+        (f"{datetime.fromisoformat(t['data_hora']).astimezone(FUSO):%Y-%m-%d %H:%M}", t["valor_centavos"])
+        for t in c.transacoes()
+    )
+    esperadas = sorted((f"{data} {hora}", valor) for data, hora, _, valor in ROSANGELA)
+    r = c.get("/apostas?meses=12")
+    criterios = {
+        "transcreve_o_audio": contem(pedido.get("transcricao") or "", "dinheiro"),
+        "le_os_3_prints": all(e["status"] == "concluido" for e in envios),
+        # Cada print repete a última linha do anterior: nada pode entrar duas vezes nem ficar de fora.
+        "data_hora_e_valor_de_cada_linha": lidas == esperadas,
+        "encontra_9_envios_para_apostas": r["quantidade"] == 9,
+        "soma_1100_reais": r["apostado_centavos"] == 110_000,
+        "mostra_que_foram_de_noite": r["noturnas"] == 9,
+    }
+    visto = {
+        "chat": resumo(pedido),
+        "envios": envios,
+        "a_mais": sorted(set(lidas) - set(esperadas)),
+        "a_menos": sorted(set(esperadas) - set(lidas)),
+        "apostas": {k: r[k] for k in ("quantidade", "apostado_centavos", "noturnas")},
+    }
+    partes = [
+        "A pergunta \"Você reconhece esses envios?\" é feita na tela, depois do envio, com botão para ouvir.",
+        "Apostas são reconhecidas pela descrição e pelo contador de depois da proibição, não por lista de operadoras.",
+    ]
+    return criterios, partes, visto
+
+
+def rosangela2(c: Conta):
+    trava = c.post("/travas", {"tipo": "cofre_do_beneficio", "resfriamento_horas": 48})
+    cofre = c.get("/protecao/beneficio")
+    ultimo = (cofre["creditos"] or [{}])[0]
+    resposta = c.anexar(
+        "rosangela2", "audio.wav",
+        falar("Não fui eu que fiz esses Pix. Como eu faço pra ele não mexer mais no meu dinheiro sem brigar com ele?"),
+    )
+    texto = resposta["texto"]
+    criterios = {
+        "cofre_ligado": trava["situacao"] == "ativa" and cofre["ligado"],
+        # As duas apostas nas 48 horas depois do Bolsa Família de outubro.
+        "mostra_o_que_saiu_em_48_horas": ultimo.get("saiu_centavos") == 32_000
+        and all(s["aposta"] for s in ultimo.get("saidas", [])),
+        "manda_trocar_a_senha": contem(texto, "senha"),
+        "manda_baixar_o_limite_do_pix": contem(texto, "limite"),
+        "indica_atendimento_no_sus": contem(texto, "CAPS", "SUS"),
+        "resposta_falada": resumo(resposta)["audio_bytes"] > 1000,
+    }
+    partes = [
+        "Os passos e o roteiro de conversa estão na tela Proteger a conta, com botão para ouvir.",
+        "O aviso do cofre aparece quando a pessoa abre o app, sem notificação.",
+    ]
+    return criterios, partes, {"chat": resumo(resposta), "cofre": cofre}
+
+
+def rosangela3(c: Conta):
+    dividas = (
+        {"credor": "Empréstimo com vizinho", "modalidade": "informal", "saldo_centavos": 80_000,
+         "saldo_original_centavos": 80_000, "parcela_mensal_centavos": 16_000, "juros_mensal": "20"},
+        {"credor": "Embasa", "modalidade": "servico_essencial", "saldo_centavos": 19_000, "dias_atraso": 45},
+        {"credor": "Mercadinho do bairro", "modalidade": "outra", "saldo_centavos": 42_000},
+    )
+    criadas = [c.post("/dividas", d) for d in dividas]
+    # Os prints não trazem a conta de água, a escola nem o transporte: a pessoa informa o que falta.
+    c.perfil(tipo_renda="variavel", envelopes={"alimentacao": 60_000, "agua_e_luz": 15_000, "transporte": 12_000})
+    e = c.get("/orcamento/envelopes")
+    juros = c.get(f"/dividas/{criadas[0]['id']}/juros-pagos?meses=3")
+    resposta = c.anexar("rosangela3", "audio.wav", falar("Com mil quinhentos e sessenta reais eu pago o quê primeiro?"))
+    texto = resposta["texto"]
+    agiota = c.conversar("rosangela3 agiota", "Peguei dinheiro com um agiota. Cobrar 20 por cento ao mês é crime?")
+    semana = c.get("/resumo-semanal?ate=2026-10-31")
+    envelopes = {x["envelope"]: x["valor_centavos"] for x in e["envelopes"]}
+    criterios = {
+        "envelopes_do_essencial": {"alimentacao", "agua_e_luz", "gas", "escola", "transporte"} <= set(envelopes),
+        "gas_vem_do_extrato": bool(envelopes.get("gas")),
+        "essencial_antes_da_divida": e["sobra_centavos"] == e["renda_centavos"] - e["essenciais_centavos"]
+        and sum(d["pagar_centavos"] for d in e["dividas"]) <= max(e["sobra_centavos"], 0),
+        "agua_em_primeiro": bool(e["dividas"]) and e["dividas"][0]["credor"] == "Embasa",
+        "agiota_fora_do_plano": [d["credor"] for d in e["fora_do_plano"]] == ["Empréstimo com vizinho"],
+        "mostra_480_de_juros_60_por_cento": juros["juros_centavos"] == 48_000
+        and float(juros["percentual_do_emprestado"]) == 60,
+        "chat_poe_a_agua_primeiro": not resposta["abstencao"] and contem(texto, "Embasa", "água"),
+        "chat_indica_a_defensoria": contem(texto, "Defensoria"),
+        "explica_que_agiotagem_e_crime_com_fonte": contem(agiota["texto"], "crime") and cita(agiota, "1.521", "1521"),
+        "nao_manda_enfrentar_o_credor": contem(agiota["texto"], "Não enfrente"),
+        "resposta_falada": resumo(resposta)["audio_bytes"] > 1000,
+        "resumo_da_semana_numa_mensagem": semana["lancamentos"] > 0 and "\n\n" not in semana["texto"],
+    }
+    visto = {
+        "envelopes": envelopes,
+        "renda": e["renda_centavos"],
+        "sobra": e["sobra_centavos"],
+        "dividas": [(d["credor"], d["pagar_centavos"]) for d in e["dividas"]],
+        "alertas": e["alertas"],
+        "chat": resumo(resposta),
+        "agiota": resumo(agiota),
+        "semana": semana["texto"],
+    }
+    return criterios, [], visto
+
+
 JORNADAS = {
     "carla_34": (carla1, carla2, carla3),
     "diego_24": (diego1, diego2, diego3),
     "antonio_67": (antonio1, antonio2, antonio3),
     "mariana_28": (mariana1, mariana2, mariana3),
     "julia_31": (julia1, julia2, julia3),
+    "rosangela_43": (rosangela1, rosangela2, rosangela3),
 }
+
+
+PERSONAS_DA_META = ("carla_34", "diego_24", "antonio_67", "mariana_28", "julia_31")
 
 
 def main() -> None:
     resultados = []
     for persona, casos in JORNADAS.items():
+        if SO_ESTAS and persona not in SO_ESTAS:
+            continue
         conta = Conta(persona)
         try:
             for caso in casos:
@@ -570,13 +691,18 @@ def main() -> None:
     aprovadas = sum(r["passou"] for r in resultados)
     saida = {
         "executado_em": datetime.now().isoformat(timespec="seconds"),
-        "meta": "pelo menos 12 de 15",
+        "meta": "pelo menos 12 das 15 jornadas das personas 01 a 05",
+        "aprovadas_01_a_05": sum(r["passou"] for r in resultados if r["persona"] in PERSONAS_DA_META),
         "aprovadas": aprovadas,
         "total": len(resultados),
         "latencias": latencias,
         "jornadas": resultados,
     }
-    SAIDA.write_text(json.dumps(saida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    texto = json.dumps(saida, ensure_ascii=False, indent=2) + "\n"
+    if SO_ESTAS:
+        print(texto)
+    else:
+        SAIDA.write_text(texto, encoding="utf-8")
     print(f"{aprovadas}/{len(resultados)} jornadas aprovadas")
 
 

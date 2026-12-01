@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.divida import SERIES_DA_MODALIDADE, Divida, DividaAnalisada, OrigemDivida, analisar
 from pandora_api.dominio.erros import DividaNaoEncontrada, RespostaInvalida
+from pandora_api.dominio.juros_pagos import JurosPagos, juros_pagos
 from pandora_api.dominio.renovacao import Proposta, Renovacao, simular
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.open_finance import DividaNoBanco
@@ -71,6 +72,9 @@ class Dividas:
     def simular_renovacao(self, usuario_id: UUID, divida_id: UUID, proposta: Proposta) -> Renovacao:
         """Só faz a conta: nada é gravado."""
         return simular(self._analisar([self._da_pessoa(usuario_id, divida_id)])[0], proposta)
+
+    def juros_pagos(self, usuario_id: UUID, divida_id: UUID, meses: int) -> JurosPagos:
+        return juros_pagos(self._da_pessoa(usuario_id, divida_id), meses)
 
     def sincronizar_do_banco(self, usuario_id: UUID, prefixo: str, lidas: Sequence[DividaNoBanco]) -> None:
         agora = self._relogio.agora()

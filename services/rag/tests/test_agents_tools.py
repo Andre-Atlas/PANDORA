@@ -105,6 +105,24 @@ def test_simulador_nao_gera_folga_negativa_quando_minimo_supera_renda():
     assert plano.requer_repactuacao_lei_14181 is True
 
 
+def test_emprestimo_informal_fica_fora_da_ordem_e_o_que_se_paga_nele_e_separado():
+    diag = _raio_x("carla_34").model_copy(
+        update={"renda_mensal": 1560.0, "minimo_existencial": 1100.0, "folga_disponivel": 460.0}
+    )
+    dividas = [
+        DividaItem(
+            credor="Seu Ze", modalidade="informal", saldo=800.0, cet_anual_pct=791.6, parcela_mensal=160.0
+        ),
+        DividaItem(
+            credor="Embasa", modalidade="servico_essencial", saldo=190.0, cet_anual_pct=0.0, dias_atraso=45,
+            essencial=True,
+        ),
+    ]
+    plano = simular_estrategias_divida(diag, dividas)
+    assert plano.avalanche.ordem_credores == ["Embasa"] == plano.bola_de_neve.ordem_credores
+    assert plano.folga_para_acordos == pytest.approx(300.0)
+
+
 def test_detector_bets_diego_calcula_perda_liquida_e_madrugada():
     txs = carregar_transacoes_persona("diego_24")
     bets = analisar_compulsao_bets(txs, renda_mensal=1120.0)

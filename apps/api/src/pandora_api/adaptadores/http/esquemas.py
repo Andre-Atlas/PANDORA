@@ -17,7 +17,7 @@ from pandora_api.dominio.espera import Decisao, SituacaoDaEspera
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
-from pandora_api.dominio.perfil import Preocupacao, TipoRenda
+from pandora_api.dominio.perfil import Envelope, Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
 from pandora_api.dominio.repasse import TipoReferencia
 from pandora_api.dominio.reserva import Classe
@@ -282,6 +282,18 @@ class PropostaDeRenovacao(Esquema):
     parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
 
 
+class JurosPagosSaida(Esquema):
+    meses: int
+    parcela_centavos: int
+    emprestado_centavos: int
+    saldo_centavos: int
+    pago_centavos: int
+    abatido_centavos: int
+    juros_centavos: int
+    percentual_do_emprestado: Decimal
+    calculo: Calculo
+
+
 class ContrapropostaSaida(Esquema):
     divida_id: UUID
     credor: str
@@ -381,6 +393,58 @@ class Plano(Esquema):
 
 
 # --- Previsão de caixa e orçamento -----------------------------------------
+
+
+class EnvelopeSaida(Esquema):
+    envelope: Envelope
+    nome: str
+    valor_centavos: int | None = Field(description="O informado ou, sem ele, a média. Nulo quando não há nenhum.")
+    no_extrato_centavos: int | None
+    informado_centavos: int | None
+
+
+class DividaNaSobra(Esquema):
+    divida_id: UUID
+    credor: str
+    modalidade: Modalidade
+    pagar_centavos: int = Field(description="Quanto do que sobra vai para ela no primeiro mês.")
+    motivo: str
+
+
+class DividaForaDoPlano(Esquema):
+    divida_id: UUID
+    credor: str
+    pago_hoje_centavos: int | None = Field(description="Parcela que a pessoa informou, separada da sobra.")
+    orientacao: str
+
+
+class OrcamentoEmEnvelopesSaida(Esquema):
+    meses: list[str] = Field(description="Meses dos extratos usados na média.")
+    renda_centavos: int
+    envelopes: list[EnvelopeSaida]
+    essenciais_centavos: int = Field(description="Mínimo Existencial: sai antes de qualquer dívida.")
+    nao_distribuido_centavos: int = Field(description="Gasto declarado no perfil que não está em envelope.")
+    sobra_centavos: int = Field(description="Renda menos essenciais. Negativa quando o essencial não cabe.")
+    dividas: list[DividaNaSobra] = Field(description="Na ordem de pagamento (Avalanche).")
+    fora_do_plano: list[DividaForaDoPlano]
+    alertas: list[str]
+    calculo: Calculo
+
+
+class ResumoSemanalSaida(Esquema):
+    desde: date
+    ate: date
+    lancamentos: int
+    entrou_centavos: int
+    gasto_centavos: int
+    essencial_centavos: int
+    apostas: int
+    apostas_centavos: int
+    maior_categoria: Categoria | None
+    maior_categoria_centavos: int
+    ultimo_lancamento: date | None
+    texto: str = Field(description="A semana numa mensagem só, para ler ou ouvir.")
+    calculo: Calculo
 
 
 class Horizonte(IntEnum):
@@ -640,6 +704,13 @@ class PerfilEntrada(Esquema):
     gasto_essencial_centavos: Centavos | None = None
     reserva_centavos: Centavos | None = None
     saldo_atual_centavos: int | None = Field(None, ge=-100_000_000_000, le=100_000_000_000)
+    envelopes: dict[Envelope, Centavos] | None = Field(
+        None,
+        description=(
+            "Quanto separar por mês em cada envelope. Substitui a lista inteira; `null` apaga. O valor informado "
+            "vale no lugar da média dos extratos e entra no Mínimo Existencial."
+        ),
+    )
 
 
 class PerfilSaida(Esquema):
@@ -650,6 +721,7 @@ class PerfilSaida(Esquema):
     gasto_essencial_centavos: int | None = None
     reserva_centavos: int | None = None
     saldo_atual_centavos: int | None = None
+    envelopes: dict[Envelope, int] | None = None
     atualizado_em: datetime | None = None
 
 
