@@ -62,6 +62,40 @@ def test_3_layouts_diferentes_sao_reconhecidos():
     assert all(len(pdf(n).transacoes) >= 5 for n in [*EXTRATOS, "layout_c_fatura.pdf"])
 
 
+def test_valor_que_caiu_para_a_linha_de_baixo():
+    leitura = ler_linhas_ocr(
+        [
+            "EXTRATO Periodo: 01/10/2026 a 31/10/2026",
+            "Data Descricao Valor",
+            "SALDO ANTERIOR 2.000,00",
+            "05/10/2026 ALUGUEL -900,00",
+            "06/10/2026 PIX ENVIADO LOJA DE NOME COMPRIDO",
+            "-350,00",
+            "SALDO FINAL 750,00",
+        ]
+    )
+    assert [(t.valor_centavos, t.forma_pagamento) for t in leitura.transacoes] == [
+        (-90000, FormaPagamento.OUTRA),
+        (-35000, FormaPagamento.PIX),
+    ]
+    assert leitura.reconciliado and not leitura.avisos
+
+
+def test_valor_solto_nao_completa_linha_que_ja_tem_valor_nem_texto_livre():
+    leitura = ler_linhas_ocr(
+        [
+            "FATURA vencimento 10/11/2026",
+            "05/10 MERCADO 50,00",
+            "99,00",
+            "06/10 LOJA SEM VALOR",
+            "total de encargos do mes",
+            "12,00",
+        ]
+    )
+    assert [t.valor_centavos for t in leitura.transacoes] == [-5000]
+    assert len(leitura.avisos) == 1
+
+
 # --- falha não inventa dado ---
 
 
