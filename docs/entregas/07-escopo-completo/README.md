@@ -12,7 +12,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | B | Latência: cache, classificadores, meia precisão, preparo enquanto a pessoa digita | Feita em 01/12; a meta de texto não foi atingida ([resultado](#onda-b-latência-e-classificadores)) |
 | C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | Feita em 01/12; 15 de 15 jornadas ([resultado](#onda-c-casos-de-carla-a-júlia)) |
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | Feita em 01/12 ([resultado](#onda-d-contato-de-confiança-diário-e-carta)) |
-| E | Rosângela e Rafael | A fazer |
+| E | Rosângela e Rafael | Em andamento, pausada em 01/12 ([onde paramos](#onda-e-em-andamento)) |
 | F | Lucas e Fernanda | A fazer |
 | G | Patrícia | A fazer |
 | H | Medição dos 30 casos e das metas, relatório final | A fazer |
@@ -34,7 +34,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
-| RF01 Open Finance e upload | Parcial | Conexão no sandbox depende de a pessoa aceitar os termos da Pluggy; vários prints de extrato num envio | E |
+| RF01 Open Finance e upload | Parcial | Conexão no sandbox depende de a pessoa aceitar os termos da Pluggy | decisão |
 | RF02 Classificação e Mínimo Existencial | Atende | Metas do classificador na medição | H |
 | RF03 Mapa de dívidas | Atende | | |
 | RF04 Detector de apostas | Parcial | Meta de recall. O aviso de destinatário fora da lista da SPA/MF virou a contagem de apostas depois da proibição | H |
@@ -42,7 +42,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | RF06 Avalanche e Bola de Neve | Atende | | |
 | RF07 Boleto, print e MED | Atende | | |
 | RF08 RAG com citação e CVM | Parcial | Metas Ragas e abstenção | H |
-| RF09 Texto, voz, imagem e PDF | Parcial | Há foto ou PDF com áudio no mesmo envio; faltam vários prints e navegação por voz | E |
+| RF09 Texto, voz, imagem e PDF | Parcial | Há vários prints de extrato e foto ou PDF com áudio no mesmo envio; falta a navegação por voz | H |
 | RF10 Score e correção de categoria | Atende | | |
 | RF11 Impulso, travas e autoexclusão | Atende, com mudança | O guia de autoexclusão em `.bet.br` perdeu efeito com a MP 1.394/2026; no lugar entram os bloqueios no banco e no celular e o atendimento do SUS | decisão |
 | RF12 Dossiê | Atende | | |
@@ -139,6 +139,27 @@ O que continua limitado:
 - A comparação só usa datas que estão no extrato com hora.
 - Os textos novos aguardam revisão da equipe ([temas 10 e 11](textos-legais-para-revisao.md)), incluindo se o app deve pedir a data da dívida antes de citar o teto do rotativo.
 
+## Onda E: em andamento
+
+Pausada em 01/12 na branch `feat/escopo-casos-6e7`, ainda sem PR para a `develop`.
+
+Feito:
+
+- **Rosângela, caso 1 (RF01, RF09):** vários prints ou fotos do extrato num envio, com compressão no aparelho; lançamentos repetidos entre um print e outro contam uma vez; a data sem ano e a hora são lidas. Depois do envio, o app pergunta se a pessoa reconhece as apostas e pode ler a pergunta em voz alta. Com o modelo real, 23 de 23 lançamentos de três prints sintéticos saíram com data, hora e valor certos, em 15 a 17 s por print.
+- **Rosângela, caso 2 (RF11):** tela de proteção da conta do benefício, com passos, limite do Pix com a fonte, aviso do que saiu nas 48 horas depois do crédito, roteiro de conversa, bloqueador e apoio.
+
+Últimos testes (depois do caso 2): API 545 aprovados e 3 pulados, web 215, `ruff`, tipos e `lint` limpos. Do RAG, só o teste de leitura de imagem foi repetido.
+
+Não conferido: testes com Postgres, suíte completa do RAG, testes de navegador, jornadas e o caso 2 no app em execução (os contêineres não foram reconstruídos depois dele).
+
+A fazer, nesta ordem:
+
+1. **Rosângela, caso 3:** envelopes do mês protegendo o gasto essencial, com a conta de água em primeiro; tipo de dívida “empréstimo informal (pessoa)”, fora da repactuação e sem carta ao credor; juros já pagos; texto fixo sobre usura (Lei 1.521/1951, art. 4º), com Defensoria Pública e 190, sem sugerir confronto; resumo da semana numa mensagem.
+2. **Rafael, caso 1:** saldo diário reconstruído a partir do saldo atual, dias no vermelho, custo por dia, mês e ano contra a série 25463 e o teto de 8% ao mês, gráfico. Sem cálculo de IOF enquanto não houver fonte.
+3. **Rafael, caso 2:** simulação da troca por consignado ou portabilidade (Res. CMN 5.057/2022), com a taxa informada pela pessoa e a redução do limite do cheque especial como condição.
+4. **Rafael, caso 3:** calendário de vencimentos a partir da previsão, com sugestão de datas depois do salário e aviso 5 dias antes de o saldo ficar negativo.
+5. **Barreiras das fichas:** espera de 24 horas antes de crédito novo, Painel do Casal com aceite dos dois e PIN no aparelho compartilhado.
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
@@ -172,8 +193,8 @@ O que continua limitado:
 | Júlia 1: reserva e perfil | Atende | | |
 | Júlia 2: simulação | Atende | | |
 | Júlia 3: recusa de recomendação | Atende | | |
-| Rosângela 1: áudio e prints | Falta | Vários prints, resposta falada, modo leve | E |
-| Rosângela 2: proteger o benefício | Falta | Passo a passo, alerta após o benefício, roteiro de conversa | E |
+| Rosângela 1: áudio e prints | Parcial | Vários prints e pergunta falada sobre as apostas feitos; falta o resumo da semana numa mensagem | E |
+| Rosângela 2: proteger o benefício | Parcial | Passo a passo, saídas em 48 horas e roteiro de conversa feitos; falta conferir no app em execução | E |
 | Rosângela 3: envelopes e agiota | Falta | Envelopes, juros já pagos, orientação sobre agiotagem | E |
 | Rafael 1: cheque especial | Falta | Saldo diário, dias no vermelho, custo anual e gráfico | E |
 | Rafael 2: troca de dívida | Falta | Simulação, portabilidade e condição do limite | E |
