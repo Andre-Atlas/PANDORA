@@ -19,6 +19,7 @@ from pandora_api.dominio.apostas import resumir
 from pandora_api.dominio.conversa import (
     TAMANHO_MAXIMO_DO_ANEXO,
     ContextoDaPessoa,
+    SimulacaoPedida,
     TipoDeAnexo,
     Verificacao,
     identificar_anexo,
@@ -26,7 +27,9 @@ from pandora_api.dominio.conversa import (
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida, Serie, analisar
 from pandora_api.dominio.erros import ArquivoGrandeDemais, AssistenteIndisponivel, RespostaInvalida
 from pandora_api.dominio.orcamento import Orcamento
+from pandora_api.dominio.pedido_de_simulacao import pedido_de_simulacao
 from pandora_api.dominio.plano import Metodo, montar_plano
+from pandora_api.dominio.reserva import simular_reserva
 from pandora_api.dominio.transacao import Categoria, FormaPagamento, OrigemCategoria, Transacao
 from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 
@@ -267,6 +270,9 @@ def _cenario() -> ContextoDaPessoa:
         montar_plano(dividas, orcamento, Metodo.BOLA_DE_NEVE),
         apostas,
         tuple(series.values()),
+        SimulacaoPedida(
+            50_000, 100_000, (simular_reserva(50_000, 12, 100_000, series["432"], series["12"], []),)
+        ),
     )
 
 
@@ -362,3 +368,140 @@ def test_anexo_que_o_rag_nao_abre_vira_aviso_para_a_pessoa():
         _rag({"detail": "x"}, 422).conversar(PedidoDeConversa(anexo=identificar_anexo("p.png", PNG)))
     with pytest.raises(AssistenteIndisponivel):
         _rag({"detail": "x"}, 422).conversar(PedidoDeConversa("oi"))
+
+
+# --- simulação pedida na conversa ---------------------------------------------
+
+JULIA = "Quanto meus R$ 500 por mês vão virar em 1 e 2 anos e por que dizem que a poupança rende menos?"
+
+
+@pytest.mark.parametrize(
+    ("mensagem", "esperado"),
+    [
+        (JULIA, (50_000, 0, (12, 24))),
+        ("Se eu guardar 300 reais todo mês, quanto tenho em um ano e meio?", (30_000, 0, (12,))),
+        ("simula R$ 1.500,00 guardados por 6 meses", (0, 150_000, (6,))),
+        ("Tenho R$ 2 mil e vou juntar R$ 200 por mês. Quanto rende em 1 ano e 6 meses?", (20_000, 200_000, (18,))),
+        ("Todo mês consigo poupar R$ 250, quanto vira?", (25_000, 0, (12, 24))),
+        ("Quanto rende mil reais?", None),
+        ("Quanto vira 500 por mês em 2, 3, 5 e 10 anos?", (50_000, 0, (24, 36, 60))),
+    ],
+)
+def test_pedido_de_simulacao(mensagem, esperado):
+    p = pedido_de_simulacao(mensagem)
+    assert (p and (p.aporte_mensal_centavos, p.valor_inicial_centavos, p.prazos_em_meses)) == esperado
+
+
+@pytest.mark.parametrize(
+    "mensagem",
+    [
+        "O cartão rende juros de quanto se eu deixar R$ 500 por mês?",
+        "Minha parcela de R$ 300 por mês vai virar quanto?",
+        "Posso investir?",
+        "Recebi um boleto de R$ 500, posso pagar?",
+        "Perdi 500 reais em aposta",
+    ],
+)
+def test_sem_pedido_de_simulacao(mensagem):
+    assert pedido_de_simulacao(mensagem) is None
+
+
+def test_pergunta_com_valores_leva_e_devolve_a_simulacao(autenticado, assistente):
+    r = autenticado.post("/chat", json={"pergunta": JULIA})
+    assert r.status_code == 200, r.text
+    (pedido,) = assistente.pedidos
+    assert [c.meses for c in pedido.contexto.simulacao.cenarios] == [12, 24]
+    assert pedido.contexto.orcamento is None  # a simulação não depende dos dados guardados
+    s = r.json()["simulacao"]
+    assert s["aporte_mensal_centavos"] == 50_000
+    assert [c["aportado_centavos"] for c in s["cenarios"]] == [600_000, 1_200_000]
+    direto = autenticado.post("/reserva/simulacao", json={"aporte_mensal_centavos": 50_000, "meses": 12}).json()
+    assert s["cenarios"][0] == direto
+
+
+def test_sem_as_taxas_a_conversa_segue_sem_simulacao(autenticado, assistente, taxas):
+    taxas.fora_do_ar = True
+    r = autenticado.post("/chat", json={"pergunta": JULIA})
+    assert r.status_code == 200 and r.json()["simulacao"] is None
+    assert assistente.pedidos[0].contexto.simulacao is None
+
+
+def test_pedido_falado_refaz_a_resposta_com_os_numeros(autenticado, assistente):
+    assistente.resposta = RespostaElpis(
+        "Veja [1].", False, "falso", transcricao="quanto 500 reais por mês rendem em um ano"
+    )
+    d = autenticado.post("/chat/anexos", files={"arquivo": ("voz.webm", WEBM, "audio/webm")}).json()
+    primeiro, segundo = assistente.pedidos
+    assert primeiro.contexto.simulacao is None and primeiro.anexo is not None
+    assert segundo.anexo is None and segundo.mensagem.startswith("quanto 500 reais")
+    assert [c.meses for c in segundo.contexto.simulacao.cenarios] == [12]
+    assert d["transcricao"] == "quanto 500 reais por mês rendem em um ano" and d["simulacao"]["cenarios"]
+
+
+# --- foto com a pergunta falada ------------------------------------------------
+
+
+def test_foto_e_audio_vao_juntos(autenticado, assistente):
+    r = autenticado.post(
+        "/chat/anexos",
+        files={"arquivo": ("print.png", PNG, "image/png"), "audio": ("voz.webm", WEBM, "audio/webm")},
+    )
+    assert r.status_code == 200, r.text
+    (pedido,) = assistente.pedidos
+    assert (pedido.anexo.tipo, pedido.audio.tipo) == (TipoDeAnexo.IMAGEM, TipoDeAnexo.AUDIO)
+    enviados = pedido_para_o_rag(pedido, k=3)["anexos"]
+    assert [a["tipo"] for a in enviados] == ["imagem", "audio"]
+
+
+@pytest.mark.parametrize(
+    ("arquivo", "audio"),
+    [(("a.webm", WEBM), ("b.webm", WEBM)), (("a.png", PNG), ("b.png", PNG))],
+)
+def test_o_segundo_arquivo_so_pode_ser_a_fala_de_um_documento(autenticado, assistente, arquivo, audio):
+    r = autenticado.post("/chat/anexos", files={"arquivo": (*arquivo, "x/y"), "audio": (*audio, "x/y")})
+    assert r.status_code == 422 and assistente.pedidos == []
+
+
+def test_adaptador_le_o_pix_a_contestar():
+    corpo = DO_AGENTE | {"pode_contestar_pix": True}
+    corpo["verificacao"] = DO_AGENTE["verificacao"] | {"id_fim_a_fim": "E1234"}
+    r = _rag(corpo).conversar(PedidoDeConversa("caí num golpe"))
+    assert r.pode_contestar_pix and r.verificacao.id_fim_a_fim == "E1234"
+    antigo = _rag(DO_AGENTE).conversar(PedidoDeConversa("oi"))
+    assert not antigo.pode_contestar_pix and antigo.verificacao.id_fim_a_fim is None
+
+
+# --- dados do Pix para o MED ---------------------------------------------------
+
+
+def test_med_pede_consentimento(autenticado):
+    assert autenticado.get("/protecao/med").status_code == 403
+
+
+def test_med_lista_os_pix_enviados_no_prazo(autenticado, repos):
+    consentir(autenticado)
+    usuario = UUID(autenticado.get("/eu").json()["id"])
+    transacoes = repos[4]
+
+    def pix(n, quando, valor, forma=FormaPagamento.PIX):
+        return Transacao(
+            UUID(int=500 + n), "conta", quando, valor, forma, f"PIX {n}", None, Categoria.TRANSFERENCIA,
+            OrigemCategoria.MODELO, 0.9, "teste", False,
+        )
+
+    transacoes.adicionar(
+        usuario,
+        [
+            pix(1, datetime(2026, 11, 8, 17, 30, 45, tzinfo=UTC), -35_000),
+            pix(2, datetime(2026, 9, 1, 3, 0, tzinfo=UTC), -10_000),  # meia-noite em Brasília: sem hora
+            pix(3, datetime(2026, 8, 21, 15, 0, tzinfo=UTC), -10_000),  # 81 dias: fora do prazo
+            pix(4, datetime(2026, 11, 9, 15, 0, tzinfo=UTC), 50_000),  # recebido
+            pix(5, datetime(2026, 11, 9, 15, 0, tzinfo=UTC), -50_000, FormaPagamento.BOLETO),
+        ],
+    )
+    d = autenticado.get("/protecao/med").json()
+    assert d["prazo_dias"] == 80
+    assert [(p["destino"], p["data"], p["hora"], p["valor_centavos"], p["pedir_ate"]) for p in d["pix"]] == [
+        ("PIX 1", "2026-11-08", "14:30:00", 35_000, "2027-01-27"),
+        ("PIX 2", "2026-09-01", None, 10_000, "2026-11-20"),
+    ]

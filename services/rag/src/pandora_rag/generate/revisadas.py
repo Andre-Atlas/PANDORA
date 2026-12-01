@@ -128,7 +128,7 @@ _RE_COM_JUSTA_CAUSA = re.compile(r"\b(?:por|com)\s+justa\s+causa\b")
 
 
 @dataclass(frozen=True)
-class _Paragrafo:
+class Paragrafo:
     """Um parágrafo fixo e os trechos que o sustentam: (fonte, frase do trecho). Os marcadores {0}, {1}
     recebem o número das citações. Sem um trecho de parágrafo essencial, a resposta toda é recusada."""
 
@@ -140,7 +140,7 @@ class _Paragrafo:
 @dataclass(frozen=True)
 class _Tema:
     vale: Callable[[str], bool]  # recebe a pergunta normalizada
-    paragrafos: tuple[_Paragrafo, ...]
+    paragrafos: tuple[Paragrafo, ...]
 
 
 def _sobre_legalidade_das_apostas(pergunta: str) -> bool:
@@ -157,22 +157,22 @@ def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
 
 _TEMAS = (
     _Tema(_sobre_legalidade_das_apostas, (
-        _Paragrafo(
+        Paragrafo(
             "Não. Desde 25 de setembro de 2026 é proibido explorar, oferecer, intermediar e anunciar apostas de "
             "quota fixa no Brasil, tanto as esportivas quanto os jogos on-line, mesmo quando o site é de fora do "
             "país (Medida Provisória 1.394/2026, art. 1º) [{0}]. As outras loterias autorizadas por lei continuam.",
             (("mpv-1394", "Art. 1º Ficam proibidas"),),
         ),
-        _Paragrafo(
+        Paragrafo(
             "Bancos e instituições de pagamento não podem processar transações destinadas a essas apostas, salvo "
             "para encerrar as operações e devolver dinheiro a quem apostou (art. 14) [{0}].",
             (("mpv-1394", "Art. 14. Ressalvadas as transações"),),
         ),
-        _Paragrafo(
+        Paragrafo(
             "A medida vale desde a publicação, mas ainda depende de votação no Congresso. Se um site continuar "
             "pedindo dinheiro, não envie Pix, TED nem boleto."
         ),
-        _Paragrafo(
+        Paragrafo(
             "Se parar está difícil, o SUS atende de graça nas unidades básicas de saúde, nos CAPS e por "
             "teleatendimento no aplicativo Meu SUS Digital [{0}].",
             (("sus-apostas", "Na rede presencial"),),
@@ -180,7 +180,7 @@ _TEMAS = (
         ),
     )),
     _Tema(_sobre_saque_aniversario_na_demissao, (
-        _Paragrafo(
+        Paragrafo(
             "Quem está no saque-aniversário e é demitido sem justa causa não saca o saldo da conta do FGTS por causa "
             "da demissão (Lei 8.036/1990, art. 20-A, § 2º, que deixa de fora o inciso I do art. 20) [{0}] [{1}].",
             (
@@ -188,7 +188,7 @@ _TEMAS = (
                 ("lei-8036", "I - despedida sem justa causa"),
             ),
         ),
-        _Paragrafo(
+        Paragrafo(
             "O que a demissão libera é a multa rescisória depositada pelo empregador (art. 20-D, § 7º) [{0}], que é "
             "de 40% dos depósitos feitos durante o contrato (art. 18, § 1º) [{1}].",
             (
@@ -196,13 +196,13 @@ _TEMAS = (
                 ("lei-8036", "§ 1º Na hipótese de despedida pelo empregador sem justa causa"),
             ),
         ),
-        _Paragrafo(
+        Paragrafo(
             "Dá para pedir a volta ao saque-rescisão, mas a mudança só vale a partir do primeiro dia do 25º mês "
             "depois do pedido, e desde que não exista antecipação do saque-aniversário contratada (art. 20-C, "
             "§ 1º) [{0}].",
             (("lei-8036", "§ 1º Caso o titular solicite novas alterações"),),
         ),
-        _Paragrafo("Confira no extrato do FGTS quanto do seu saldo está comprometido com antecipação."),
+        Paragrafo("Confira no extrato do FGTS quanto do seu saldo está comprometido com antecipação."),
     )),
 )
 
@@ -328,10 +328,52 @@ def _responder_penhora(registros: list, salario: bool, casa: bool) -> Resposta:
     return _montar(paragrafos, achados)
 
 
-def _montar(paragrafos: list[str], achados: list) -> Resposta:
-    citacoes = [
+def secoes_com_fonte(
+    registros: list, secoes: Iterable[tuple[str, tuple[Paragrafo, ...]]]
+) -> tuple[list[tuple[str, str]], list[Citacao]]:
+    """Seções de texto fixo que acompanham uma resposta, com as citações numeradas em sequência.
+
+    O parágrafo sem algum dos seus trechos fica de fora; se for essencial, a seção toda fica de fora. Um
+    parágrafo sem trecho (conta ou orientação do app) vai como está. Trecho repetido mantém o número.
+    """
+    achados: list = []
+    numeros: dict[tuple[int, int], int] = {}
+    saida: list[tuple[str, str]] = []
+    for titulo, paragrafos in secoes:
+        linhas: list[str] = []
+        novos: list = []
+        vistos = dict(numeros)
+        for p in paragrafos:
+            trechos = [_achar(registros, fonte, marca) for fonte, marca in p.trechos]
+            if any(a is None for a in trechos):
+                if p.essencial:
+                    break
+                continue
+            marcadores = []
+            for registro, inicio in trechos:
+                chave = (id(registro), inicio)
+                if chave not in vistos:
+                    novos.append((registro, inicio))
+                    vistos[chave] = len(achados) + len(novos)
+                marcadores.append(vistos[chave])
+            linhas.append(f"- {p.texto.format(*marcadores) if marcadores else p.texto}")
+        else:
+            if linhas:
+                saida.append((titulo, "\n".join(linhas)))
+                achados += novos
+                numeros = vistos
+    return saida, _citacoes(achados)
+
+
+def _citacoes(achados: list) -> list[Citacao]:
+    return [
         Citacao(n, r.norma, r.artigo, r.link, r.texto[inicio : inicio + 400], r.pagina, r.ressalva)
         for n, (r, inicio) in enumerate(achados, start=1)
     ]
+
+
+def _montar(paragrafos: list[str], achados: list) -> Resposta:
     hits = [Hit(r, 1.0, None, None, 1.0, None, None) for r, _ in achados]
-    return Resposta("\n\n".join(paragrafos), False, citacoes, hits, MODELO_REVISADO, citacao_valida=True)
+    return Resposta(
+        "\n\n".join(paragrafos), False, _citacoes(achados), hits, MODELO_REVISADO, citacao_valida=True
+    )

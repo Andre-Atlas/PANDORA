@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import logging
+from dataclasses import replace
 from uuid import UUID
 
 from pandora_api.aplicacao.contexto import ContextoDaConversa
-from pandora_api.dominio.conversa import Anexo
+from pandora_api.aplicacao.pessoa import Reserva
+from pandora_api.dominio.conversa import Anexo, SimulacaoPedida, TipoDeAnexo
 from pandora_api.dominio.crise import detecta_crise
-from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida
+from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida, TaxasIndisponiveis
+from pandora_api.dominio.pedido_de_simulacao import PedidoDeSimulacao, pedido_de_simulacao
 from pandora_api.portas.assistente import AssistenteElpis, PedidoDeConversa, RespostaElpis
 
 MENSAGEM_CRISE = (
@@ -15,31 +19,69 @@ MENSAGEM_CRISE = (
 )
 PEDIDO_DE_VERIFICACAO = "Analise este boleto ou print que recebi e diga se há sinais de golpe."
 
+_log = logging.getLogger(__name__)
+
 
 def _acolhimento(transcricao: str | None = None) -> RespostaElpis:
     return RespostaElpis(MENSAGEM_CRISE, abstencao=True, modelo="regra-crise", crise=True, transcricao=transcricao)
 
 
 class Chat:
-    def __init__(self, assistente: AssistenteElpis, contexto: ContextoDaConversa) -> None:
+    def __init__(self, assistente: AssistenteElpis, contexto: ContextoDaConversa, reserva: Reserva) -> None:
         self._assistente = assistente
         self._contexto = contexto
+        self._reserva = reserva
 
     def conversar(
-        self, usuario_id: UUID, mensagem: str = "", anexo: Anexo | None = None, gerar_audio: bool = False
+        self,
+        usuario_id: UUID,
+        mensagem: str = "",
+        anexo: Anexo | None = None,
+        gerar_audio: bool = False,
+        audio: Anexo | None = None,
     ) -> RespostaElpis:
+        """`audio` é a fala que acompanha uma foto ou um PDF; um áudio sozinho vem em `anexo`."""
         if not mensagem.strip() and anexo is None:
             raise RespostaInvalida("Escreva uma mensagem ou envie um arquivo.")
         if detecta_crise(mensagem):
             # Em crise, a prioridade é o acolhimento e os contatos: nada de buscar fontes nem chamar o modelo.
             return _acolhimento()
-        resposta = self._assistente.conversar(
-            PedidoDeConversa(mensagem, self._contexto.montar(usuario_id), anexo, gerar_audio=gerar_audio)
+        contexto = self._contexto.montar(usuario_id)
+        simulacao = self._simular(pedido_de_simulacao(mensagem))
+        pedido = PedidoDeConversa(
+            mensagem, replace(contexto, simulacao=simulacao), anexo, gerar_audio=gerar_audio, audio=audio
         )
+        resposta = self._assistente.conversar(pedido)
         # A mensagem falada só é conhecida depois da transcrição: confere de novo.
         if not resposta.crise and detecta_crise(resposta.transcricao or ""):
             return _acolhimento(resposta.transcricao)
-        return resposta
+        falada = resposta.transcricao
+        if simulacao is None and falada and not resposta.crise:
+            # O pedido veio na fala: só agora há o que simular, e a resposta é refeita com os números.
+            escrito = f"{mensagem.strip()} {falada}".strip()
+            simulacao = self._simular(pedido_de_simulacao(escrito))
+            if simulacao is not None:
+                arquivo = None if anexo is not None and anexo.tipo == TipoDeAnexo.AUDIO else anexo
+                resposta = self._assistente.conversar(
+                    PedidoDeConversa(escrito, replace(contexto, simulacao=simulacao), arquivo, gerar_audio=gerar_audio)
+                )
+                resposta = replace(resposta, transcricao=falada)
+        return replace(resposta, simulacao=None if resposta.crise else simulacao)
+
+    def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:
+        if pedido is None:
+            return None
+        try:
+            cenarios = tuple(
+                self._reserva.simular(pedido.aporte_mensal_centavos, meses, pedido.valor_inicial_centavos)
+                for meses in pedido.prazos_em_meses
+            )
+        except TaxasIndisponiveis:
+            _log.warning("conversa sem simulação: séries do Banco Central indisponíveis")
+            return None
+        if not any(c.classes for c in cenarios):
+            return None
+        return SimulacaoPedida(pedido.aporte_mensal_centavos, pedido.valor_inicial_centavos, cenarios)
 
     def preparar(self, pergunta: str) -> None:
         """Leva ao RAG o que a pessoa digitou até agora, sem nada sobre ela. Crise não sai daqui."""

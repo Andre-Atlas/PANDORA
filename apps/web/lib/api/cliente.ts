@@ -1,14 +1,20 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
   Categoria,
+  CompraEmEspera,
+  ComprasEmEspera,
+  Comprometido,
+  Decisao,
   ConexaoOpenFinance,
   Conferencia,
+  DadosParaContestar,
   Consentimento,
   Divida,
   DividaEntrada,
   EtapaTrilha,
   Extrato,
   Horizonte,
+  Impulso,
   LancamentoAtipico,
   LicaoTrilha,
   Meta,
@@ -157,10 +163,17 @@ export interface PerguntaComArquivo {
   pergunta?: string;
   /** Pede a resposta também em áudio (usado no modo voz). */
   gerarAudio?: boolean;
+  /** A pergunta gravada que acompanha uma foto ou um PDF. */
+  audio?: File;
 }
 
-export const perguntarComArquivo = ({ arquivo, pergunta, gerarAudio }: PerguntaComArquivo, sinal?: AbortSignal) =>
-  pedir<RespostaChat>("/chat/anexos", formulario({ arquivo, pergunta, gerar_audio: gerarAudio }), sinal);
+export const perguntarComArquivo = (
+  { arquivo, pergunta, gerarAudio, audio }: PerguntaComArquivo,
+  sinal?: AbortSignal,
+) => pedir<RespostaChat>("/chat/anexos", formulario({ arquivo, pergunta, gerar_audio: gerarAudio, audio }), sinal);
+
+/** Os Pix recentes dos extratos, para o pedido de devolução ao banco (MED). */
+export const obterDadosDoMed = (sinal?: AbortSignal) => pedir<DadosParaContestar>("/protecao/med", {}, sinal);
 
 export interface DocumentoParaConferir {
   arquivo?: File;
@@ -287,6 +300,24 @@ export const obterPrevisao = (horizonte: Horizonte, sinal?: AbortSignal) =>
   pedir<Previsao>(`/previsao${consulta({ horizonte })}`, {}, sinal);
 
 export const obterPiso = (sinal?: AbortSignal) => pedir<PisoDeRenda>("/orcamento/piso", {}, sinal);
+
+/** O que do mês que vem já está contratado em parcelas (RF13). */
+export const obterParcelas = (sinal?: AbortSignal) => pedir<Comprometido>("/orcamento/parcelas", {}, sinal);
+
+/* Compras à noite, resumo da semana e a Regra das 48 Horas (RF11). */
+
+export const obterImpulso = (sinal?: AbortSignal) => pedir<Impulso>("/impulso", {}, sinal);
+
+export const listarComprasEmEspera = (sinal?: AbortSignal) =>
+  pedir<ComprasEmEspera>("/compras-em-espera", {}, sinal);
+
+export const anotarCompra = (descricao: string, valorCentavos: number) =>
+  pedir<CompraEmEspera>("/compras-em-espera", post({ descricao, valor_centavos: valorCentavos }));
+
+export const decidirCompra = (compraId: string, decisao: Decisao) =>
+  pedir<CompraEmEspera>(`/compras-em-espera/${id(compraId)}`, patch({ decisao }));
+
+export const apagarCompra = (compraId: string) => pedir<void>(`/compras-em-espera/${id(compraId)}`, APAGAR);
 
 export const obterPerfil = (sinal?: AbortSignal) => pedir<Perfil>("/perfil", {}, sinal);
 

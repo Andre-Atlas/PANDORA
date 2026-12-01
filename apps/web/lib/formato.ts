@@ -74,3 +74,6 @@ export function dataEHora(dataIso: string): string {
   const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   return `${dia} às ${hora}`;
 }
+
+/** 0 = segunda … 6 = domingo, como na API. */
+export const DIAS_DA_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"] as const;

@@ -34,6 +34,12 @@ export type MetodoPlano = Esquemas["Metodo"];
 export type Previsao = Esquemas["Previsao"];
 export type Horizonte = Esquemas["Horizonte"];
 export type PisoDeRenda = Esquemas["PisoDeRendaSaida"];
+export type Comprometido = Esquemas["ComprometidoSaida"];
+export type Impulso = Esquemas["ImpulsoSaida"];
+export type DiaDaSemana = Esquemas["DiaDaSemanaSaida"];
+export type ComprasEmEspera = Esquemas["ComprasEmEsperaSaida"];
+export type CompraEmEspera = Esquemas["CompraEmEsperaSaida"];
+export type Decisao = Esquemas["Decisao"];
 
 export type ConexaoOpenFinance = Esquemas["ConexaoSaida"];
 
@@ -60,6 +66,8 @@ export type RespostaChat = Esquemas["RespostaChat"];
 export type Citacao = Esquemas["CitacaoSaida"];
 export type Verificacao = Esquemas["VerificacaoSaida"];
 export type Conferencia = Esquemas["ConferenciaSaida"];
+export type PixParaContestar = Esquemas["PixParaContestarSaida"];
+export type DadosParaContestar = Esquemas["ContestacaoDePixSaida"];
 
 export type EtapaTrilha = Esquemas["EtapaTrilha"];
 export type LicaoTrilha = Esquemas["LicaoSaida"];

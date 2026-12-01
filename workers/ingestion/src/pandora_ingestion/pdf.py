@@ -254,6 +254,26 @@ def _montar(data: datetime, valor: int, bruta: str, nomes, cartao: bool) -> Tran
     )
 
 
+def _so_o_valor(linha: list[_Palavra]) -> bool:
+    """A linha tem um valor e mais nada (fora "R$" e a marca de débito ou crédito)."""
+    resto = [p.texto for p in linha if p.texto.upper() not in ("R$", "D", "C", "CR")]
+    return len(resto) == 1 and bool(_VALOR.match(resto[0]))
+
+
+def _juntar_valor_quebrado(todas: list[list[_Palavra]]) -> list[tuple[int, list[_Palavra]]]:
+    """Cada linha com o seu número. Descrição comprida empurra o valor para a linha de baixo: quando uma
+    linha com data não tem valor e a seguinte é só um valor, as duas viram uma."""
+    linhas: list[tuple[int, list[_Palavra]]] = []
+    for numero, linha in enumerate(todas, start=1):
+        if linhas and _so_o_valor(linha):
+            anterior = linhas[-1][1]
+            if _DATA.match(anterior[0].texto) and not any(_VALOR.match(p.texto) for p in anterior):
+                linhas[-1] = (linhas[-1][0], anterior + linha)
+                continue
+        linhas.append((numero, linha))
+    return linhas
+
+
 def _eh_saldo(linha: list[_Palavra]) -> bool:
     return "saldo" in _sem_acento(" ".join(p.texto for p in linha))
 
@@ -319,10 +339,10 @@ def _processar_linhas_pdf(
     transacoes: list[Transacao] = []
     avisos: list[str] = []
     problemas = 0
-    for numero, linha in enumerate(todas, start=1):
+    for numero, linha in _juntar_valor_quebrado(todas):
         if not _DATA.match(linha[0].texto):
             continue  # cabeçalho, saldo, rodapé, qualquer texto livre: só linha com data vira transação
-        if cabecalho and linha is todas[cabecalho[0]]:
+        if cabecalho and numero == cabecalho[0] + 1:
             continue
         try:
             if cabecalho:

@@ -38,6 +38,14 @@ class Degrau:
     """Com o aporte informado, sem contar rendimento."""
 
 
+DIAS_NO_MES = 30
+
+
+def dias_protegidos(essencial_centavos: int, guardado_centavos: int) -> int:
+    """Quantos dias de gastos essenciais o guardado cobre ("dias de tranquilidade")."""
+    return guardado_centavos * DIAS_NO_MES // essencial_centavos if essencial_centavos > 0 else 0
+
+
 def degraus(essencial_centavos: int, guardado_centavos: int, aporte_mensal_centavos: int | None = None):
     resultado = []
     for prazo, meses in DEGRAUS:

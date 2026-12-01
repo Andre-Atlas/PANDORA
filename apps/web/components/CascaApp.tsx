@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Activity, type ReactNode } from "react";
 import { useCrise } from "./crise/CriseProvider";
 import { TelaCrise } from "./crise/TelaCrise";
 import { NavegacaoInferior } from "./NavegacaoInferior";
@@ -29,6 +29,7 @@ interface CascaAppProps {
  *
  * Em crise, a tela de apoio substitui qualquer rota, inclusive a abertura, e a
  * navegação some: nada de metas, avisos ou cobranças até a pessoa escolher voltar.
+ * A rota fica escondida, sem desmontar: a conversa e o que foi digitado estão ali na volta.
  */
 export function CascaApp({ children, variante = "app" }: CascaAppProps) {
   const { ativa } = useCrise();
@@ -38,7 +39,10 @@ export function CascaApp({ children, variante = "app" }: CascaAppProps) {
     <div className="pd-fluido">
       <div className={`pd-tela app-tela app-tela-${variante}`} data-nav={comNavegacao ? "sim" : undefined}>
         <div className="pd-tela-interior">
-          <main className="pd-tela-conteudo app-conteudo">{ativa ? <TelaCrise /> : children}</main>
+          <main className="pd-tela-conteudo app-conteudo">
+            <Activity mode={ativa ? "hidden" : "visible"}>{children}</Activity>
+            {ativa ? <TelaCrise /> : null}
+          </main>
           {comNavegacao ? <NavegacaoInferior /> : null}
         </div>
       </div>

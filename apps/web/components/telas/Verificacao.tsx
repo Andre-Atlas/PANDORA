@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Campo } from "@/components/Campos";
 import { BotaoEnviar } from "@/components/Controlados";
+import { DadosDoMed } from "@/components/DadosDoMed";
 import { Erro } from "@/components/Estados";
 import { useAcao } from "@/components/useCarregar";
 import { conferirDocumento } from "@/lib/api/cliente";
@@ -182,6 +183,7 @@ function Veredito({ resultado, onOutro }: { resultado: Conferencia; onOutro: () 
           {resultado.roteiro_med.map((passo) => (
             <p key={passo}>{passo}</p>
           ))}
+          <DadosDoMed idFimAFim={resultado.id_fim_a_fim} />
         </details>
       ) : null}
       {resultado.explicacao ? (

@@ -90,6 +90,7 @@ class VerificacaoSaida(BaseModel):
     instrucao_oculta_bloqueada: bool = False
     roteiro_med: list[str]
     prazo_med_dias: int
+    id_fim_a_fim: str | None = None
 
 
 class AgenteSaida(BaseModel):
@@ -107,6 +108,8 @@ class AgenteSaida(BaseModel):
     resumo_falado: str = ""
     audio_wav_base64: str | None = None
     verificacao: VerificacaoSaida | None = None
+    pode_contestar_pix: bool = False
+    """Há golpe em Pix relatado ou indicado: quem exibe pode oferecer os dados para o pedido de devolução."""
 
 
 class AnexoInvalido(ValueError):
@@ -183,6 +186,7 @@ def _saida(r: ResultadoMultiagente, entrada: AgenteEntrada, audio: str | None) -
         resumo_falado=r.resumo_falado_tts,
         audio_wav_base64=audio,
         verificacao=_verificacao(r) if com_documento else None,
+        pode_contestar_pix=bool(r.inspecao_fraude and r.inspecao_fraude.roteiro_med_pix),
     )
 
 
@@ -224,4 +228,5 @@ def _verificacao(r: ResultadoMultiagente) -> VerificacaoSaida:
         instrucao_oculta_bloqueada=inspecao.injection_detectada,
         roteiro_med=inspecao.roteiro_med_pix,
         prazo_med_dias=inspecao.prazo_med_dias,
+        id_fim_a_fim=visual.id_fim_a_fim if visual else None,
     )

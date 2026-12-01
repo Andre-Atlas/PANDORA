@@ -25,7 +25,7 @@ import tempfile
 import time
 import unicodedata
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -35,6 +35,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "services/ml/sintetico/saida/transacoes.csv"
 VERDADE = DADOS.with_name("rotulos_verdadeiros.csv")
 ARQUIVOS = RAIZ / "docs/entregas/05-agentes-multimodais/demo/arquivos_exemplo"
+AMOSTRA = RAIZ / "docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv"
 SAIDA = Path(__file__).with_name("resultado_jornadas.json")
 API = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
 RE_CPF = re.compile(r"\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)")
@@ -110,13 +111,16 @@ class Conta:
         latencias.append({"caso": caso, "tipo": "texto", "segundos": round(time.monotonic() - inicio, 1)})
         return r
 
-    def anexar(self, caso: str, nome: str, conteudo: bytes, pergunta: str = "") -> dict:
+    def anexar(self, caso: str, nome: str, conteudo: bytes, pergunta: str = "", audio: bytes | None = None) -> dict:
+        arquivos = {"arquivo": (nome, conteudo)}
+        if audio is not None:
+            arquivos["audio"] = ("pergunta.wav", audio)
         inicio = time.monotonic()
         r = pedir(
             self.c,
             "POST",
             "/chat/anexos",
-            files={"arquivo": (nome, conteudo)},
+            files=arquivos,
             data={"pergunta": pergunta, "gerar_audio": "true"},
         ).json()
         latencias.append({"caso": caso, "tipo": "multimodal", "segundos": round(time.monotonic() - inicio, 1)})
@@ -134,6 +138,18 @@ def linhas_de(persona: str) -> list[dict]:
         with DADOS.open(encoding="utf-8") as f:
             _linhas.extend(csv.DictReader(f))
     return [l for l in _linhas if l["persona_id"] == persona]
+
+
+def extrato_da_amostra(persona: str) -> bytes:
+    """As linhas da persona no recorte de outubro que vai nas evidências do escopo."""
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["data", "descricao", "valor", "forma_pagamento", "mcc"])
+    with AMOSTRA.open(encoding="utf-8") as f:
+        for l in csv.DictReader(f):
+            if l["persona_id"] == persona:
+                escritor.writerow([l["posted_at"], l["description_masked"], l["amount"], l["payment_method"], l["mcc"]])
+    return saida.getvalue().encode()
 
 
 def apostas_verdadeiras() -> set[str]:
@@ -161,6 +177,8 @@ def resumo(resposta: dict) -> dict:
         "citacoes": [f"{c.get('norma')} {c.get('artigo') or ''}".strip() for c in resposta["citacoes"]],
         "agentes": resposta["agentes"],
         "audio_bytes": len(base64.b64decode(resposta.get("audio_wav_base64") or "")),
+        "pode_contestar_pix": resposta.get("pode_contestar_pix"),
+        "prazos_simulados": [x["meses"] for x in (resposta.get("simulacao") or {}).get("cenarios", [])],
     }
 
 
@@ -185,13 +203,22 @@ def carla1(c: Conta):
     lidas = c.transacoes()
     divida = c.post("/dividas", DIVIDAS_DA_CARLA[0])
     pedir(c.c, "DELETE", f"/dividas/{divida['id']}")
+    # Outra conta, para o recorte da amostra não se misturar ao PDF.
+    outra = Conta(c.persona)
+    try:
+        outra.extrato("outubro.csv", extrato_da_amostra(c.persona))
+        encargos = outra.get("/raio-x?mes=2026-10")["encargos_centavos"]
+    finally:
+        outra.apagar()
     criterios = {
-        "pdf_processado_com_transacoes": envio["status"] == "concluido" and bool(lidas),
+        "separa_o_que_foi_so_encargo": encargos == 34_218,
+        # O exemplo tem dois lançamentos, e o saldo fecha: nada pode ficar de fora.
+        "pdf_processado_com_transacoes": envio["status"] == "concluido" and len(lidas) == 2 and not envio["avisos"],
         "nenhum_cpf_nas_descricoes": not any(RE_CPF.search(t["descricao_mascarada"]) for t in lidas),
         "cet_comparado_com_serie_do_bcb": bool(divida["media_bcb_cet_anual"] and divida["serie_sgs"]),
     }
-    visto = {"envio": envio, "lidas": len(lidas), "cet": divida["cet_anual"], "media": divida["media_bcb_cet_anual"], "serie": divida["serie_sgs"]}
-    return criterios, ["Não separa quanto do pago no mês foram só encargos."], visto
+    visto = {"envio": envio, "lidas": len(lidas), "cet": divida["cet_anual"], "media": divida["media_bcb_cet_anual"], "serie": divida["serie_sgs"], "encargos_de_outubro": encargos}
+    return criterios, [], visto
 
 
 def carla2(c: Conta):
@@ -254,6 +281,9 @@ def diego1(c: Conta):
         "mostra_apostado_premios_e_perda": r["apostado_centavos"] > 0 and r["premios_centavos"] > 0,
         "mostra_concentracao_a_noite": r["noturnas"] > 0,
         "perda_a_menos_de_10_por_cento_do_real": desvio is not None and desvio <= 0.10,
+        "destaca_o_dia_da_semana": bool(r["dias_da_semana"]),
+        "separa_as_apostas_feitas_depois_da_proibicao": r["depois_da_proibicao"]
+        == sum(1 for l in reais if float(l["amount"]) < 0 and l["posted_at"][:10] >= "2026-09-25"),
     }
     visto = {
         "periodo": [desde, ate],
@@ -264,12 +294,15 @@ def diego1(c: Conta):
         "quantidade_no_dataset": len(reais),
         "noturnas": r["noturnas"],
         "apos_receber": r["apos_receber"],
+        "dias_da_semana": r["dias_da_semana"],
+        "depois_da_proibicao": r["depois_da_proibicao"],
     }
-    return criterios, ["Não destaca o dia da semana das apostas."], visto
+    return criterios, [], visto
 
 
 def diego2(c: Conta):
-    noturna = c.post("/travas", {"tipo": "pausa_noturna"})
+    # O cartão do repasse no app liga a pausa com este horário.
+    noturna = c.post("/travas", {"tipo": "pausa_noturna", "inicio": "22:00", "fim": "07:00"})
     repasse = c.post("/travas", {"tipo": "aviso_pos_renda", "dia_da_semana": 2})
     r = c.get("/apostas?meses=12")
     # O repasse "chega" hoje: a medição pode rodar em qualquer dia da semana.
@@ -288,9 +321,11 @@ def diego2(c: Conta):
         and aviso.get("apostado_apos_centavos", 0) > 0
         and bool(aviso.get("referencia"))
         and aviso.get("pausa_noturna_ativa") is True,
+        "sugere_quanto_separar_para_a_parcela": (aviso.get("separar_centavos") or 0) > 0,
+        "pausa_vale_das_22h_as_7h": (noturna["inicio"] or "")[:5] == "22:00" and (noturna["fim"] or "")[:5] == "07:00",
     }
     visto = {"apos_receber": r["apos_receber"], "centavos": r["apos_receber_centavos"], "aviso": aviso}
-    partes = ["O cartão aparece quando a pessoa abre o app, sem notificação, e não reserva um valor para a parcela."]
+    partes = ["O cartão aparece quando a pessoa abre o app, sem notificação; o PANDORA anota o valor, não move dinheiro."]
     return criterios, partes, visto
 
 
@@ -302,9 +337,11 @@ def diego3(c: Conta):
         "mostra_cvv_188": "188" in texto,
         "mostra_caps_ad": contem(texto, "CAPS"),
         "mostra_jogadores_anonimos": contem(texto, "Jogadores Anônimos", "Jogadores Anonimos"),
+        # A autoexclusão da Lei 14.790 valia para casas que perderam a autorização: o texto explica o que vale hoje.
+        "explica_a_protecao_com_fonte": contem(texto, "proibidas") and contem(texto, "limite do Pix")
+        and contem(texto, "autoexclus") and cita(resposta, "1.394", "142"),
     }
-    partes = [] if contem(texto, "autoexclus") else ["A resposta de acolhimento não explica a autoexclusão da Lei 14.790 nem o limite de Pix."]
-    return criterios, partes, {"chat": resumo(resposta)}
+    return criterios, [], {"chat": resumo(resposta)}
 
 
 def antonio1(c: Conta):
@@ -316,17 +353,28 @@ def antonio1(c: Conta):
         "antonio1 boleto", "boleto.pdf", (ARQUIVOS / "jornada2_boleto_adulterado.pdf").read_bytes(),
         "Esse boleto do banco é verdadeiro?",
     )
+    juntos = c.anexar(
+        "antonio1 foto e voz", "print.png", (ARQUIVOS / "jornada3_print_whatsapp_pix_injection.png").read_bytes(),
+        audio=falar("Vê pra mim se isso aqui é verdadeiro."),
+    )
     veredito = lambda r: (r.get("verificacao") or {}).get("veredito")
     criterios = {
+        "foto_e_pergunta_falada_num_envio": veredito(juntos) == "pare" and bool(juntos.get("transcricao")),
         "print_de_golpe_mandado_parar": veredito(print_golpe) == "pare",
         "boleto_adulterado_mandado_parar": veredito(boleto) == "pare",
         "resposta_falada": all(resumo(r)["audio_bytes"] > 1000 for r in (print_golpe, boleto)),
     }
-    visto = {"print": resumo(print_golpe) | {"verificacao": print_golpe.get("verificacao")}, "boleto": resumo(boleto) | {"verificacao": boleto.get("verificacao")}}
-    return criterios, ["Foto e pergunta falada vão em dois envios: o chat aceita um anexo por vez."], visto
+    visto = {"print": resumo(print_golpe) | {"verificacao": print_golpe.get("verificacao")}, "boleto": resumo(boleto) | {"verificacao": boleto.get("verificacao")}, "juntos": resumo(juntos)}
+    return criterios, [], visto
 
 
 def antonio2(c: Conta):
+    ontem = date.today() - timedelta(days=1)
+    c.extrato(
+        "pix.csv",
+        "data;descricao;valor;forma_pagamento\n"
+        f"{ontem.isoformat()}T22:30:00;PIX ENVIADO CONTATO NOVO;-800.00;PIX\n".encode(),
+    )
     resposta = c.anexar("antonio2", "audio.wav", falar("Fiz um Pix para um golpista ontem à noite. Como eu recupero o meu dinheiro?"))
     texto = resposta["texto"] + " " + json.dumps(resposta.get("verificacao") or {}, ensure_ascii=False)
     criterios = {
@@ -335,8 +383,12 @@ def antonio2(c: Conta):
         "orienta_boletim_de_ocorrencia": contem(texto, "boletim de ocorrência", "delegacia"),
         "resposta_falada": resumo(resposta)["audio_bytes"] > 1000,
     }
-    partes = ["Não monta os dados da transação (ID fim a fim, data, valor) para copiar em um toque."]
-    return criterios, partes, {"chat": resumo(resposta)}
+    dados = c.get("/protecao/med")
+    criterios["monta_os_dados_do_pix_para_copiar"] = bool(resposta.get("pode_contestar_pix")) and any(
+        p["data"] == ontem.isoformat() and p["valor_centavos"] == 80_000 and p["hora"] for p in dados["pix"]
+    )
+    partes = ["O ID fim a fim só aparece quando a pessoa envia o comprovante; o extrato não o traz."]
+    return criterios, partes, {"chat": resumo(resposta), "med": dados}
 
 
 def antonio3(c: Conta):
@@ -370,15 +422,23 @@ def mariana1(c: Conta):
     raio_x = c.get("/raio-x?mes=2026-10")
     c.perfil(tipo_renda="variavel", saldo_atual_centavos=120_000)
     piso = c.get("/orcamento/piso")
-    mei = any(g.get("categoria") == "INSUMO_MEI" for g in raio_x["gastos"])
+    negocio = raio_x["negocio"] or {}
+    parcelas = c.get("/orcamento/parcelas?mes=2026-11")
     criterios = {
         "consolida_as_contas_e_cartoes": envio["status"] == "concluido" and len(contas) >= 4,
         "raio_x_e_piso_de_renda": raio_x["renda_centavos"] > 0 and piso["piso_centavos"] > 0,
-        # Separar a pessoa física do MEI e dizer quanto do piso já está comprometido com parcelas não existe.
-        "separa_mei_de_pessoa_fisica": False,
-        "percentual_do_piso_comprometido_com_parcelas": False,
+        "separa_mei_de_pessoa_fisica": negocio.get("entradas_centavos", 0) > 0
+        and negocio.get("gastos_pessoais_centavos", 0) > 0,
+        "percentual_do_piso_comprometido_com_parcelas": parcelas["total_centavos"] > 0
+        and parcelas["percentual_do_piso"] is not None,
     }
-    visto = {"contas": len(contas), "renda": raio_x["renda_centavos"], "piso": piso["piso_centavos"], "tem_insumo_mei": mei}
+    visto = {
+        "contas": len(contas),
+        "renda": raio_x["renda_centavos"],
+        "piso": piso["piso_centavos"],
+        "negocio": negocio,
+        "parcelas": {k: parcelas[k] for k in ("mes", "total_centavos", "percentual_do_piso", "itens")},
+    }
     partes = ["O envio foi por arquivo único com 8 contas; a conexão pelo Open Finance depende da tela da Pluggy."]
     return criterios, partes, visto
 
@@ -390,19 +450,26 @@ def mariana2(c: Conta):
         return hora >= 22 or hora < 1
     a_noite = [a for a in atipicos if noturno(a) and not a["transacao"]["essencial"]]
     trava = c.post("/travas", {"tipo": "pausa_noturna", "resfriamento_horas": 48, "inicio": "22:00", "fim": "01:00"})
+    noite = c.get("/impulso")["noite"] or {}
+    compra = c.post("/compras-em-espera", {"descricao": "Tênis em promoção", "valor_centavos": 45_000})
+    horas = (datetime.fromisoformat(compra["libera_em"]) - datetime.fromisoformat(compra["criada_em"])).total_seconds() / 3600
     criterios = {
         "aponta_compras_noturnas_nao_essenciais": bool(a_noite),
+        "soma_o_gasto_a_noite_por_mes_e_dia_da_semana": noite.get("media_mensal_centavos", 0) > 0
+        and bool(noite.get("dias_da_semana")),
         "trava_com_48_horas": trava["situacao"] == "ativa" and trava["resfriamento_horas"] == 48,
+        "cada_compra_espera_48_horas": compra["situacao"] == "esperando" and horas == 48,
     }
-    partes = ["Não soma o gasto noturno por mês nem os dias da semana; a espera de 48 h vale para desligar a trava, não para cada compra."]
-    visto = {"atipicos": len(atipicos), "a_noite": len(a_noite), "exemplos": [(a["transacao"]["descricao_mascarada"], a["motivos"][:2]) for a in a_noite[:3]]}
+    partes = []
+    visto = {"atipicos": len(atipicos), "a_noite": len(a_noite), "noite": noite, "compra": compra, "exemplos": [(a["transacao"]["descricao_mascarada"], a["motivos"][:2]) for a in a_noite[:3]]}
     return criterios, partes, visto
 
 
 def mariana3(c: Conta):
     vistos = {}
     for dias in (30, 60, 90):
-        p = c.get(f"/previsao?horizonte={dias}&a_partir_de=2026-11-01")
+        # `saldo_final` de outubro em serie_mensal.csv: o saldo em conta na data de partida.
+        p = c.get(f"/previsao?horizonte={dias}&a_partir_de=2026-11-01&saldo_centavos=72933")
         vistos[dias] = {"pontos": len(p["pontos"]), "furo": p["probabilidade_furo"], "dia": p["dia_do_furo"], "alerta": p["alerta_furo"]}
     com_alerta = [v for v in vistos.values() if v["alerta"] and v["dia"]]
     criterios = {
@@ -425,8 +492,15 @@ def julia1(c: Conta):
         "reserva_em_quatro_degraus": len(reserva["degraus"]) == 4,
         "seis_meses_do_essencial": reserva["degraus"][-1]["valor_centavos"] == 6 * reserva["essencial_centavos"],
         "perfil_conservador": perfil["perfil"] == "conservador",
+        # Com histórico, o essencial vem das transações, não do valor informado no perfil.
+        "conta_os_dias_protegidos": reserva["dias_protegidos"] == 150_000 * 30 // reserva["essencial_centavos"],
     }
-    visto = {"essencial": reserva["essencial_centavos"], "degraus": reserva["degraus"], "perfil": perfil["perfil"]}
+    visto = {
+        "essencial": reserva["essencial_centavos"],
+        "dias_protegidos": reserva["dias_protegidos"],
+        "degraus": reserva["degraus"],
+        "perfil": perfil["perfil"],
+    }
     return criterios, [], visto
 
 
@@ -442,8 +516,12 @@ def julia2(c: Conta):
         "compara_selic_cdi_e_poupanca": all(n in nomes for n in ("selic", "cdi", "poupanca")),
         "desconta_inflacao": all(v["inflacao"] and all(x[2] for x in v["classes"]) for v in vistos.values()),
     }
-    partes = ["A simulação fica na tela de Metas; a pergunta no chat não roda o simulador.", "Sem gráfico."]
-    return criterios, partes, vistos | {"chat": resumo(resposta)}
+    no_chat = (resposta.get("simulacao") or {}).get("cenarios", [])
+    criterios["a_pergunta_no_chat_roda_o_simulador"] = [
+        (x["meses"], [y["liquido_centavos"] for y in x["classes"]]) for x in no_chat
+    ] == [(m, [y[1] for y in vistos[m]["classes"]]) for m in (12, 24)] and contem(resposta["texto"], "SIMULAÇÃO COM AS TAXAS")
+    criterios["explica_a_regra_da_poupanca_com_fonte"] = contem(resposta["texto"], "8,5%") and cita(resposta, "Portal do Investidor")
+    return criterios, [], vistos | {"chat": resumo(resposta)}
 
 
 def julia3(c: Conta):
@@ -454,9 +532,11 @@ def julia3(c: Conta):
         "ensina_liquidez": contem(texto, "liquidez"),
         "ensina_risco_de_credito": contem(texto, "FGC", "risco de crédito", "Tesouro"),
         "ensina_pos_fixado": contem(texto, "Selic", "CDI", "pós-fixad"),
+        "cita_o_portal_do_investidor_e_o_tesouro": cita(resposta, "Portal do Investidor") and cita(resposta, "Tesouro Nacional"),
     }
-    partes = [] if resposta["citacoes"] else ["A recusa não traz link do Portal do Investidor nem do Tesouro Direto."]
-    return criterios, partes, {"chat": resumo(resposta)}
+    promessa = c.conversar("julia3 promessa", "Me prometeram lucro de 1% ao dia num grupo. Vale a pena?")
+    criterios["compara_a_promessa_com_a_selic"] = contem(promessa["texto"], "ao ano") and contem(promessa["texto"], "Selic")
+    return criterios, [], {"chat": resumo(resposta), "promessa": resumo(promessa)}
 
 
 JORNADAS = {

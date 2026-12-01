@@ -10,20 +10,31 @@ from fastapi import APIRouter, Query
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
     AvisoDoRepasseSaida,
+    ComprasANoiteSaida,
+    ComprometidoSaida,
+    CompromissoSaida,
+    ContaQuePesaSaida,
+    ContestacaoDePixSaida,
+    DiaDaSemanaSaida,
+    FuroDeCaixaSaida,
     Horizonte,
+    ImpulsoSaida,
     LancamentoAtipico,
     LancamentoRecorrente,
     MesDeApostasSaida,
     PisoDeRendaSaida,
+    PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
     ReferenciaDoRepasse,
     ResumoApostas,
+    SemanaDeComprasSaida,
     SituacaoDoRepasse,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
+from pandora_api.dominio.med import PRAZO_DO_MED_DIAS
 
 previsao = APIRouter(tags=["previsao"], responses=respostas(401, 409))
 protecao = APIRouter(tags=["protecao"], responses=respostas(401))
@@ -44,8 +55,17 @@ def obter_previsao(
             description="Padrão: hoje. Só entram os lançamentos anteriores a esta data.",
         ),
     ] = None,
+    saldo_centavos: Annotated[
+        int | None,
+        Query(
+            ge=-100_000_000_000,
+            le=100_000_000_000,
+            description="Saldo na data de partida. Sem ele, vale o saldo do perfil quando a partida é hoje.",
+        ),
+    ] = None,
 ) -> Previsao:
-    p = c.diagnostico.previsao(usuario.id, horizonte.value, a_partir_de)
+    p = c.diagnostico.previsao(usuario.id, horizonte.value, a_partir_de, saldo_centavos)
+    hoje = c.diagnostico.hoje()
     return Previsao(
         horizonte_dias=horizonte,
         pontos=[
@@ -63,6 +83,16 @@ def obter_previsao(
         saldo_informado=p.saldo_informado,
         probabilidade_furo=p.probabilidade_de_furo,
         dia_do_furo=p.dia_do_furo,
+        furo=p.furo
+        and FuroDeCaixaSaida(
+            data=p.furo.data,
+            falta_centavos=p.furo.falta_centavos,
+            dias_de_antecedencia=(p.furo.data - hoje).days,
+            causas=[
+                ContaQuePesaSaida(descricao=x.descricao, valor_centavos=x.valor_centavos, data=x.data)
+                for x in p.furo.causas
+            ],
+        ),
         alerta_furo=p.alerta,
         recorrentes=[
             LancamentoRecorrente(
@@ -78,6 +108,41 @@ def obter_previsao(
     )
 
 
+@previsao.get(
+    "/orcamento/parcelas", summary="Quanto de um mês que vem já está comprometido com parcelas (RF13)"
+)
+def obter_parcelas(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    mes: Annotated[
+        str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="Padrão: o mês que vem.")
+    ] = None,
+) -> ComprometidoSaida:
+    r = c.diagnostico.parcelas_comprometidas(usuario.id, mes)
+    return ComprometidoSaida(
+        mes=r.mes,
+        total_centavos=r.total_centavos,
+        piso_centavos=r.piso_centavos,
+        percentual_do_piso=r.percentual_do_piso,
+        itens=[CompromissoSaida.model_validate(i) for i in r.itens],
+        calculo=calculo(r.entradas),
+    )
+
+
+@protecao.get(
+    "/impulso",
+    summary="Compras não essenciais das 22h à 1h e o resumo da semana (RF11)",
+    description="Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.",
+)
+def obter_impulso(usuario: UsuarioDep, c: ConteinerDep) -> ImpulsoSaida:
+    r = c.diagnostico.impulso(usuario.id)
+    return ImpulsoSaida(
+        noite=r.noite and ComprasANoiteSaida.model_validate(r.noite),
+        semana=r.semana and SemanaDeComprasSaida.model_validate(r.semana),
+        calculo=calculo(r.entradas),
+    )
+
+
 @previsao.get("/orcamento/piso", summary="Orçamento pelo piso de renda, para renda que varia (RF13)")
 def obter_piso_de_renda(usuario: UsuarioDep, c: ConteinerDep) -> PisoDeRendaSaida:
     p = c.diagnostico.piso_de_renda(usuario.id)
@@ -89,6 +154,22 @@ def obter_piso_de_renda(usuario: UsuarioDep, c: ConteinerDep) -> PisoDeRendaSaid
         disponivel_no_piso_centavos=p.disponivel_no_piso_centavos,
         sobra_dos_meses_bons_centavos=p.sobra_dos_meses_bons_centavos,
         calculo=calculo(p.entradas),
+    )
+
+
+@protecao.get(
+    "/protecao/med",
+    summary="Dados dos Pix recentes para pedir a devolução (MED, RF08)",
+    description=(
+        "Os Pix enviados que ainda estão no prazo, tirados dos extratos, para a pessoa copiar no pedido ao banco. "
+        "O PANDORA não envia o pedido. Pede consentimento para `diagnostico_financeiro`."
+    ),
+    responses=respostas(403),
+)
+def dados_do_med(usuario: UsuarioDep, c: ConteinerDep) -> ContestacaoDePixSaida:
+    pix = c.contestacao.pix_no_prazo(usuario.id)
+    return ContestacaoDePixSaida(
+        prazo_dias=PRAZO_DO_MED_DIAS, pix=[PixParaContestarSaida.model_validate(p) for p in pix]
     )
 
 
@@ -114,6 +195,9 @@ def obter_apostas(
         apos_receber=r.apos_receber,
         apos_receber_centavos=r.apos_receber_centavos,
         dias_desde_a_ultima=r.dias_desde_a_ultima,
+        dias_da_semana=[DiaDaSemanaSaida.model_validate(d) for d in r.dias_da_semana],
+        depois_da_proibicao=r.depois_da_proibicao,
+        depois_da_proibicao_centavos=r.depois_da_proibicao_centavos,
         meses=[
             MesDeApostasSaida(
                 mes=m.mes,
@@ -154,6 +238,7 @@ def obter_aviso_do_repasse(usuario: UsuarioDep, c: ConteinerDep) -> SituacaoDoRe
                 tipo=ref.tipo, valor_centavos=ref.valor_centavos, credor=ref.credor, categoria=ref.categoria
             ),
             proporcao_pct=a.proporcao_pct,
+            separar_centavos=a.separar_centavos,
             pausa_noturna_ativa=a.pausa_noturna_ativa,
             calculo=calculo(a.entradas),
         )

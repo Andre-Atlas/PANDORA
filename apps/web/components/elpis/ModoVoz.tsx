@@ -14,13 +14,15 @@ export const DURACAO_MAXIMA_S = 60;
 interface Props {
   onGravado: (audio: File) => void;
   onCancelar: () => void;
+  /** Nome da foto ou do PDF que vai junto com a gravação. */
+  junto?: string;
 }
 
 /**
  * Tela 4c: grava a pergunta pelo microfone. O áudio só sai do aparelho quando a
  * pessoa toca para terminar; cancelar descarta tudo.
  */
-export function ModoVoz({ onGravado, onCancelar }: Props) {
+export function ModoVoz({ onGravado, onCancelar, junto }: Props) {
   const { CabecalhoElpis, Elpis: Medalhao, BotaoVoz, Botao } = usePandora();
   const [gravando, setGravando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -112,6 +114,7 @@ export function ModoVoz({ onGravado, onCancelar }: Props) {
         </h1>
         <Medalhao tamanho={248} estado={gravando ? "ouvindo" : undefined} />
         <Erro>{erro}</Erro>
+        {junto ? <p className="pd-apoio">A sua pergunta vai junto com o arquivo {junto}.</p> : null}
         {gravando ? (
           <>
             <p className="pd-apoio">

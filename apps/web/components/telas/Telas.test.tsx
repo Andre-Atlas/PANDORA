@@ -6,7 +6,20 @@ import { INTERVALO_MS, PAUSA_MS } from "@/components/elpis/usePreparo";
 import { CHAVE_CRISE } from "@/components/crise/CriseProvider";
 import { entregarAElpis } from "@/lib/elpis/entrega";
 import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
-import { AVISO_WEB, comSessao, CONFERENCIA, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
+import {
+  AVISO_WEB,
+  comSessao,
+  CONFERENCIA,
+  DADOS_DO_MED,
+  ETAPAS,
+  FONTE,
+  FONTE_WEB,
+  json,
+  LICAO,
+  RESPOSTA,
+  SIMULACAO_NA_CONVERSA,
+  simularApi,
+} from "@/test/apiFalsa";
 import { renderizar } from "@/test/renderizar";
 import { Elpis } from "./Elpis";
 import { Licao } from "./Licao";
@@ -197,6 +210,33 @@ describe("Elpis", () => {
     expect((api.chamadas[0].corpo as FormData).has("pergunta")).toBe(false);
   });
 
+  it("desenha a simulação que a pergunta pediu, com todos os valores escritos", async () => {
+    simularApi({ "POST /chat": () => json({ ...RESPOSTA, simulacao: SIMULACAO_NA_CONVERSA }) });
+    await renderizar(<Elpis />);
+    await perguntar("Quanto R$ 500 por mês viram em 1 ano?");
+    const lista = await screen.findByRole("list", { name: "Resultado em 1 ano" });
+    expect(lista).toHaveTextContent(/Títulos Selic.*6\.341,20/);
+    expect(lista).toHaveTextContent(/Poupança.*6\.193,55/);
+  });
+
+  it("em golpe com Pix, mostra os dados só quando a pessoa pede e copia com um toque", async () => {
+    const api = simularApi({
+      "POST /chat": () => json({ ...RESPOSTA, pode_contestar_pix: true }),
+      "GET /protecao/med": () => json(DADOS_DO_MED),
+    });
+    const pessoa = userEvent.setup();
+    await renderizar(<Elpis />);
+    await pessoa.type(screen.getByRole("textbox", { name: "Pergunte à Elpis" }), "Caí num golpe{Enter}");
+    const abrir = await screen.findByText("Dados do Pix para pedir a devolução");
+    expect(api.chamadas.map((c) => c.rota)).toEqual(["POST /chat"]);
+    await pessoa.click(abrir);
+    expect(await screen.findByRole("list", { name: "Pix enviados no prazo" })).toHaveTextContent("Pedir até 27/01/2027");
+    await pessoa.click(screen.getByRole("button", { name: "Copiar" }));
+    expect(await screen.findByText("Copiado.")).toBeInTheDocument();
+    const copiado = await navigator.clipboard.readText();
+    expect(copiado).toMatch(/^Pix de R\$\s350,00 em 08\/11\/2026 às 14:30, para PIX LOJA$/);
+  });
+
   it("recusa arquivo acima de 5 MB sem chamar a API", async () => {
     const api = simularApi({});
     await renderizar(<Elpis />);
@@ -265,6 +305,25 @@ describe("Elpis por voz", () => {
     expect((corpo.get("arquivo") as File).type).toBe("audio/webm");
     expect(corpo.get("gerar_audio")).toBe("true");
     expect(soltar).toHaveBeenCalled();
+  });
+
+  it("manda a foto junto com a pergunta falada", async () => {
+    comMicrofone(async () => ({ getTracks: () => [{ stop: soltar }] }));
+    const api = simularApi({ "POST /chat/anexos": () => json(RESPOSTA) });
+    await renderizar(<Elpis />);
+    await userEvent.upload(
+      screen.getByLabelText("Foto, PDF ou áudio para a Elpis"),
+      new File(["x"], "print.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Falar com Elpis" }));
+    expect(screen.getByText(/vai junto com o arquivo print\.png/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Parar de gravar" }));
+
+    expect(await screen.findByText("Arquivo: print.png")).toBeInTheDocument();
+    const corpo = api.chamadas[0].corpo as FormData;
+    expect((corpo.get("arquivo") as File).name).toBe("print.png");
+    expect((corpo.get("audio") as File).name).toBe("pergunta.webm");
+    expect(screen.queryByRole("group", { name: "Arquivo anexado" })).not.toBeInTheDocument();
   });
 
   it("cancelar descarta a gravação e solta o microfone", async () => {

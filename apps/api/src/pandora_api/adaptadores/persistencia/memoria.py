@@ -8,7 +8,7 @@ from uuid import UUID
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
-from pandora_api.dominio.transacao import Categoria, Transacao
+from pandora_api.dominio.transacao import Categoria, OrigemCategoria, Transacao
 from pandora_api.dominio.usuario import Sessao, Usuario
 
 
@@ -103,6 +103,12 @@ class TransacoesEmMemoria:
 
     def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
         return [t for i in ids if (t := self.por_id(usuario_id, i)) is not None]
+
+    def corrigidas_pela_pessoa(self, usuario_id: UUID) -> list[Transacao]:
+        return sorted(
+            (t for t in self._do_usuario(usuario_id) if t.origem_categoria == OrigemCategoria.PESSOA),
+            key=lambda t: (t.data_hora, str(t.id)),
+        )
 
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
         chaves = [
@@ -210,6 +216,10 @@ class TravasEmMemoria(_PorId):
 
 
 class MetasEmMemoria(_PorId):
+    pass
+
+
+class EsperasEmMemoria(_PorId):
     pass
 
 

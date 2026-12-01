@@ -79,6 +79,7 @@ export const RESPOSTA: RespostaChat = {
   origem_resposta: "corpus",
   bloqueio_cvm: false,
   resumo_falado: "",
+  pode_contestar_pix: false,
 };
 
 export const ETAPAS: EtapaTrilha[] = [
@@ -151,6 +152,7 @@ export const RAIO_X: RaioX = {
   renda_centavos: 285000,
   minimo_existencial_centavos: 95000,
   folga_centavos: 190000,
+  encargos_centavos: 0,
   gastos: [{ categoria: "MORADIA", total_centavos: 95000, essencial_centavos: 95000 }],
   calculo: {
     fonte: "motor_deterministico",
@@ -227,6 +229,7 @@ export const RESERVA: Reserva = {
   guardado_centavos: 50000,
   guardado_informado: true,
   essencial_centavos: 95000,
+  dias_protegidos: 15,
   degraus: [{ prazo: "1 mês", valor_centavos: 95000, nivel: "0.5263", meses_para_completar: null }],
   calculo: CALCULO,
 };
@@ -269,6 +272,9 @@ export const APOSTAS: ResumoApostas = {
   apos_receber_centavos: 20000,
   dias_desde_a_ultima: 6,
   meses: [],
+  dias_da_semana: [{ dia: 2, quantidade: 4, valor_centavos: 40000, percentual: "100.0" }],
+  depois_da_proibicao: 0,
+  depois_da_proibicao_centavos: 0,
   operadoras: ["BET EXEMPLO"],
   transacoes: [],
   aviso_legal: "Apostas de quota fixa estão proibidas.",
@@ -311,4 +317,44 @@ export const CONFERENCIA: Conferencia = {
   roteiro_med: ["1. Acione o MED no seu banco."],
   prazo_med_dias: 80,
   explicacao: "Os dígitos verificadores não conferem.",
+};
+
+const classe = (id: "titulo_selic" | "poupanca", nome: string, liquido: number) => ({
+  classe: id,
+  nome,
+  garantia: "Garantia",
+  taxa_mensal_percentual: "1.0000",
+  bruto_centavos: liquido,
+  imposto_centavos: 0,
+  liquido_centavos: liquido,
+  poder_de_compra_centavos: null,
+});
+
+export const SIMULACAO_NA_CONVERSA = {
+  aporte_mensal_centavos: 50_000,
+  valor_inicial_centavos: 0,
+  cenarios: [
+    {
+      meses: 12,
+      aportado_centavos: 600_000,
+      classes: [classe("titulo_selic", "Títulos Selic", 634_120), classe("poupanca", "Poupança", 619_355)],
+      inflacao_anual_percentual: "4.50",
+      avisos: [],
+      calculo: { entradas: [] },
+    },
+  ],
+};
+
+export const DADOS_DO_MED = {
+  prazo_dias: 80,
+  pix: [
+    {
+      transacao_id: "t-1",
+      data: "2026-11-08",
+      hora: "14:30:00",
+      valor_centavos: 35_000,
+      destino: "PIX LOJA",
+      pedir_ate: "2027-01-27",
+    },
+  ],
 };

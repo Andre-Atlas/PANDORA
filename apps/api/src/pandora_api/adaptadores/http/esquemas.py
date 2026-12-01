@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
+from pandora_api.dominio.espera import Decisao, SituacaoDaEspera
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
@@ -186,6 +187,15 @@ class GastoPorCategoria(Esquema):
     essencial_centavos: int = Field(description="Parte do total que é Mínimo Existencial.")
 
 
+class NegocioDoMesSaida(Esquema):
+    entradas_centavos: int = Field(description="Recebido de clientes do MEI.")
+    saidas_centavos: int = Field(description="Guia do MEI e insumos.")
+    guia_centavos: int
+    resultado_centavos: int
+    entradas_pessoais_centavos: int
+    gastos_pessoais_centavos: int
+
+
 class RaioX(Esquema):
     mes: str = Field(pattern=r"^\d{4}-\d{2}$", examples=["2026-10"])
     renda_centavos: int
@@ -193,6 +203,12 @@ class RaioX(Esquema):
         description="Soma dos gastos essenciais do mês. Protegido: nenhum plano mexe nesse valor."
     )
     folga_centavos: int = Field(description="Renda menos Mínimo Existencial. Negativa quando o essencial não cabe.")
+    encargos_centavos: int = Field(
+        description="Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição."
+    )
+    negocio: NegocioDoMesSaida | None = Field(
+        None, description="Dinheiro do MEI separado do pessoal; nulo sem guia do MEI nem recebimento de cliente."
+    )
     gastos: list[GastoPorCategoria] = Field(
         description="Da maior para a menor. Sem RENDA, TRANSFERENCIA (inclui pagar a fatura inteira) e INVESTIMENTO."
     )
@@ -375,6 +391,19 @@ class LancamentoRecorrente(Esquema):
     proximas: list[date]
 
 
+class ContaQuePesaSaida(Esquema):
+    descricao: str
+    valor_centavos: int = Field(description="Quanto sai.")
+    data: date
+
+
+class FuroDeCaixaSaida(Esquema):
+    data: date
+    falta_centavos: int = Field(description="Quanto separar para o saldo previsto não ficar negativo.")
+    dias_de_antecedencia: int = Field(description="De hoje até o furo; negativo quando a partida é no passado.")
+    causas: list[ContaQuePesaSaida] = Field(description="As maiores contas esperadas antes do furo.")
+
+
 class Previsao(Esquema):
     horizonte_dias: Horizonte
     pontos: list[PontoPrevisao]
@@ -385,10 +414,58 @@ class Previsao(Esquema):
         le=1,
         description="Com saldo informado: chance de ficar negativo. Sem ele: de as saídas passarem as entradas.",
     )
-    dia_do_furo: date | None = Field(description="Só vem quando o saldo atual foi informado.")
+    dia_do_furo: date | None = Field(description="Só vem quando o saldo de partida foi informado.")
+    furo: FuroDeCaixaSaida | None = None
     alerta_furo: str | None = Field(None, description="Texto sem culpar a pessoa.")
     recorrentes: list[LancamentoRecorrente]
     observacoes: list[str]
+    calculo: Calculo
+
+
+class DiaDaSemanaSaida(Esquema):
+    dia: int = Field(ge=0, le=6, description="0 = segunda … 6 = domingo.")
+    quantidade: int
+    valor_centavos: int
+    percentual: Decimal = Field(description="Parte do total.")
+
+
+class CompromissoSaida(Esquema):
+    descricao: str
+    valor_centavos: int
+    parcela: int | None = Field(description="Número da parcela no mês, quando vem do extrato.")
+    total: int | None
+    origem: Literal["extrato", "divida"]
+
+
+class ComprometidoSaida(Esquema):
+    mes: str
+    total_centavos: int
+    piso_centavos: int | None
+    percentual_do_piso: Decimal | None
+    itens: list[CompromissoSaida] = Field(description="Do maior valor para o menor.")
+    calculo: Calculo
+
+
+class ComprasANoiteSaida(Esquema):
+    meses: list[str]
+    quantidade: int
+    total_centavos: int
+    media_mensal_centavos: int
+    dias_da_semana: list[DiaDaSemanaSaida] = Field(description="Pelo dia em que a noite começou.")
+    com_horario: int
+    sem_horario: int = Field(description="Compras sem hora no extrato, fora da conta da noite.")
+
+
+class SemanaDeComprasSaida(Esquema):
+    desde: date
+    ate: date
+    total_centavos: int
+    media_semanal_centavos: int | None
+
+
+class ImpulsoSaida(Esquema):
+    noite: ComprasANoiteSaida | None = Field(description="Das 22h à 1h. Nulo sem compras com hora em mês fechado.")
+    semana: SemanaDeComprasSaida | None = Field(description="Os 7 dias até o lançamento mais recente.")
     calculo: Calculo
 
 
@@ -427,6 +504,9 @@ class ResumoApostas(Esquema):
     apos_receber: int = Field(description="Até 24 h depois de uma entrada de renda.")
     apos_receber_centavos: int
     dias_desde_a_ultima: int | None
+    dias_da_semana: list[DiaDaSemanaSaida] = Field(description="Dias com apostas, do maior valor para o menor.")
+    depois_da_proibicao: int = Field(description="Envios para apostas desde 25/09/2026 (MP 1.394/2026).")
+    depois_da_proibicao_centavos: int
     meses: list[MesDeApostasSaida]
     operadoras: list[str]
     transacoes: list[TransacaoSaida] = Field(description="As 100 mais recentes.")
@@ -457,12 +537,29 @@ class AvisoDoRepasseSaida(Esquema):
     apostado_apos_centavos: int = Field(description="Até 24 h depois dos últimos recebimentos comparados.")
     referencia: ReferenciaDoRepasse | None
     proporcao_pct: int | None = Field(description="Apostado como percentual do valor de referência.")
+    separar_centavos: int | None = Field(
+        description="Quanto separar agora para o valor de referência, sem passar do que entrou."
+    )
     pausa_noturna_ativa: bool
     calculo: Calculo
 
 
 class SituacaoDoRepasse(Esquema):
     aviso: AvisoDoRepasseSaida | None = Field(description="Nulo quando não há o que avisar agora.")
+
+
+class PixParaContestarSaida(Esquema):
+    transacao_id: UUID
+    data: date
+    hora: time | None = Field(description="Nula quando o extrato só informa o dia.")
+    valor_centavos: int
+    destino: str = Field(description="Como aparece no extrato, sem dado pessoal.")
+    pedir_ate: date
+
+
+class ContestacaoDePixSaida(Esquema):
+    prazo_dias: int = Field(description="Prazo para pedir a devolução, contado da data do Pix.")
+    pix: list[PixParaContestarSaida] = Field(description="Os Pix enviados ainda no prazo, do mais novo ao mais antigo.")
 
 
 class TravaEntrada(Esquema):
@@ -552,10 +649,48 @@ class DegrauDaReserva(Esquema):
     meses_para_completar: int | None
 
 
+class CompraEmEsperaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    descricao: str = Field(min_length=1, max_length=80)
+    valor_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)]
+
+
+class DecisaoDaCompra(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    decisao: Decisao
+
+
+class CompraEmEsperaSaida(Esquema):
+    id: UUID
+    descricao: str
+    valor_centavos: int
+    criada_em: datetime
+    libera_em: datetime
+    situacao: SituacaoDaEspera
+    decidida_em: datetime | None
+    cabe_no_mes: bool | None = Field(description="Se o valor cabe no que sobra no mês. Nulo sem orçamento.")
+
+
+class SobraDoMesSaida(Esquema):
+    folga_centavos: int = Field(description="Renda menos gastos essenciais.")
+    parcelas_centavos: int
+    metas_centavos: int = Field(description="O que as metas com prazo pedem por mês.")
+    livre_centavos: int
+
+
+class ComprasEmEsperaSaida(Esquema):
+    itens: list[CompraEmEsperaSaida]
+    sobra: SobraDoMesSaida | None
+    calculo: Calculo
+
+
 class ReservaSaida(Esquema):
     guardado_centavos: int
     guardado_informado: bool
     essencial_centavos: int
+    dias_protegidos: int = Field(description="Dias de gastos essenciais que o guardado já cobre, com mês de 30 dias.")
     degraus: list[DegrauDaReserva]
     calculo: Calculo
 
@@ -681,10 +816,21 @@ class VerificacaoSaida(Esquema):
     )
     roteiro_med: list[str] = Field(description="Passo a passo para pedir a devolução de um Pix (MED).")
     prazo_med_dias: int
+    id_fim_a_fim: str | None = Field(
+        None, description="Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
+    )
 
 
 class ConferenciaSaida(VerificacaoSaida):
     explicacao: str = Field(description="O mesmo resultado em texto corrido.")
+
+
+class SimulacaoNaConversa(Esquema):
+    """A projeção que a mensagem pediu, para desenhar junto da resposta (RF14)."""
+
+    aporte_mensal_centavos: int
+    valor_inicial_centavos: int
+    cenarios: list[SimulacaoSaida] = Field(description="Um por prazo, do mais curto para o mais longo.")
 
 
 class RespostaChat(Esquema):
@@ -712,6 +858,10 @@ class RespostaChat(Esquema):
     resumo_falado: str = Field("", description="Versão curta da resposta, para ser lida em voz alta.")
     audio_wav_base64: str | None = Field(None, description="A resposta falada (WAV), quando pedida e disponível.")
     verificacao: VerificacaoSaida | None = Field(None, description="Conferência do documento enviado, se houve um.")
+    pode_contestar_pix: bool = Field(
+        False, description="Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`)."
+    )
+    simulacao: SimulacaoNaConversa | None = Field(None, description="Vem quando a mensagem pede uma projeção.")
 
 
 # --- Trilha ----------------------------------------------------------------

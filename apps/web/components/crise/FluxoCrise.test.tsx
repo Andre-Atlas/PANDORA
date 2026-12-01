@@ -44,7 +44,7 @@ describe("fluxo de crise", () => {
     expect(titulo).toHaveFocus();
     expect(document.title).toBe("Apoio · PANDORA");
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Meta do mês/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Meta do mês/)).not.toBeVisible();
   });
 
   it("liga para o CVV, abre a página oficial do CAPS e mostra a emergência", async () => {
@@ -67,9 +67,27 @@ describe("fluxo de crise", () => {
 
     expect(screen.queryByRole("heading", tituloCrise)).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeInTheDocument();
-    expect(screen.getByText(/Meta do mês/)).toBeInTheDocument();
+    expect(screen.getByText(/Meta do mês/)).toBeVisible();
     expect(sessionStorage.getItem(CHAVE_CRISE)).toBeNull();
     expect(document.title).toBe("Guardião · PANDORA");
+  });
+
+  it("o que a pessoa estava fazendo continua ali na volta", async () => {
+    render(
+      <PandoraProvider>
+        <CriseProvider>
+          <CascaApp>
+            <input aria-label="Rascunho" />
+            <LinkApoio />
+          </CascaApp>
+        </CriseProvider>
+      </PandoraProvider>,
+    );
+    await userEvent.type(await screen.findByLabelText("Rascunho"), "não terminei de escrever");
+    await userEvent.click(screen.getByRole("button", { name: /Precisa de apoio agora\?/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Voltar quando eu quiser" }));
+
+    expect(screen.getByLabelText("Rascunho")).toHaveValue("não terminei de escrever");
   });
 
   it("recarregar a página não tira a pessoa da tela de apoio", async () => {

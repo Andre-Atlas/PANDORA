@@ -101,6 +101,28 @@ describe("Início", () => {
     expect(autorizacao).toBe("Bearer token-de-teste");
   });
 
+  it("separa os encargos e o dinheiro do MEI", async () => {
+    apiComMes(TRANSACOES, {
+      "GET /raio-x": () =>
+        json({
+          ...RAIO_X,
+          encargos_centavos: 34_218,
+          negocio: {
+            entradas_centavos: 500_000,
+            saidas_centavos: 19_590,
+            guia_centavos: 7_590,
+            resultado_centavos: 480_410,
+            entradas_pessoais_centavos: 0,
+            gastos_pessoais_centavos: 115_000,
+          },
+        }),
+    });
+    await renderizar();
+    expect(await screen.findByText(/foi só encargo/)).toHaveTextContent(/R\$\s342,18/);
+    expect(screen.getByRole("heading", { name: "Seu MEI separado de você" })).toBeInTheDocument();
+    expect(screen.getByText(/^R\$\s4\.804,10$/)).toBeInTheDocument();
+  });
+
   it("em mês sem gasto essencial, explica o que falta em vez de mostrar R$ 0,00 protegido", async () => {
     apiComMes(TRANSACOES, {
       "GET /raio-x": () =>
@@ -219,6 +241,7 @@ describe("Início", () => {
       apostado_apos_centavos: 32_000,
       referencia: { tipo: "parcela", valor_centavos: 45_000, credor: "Moto", categoria: null },
       proporcao_pct: 71,
+      separar_centavos: 45_000,
       pausa_noturna_ativa: false,
       calculo: { fonte: "motor_deterministico", entradas: [{ nome: "Entrou em 11/11/2026", valor: "R$ 1.120,00" }] },
     };
@@ -229,6 +252,7 @@ describe("Início", () => {
         ligada = true;
         return json(TRAVA, 201);
       },
+      "POST /metas": () => json({}, 201),
     });
     await renderizar();
 
@@ -239,6 +263,20 @@ describe("Início", () => {
     expect(await screen.findByText("Sua pausa noturna já está ligada.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ligar a pausa noturna" })).not.toBeInTheDocument();
     expect(api.chamadas.filter((c) => c.rota === "POST /travas")).toHaveLength(1);
+    expect(api.chamadas.find((c) => c.rota === "POST /travas")?.corpo).toEqual({
+      tipo: "pausa_noturna",
+      resfriamento_horas: 24,
+      inicio: "22:00",
+      fim: "07:00",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: /Separar R\$\s450,00/ }));
+    expect(await screen.findByText(/Anotado em Metas como separado/)).toBeInTheDocument();
+    expect(api.chamadas.find((c) => c.rota === "POST /metas")?.corpo).toEqual({
+      nome: "Separado: parcela (Moto)",
+      alvo_centavos: 45_000,
+      guardado_centavos: 45_000,
+    });
   });
 
   it("lembra a trava que está valendo e abre Metas e a conta", async () => {

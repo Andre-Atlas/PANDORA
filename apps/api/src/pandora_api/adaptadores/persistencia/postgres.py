@@ -16,6 +16,7 @@ from psycopg_pool import ConnectionPool
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
+from pandora_api.dominio.espera import CompraEmEspera, Decisao
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
@@ -288,6 +289,15 @@ class TransacoesPostgres:
             ).fetchall()
         return [self._de_linha(linha) for linha in linhas]
 
+    def corrigidas_pela_pessoa(self, usuario_id: UUID) -> list[Transacao]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND origem_categoria = %s "
+                "ORDER BY data_hora, id",
+                (usuario_id, OrigemCategoria.PESSOA.value),
+            ).fetchall()
+        return [self._de_linha(linha) for linha in linhas]
+
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
         with self._banco.conexao() as con:
             return con.execute(
@@ -486,6 +496,14 @@ class TravasPostgres(_VariosPorPessoa):
 
 class MetasPostgres(_VariosPorPessoa):
     tabela, tipo, colunas = "metas", Meta, _colunas(Meta)
+
+
+class EsperasPostgres(_VariosPorPessoa):
+    tabela, tipo, colunas = "compras_em_espera", CompraEmEspera, _colunas(CompraEmEspera)
+
+    def _de_linha(self, linha: dict) -> CompraEmEspera:
+        decisao = linha["decisao"]
+        return CompraEmEspera(**{**linha, "decisao": Decisao(decisao) if decisao else None})
 
 
 class PerfisPostgres(_UmPorPessoa):

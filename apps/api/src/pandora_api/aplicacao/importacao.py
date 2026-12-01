@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -19,6 +20,8 @@ from pandora_api.portas.ingestao import Classificacao, ClassificadorTransacoes
 from pandora_api.portas.repositorios import RepositorioTransacoes
 
 PREFIXO_OPEN_FINANCE = "openfinance:"
+NUNCA_APRENDIDAS = frozenset({Categoria.APOSTAS_BETS, Categoria.FRAUDE_SUSPEITA})
+"""O que o modelo reconhece como aposta ou golpe continua valendo: uma correção antiga não esconde um novo."""
 
 
 @dataclass(frozen=True)
@@ -70,10 +73,16 @@ class Importador:
         return self._transacoes.remover_das_contas(usuario_id, prefixo)
 
     def _guardar_novas(self, usuario_id: UUID, lidas: list[TransacaoLida], ids: list[UUID]) -> None:
+        if not lidas:
+            return
         classificacoes = self._classificador.classificar(lidas)
+        aprendidas = {_mesma_descricao(t): t for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)}
         self._transacoes.adicionar(
             usuario_id,
-            [_transacao(i, lida, c) for i, lida, c in zip(ids, lidas, classificacoes, strict=True)],
+            [
+                _como_a_pessoa_ensinou(_transacao(i, lida, c), aprendidas)
+                for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
+            ],
         )
 
     def _dos_meses(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> list[Transacao]:
@@ -87,6 +96,20 @@ class Importador:
             if not t.conta_id.startswith(PREFIXO_OPEN_FINANCE)
         )
         return sum((de_arquivo & Counter(_dia_e_valor(t) for t in lidas)).values())
+
+
+def _mesma_descricao(t: Transacao) -> tuple[bool, str]:
+    """A descrição sem o número da parcela, no mesmo sentido (entrada ou saída)."""
+    texto = re.sub(r"\bPARC(ELA)?\s*\d{1,2}/\d{1,2}\b|\b\d{1,2}/\d{1,2}\b", " ", t.descricao_mascarada.upper())
+    return t.valor_centavos > 0, " ".join(texto.split())
+
+
+def _como_a_pessoa_ensinou(nova: Transacao, aprendidas: dict[tuple[bool, str], Transacao]) -> Transacao:
+    """A correção de um lançamento vale para os próximos com a mesma descrição (RF02)."""
+    anterior = aprendidas.get(_mesma_descricao(nova))
+    if anterior is None or nova.categoria in NUNCA_APRENDIDAS:
+        return nova
+    return nova.corrigida_pela_pessoa(anterior.categoria, anterior.essencial)
 
 
 def _chave(t: Transacao | TransacaoLida) -> tuple:

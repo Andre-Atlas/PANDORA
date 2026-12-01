@@ -10,7 +10,7 @@ import anthropic
 import httpx
 from langchain_core.language_models.chat_models import BaseChatModel
 
-from pandora_rag.agents import classificadores
+from pandora_rag.agents import classificadores, secoes_fixas
 from pandora_rag.agents.langgraph_tools import (
     criar_tool_analista,
     criar_tool_coach,
@@ -46,7 +46,12 @@ from pandora_rag.agents.tools import (
     simular_estrategias_divida,
 )
 from pandora_rag.agents.voz import compilar_resumo_falado_tts
-from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, RE_CITACAO, Resposta
+from pandora_rag.generate.answer import (
+    MENSAGEM_ABSTENCAO,
+    RE_CITACAO,
+    Citacao,
+    Resposta,
+)
 from pandora_rag.generate.gateway import Gateway, OrcamentoExcedido
 from pandora_rag.generate.pii import mascarar
 from pandora_rag.retrieve.hybrid import Retriever
@@ -700,6 +705,8 @@ def _montar_blocos_sintese(
         titulo_cvm, _, corpo_cvm = bloco_cvm.partition("\n")
         secoes.append((titulo_cvm.rstrip(":"), corpo_cvm))
 
+    secoes.extend(estado.secoes_fixas)
+
     blocos_numerados = [f"{i}. {titulo}:\n{corpo}" for i, (titulo, corpo) in enumerate(secoes, start=1)]
 
     if estado.evidencias is not None:
@@ -954,7 +961,10 @@ class OrquestradorAgent:
             cvm_ativo or _tem_conteudo_de_especialista(estado)
         )
         resumo_orq_llm = ""
-        if chat_model is not None and not (modo_revisao or abstev or crise_ativa or cvm_ativo or fraude_ativa or resposta):
+        com_texto_fixo = bool(resposta or estado.secoes_fixas)
+        if chat_model is not None and not (
+            modo_revisao or abstev or crise_ativa or cvm_ativo or fraude_ativa or com_texto_fixo
+        ):
             resumo_secoes = "\n".join(
                 " | ".join(s.splitlines()[:2]) for s in secoes[:3]
             )[:450]
@@ -992,7 +1002,7 @@ class OrquestradorAgent:
             fontes = _linha_de_fontes(estado)
             rascunho = "\n\n".join(b for b in (rascunho, fontes) if b)
 
-        reescrever = gateway is not None and modelo and chat_model is None and not resposta
+        reescrever = gateway is not None and modelo and chat_model is None and not com_texto_fixo
         if reescrever and not modo_revisao and not crise_ativa and not abstev:
             rascunho_externo = rascunho.replace(nome, "[USUARIO]") if nome else rascunho
             rascunho_externo, _ = mascarar(rascunho_externo)
@@ -1475,6 +1485,9 @@ class EducadorAgent:
             )
             return estado
 
+        if self._acompanhar_com_texto_fixo(estado, retriever, consulta_limpa):
+            return estado
+
         if redator is not None and self._deve_redigir(estado, consulta_limpa):
             if _basta_responder_com_os_numeros(estado, consulta_limpa):
                 estado.evidencias = EvidenciaNormativa()
@@ -1575,6 +1588,21 @@ class EducadorAgent:
         return estado
 
 
+    def _acompanhar_com_texto_fixo(self, estado: EstadoMultiagente, retriever: Retriever, consulta: str) -> bool:
+        """Proteção contra apostas, critérios, promessa de ganho e simulação: texto fixo com as próprias fontes."""
+        registros = getattr(retriever, "registros", None) or []
+        secoes, fontes, resumo = secoes_fixas.montar(estado, consulta, registros)
+        if not secoes:
+            return False
+        estado.secoes_fixas = secoes
+        estado.resumo_fixo = resumo
+        citacoes = [_citacao_do_agente(c) for c in fontes]
+        self._registrar_evidencia(
+            estado,
+            EvidenciaNormativa(queries_executadas=[consulta], hits_aprovados=len(citacoes), citacoes=citacoes),
+        )
+        return True
+
     def _deve_redigir(self, estado: EstadoMultiagente, consulta: str) -> bool:
         """Crise e pedido de recomendação têm texto fixo; documento suspeito não é julgado por modelo."""
         if not consulta.strip() or _tem_documento(estado):
@@ -1600,20 +1628,7 @@ class EducadorAgent:
         estado.modelo_resposta = resposta.modelo or None
         estado.origem_resposta = resposta.origem_resposta
         estado.aviso_resposta = resposta.aviso
-        citacoes = [
-            CitacaoAgente(
-                n=c.n,
-                norma=c.norma,
-                artigo=c.artigo,
-                link=c.link,
-                trecho=mascarar(c.trecho)[0],
-                pagina=c.pagina,
-                ressalva=c.ressalva,
-                origem=c.origem,
-                consultado_em=c.consultado_em,
-            )
-            for c in resposta.citacoes
-        ]
+        citacoes = [_citacao_do_agente(c) for c in resposta.citacoes]
         self._registrar_evidencia(
             estado,
             EvidenciaNormativa(queries_executadas=[consulta], hits_aprovados=len(citacoes), citacoes=citacoes),
@@ -1638,6 +1653,20 @@ class EducadorAgent:
                 "tool_calls": [],
             },
         )
+
+
+def _citacao_do_agente(c: Citacao) -> CitacaoAgente:
+    return CitacaoAgente(
+        n=c.n,
+        norma=c.norma,
+        artigo=c.artigo,
+        link=c.link,
+        trecho=mascarar(c.trecho)[0],
+        pagina=c.pagina,
+        ressalva=c.ressalva,
+        origem=c.origem,
+        consultado_em=c.consultado_em,
+    )
 
 
 class ComplianceAgent:

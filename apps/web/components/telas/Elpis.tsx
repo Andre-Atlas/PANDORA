@@ -28,7 +28,10 @@ export const SUGESTOES = [
 export function Elpis() {
   const conversa = useConversa();
   const [ouvindo, setOuvindo] = useState(false);
+  // Fica aqui, e não na conversa, para o arquivo escolhido não se perder no modo voz.
+  const [anexo, setAnexo] = useState<File | null>(null);
   const { perguntar } = conversa;
+  const documento = anexo && !ehAudio(anexo) ? anexo : null;
 
   // O que a pessoa começou no Início (pergunta digitada ou toque no microfone).
   useEffect(() => {
@@ -42,26 +45,36 @@ export function Elpis() {
 
   return ouvindo ? (
     <ModoVoz
+      junto={documento?.name}
       onCancelar={() => setOuvindo(false)}
       onGravado={(audio) => {
         setOuvindo(false);
-        perguntar({ arquivo: audio, voz: true });
+        if (documento) {
+          setAnexo(null);
+          perguntar({ arquivo: documento, audio, voz: true });
+        } else perguntar({ arquivo: audio, voz: true });
       }}
     />
   ) : (
-    <Conversa {...conversa} onVoz={() => setOuvindo(true)} />
+    <Conversa {...conversa} anexo={anexo} setAnexo={setAnexo} onVoz={() => setOuvindo(true)} />
   );
 }
 
-type ConversaProps = ReturnType<typeof useConversa> & { onVoz: () => void };
+const ehAudio = (arquivo: File) =>
+  arquivo.type.startsWith("audio/") || /\.(wav|ogg|webm|m4a|mp3)$/i.test(arquivo.name);
 
-function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: ConversaProps) {
+type ConversaProps = ReturnType<typeof useConversa> & {
+  anexo: File | null;
+  setAnexo: (arquivo: File | null) => void;
+  onVoz: () => void;
+};
+
+function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, anexo, setAnexo, onVoz }: ConversaProps) {
   const { CabecalhoElpis, Balao, Friso, Botao } = usePandora();
   const router = useRouter();
   const preparar = usePreparo();
   const fim = useRef<HTMLDivElement>(null);
   const seletor = useRef<HTMLInputElement>(null);
-  const [anexo, setAnexo] = useState<File | null>(null);
   const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null);
 
   useEffect(() => {
@@ -102,7 +115,7 @@ function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: Conver
             {m.autor === "voce" ? (
               <Balao autor="voce">
                 {m.pedido.voz ? "Pergunta falada" : m.pedido.texto}
-                {m.pedido.arquivo && !m.pedido.voz ? (
+                {m.pedido.arquivo && (!m.pedido.voz || m.pedido.audio) ? (
                   <span className="app-linha-propria">Arquivo: {m.pedido.arquivo.name}</span>
                 ) : null}
               </Balao>
@@ -158,7 +171,10 @@ function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: Conver
         <Erro>{erroDoAnexo}</Erro>
         {anexo ? (
           <div className="app-anexo" role="group" aria-label="Arquivo anexado">
-            <p>{anexo.name}: escreva a pergunta e envie, ou mande só o arquivo.</p>
+            <p>
+              {anexo.name}: {ehAudio(anexo) ? "escreva a pergunta" : "escreva ou fale a pergunta"} e envie, ou mande só
+              o arquivo.
+            </p>
             <div className="app-acoes">
               <Botao variante="secundario" desativado={ocupada} onClick={() => enviar({ arquivo: anexo })}>
                 Enviar arquivo

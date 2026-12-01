@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
 from pandora_api.adaptadores.http.esquemas import ExtratoSaida, PaginaTransacoes, RaioX, TransacaoSaida
+from pandora_api.dominio.encargos import e_encargo
 from pandora_api.dominio.extrato import TAMANHO_MAXIMO_BYTES
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, FormaPagamento, OrigemCategoria, Transacao
 from pandora_api.exportar_openapi import gerar
 
 AMOSTRA = Path(__file__).resolve().parents[3] / "docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv"
@@ -18,6 +22,14 @@ def _carla() -> bytes:
     """As 6 linhas da Carla na amostra sintética do repositório (outubro de 2026)."""
     linhas = AMOSTRA.read_text(encoding="utf-8").splitlines()
     return "\n".join([linhas[0], *[x for x in linhas[1:] if x.split(",")[1] == "carla_34"]]).encode()
+
+
+def _transacao(descricao: str, valor: int) -> Transacao:
+    momento = datetime(2026, 10, 10, 9, tzinfo=FUSO_DA_PESSOA)
+    return Transacao(
+        uuid4(), "conta", momento, valor, FormaPagamento.PIX, descricao, None,
+        Categoria.DIVIDA_JUROS, OrigemCategoria.MODELO, 1.0, "teste", False,
+    )
 
 
 @pytest.fixture
@@ -50,6 +62,7 @@ def test_fluxo_do_upload_ao_raio_x(com_consentimento):
         "ALIMENTACAO": (62050, 62050),
     }
     assert [g.categoria for g in raio_x.gastos][0] == "DIVIDA_JUROS", "da maior para a menor"
+    assert raio_x.encargos_centavos == 34218, "só o encargo; o pagamento mínimo e a parcela ficam fora"
     assert raio_x.calculo.fonte == "motor_deterministico"
     assert {"Renda do mês": "R$ 2.850,00"}.items() <= {e.nome: e.valor for e in raio_x.calculo.entradas}.items()
 
@@ -178,3 +191,23 @@ def test_contrato_documenta_os_erros_do_raio_x():
     assert "404" in caminhos["/extratos/{extrato_id}"]["get"]["responses"]
     assert "404" in caminhos["/transacoes/{transacao_id}/categoria"]["patch"]["responses"]
     assert "501" not in caminhos["/raio-x"]["get"]["responses"], "o Raio-X já está implementado"
+
+
+@pytest.mark.parametrize(
+    ("descricao", "valor", "esperado"),
+    [
+        ("ENCARGOS ROTATIVO + IOF CARTAO", -34218, True),
+        ("JUROS E IOF CHEQUE ESPECIAL", -2370, True),
+        ("MULTA E JUROS MORA CONTA ATRASADA", -3056, True),
+        ("Tarifa pacote de serviços", -3990, True),
+        ("ANUIDADE CARTÃO 03/12", -1500, True),
+        ("PAGAMENTO MINIMO FATURA CARTAO ROTATIVO", -43370, False),
+        ("PARCELA EMPRESTIMO PESSOAL 07/24", -48000, False),
+        ("MULTA DE TRANSITO DETRAN", -19500, False),
+        ("COMPRA LOJA 3X SEM JUROS", -9000, False),
+        ("TARIFA ONIBUS BILHETE", -500, False),
+        ("ESTORNO IOF", 120, False),
+    ],
+)
+def test_encargo_e_reconhecido_pela_descricao(descricao, valor, esperado):
+    assert e_encargo(_transacao(descricao, valor)) is esperado

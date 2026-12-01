@@ -55,6 +55,14 @@ class AvisoDoRepasse:
     pausa_noturna_ativa: bool
     entradas: tuple[Entrada, ...]
 
+    @property
+    def separar_centavos(self) -> int | None:
+        """Quanto separar agora para o valor comparado, sem passar do que entrou."""
+        if self.referencia is None:
+            return None
+        valor = self.referencia.valor_centavos
+        return valor if self.entrada_centavos is None else min(valor, self.entrada_centavos)
+
 
 def avisar(
     transacoes: Sequence[Transacao],

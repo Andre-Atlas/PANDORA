@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Campo } from "@/components/Campos";
 import { Erro } from "@/components/Estados";
+import { SepararValor } from "@/components/SepararValor";
 import { useAcao } from "@/components/useCarregar";
 import { NOME_DA_CATEGORIA } from "@/lib/api/categorias";
 import { ligarTrava } from "@/lib/api/cliente";
@@ -30,10 +33,12 @@ export function CartaoDoRepasse({ aviso, onPausaLigada }: { aviso: AvisoDoRepass
   const acao = useAcao();
   const entrou = aviso.entrada_centavos != null && aviso.data_da_entrada != null;
   const frase = comparacao(aviso);
+  const [inicio, setInicio] = useState("22:00");
+  const [fim, setFim] = useState("07:00");
 
   const ligarPausa = () =>
     void acao.executar(async () => {
-      await ligarTrava({ tipo: "pausa_noturna", resfriamento_horas: 24 });
+      await ligarTrava({ tipo: "pausa_noturna", resfriamento_horas: 24, inicio, fim });
       onPausaLigada();
     });
 
@@ -55,15 +60,29 @@ export function CartaoDoRepasse({ aviso, onPausaLigada }: { aviso: AvisoDoRepass
       ) : (
         <p>Você pediu este lembrete. Antes de decidir qualquer gasto, separe o que já tem destino.</p>
       )}
-      <p>
-        {aviso.pausa_noturna_ativa
-          ? "Sua pausa noturna já está ligada."
-          : "A pausa noturna lembra você das 23h às 3h e leva 24 horas para desligar."}
-      </p>
-      {aviso.pausa_noturna_ativa ? null : (
-        <Botao desativado={acao.enviando} onClick={ligarPausa}>
-          Ligar a pausa noturna
-        </Botao>
+      {aviso.separar_centavos ? (
+        <SepararValor
+          centavos={aviso.separar_centavos}
+          para={
+            aviso.referencia?.tipo === "parcela"
+              ? `parcela (${aviso.referencia.credor})`
+              : NOME_DA_CATEGORIA[aviso.referencia!.categoria!].toLowerCase()
+          }
+        />
+      ) : null}
+      {aviso.pausa_noturna_ativa ? (
+        <p>Sua pausa noturna já está ligada.</p>
+      ) : (
+        <>
+          <p>A pausa noturna lembra você no horário abaixo e leva 24 horas para desligar.</p>
+          <div className="app-formulario">
+            <Campo rotulo="Pausa começa às" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+            <Campo rotulo="Pausa termina às" type="time" value={fim} onChange={(e) => setFim(e.target.value)} />
+          </div>
+          <Botao desativado={acao.enviando} onClick={ligarPausa}>
+            Ligar a pausa noturna
+          </Botao>
+        </>
       )}
       <Botao variante="secundario" onClick={() => router.push(ROTA_DIVIDAS)}>
         Ver minhas contas

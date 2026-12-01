@@ -1,6 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { CartoesDeFonte, TextoComCitacoes } from "@/components/CitacoesResposta";
+import { useCrise } from "@/components/crise/CriseProvider";
+import { DadosDoMed } from "@/components/DadosDoMed";
+import { GraficoDaSimulacao } from "@/components/elpis/GraficoDaSimulacao";
 import type { RespostaChat, Verificacao } from "@/lib/api/tipos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -22,6 +26,13 @@ export function RespostaElpis({
   falar: boolean;
 }) {
   const { Balao, Selo } = usePandora();
+  const { ativa: emCrise } = useCrise();
+  const audio = useRef<HTMLAudioElement>(null);
+  // A conversa escondida pela tela de apoio continua montada: o áudio não pode seguir tocando por trás.
+  useEffect(() => {
+    const tocando = audio.current;
+    return () => tocando?.pause();
+  }, []);
   const base = `elpis-${id}`;
   const veredito = resposta.verificacao ? VEREDITOS[resposta.verificacao.veredito] : null;
   return (
@@ -57,9 +68,10 @@ export function RespostaElpis({
         // Sem legenda à parte: o texto inteiro da resposta está logo acima.
         // eslint-disable-next-line jsx-a11y/media-has-caption
         <audio
+          ref={audio}
           className="app-audio"
           controls
-          autoPlay={falar}
+          autoPlay={falar && !emCrise}
           aria-label="Resposta em áudio"
           src={`data:audio/wav;base64,${resposta.audio_wav_base64}`}
         />
@@ -72,7 +84,9 @@ export function RespostaElpis({
           {resposta.aviso}
         </p>
       ) : null}
+      {resposta.simulacao ? <GraficoDaSimulacao simulacao={resposta.simulacao} /> : null}
       <CartoesDeFonte citacoes={resposta.citacoes} base={base} />
+      {resposta.pode_contestar_pix ? <DadosDoMed idFimAFim={resposta.verificacao?.id_fim_a_fim} /> : null}
     </Balao>
   );
 }

@@ -43,6 +43,52 @@ describe("Metas e previsão", () => {
     expect(await screen.findByText(/informe sua renda no perfil/)).toBeInTheDocument();
   });
 
+  it("diz o dia, o valor e a causa do furo, as parcelas do mês que vem e os dias protegidos", async () => {
+    const simulada = api({
+      "GET /previsao": () =>
+        json({
+          ...PREVISAO,
+          saldo_informado: true,
+          dia_do_furo: "2026-12-10",
+          alerta_furo: "O saldo pode ficar negativo.",
+          furo: {
+            data: "2026-12-10",
+            falta_centavos: 62000,
+            dias_de_antecedencia: 9,
+            causas: [{ descricao: "PAGTO FATURA CARTAO", valor_centavos: 130000, data: "2026-12-10" }],
+          },
+        }),
+      "GET /orcamento/piso": () =>
+        json({
+          meses: ["2026-10", "2026-11"],
+          piso_centavos: 200000,
+          tipica_centavos: 250000,
+          essencial_centavos: 150000,
+          disponivel_no_piso_centavos: 50000,
+          sobra_dos_meses_bons_centavos: 50000,
+          calculo: RESERVA.calculo,
+        }),
+      "GET /orcamento/parcelas": () =>
+        json({
+          mes: "2027-01",
+          total_centavos: 136000,
+          piso_centavos: 200000,
+          percentual_do_piso: "68.0",
+          itens: [{ descricao: "LOJA", valor_centavos: 136000, parcela: 6, total: 10, origem: "extrato" }],
+          calculo: RESERVA.calculo,
+        }),
+      "POST /metas": () => json({}, 201),
+    });
+    await renderizar(<Metas />);
+    expect(await screen.findByText(/Falta cerca de/)).toHaveTextContent(/R\$\s620,00 em .*daqui a 9 dias/);
+    expect(screen.getByText("PAGTO FATURA CARTAO")).toBeInTheDocument();
+    expect(await screen.findByText(/já estão comprometidos/)).toHaveTextContent(/68% da renda de um mês fraco/);
+    expect(screen.getByText(/de gastos essenciais protegidos/)).toHaveTextContent("15 dias");
+    await userEvent.click(screen.getByRole("button", { name: /Separar R\$\s620,00/ }));
+    expect(await screen.findByText(/Anotado em Metas/)).toBeInTheDocument();
+    expect(simulada.chamadas.find((c) => c.rota === "POST /metas")?.corpo).toMatchObject({ alvo_centavos: 62000 });
+  });
+
   it("pede outro horizonte à API", async () => {
     const simulada = api();
     await renderizar(<Metas />);

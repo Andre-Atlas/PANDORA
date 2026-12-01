@@ -171,6 +171,30 @@ class ResumoApostasContexto(BaseModel):
     """Enviado de madrugada ou nas 24 h depois de receber, sem contar duas vezes."""
 
 
+class ClasseSimulada(BaseModel):
+    """Resultado de uma classe de renda fixa numa simulação já calculada por quem chamou."""
+
+    classe: Literal["titulo_selic", "renda_fixa_cdi", "poupanca"]
+    nome: str = Field(max_length=80)
+    liquido: float = Field(ge=0)
+    poder_de_compra: float | None = Field(default=None, ge=0)
+
+
+class CenarioSimulado(BaseModel):
+    meses: int = Field(ge=1, le=360)
+    aportado: float = Field(ge=0)
+    classes: list[ClasseSimulada] = Field(min_length=1, max_length=3)
+
+
+class SimulacaoContexto(BaseModel):
+    """A simulação que a pergunta pede, calculada pela API com as séries do Banco Central (RNF03)."""
+
+    aporte_mensal: float = Field(ge=0)
+    valor_inicial: float = Field(default=0.0, ge=0)
+    inflacao_anual_pct: float | None = None
+    cenarios: list[CenarioSimulado] = Field(min_length=1, max_length=3)
+
+
 class ContextoPessoa(BaseModel):
     """Dados reais de quem pergunta, enviados por quem chama o grafo. O grafo não busca dados por conta própria.
 
@@ -184,6 +208,7 @@ class ContextoPessoa(BaseModel):
     diagnostico: DiagnosticoFinanceiro | None = None
     plano: PlanoReestruturacao | None = None
     apostas: ResumoApostasContexto | None = None
+    simulacao: SimulacaoContexto | None = None
 
     @property
     def tem_dados(self) -> bool:
@@ -248,6 +273,8 @@ class ExtracaoVisualQuarantinada(BaseModel):
     linha_digitavel_visivel: str | None = None
     sinais_engenharia_social: list[str] = Field(default_factory=list)
     possui_instrucao_oculta_suspeita: bool = False
+    id_fim_a_fim: str | None = None
+    """Identificador do Pix lido por regra no texto do comprovante; não é perguntado ao modelo."""
 
 
 class LancamentoExtratoVLM(BaseModel):
@@ -391,6 +418,10 @@ class EstadoMultiagente(BaseModel):
     """Falso quando quem exibe a resposta mostra as fontes à parte: o texto leva só as referências [n]."""
     resposta_fundamentada: str = ""
     """Resposta à pergunta, redigida a partir das fontes recuperadas, com citações [n]."""
+    secoes_fixas: list[tuple[str, str]] = Field(default_factory=list)
+    """Seções de texto fixo (título e corpo) que a síntese acrescenta, com citações já numeradas."""
+    resumo_fixo: str = ""
+    """Versão curta das seções fixas para ser falada."""
     modelo_resposta: str | None = None
     origem_resposta: Literal["corpus", "web", "misto"] = "corpus"
     aviso_resposta: str | None = None

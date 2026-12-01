@@ -124,6 +124,8 @@ def compilar_resumo_falado_tts(estado: EstadoMultiagente) -> str:
             "Pelas regras da CVM, eu não faço recomendação específica de ativos ou bancos. "
             "Compare sempre liquidez diária, proteção do FGC ou Tesouro Nacional e rendimento atrelado à Selic ou ao CDI."
         )
+    if estado.resumo_fixo:
+        return mascarar(estado.resumo_fixo)[0]
     if estado.inspecao_fraude and estado.inspecao_fraude.fraude_detectada:
         base_seg = (
             "Atenção: pare e não pague nem faça novas transferências. "

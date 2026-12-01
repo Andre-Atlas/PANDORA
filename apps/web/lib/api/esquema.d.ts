@@ -455,6 +455,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orcamento/parcelas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quanto de um mês que vem já está comprometido com parcelas (RF13) */
+        get: operations["obter_parcelas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orcamento/piso": {
         parameters: {
             query?: never;
@@ -464,6 +481,46 @@ export interface paths {
         };
         /** Orçamento pelo piso de renda, para renda que varia (RF13) */
         get: operations["obter_piso_de_renda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/impulso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compras não essenciais das 22h à 1h e o resumo da semana (RF11)
+         * @description Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.
+         */
+        get: operations["obter_impulso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/protecao/med": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dados dos Pix recentes para pedir a devolução (MED, RF08)
+         * @description Os Pix enviados que ainda estão no prazo, tirados dos extratos, para a pessoa copiar no pedido ao banco. O PANDORA não envia o pedido. Pede consentimento para `diagnostico_financeiro`.
+         */
+        get: operations["dados_do_med"];
         put?: never;
         post?: never;
         delete?: never;
@@ -583,6 +640,48 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/compras-em-espera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compras anotadas pela Regra das 48 Horas (RF11) */
+        get: operations["listar_compras_em_espera"];
+        put?: never;
+        /**
+         * Anotar uma compra para decidir em 48 horas
+         * @description O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.
+         */
+        post: operations["anotar_compra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras-em-espera/{compra_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apagar uma anotação de compra */
+        delete: operations["apagar_compra"];
+        options?: never;
+        head?: never;
+        /**
+         * Registrar a decisão sobre uma compra
+         * @description Desistir vale a qualquer hora; `comprou` só depois das 48 horas.
+         */
+        patch: operations["decidir_compra"];
         trace?: never;
     };
     "/perfil": {
@@ -742,7 +841,7 @@ export interface paths {
         put?: never;
         /**
          * Perguntar à Elpis com foto, PDF ou áudio
-         * @description Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.
+         * @description Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. Com uma foto ou PDF, `audio` pode levar a pergunta falada, no mesmo limite. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.
          */
         post: operations["perguntar_com_anexo"];
         delete?: never;
@@ -887,6 +986,11 @@ export interface components {
              * @description Apostado como percentual do valor de referência.
              */
             proporcao_pct: number | null;
+            /**
+             * Separar Centavos
+             * @description Quanto separar agora para o valor de referência, sem passar do que entrou.
+             */
+            separar_centavos: number | null;
             /** Pausa Noturna Ativa */
             pausa_noturna_ativa: boolean;
             calculo: components["schemas"]["Calculo"];
@@ -928,6 +1032,11 @@ export interface components {
              * @default false
              */
             gerar_audio: boolean;
+            /**
+             * Audio
+             * @description A pergunta gravada, junto de uma foto ou PDF.
+             */
+            audio?: string | null;
         };
         /** BoletoConferidoSaida */
         BoletoConferidoSaida: {
@@ -1055,6 +1164,109 @@ export interface components {
             /** Detalhe */
             detalhe: string;
         };
+        /** CompraEmEsperaEntrada */
+        CompraEmEsperaEntrada: {
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+        };
+        /** CompraEmEsperaSaida */
+        CompraEmEsperaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            /**
+             * Libera Em
+             * Format: date-time
+             */
+            libera_em: string;
+            situacao: components["schemas"]["SituacaoDaEspera"];
+            /** Decidida Em */
+            decidida_em: string | null;
+            /**
+             * Cabe No Mes
+             * @description Se o valor cabe no que sobra no mês. Nulo sem orçamento.
+             */
+            cabe_no_mes: boolean | null;
+        };
+        /** ComprasANoiteSaida */
+        ComprasANoiteSaida: {
+            /** Meses */
+            meses: string[];
+            /** Quantidade */
+            quantidade: number;
+            /** Total Centavos */
+            total_centavos: number;
+            /** Media Mensal Centavos */
+            media_mensal_centavos: number;
+            /**
+             * Dias Da Semana
+             * @description Pelo dia em que a noite começou.
+             */
+            dias_da_semana: components["schemas"]["DiaDaSemanaSaida"][];
+            /** Com Horario */
+            com_horario: number;
+            /**
+             * Sem Horario
+             * @description Compras sem hora no extrato, fora da conta da noite.
+             */
+            sem_horario: number;
+        };
+        /** ComprasEmEsperaSaida */
+        ComprasEmEsperaSaida: {
+            /** Itens */
+            itens: components["schemas"]["CompraEmEsperaSaida"][];
+            sobra: components["schemas"]["SobraDoMesSaida"] | null;
+            calculo: components["schemas"]["Calculo"];
+        };
+        /** ComprometidoSaida */
+        ComprometidoSaida: {
+            /** Mes */
+            mes: string;
+            /** Total Centavos */
+            total_centavos: number;
+            /** Piso Centavos */
+            piso_centavos: number | null;
+            /** Percentual Do Piso */
+            percentual_do_piso: string | null;
+            /**
+             * Itens
+             * @description Do maior valor para o menor.
+             */
+            itens: components["schemas"]["CompromissoSaida"][];
+            calculo: components["schemas"]["Calculo"];
+        };
+        /** CompromissoSaida */
+        CompromissoSaida: {
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Parcela
+             * @description Número da parcela no mês, quando vem do extrato.
+             */
+            parcela: number | null;
+            /** Total */
+            total: number | null;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "extrato" | "divida";
+        };
         /** ConexaoEntrada */
         ConexaoEntrada: {
             /**
@@ -1131,6 +1343,11 @@ export interface components {
             /** Prazo Med Dias */
             prazo_med_dias: number;
             /**
+             * Id Fim A Fim
+             * @description Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação.
+             */
+            id_fim_a_fim?: string | null;
+            /**
              * Explicacao
              * @description O mesmo resultado em texto corrido.
              */
@@ -1166,6 +1383,34 @@ export interface components {
             /** Ativo */
             ativo: boolean;
         };
+        /** ContaQuePesaSaida */
+        ContaQuePesaSaida: {
+            /** Descricao */
+            descricao: string;
+            /**
+             * Valor Centavos
+             * @description Quanto sai.
+             */
+            valor_centavos: number;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+        };
+        /** ContestacaoDePixSaida */
+        ContestacaoDePixSaida: {
+            /**
+             * Prazo Dias
+             * @description Prazo para pedir a devolução, contado da data do Pix.
+             */
+            prazo_dias: number;
+            /**
+             * Pix
+             * @description Os Pix enviados ainda no prazo, do mais novo ao mais antigo.
+             */
+            pix: components["schemas"]["PixParaContestarSaida"][];
+        };
         /** CorrecaoCategoria */
         CorrecaoCategoria: {
             categoria: components["schemas"]["Categoria"];
@@ -1180,6 +1425,15 @@ export interface components {
             /** Senha */
             senha: string;
         };
+        /**
+         * Decisao
+         * @enum {string}
+         */
+        Decisao: "comprou" | "desistiu";
+        /** DecisaoDaCompra */
+        DecisaoDaCompra: {
+            decisao: components["schemas"]["Decisao"];
+        };
         /** DegrauDaReserva */
         DegrauDaReserva: {
             /** Prazo */
@@ -1193,6 +1447,23 @@ export interface components {
             nivel: string;
             /** Meses Para Completar */
             meses_para_completar: number | null;
+        };
+        /** DiaDaSemanaSaida */
+        DiaDaSemanaSaida: {
+            /**
+             * Dia
+             * @description 0 = segunda … 6 = domingo.
+             */
+            dia: number;
+            /** Quantidade */
+            quantidade: number;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Percentual
+             * @description Parte do total.
+             */
+            percentual: string;
         };
         /**
          * DividaAlteracao
@@ -1385,6 +1656,29 @@ export interface components {
          * @enum {string}
          */
         FormaPagamento: "PIX" | "DEBIT_CARD" | "CREDIT_CARD" | "BOLETO" | "DIRECT_DEBIT" | "OTHER";
+        /** FuroDeCaixaSaida */
+        FuroDeCaixaSaida: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Falta Centavos
+             * @description Quanto separar para o saldo previsto não ficar negativo.
+             */
+            falta_centavos: number;
+            /**
+             * Dias De Antecedencia
+             * @description De hoje até o furo; negativo quando a partida é no passado.
+             */
+            dias_de_antecedencia: number;
+            /**
+             * Causas
+             * @description As maiores contas esperadas antes do furo.
+             */
+            causas: components["schemas"]["ContaQuePesaSaida"][];
+        };
         /** GastoPorCategoria */
         GastoPorCategoria: {
             categoria: components["schemas"]["Categoria"];
@@ -1409,6 +1703,14 @@ export interface components {
          * @enum {integer}
          */
         Horizonte: 30 | 60 | 90;
+        /** ImpulsoSaida */
+        ImpulsoSaida: {
+            /** @description Das 22h à 1h. Nulo sem compras com hora em mês fechado. */
+            noite: components["schemas"]["ComprasANoiteSaida"] | null;
+            /** @description Os 7 dias até o lançamento mais recente. */
+            semana: components["schemas"]["SemanaDeComprasSaida"] | null;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** ItemPlano */
         ItemPlano: {
             /** Posicao */
@@ -1544,6 +1846,27 @@ export interface components {
          * @enum {string}
          */
         Modalidade: "rotativo_cartao" | "cheque_especial" | "credito_pessoal" | "consignado_inss" | "consignado" | "financiamento" | "financiamento_imovel" | "servico_essencial" | "outra";
+        /** NegocioDoMesSaida */
+        NegocioDoMesSaida: {
+            /**
+             * Entradas Centavos
+             * @description Recebido de clientes do MEI.
+             */
+            entradas_centavos: number;
+            /**
+             * Saidas Centavos
+             * @description Guia do MEI e insumos.
+             */
+            saidas_centavos: number;
+            /** Guia Centavos */
+            guia_centavos: number;
+            /** Resultado Centavos */
+            resultado_centavos: number;
+            /** Entradas Pessoais Centavos */
+            entradas_pessoais_centavos: number;
+            /** Gastos Pessoais Centavos */
+            gastos_pessoais_centavos: number;
+        };
         /** OpcaoSuitability */
         OpcaoSuitability: {
             /** Id */
@@ -1694,6 +2017,36 @@ export interface components {
              */
             recebedor?: string | null;
         };
+        /** PixParaContestarSaida */
+        PixParaContestarSaida: {
+            /**
+             * Transacao Id
+             * Format: uuid
+             */
+            transacao_id: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Hora
+             * @description Nula quando o extrato só informa o dia.
+             */
+            hora: string | null;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Destino
+             * @description Como aparece no extrato, sem dado pessoal.
+             */
+            destino: string;
+            /**
+             * Pedir Ate
+             * Format: date
+             */
+            pedir_ate: string;
+        };
         /** Plano */
         Plano: {
             metodo: components["schemas"]["Metodo"];
@@ -1792,9 +2145,10 @@ export interface components {
             probabilidade_furo: number;
             /**
              * Dia Do Furo
-             * @description Só vem quando o saldo atual foi informado.
+             * @description Só vem quando o saldo de partida foi informado.
              */
             dia_do_furo: string | null;
+            furo?: components["schemas"]["FuroDeCaixaSaida"] | null;
             /**
              * Alerta Furo
              * @description Texto sem culpar a pessoa.
@@ -1852,6 +2206,13 @@ export interface components {
              */
             folga_centavos: number;
             /**
+             * Encargos Centavos
+             * @description Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição.
+             */
+            encargos_centavos: number;
+            /** @description Dinheiro do MEI separado do pessoal; nulo sem guia do MEI nem recebimento de cliente. */
+            negocio?: components["schemas"]["NegocioDoMesSaida"] | null;
+            /**
              * Gastos
              * @description Da maior para a menor. Sem RENDA, TRANSFERENCIA (inclui pagar a fatura inteira) e INVESTIMENTO.
              */
@@ -1879,6 +2240,11 @@ export interface components {
             guardado_informado: boolean;
             /** Essencial Centavos */
             essencial_centavos: number;
+            /**
+             * Dias Protegidos
+             * @description Dias de gastos essenciais que o guardado já cobre, com mês de 30 dias.
+             */
+            dias_protegidos: number;
             /** Degraus */
             degraus: components["schemas"]["DegrauDaReserva"][];
             calculo: components["schemas"]["Calculo"];
@@ -1943,6 +2309,14 @@ export interface components {
             audio_wav_base64?: string | null;
             /** @description Conferência do documento enviado, se houve um. */
             verificacao?: components["schemas"]["VerificacaoSaida"] | null;
+            /**
+             * Pode Contestar Pix
+             * @description Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`).
+             * @default false
+             */
+            pode_contestar_pix: boolean;
+            /** @description Vem quando a mensagem pede uma projeção. */
+            simulacao?: components["schemas"]["SimulacaoNaConversa"] | null;
         };
         /** ResultadoDoMetodo */
         ResultadoDoMetodo: {
@@ -2002,6 +2376,18 @@ export interface components {
             apos_receber_centavos: number;
             /** Dias Desde A Ultima */
             dias_desde_a_ultima: number | null;
+            /**
+             * Dias Da Semana
+             * @description Dias com apostas, do maior valor para o menor.
+             */
+            dias_da_semana: components["schemas"]["DiaDaSemanaSaida"][];
+            /**
+             * Depois Da Proibicao
+             * @description Envios para apostas desde 25/09/2026 (MP 1.394/2026).
+             */
+            depois_da_proibicao: number;
+            /** Depois Da Proibicao Centavos */
+            depois_da_proibicao_centavos: number;
             /** Meses */
             meses: components["schemas"]["MesDeApostasSaida"][];
             /** Operadoras */
@@ -2038,6 +2424,23 @@ export interface components {
              */
             ausentes: string[];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** SemanaDeComprasSaida */
+        SemanaDeComprasSaida: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            /** Total Centavos */
+            total_centavos: number;
+            /** Media Semanal Centavos */
+            media_semanal_centavos: number | null;
         };
         /** SessaoSaida */
         SessaoSaida: {
@@ -2103,6 +2506,21 @@ export interface components {
              */
             valor_inicial_centavos: number;
         };
+        /**
+         * SimulacaoNaConversa
+         * @description A projeção que a mensagem pediu, para desenhar junto da resposta (RF14).
+         */
+        SimulacaoNaConversa: {
+            /** Aporte Mensal Centavos */
+            aporte_mensal_centavos: number;
+            /** Valor Inicial Centavos */
+            valor_inicial_centavos: number;
+            /**
+             * Cenarios
+             * @description Um por prazo, do mais curto para o mais longo.
+             */
+            cenarios: components["schemas"]["SimulacaoSaida"][];
+        };
         /** SimulacaoSaida */
         SimulacaoSaida: {
             /** Meses */
@@ -2117,6 +2535,11 @@ export interface components {
             avisos: string[];
             calculo: components["schemas"]["Calculo"];
         };
+        /**
+         * SituacaoDaEspera
+         * @enum {string}
+         */
+        SituacaoDaEspera: "esperando" | "liberada" | "comprada" | "desistida";
         /** SituacaoDoRepasse */
         SituacaoDoRepasse: {
             /** @description Nulo quando não há o que avisar agora. */
@@ -2127,6 +2550,23 @@ export interface components {
          * @enum {string}
          */
         SituacaoTrava: "ativa" | "desligando" | "desligada";
+        /** SobraDoMesSaida */
+        SobraDoMesSaida: {
+            /**
+             * Folga Centavos
+             * @description Renda menos gastos essenciais.
+             */
+            folga_centavos: number;
+            /** Parcelas Centavos */
+            parcelas_centavos: number;
+            /**
+             * Metas Centavos
+             * @description O que as metas com prazo pedem por mês.
+             */
+            metas_centavos: number;
+            /** Livre Centavos */
+            livre_centavos: number;
+        };
         /**
          * StatusConexao
          * @enum {string}
@@ -2360,6 +2800,11 @@ export interface components {
             roteiro_med: string[];
             /** Prazo Med Dias */
             prazo_med_dias: number;
+            /**
+             * Id Fim A Fim
+             * @description Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação.
+             */
+            id_fim_a_fim?: string | null;
         };
     };
     responses: never;
@@ -3644,6 +4089,8 @@ export interface operations {
                 horizonte?: components["schemas"]["Horizonte"];
                 /** @description Padrão: hoje. Só entram os lançamentos anteriores a esta data. */
                 a_partir_de?: string | null;
+                /** @description Saldo na data de partida. Sem ele, vale o saldo do perfil quando a partida é hoje. */
+                saldo_centavos?: number | null;
             };
             header?: never;
             path?: never;
@@ -3658,6 +4105,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Previsao"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_parcelas: {
+        parameters: {
+            query?: {
+                /** @description Padrão: o mês que vem. */
+                mes?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprometidoSaida"];
                 };
             };
             /** @description Unauthorized */
@@ -3721,6 +4220,76 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_impulso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpulsoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    dados_do_med: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestacaoDePixSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4085,6 +4654,215 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_compras_em_espera: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasEmEsperaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    anotar_compra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompraEmEsperaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompraEmEsperaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_compra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compra_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decidir_compra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                compra_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisaoDaCompra"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompraEmEsperaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };

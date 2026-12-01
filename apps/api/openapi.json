@@ -1741,6 +1741,26 @@
               "title": "A Partir De"
             },
             "description": "Padrão: hoje. Só entram os lançamentos anteriores a esta data."
+          },
+          {
+            "name": "saldo_centavos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100000000000,
+                  "minimum": -100000000000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Saldo na data de partida. Sem ele, vale o saldo do perfil quando a partida é hoje.",
+              "title": "Saldo Centavos"
+            },
+            "description": "Saldo na data de partida. Sem ele, vale o saldo do perfil quando a partida é hoje."
           }
         ],
         "responses": {
@@ -1750,6 +1770,85 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Previsao"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orcamento/parcelas": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Quanto de um mês que vem já está comprometido com parcelas (RF13)",
+        "operationId": "obter_parcelas",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Padrão: o mês que vem.",
+              "title": "Mes"
+            },
+            "description": "Padrão: o mês que vem."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprometidoSaida"
                 }
               }
             }
@@ -1820,6 +1919,93 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/impulso": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Compras não essenciais das 22h à 1h e o resumo da semana (RF11)",
+        "description": "Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.",
+        "operationId": "obter_impulso",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpulsoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/protecao/med": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Dados dos Pix recentes para pedir a devolução (MED, RF08)",
+        "description": "Os Pix enviados que ainda estão no prazo, tirados dos extratos, para a pessoa copiar no pedido ao banco. O PANDORA não envia o pedido. Pede consentimento para `diagnostico_financeiro`.",
+        "operationId": "dados_do_med",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestacaoDePixSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -2311,6 +2497,276 @@
               }
             },
             "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/compras-em-espera": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Compras anotadas pela Regra das 48 Horas (RF11)",
+        "operationId": "listar_compras_em_espera",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasEmEsperaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Anotar uma compra para decidir em 48 horas",
+        "description": "O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.",
+        "operationId": "anotar_compra",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompraEmEsperaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraEmEsperaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/compras-em-espera/{compra_id}": {
+      "patch": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Registrar a decisão sobre uma compra",
+        "description": "Desistir vale a qualquer hora; `comprou` só depois das 48 horas.",
+        "operationId": "decidir_compra",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "compra_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Compra Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisaoDaCompra"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraEmEsperaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Apagar uma anotação de compra",
+        "operationId": "apagar_compra",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "compra_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Compra Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -3079,7 +3535,7 @@
           "chat"
         ],
         "summary": "Perguntar à Elpis com foto, PDF ou áudio",
-        "description": "Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.",
+        "description": "Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. Com uma foto ou PDF, `audio` pode levar a pergunta falada, no mesmo limite. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.",
         "operationId": "perguntar_com_anexo",
         "requestBody": {
           "content": {
@@ -3600,6 +4056,18 @@
             "title": "Proporcao Pct",
             "description": "Apostado como percentual do valor de referência."
           },
+          "separar_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Separar Centavos",
+            "description": "Quanto separar agora para o valor de referência, sem passar do que entrou."
+          },
           "pausa_noturna_ativa": {
             "type": "boolean",
             "title": "Pausa Noturna Ativa"
@@ -3616,6 +4084,7 @@
           "apostado_apos_centavos",
           "referencia",
           "proporcao_pct",
+          "separar_centavos",
           "pausa_noturna_ativa",
           "calculo"
         ],
@@ -3706,6 +4175,19 @@
             "type": "boolean",
             "title": "Gerar Audio",
             "default": false
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio",
+            "description": "A pergunta gravada, junto de uma foto ou PDF."
           }
         },
         "type": "object",
@@ -4018,6 +4500,284 @@
         ],
         "title": "ComponenteScore"
       },
+      "CompraEmEsperaEntrada": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Valor Centavos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos"
+        ],
+        "title": "CompraEmEsperaEntrada"
+      },
+      "CompraEmEsperaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "libera_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Libera Em"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaEspera"
+          },
+          "decidida_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidida Em"
+          },
+          "cabe_no_mes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabe No Mes",
+            "description": "Se o valor cabe no que sobra no mês. Nulo sem orçamento."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "descricao",
+          "valor_centavos",
+          "criada_em",
+          "libera_em",
+          "situacao",
+          "decidida_em",
+          "cabe_no_mes"
+        ],
+        "title": "CompraEmEsperaSaida"
+      },
+      "ComprasANoiteSaida": {
+        "properties": {
+          "meses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "media_mensal_centavos": {
+            "type": "integer",
+            "title": "Media Mensal Centavos"
+          },
+          "dias_da_semana": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDaSemanaSaida"
+            },
+            "type": "array",
+            "title": "Dias Da Semana",
+            "description": "Pelo dia em que a noite começou."
+          },
+          "com_horario": {
+            "type": "integer",
+            "title": "Com Horario"
+          },
+          "sem_horario": {
+            "type": "integer",
+            "title": "Sem Horario",
+            "description": "Compras sem hora no extrato, fora da conta da noite."
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "quantidade",
+          "total_centavos",
+          "media_mensal_centavos",
+          "dias_da_semana",
+          "com_horario",
+          "sem_horario"
+        ],
+        "title": "ComprasANoiteSaida"
+      },
+      "ComprasEmEsperaSaida": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/CompraEmEsperaSaida"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "sobra": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SobraDoMesSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "itens",
+          "sobra",
+          "calculo"
+        ],
+        "title": "ComprasEmEsperaSaida"
+      },
+      "ComprometidoSaida": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "piso_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piso Centavos"
+          },
+          "percentual_do_piso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentual Do Piso"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/CompromissoSaida"
+            },
+            "type": "array",
+            "title": "Itens",
+            "description": "Do maior valor para o menor."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "total_centavos",
+          "piso_centavos",
+          "percentual_do_piso",
+          "itens",
+          "calculo"
+        ],
+        "title": "ComprometidoSaida"
+      },
+      "CompromissoSaida": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "parcela": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela",
+            "description": "Número da parcela no mês, quando vem do extrato."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "extrato",
+              "divida"
+            ],
+            "title": "Origem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos",
+          "parcela",
+          "total",
+          "origem"
+        ],
+        "title": "CompromissoSaida"
+      },
       "ConexaoEntrada": {
         "properties": {
           "item_id": {
@@ -4171,6 +4931,18 @@
             "type": "integer",
             "title": "Prazo Med Dias"
           },
+          "id_fim_a_fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Fim A Fim",
+            "description": "Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
+          },
           "explicacao": {
             "type": "string",
             "title": "Explicacao",
@@ -4259,6 +5031,54 @@
         ],
         "title": "ConsentimentoSaida"
       },
+      "ContaQuePesaSaida": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos",
+            "description": "Quanto sai."
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos",
+          "data"
+        ],
+        "title": "ContaQuePesaSaida"
+      },
+      "ContestacaoDePixSaida": {
+        "properties": {
+          "prazo_dias": {
+            "type": "integer",
+            "title": "Prazo Dias",
+            "description": "Prazo para pedir a devolução, contado da data do Pix."
+          },
+          "pix": {
+            "items": {
+              "$ref": "#/components/schemas/PixParaContestarSaida"
+            },
+            "type": "array",
+            "title": "Pix",
+            "description": "Os Pix enviados ainda no prazo, do mais novo ao mais antigo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "prazo_dias",
+          "pix"
+        ],
+        "title": "ContestacaoDePixSaida"
+      },
       "CorrecaoCategoria": {
         "properties": {
           "categoria": {
@@ -4290,6 +5110,27 @@
           "senha"
         ],
         "title": "Credenciais"
+      },
+      "Decisao": {
+        "type": "string",
+        "enum": [
+          "comprou",
+          "desistiu"
+        ],
+        "title": "Decisao"
+      },
+      "DecisaoDaCompra": {
+        "properties": {
+          "decisao": {
+            "$ref": "#/components/schemas/Decisao"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decisao"
+        ],
+        "title": "DecisaoDaCompra"
       },
       "DegrauDaReserva": {
         "properties": {
@@ -4326,6 +5167,38 @@
           "meses_para_completar"
         ],
         "title": "DegrauDaReserva"
+      },
+      "DiaDaSemanaSaida": {
+        "properties": {
+          "dia": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Dia",
+            "description": "0 = segunda … 6 = domingo."
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "percentual": {
+            "type": "string",
+            "title": "Percentual",
+            "description": "Parte do total."
+          }
+        },
+        "type": "object",
+        "required": [
+          "dia",
+          "quantidade",
+          "valor_centavos",
+          "percentual"
+        ],
+        "title": "DiaDaSemanaSaida"
       },
       "DividaAlteracao": {
         "properties": {
@@ -4876,6 +5749,41 @@
         ],
         "title": "FormaPagamento"
       },
+      "FuroDeCaixaSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "falta_centavos": {
+            "type": "integer",
+            "title": "Falta Centavos",
+            "description": "Quanto separar para o saldo previsto não ficar negativo."
+          },
+          "dias_de_antecedencia": {
+            "type": "integer",
+            "title": "Dias De Antecedencia",
+            "description": "De hoje até o furo; negativo quando a partida é no passado."
+          },
+          "causas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaQuePesaSaida"
+            },
+            "type": "array",
+            "title": "Causas",
+            "description": "As maiores contas esperadas antes do furo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "falta_centavos",
+          "dias_de_antecedencia",
+          "causas"
+        ],
+        "title": "FuroDeCaixaSaida"
+      },
       "GastoPorCategoria": {
         "properties": {
           "categoria": {
@@ -4921,6 +5829,42 @@
           90
         ],
         "title": "Horizonte"
+      },
+      "ImpulsoSaida": {
+        "properties": {
+          "noite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComprasANoiteSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Das 22h à 1h. Nulo sem compras com hora em mês fechado."
+          },
+          "semana": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SemanaDeComprasSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Os 7 dias até o lançamento mais recente."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "noite",
+          "semana",
+          "calculo"
+        ],
+        "title": "ImpulsoSaida"
       },
       "ItemPlano": {
         "properties": {
@@ -5292,6 +6236,46 @@
           "outra"
         ],
         "title": "Modalidade"
+      },
+      "NegocioDoMesSaida": {
+        "properties": {
+          "entradas_centavos": {
+            "type": "integer",
+            "title": "Entradas Centavos",
+            "description": "Recebido de clientes do MEI."
+          },
+          "saidas_centavos": {
+            "type": "integer",
+            "title": "Saidas Centavos",
+            "description": "Guia do MEI e insumos."
+          },
+          "guia_centavos": {
+            "type": "integer",
+            "title": "Guia Centavos"
+          },
+          "resultado_centavos": {
+            "type": "integer",
+            "title": "Resultado Centavos"
+          },
+          "entradas_pessoais_centavos": {
+            "type": "integer",
+            "title": "Entradas Pessoais Centavos"
+          },
+          "gastos_pessoais_centavos": {
+            "type": "integer",
+            "title": "Gastos Pessoais Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entradas_centavos",
+          "saidas_centavos",
+          "guia_centavos",
+          "resultado_centavos",
+          "entradas_pessoais_centavos",
+          "gastos_pessoais_centavos"
+        ],
+        "title": "NegocioDoMesSaida"
       },
       "OpcaoSuitability": {
         "properties": {
@@ -5778,6 +6762,57 @@
         ],
         "title": "PixConferidoSaida"
       },
+      "PixParaContestarSaida": {
+        "properties": {
+          "transacao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transacao Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "hora": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hora",
+            "description": "Nula quando o extrato só informa o dia."
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "destino": {
+            "type": "string",
+            "title": "Destino",
+            "description": "Como aparece no extrato, sem dado pessoal."
+          },
+          "pedir_ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Pedir Ate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transacao_id",
+          "data",
+          "hora",
+          "valor_centavos",
+          "destino",
+          "pedir_ate"
+        ],
+        "title": "PixParaContestarSaida"
+      },
       "Plano": {
         "properties": {
           "metodo": {
@@ -5991,7 +7026,17 @@
               }
             ],
             "title": "Dia Do Furo",
-            "description": "Só vem quando o saldo atual foi informado."
+            "description": "Só vem quando o saldo de partida foi informado."
+          },
+          "furo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FuroDeCaixaSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "alerta_furo": {
             "anyOf": [
@@ -6129,6 +7174,22 @@
             "title": "Folga Centavos",
             "description": "Renda menos Mínimo Existencial. Negativa quando o essencial não cabe."
           },
+          "encargos_centavos": {
+            "type": "integer",
+            "title": "Encargos Centavos",
+            "description": "Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição."
+          },
+          "negocio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NegocioDoMesSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dinheiro do MEI separado do pessoal; nulo sem guia do MEI nem recebimento de cliente."
+          },
           "gastos": {
             "items": {
               "$ref": "#/components/schemas/GastoPorCategoria"
@@ -6147,6 +7208,7 @@
           "renda_centavos",
           "minimo_existencial_centavos",
           "folga_centavos",
+          "encargos_centavos",
           "gastos",
           "calculo"
         ],
@@ -6208,6 +7270,11 @@
             "type": "integer",
             "title": "Essencial Centavos"
           },
+          "dias_protegidos": {
+            "type": "integer",
+            "title": "Dias Protegidos",
+            "description": "Dias de gastos essenciais que o guardado já cobre, com mês de 30 dias."
+          },
           "degraus": {
             "items": {
               "$ref": "#/components/schemas/DegrauDaReserva"
@@ -6224,6 +7291,7 @@
           "guardado_centavos",
           "guardado_informado",
           "essencial_centavos",
+          "dias_protegidos",
           "degraus",
           "calculo"
         ],
@@ -6334,6 +7402,23 @@
               }
             ],
             "description": "Conferência do documento enviado, se houve um."
+          },
+          "pode_contestar_pix": {
+            "type": "boolean",
+            "title": "Pode Contestar Pix",
+            "description": "Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`).",
+            "default": false
+          },
+          "simulacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulacaoNaConversa"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vem quando a mensagem pede uma projeção."
           }
         },
         "type": "object",
@@ -6464,6 +7549,23 @@
             ],
             "title": "Dias Desde A Ultima"
           },
+          "dias_da_semana": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDaSemanaSaida"
+            },
+            "type": "array",
+            "title": "Dias Da Semana",
+            "description": "Dias com apostas, do maior valor para o menor."
+          },
+          "depois_da_proibicao": {
+            "type": "integer",
+            "title": "Depois Da Proibicao",
+            "description": "Envios para apostas desde 25/09/2026 (MP 1.394/2026)."
+          },
+          "depois_da_proibicao_centavos": {
+            "type": "integer",
+            "title": "Depois Da Proibicao Centavos"
+          },
           "meses": {
             "items": {
               "$ref": "#/components/schemas/MesDeApostasSaida"
@@ -6510,6 +7612,9 @@
           "apos_receber",
           "apos_receber_centavos",
           "dias_desde_a_ultima",
+          "dias_da_semana",
+          "depois_da_proibicao",
+          "depois_da_proibicao_centavos",
           "meses",
           "operadoras",
           "transacoes",
@@ -6572,6 +7677,43 @@
           "calculo"
         ],
         "title": "Score"
+      },
+      "SemanaDeComprasSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "media_semanal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Semanal Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "total_centavos",
+          "media_semanal_centavos"
+        ],
+        "title": "SemanaDeComprasSaida"
       },
       "SessaoSaida": {
         "properties": {
@@ -6714,6 +7856,34 @@
         ],
         "title": "SimulacaoEntrada"
       },
+      "SimulacaoNaConversa": {
+        "properties": {
+          "aporte_mensal_centavos": {
+            "type": "integer",
+            "title": "Aporte Mensal Centavos"
+          },
+          "valor_inicial_centavos": {
+            "type": "integer",
+            "title": "Valor Inicial Centavos"
+          },
+          "cenarios": {
+            "items": {
+              "$ref": "#/components/schemas/SimulacaoSaida"
+            },
+            "type": "array",
+            "title": "Cenarios",
+            "description": "Um por prazo, do mais curto para o mais longo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "aporte_mensal_centavos",
+          "valor_inicial_centavos",
+          "cenarios"
+        ],
+        "title": "SimulacaoNaConversa",
+        "description": "A projeção que a mensagem pediu, para desenhar junto da resposta (RF14)."
+      },
       "SimulacaoSaida": {
         "properties": {
           "meses": {
@@ -6764,6 +7934,16 @@
         ],
         "title": "SimulacaoSaida"
       },
+      "SituacaoDaEspera": {
+        "type": "string",
+        "enum": [
+          "esperando",
+          "liberada",
+          "comprada",
+          "desistida"
+        ],
+        "title": "SituacaoDaEspera"
+      },
       "SituacaoDoRepasse": {
         "properties": {
           "aviso": {
@@ -6792,6 +7972,36 @@
           "desligada"
         ],
         "title": "SituacaoTrava"
+      },
+      "SobraDoMesSaida": {
+        "properties": {
+          "folga_centavos": {
+            "type": "integer",
+            "title": "Folga Centavos",
+            "description": "Renda menos gastos essenciais."
+          },
+          "parcelas_centavos": {
+            "type": "integer",
+            "title": "Parcelas Centavos"
+          },
+          "metas_centavos": {
+            "type": "integer",
+            "title": "Metas Centavos",
+            "description": "O que as metas com prazo pedem por mês."
+          },
+          "livre_centavos": {
+            "type": "integer",
+            "title": "Livre Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folga_centavos",
+          "parcelas_centavos",
+          "metas_centavos",
+          "livre_centavos"
+        ],
+        "title": "SobraDoMesSaida"
       },
       "StatusConexao": {
         "type": "string",
@@ -7332,6 +8542,18 @@
           "prazo_med_dias": {
             "type": "integer",
             "title": "Prazo Med Dias"
+          },
+          "id_fim_a_fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Fim A Fim",
+            "description": "Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
           }
         },
         "type": "object",
