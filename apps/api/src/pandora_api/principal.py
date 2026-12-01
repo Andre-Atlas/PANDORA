@@ -8,7 +8,7 @@ from pandora_api.adaptadores.agendador import AgendadorEmThread
 from pandora_api.adaptadores.bcb.sgs import SgsHttp
 from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmArquivo
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
-from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
+from pandora_api.adaptadores.deteccao.apostas import DetectorDeContrapartes, DetectorSpa
 from pandora_api.adaptadores.http.app import criar_app
 from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.classificador import ClassificadorLightGBM
@@ -101,6 +101,7 @@ def criar_app_padrao():
             AnomaliasIsolationForest(),
             DossiePdf(),
             ConsultaPublicaHttp(),
+            DetectorDeContrapartes(),
         ),
         Apoio(
             VinculosPostgres(banco),

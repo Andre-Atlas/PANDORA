@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from pandora_api.dominio.apostas import Detector, marcar_aposta
+from pandora_api.dominio.apostas import Detector, DetectorDeContrapartes, marcar_aposta, marcar_contrapartes_de_aposta
 from pandora_api.dominio.transacao import (
     Categoria,
     FormaPagamento,
@@ -40,10 +40,12 @@ class Importador:
         transacoes: RepositorioTransacoes,
         classificador: ClassificadorTransacoes,
         detector: Detector | None = None,
+        detector_de_contrapartes: DetectorDeContrapartes | None = None,
     ) -> None:
         self._transacoes = transacoes
         self._classificador = classificador
         self._detector = detector
+        self._contrapartes = detector_de_contrapartes
 
     def de_arquivo(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
         """Arquivo não tem identificador confiável: descarta o que já foi importado, contando repetições.
@@ -87,13 +89,13 @@ class Importador:
             return
         classificacoes = self._classificador.classificar(lidas)
         aprendidas = {_mesma_descricao(t): t for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)}
-        self._transacoes.adicionar(
-            usuario_id,
-            [
-                _como_a_pessoa_ensinou(self._com_apostas(_transacao(i, lida, c)), aprendidas)
-                for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
-            ],
-        )
+        transacoes = [
+            _como_a_pessoa_ensinou(self._com_apostas(_transacao(i, lida, c)), aprendidas)
+            for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
+        ]
+        if self._contrapartes is not None:
+            transacoes = marcar_contrapartes_de_aposta(transacoes, self._contrapartes)
+        self._transacoes.adicionar(usuario_id, transacoes)
 
     def _com_apostas(self, transacao: Transacao) -> Transacao:
         return transacao if self._detector is None else marcar_aposta(transacao, self._detector)

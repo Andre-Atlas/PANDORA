@@ -228,3 +228,29 @@ def test_endereco_bet_br_na_descricao_e_aposta_mesmo_sem_a_operadora_na_lista():
     resultado = detectar_aposta(mcc="7801", descricao="PIX ENVIADO OPERADORA QUALQUER.BET.BR", operadoras=[])
 
     assert resultado["is_bet"] is True
+
+
+@pytest.mark.parametrize(
+    "descricao",
+    ["PAGBET*LUCKYNOVA", "BETX PAG", "PIX ENVIADO REDBETPLUS.COM", "PIX ENVIADO PIXSORTE.COM", "PAG*ARENABETS", "PIX ENVIADO JOGAMAIS777.COM"],
+)
+def test_nome_no_formato_de_casa_de_aposta_fora_da_lista_e_reconhecido(descricao):
+    resultado = detectar_aposta(5999, descricao, operadoras=[])
+
+    assert resultado["is_bet"] is True
+    assert any(e["tipo"] == "padrao_de_nome" for e in resultado["evidencias"])
+
+
+@pytest.mark.parametrize(
+    "descricao",
+    [
+        "PIX ENVIADO OFICINA DO BETO",
+        "PIX ENVIADO SALAO ELIZABETE ESTETICA",
+        "PIX ENVIADO CONFECCOES BETANIA",
+        "COMPRA DEBITO BETEL PAPELARIA",
+        "PIX ENVIADO CASA LOTERICA SORTE GRANDE CONTA LUZ",
+        "COMPRA DEBITO STORE JOGOS DIGITAIS",
+    ],
+)
+def test_nome_proprio_e_compra_comum_nao_viram_aposta(descricao):
+    assert detectar_aposta(5999, descricao, operadoras=[])["is_bet"] is False

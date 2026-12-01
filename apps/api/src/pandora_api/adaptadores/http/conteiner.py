@@ -45,6 +45,7 @@ from pandora_api.portas.motores import (
     ConsultaDeLoja,
     DetectorDeAnomalias,
     DetectorDeApostas,
+    DetectorDeContrapartes,
     GeradorDeDossie,
     TaxasBCB,
 )
@@ -156,6 +157,7 @@ class Motores:
     detector_anomalias: DetectorDeAnomalias
     gerador_dossie: GeradorDeDossie
     lojas: ConsultaDeLoja
+    detector_contrapartes: DetectorDeContrapartes | None = None
 
 
 def montar(
@@ -190,7 +192,9 @@ def montar(
     open_finance = OpenFinance(
         agregador.conexoes,
         agregador.banco,
-        Importador(financeiro.transacoes, financeiro.classificador, motores.detector_apostas),
+        Importador(
+            financeiro.transacoes, financeiro.classificador, motores.detector_apostas, motores.detector_contrapartes
+        ),
         casos_consentimento,
         relogio,
         agregador.agendador,

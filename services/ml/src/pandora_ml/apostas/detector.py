@@ -34,6 +34,14 @@ _PALAVRAS_COMUNS = frozenset({
     "TRADICIONAL", "VERA", "VERT",
 })
 _INDICIO_NO_TEXTO = re.compile(r"\b(?:\w*BET|BETS?|APOSTAS?|CASSINO|CASINO)\b")
+# Nome que termina em BET, BETS ou BETPLUS (PAGBET, ARENABETS, REDBETPLUS) ou é BET mais uma letra (BETX):
+# padrão de marca de casa de aposta mesmo quando a casa não está na lista da SPA/MF.
+_TOKEN_COM_BET = re.compile(r"^(?:[A-Z0-9]+BET(?:S|PLUS)?|BET[A-Z])$")
+_NOMES_PROPRIOS_COM_BET = frozenset({"BETO", "BETH", "BETE", "ELIZABET", "ELISABET", "ELIBET", "ALFABET"})
+# Endereço de site (".COM") com palavra de jogo no nome: casa que não está na lista oficial.
+_SITE_DE_JOGO = re.compile(
+    r"\b\w*(?:SORTE|CRASH|SLOT|ROLETA|TIGRINHO|JOGAMAIS|GANHAFACIL|FORTUNE|LUCKY|JACKPOT|777)\w*\s+COM(?:\s+BR)?\b"
+)
 _CURTA = 4
 _MINIMO_PARA_APROXIMAR = 8
 """Em nomes menores, uma letra de diferença já é outra palavra (7GAMES ≈ GAMES)."""
@@ -82,6 +90,30 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
             "valor": ".bet.br",
             "pontuacao": 100,
             "motivo": "Endereço .bet.br na descrição."
+        })
+
+    # Nome de casa de aposta por padrão (PAGBET*X, BETX, REDBETPLUS) e site de jogo fora da lista oficial.
+    palavra_com_bet = next(
+        (
+            palavra
+            for palavra in descricao_normalizada.split()
+            if _TOKEN_COM_BET.match(palavra) and palavra not in _NOMES_PROPRIOS_COM_BET
+        ),
+        None,
+    )
+    if palavra_com_bet:
+        evidencias.append({
+            "tipo": "padrao_de_nome",
+            "valor": palavra_com_bet,
+            "pontuacao": 90,
+            "motivo": "Nome no formato de casa de aposta (termina em BET)."
+        })
+    elif _SITE_DE_JOGO.search(descricao_normalizada):
+        evidencias.append({
+            "tipo": "padrao_de_nome",
+            "valor": _SITE_DE_JOGO.search(descricao_normalizada).group(0),
+            "pontuacao": 80,
+            "motivo": "Endereço de site com palavra de jogo no nome."
         })
 
     # Regra 2: Identificação por CNPJ
