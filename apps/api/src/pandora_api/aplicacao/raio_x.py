@@ -9,6 +9,7 @@ from typing import Protocol
 from uuid import UUID, uuid4
 
 from pandora_api.aplicacao.importacao import Importador
+from pandora_api.dominio.apostas import Detector
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.erros import (
     ArquivoGrandeDemais,
@@ -52,9 +53,10 @@ class Extratos:
         relogio: Relogio,
         ocr: LeitorOcr | None = None,
         agendador: Agendador | None = None,
+        detector: Detector | None = None,
     ) -> None:
         self._extratos = extratos
-        self._importador = Importador(transacoes, classificador)
+        self._importador = Importador(transacoes, classificador, detector)
         self._leitor = leitor
         self._consentimentos = consentimentos
         self._relogio = relogio

@@ -162,7 +162,7 @@ def montar(
     open_finance = OpenFinance(
         agregador.conexoes,
         agregador.banco,
-        Importador(financeiro.transacoes, financeiro.classificador),
+        Importador(financeiro.transacoes, financeiro.classificador, motores.detector_apostas),
         casos_consentimento,
         relogio,
         agregador.agendador,
@@ -213,6 +213,7 @@ def montar(
             relogio,
             financeiro.ocr,
             financeiro.agendador,
+            motores.detector_apostas,
         ),
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
         limites=Limites(

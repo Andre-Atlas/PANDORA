@@ -7,7 +7,7 @@ Desde 25/09/2026 as apostas de quota fixa estão proibidas no Brasil (MP 1.394/2
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -110,6 +110,27 @@ def e_aposta(transacao: Transacao, detector: Detector) -> IndicioDeAposta | None
     if marcada:
         return indicio or IndicioDeAposta(None, "Categoria de apostas")
     return indicio
+
+
+VERSAO_DO_DETECTOR = "detector-apostas"
+
+
+def marcar_aposta(transacao: Transacao, detector: Detector) -> Transacao:
+    """A saída que o detector reconhece entra em apostas, mesmo que o modelo tenha dito outra categoria.
+
+    Assim o Raio-X e o resumo não chamam de "Compras" o que o Guardião mostra como aposta.
+    """
+    if transacao.valor_centavos >= 0 or detector(transacao) is None:
+        return transacao
+    if transacao.categoria == Categoria.APOSTAS_BETS:
+        return transacao
+    return replace(
+        transacao,
+        categoria=Categoria.APOSTAS_BETS,
+        essencial=False,
+        confianca_categoria=None,
+        versao_modelo=VERSAO_DO_DETECTOR,
+    )
 
 
 def horario_conhecido(momento: datetime) -> bool:
