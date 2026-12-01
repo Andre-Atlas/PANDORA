@@ -423,8 +423,8 @@
         "tags": [
           "raio-x"
         ],
-        "summary": "Enviar extrato ou fatura (OFX, CSV ou PDF)",
-        "description": "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado volta com `status = processando` e é lido em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.",
+        "summary": "Enviar extrato ou fatura (OFX, CSV, PDF, print ou foto)",
+        "description": "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado, print e foto (PNG, JPG ou WEBP) voltam com `status = processando` e são lidos em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo; envie um print por vez.",
         "operationId": "enviar_extrato",
         "requestBody": {
           "content": {
@@ -1532,6 +1532,172 @@
         }
       }
     },
+    "/dividas/troca": {
+      "post": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Simular a troca de dívidas caras por um empréstimo mais barato",
+        "description": "Tabela Price, comparada com o que acontece no mesmo prazo se nada mudar. Nada é contratado nem gravado.",
+        "operationId": "simular_troca",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrocaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dividas/{divida_id}/juros-pagos": {
+      "get": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Quanto do que já foi pago virou juros",
+        "description": "Supõe a mesma parcela em todos os meses. Usa o valor original, o saldo e a parcela informados na dívida.",
+        "operationId": "obter_juros_pagos",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          },
+          {
+            "name": "meses",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 600,
+              "minimum": 1,
+              "description": "Há quantos meses a pessoa paga.",
+              "title": "Meses"
+            },
+            "description": "Há quantos meses a pessoa paga."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JurosPagosSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/dividas/{divida_id}/contraproposta": {
       "get": {
         "tags": [
@@ -1970,6 +2136,273 @@
         }
       }
     },
+    "/orcamento/envelopes": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Quanto separar para viver e o que pagar com o que sobra (RF02, RF06)",
+        "description": "Os valores informados entram pelo perfil (`envelopes`). Empréstimo informal fica fora do plano.",
+        "operationId": "obter_envelopes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoEmEnvelopesSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/resumo-semanal": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Os últimos 7 dias numa mensagem só",
+        "description": "Sem lançamento na semana, o texto diz a data do último que o app tem.",
+        "operationId": "obter_resumo_semanal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Último dia. Padrão: hoje.",
+              "title": "Ate"
+            },
+            "description": "Último dia. Padrão: hoje."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoSemanalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cheque-especial": {
+      "post": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Raio-X do cheque especial: o saldo de cada dia sem o limite e quanto o vermelho custa (RF02, RF10)",
+        "description": "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado e com uma conta só, vale o saldo do perfil; senão, a resposta traz as contas e `analise` nula.",
+        "operationId": "analisar_cheque_especial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChequeEspecialEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChequeEspecialSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cheque-especial/calendario": {
+      "post": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Plano de Saída do Vermelho: o saldo previsto dia a dia e o que adiar (RF13)",
+        "description": "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado, vale o do perfil quando todas as contas entram; sem nenhum, a resposta traz as contas e `calendario` nulo.",
+        "operationId": "montar_calendario_do_vermelho",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarioEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoCalendarioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/orcamento/piso": {
       "get": {
         "tags": [
@@ -2183,6 +2616,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SituacaoDoRepasse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/protecao/beneficio": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "O que saiu da conta logo depois de o benefício cair (RF11)",
+        "description": "Olha os lançamentos enviados ou conectados: o PANDORA não vê a conta ao vivo nem bloqueia saída. `ligado` diz se a pessoa pediu o aviso; ligar e desligar é pela trava `cofre_do_beneficio`.",
+        "operationId": "cofre_do_beneficio",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CofreDoBeneficioSaida"
                 }
               }
             }
@@ -2599,7 +3070,7 @@
         "tags": [
           "protecao"
         ],
-        "summary": "Compras anotadas pela Regra das 48 Horas (RF11)",
+        "summary": "Compras e ofertas de crédito em espera (RF11)",
         "operationId": "listar_compras_em_espera",
         "responses": {
           "200": {
@@ -2634,8 +3105,8 @@
         "tags": [
           "protecao"
         ],
-        "summary": "Anotar uma compra para decidir em 48 horas",
-        "description": "O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.",
+        "summary": "Anotar uma compra (48 horas) ou uma oferta de crédito (24 horas) para decidir depois",
+        "description": "O PANDORA não bloqueia nada: guarda a anotação e conta o tempo. Na oferta de crédito, mostra como a dívida e as parcelas do mês ficariam.",
         "operationId": "anotar_compra",
         "requestBody": {
           "content": {
@@ -2705,7 +3176,7 @@
           "protecao"
         ],
         "summary": "Registrar a decisão sobre uma compra",
-        "description": "Desistir vale a qualquer hora; `comprou` só depois das 48 horas.",
+        "description": "Desistir vale a qualquer hora; `comprou` (ou aceitei) só depois do tempo de espera.",
         "operationId": "decidir_compra",
         "security": [
           {
@@ -3752,6 +4223,428 @@
             }
           }
         }
+      }
+    },
+    "/casal": {
+      "get": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Painel do Casal: metas escolhidas e saldo previsto somado (RF16)",
+        "description": "Nenhum lançamento, dívida ou gasto de uma pessoa aparece para a outra.",
+        "operationId": "obter_painel",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDoCasalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Sair do painel ou cancelar o convite",
+        "description": "Vale para qualquer uma das duas pessoas: o painel some para as duas.",
+        "operationId": "sair_do_painel",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/convite": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Convidar para o Painel do Casal",
+        "description": "Pede consentimento para `painel_do_casal`. Devolve um código de uso único, válido por 7 dias. Um convite novo cancela o anterior.",
+        "operationId": "convidar_para_o_painel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConviteDoCasalEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteDoCasalCriado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/convites/consulta": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Ver o que o painel mostra, antes de aceitar",
+        "operationId": "consultar_convite_do_painel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteDoCasalPrevia"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/convites/aceite": {
+      "post": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Entrar no Painel do Casal",
+        "description": "Pede consentimento para `painel_do_casal`.",
+        "operationId": "aceitar_painel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDoCasalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/casal/metas": {
+      "put": {
+        "tags": [
+          "apoio"
+        ],
+        "summary": "Escolher quais das minhas metas aparecem no painel",
+        "operationId": "mostrar_metas",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetasDoCasalEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDoCasalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/perfil": {
@@ -4945,6 +5838,45 @@
         ],
         "title": "AlertaDivida"
       },
+      "AntecipacaoSaida": {
+        "properties": {
+          "descricoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Descricoes"
+          },
+          "ate_dia": {
+            "type": "integer",
+            "title": "Ate Dia"
+          },
+          "juros_a_mais_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros A Mais Centavos"
+          },
+          "dias_a_mais": {
+            "type": "integer",
+            "title": "Dias A Mais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricoes",
+          "ate_dia",
+          "juros_a_mais_centavos",
+          "dias_a_mais"
+        ],
+        "title": "AntecipacaoSaida",
+        "description": "Pagar mais cedo, logo depois do salário, quando isso custa mais."
+      },
       "ApoioSaida": {
         "properties": {
           "id": {
@@ -5399,6 +6331,163 @@
         "title": "Calculo",
         "description": "Presente em todo valor que vem do motor determinístico (RNF03).\n\nO front mostra o selo \"Calculado\" só quando este bloco existe."
       },
+      "CalendarioEntrada": {
+        "properties": {
+          "contas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "type": "array",
+                "maxItems": 10,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contas",
+            "description": "Padrão: todas as contas do extrato, sem o cartão."
+          },
+          "saldo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": -100000000000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Centavos",
+            "description": "Quanto há hoje somando as contas, sem o limite. Padrão: o saldo do perfil, com todas as contas."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CalendarioEntrada"
+      },
+      "CalendarioSaida": {
+        "properties": {
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDoCalendarioSaida"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "saldo_inicial_centavos": {
+            "type": "integer",
+            "title": "Saldo Inicial Centavos"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/ResumoDoCalendarioSaida"
+          },
+          "pior_saldo_centavos": {
+            "type": "integer",
+            "title": "Pior Saldo Centavos"
+          },
+          "volta_ao_azul": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Azul",
+            "description": "Só quando o saldo informado é negativo."
+          },
+          "proximo_vermelho": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProximoVermelhoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mudancas": {
+            "items": {
+              "$ref": "#/components/schemas/MudancaDeDataSaida"
+            },
+            "type": "array",
+            "title": "Mudancas",
+            "description": "Só as que diminuem o que fica negativo."
+          },
+          "com_as_mudancas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumoDoCalendarioSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "antecipacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AntecipacaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxaDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contas",
+            "description": "Nomes das contas que entraram na previsão."
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias",
+          "saldo_inicial_centavos",
+          "situacao",
+          "pior_saldo_centavos",
+          "volta_ao_azul",
+          "proximo_vermelho",
+          "mudancas",
+          "com_as_mudancas",
+          "antecipacao",
+          "taxa",
+          "contas",
+          "observacoes",
+          "calculo"
+        ],
+        "title": "CalendarioSaida"
+      },
       "Categoria": {
         "type": "string",
         "enum": [
@@ -5447,6 +6536,88 @@
           "outro"
         ],
         "title": "CausaDoHumor"
+      },
+      "ChequeEspecialEntrada": {
+        "properties": {
+          "conta_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta Id",
+            "description": "Padrão: a conta que tem cobrança de cheque especial."
+          },
+          "saldo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": -100000000000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Centavos",
+            "description": "Saldo da conta hoje, sem somar o limite: negativo se está no cheque especial."
+          },
+          "meses": {
+            "type": "integer",
+            "enum": [
+              3,
+              12
+            ],
+            "title": "Meses",
+            "default": 12
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChequeEspecialEntrada"
+      },
+      "ChequeEspecialSaida": {
+        "properties": {
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaDoExtratoSaida"
+            },
+            "type": "array",
+            "title": "Contas"
+          },
+          "conta_id": {
+            "type": "string",
+            "title": "Conta Id"
+          },
+          "saldo_do_perfil": {
+            "type": "boolean",
+            "title": "Saldo Do Perfil",
+            "description": "O saldo usado foi o guardado no perfil."
+          },
+          "analise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RaioXDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo enquanto falta o saldo da conta."
+          }
+        },
+        "type": "object",
+        "required": [
+          "contas",
+          "conta_id",
+          "saldo_do_perfil",
+          "analise"
+        ],
+        "title": "ChequeEspecialSaida"
       },
       "CitacaoSaida": {
         "properties": {
@@ -5614,6 +6785,40 @@
         ],
         "title": "CodigoDeConvite"
       },
+      "CofreDoBeneficioSaida": {
+        "properties": {
+          "ligado": {
+            "type": "boolean",
+            "title": "Ligado",
+            "description": "A pessoa pediu o aviso (trava `cofre_do_beneficio`)."
+          },
+          "limite_centavos": {
+            "type": "integer",
+            "title": "Limite Centavos",
+            "description": "Só saídas acima deste valor entram."
+          },
+          "horas": {
+            "type": "integer",
+            "title": "Horas"
+          },
+          "creditos": {
+            "items": {
+              "$ref": "#/components/schemas/CreditoDeBeneficioSaida"
+            },
+            "type": "array",
+            "title": "Creditos",
+            "description": "Do mais novo para o mais antigo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ligado",
+          "limite_centavos",
+          "horas",
+          "creditos"
+        ],
+        "title": "CofreDoBeneficioSaida"
+      },
       "ComparacaoDaNoiteSaida": {
         "properties": {
           "desde": {
@@ -5707,7 +6912,50 @@
             "type": "integer",
             "maximum": 100000000000.0,
             "exclusiveMinimum": 0.0,
-            "title": "Valor Centavos"
+            "title": "Valor Centavos",
+            "description": "Preço da compra, ou o dinheiro que o crédito entrega."
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeEspera",
+            "default": "compra"
+          },
+          "parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Centavos",
+            "description": "Só no crédito, onde é obrigatória."
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 420.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses",
+            "description": "Só no crédito, onde é obrigatório."
+          },
+          "quita": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Quita",
+            "description": "Só no crédito: dívidas que o dinheiro quitaria."
           }
         },
         "additionalProperties": false,
@@ -5768,7 +7016,51 @@
               }
             ],
             "title": "Cabe No Mes",
-            "description": "Se o valor cabe no que sobra no mês. Nulo sem orçamento."
+            "description": "Se o valor (no crédito, a parcela) cabe no que sobra no mês. Nulo sem orçamento."
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeEspera"
+          },
+          "parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Centavos"
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses"
+          },
+          "quita": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Quita"
+          },
+          "impacto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactoDoCreditoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em oferta de crédito ainda sem decisão."
           }
         },
         "type": "object",
@@ -5780,7 +7072,12 @@
           "libera_em",
           "situacao",
           "decidida_em",
-          "cabe_no_mes"
+          "cabe_no_mes",
+          "tipo",
+          "parcela_centavos",
+          "meses",
+          "quita",
+          "impacto"
         ],
         "title": "CompraEmEsperaSaida"
       },
@@ -6232,6 +7529,41 @@
         ],
         "title": "ConsentimentoSaida"
       },
+      "ContaDoExtratoSaida": {
+        "properties": {
+          "conta_id": {
+            "type": "string",
+            "title": "Conta Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "lancamentos": {
+            "type": "integer",
+            "title": "Lancamentos"
+          },
+          "ultimo": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultimo"
+          },
+          "cobrancas_do_cheque": {
+            "type": "integer",
+            "title": "Cobrancas Do Cheque",
+            "description": "Lançamentos de juros, IOF ou tarifa do cheque especial."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conta_id",
+          "nome",
+          "lancamentos",
+          "ultimo",
+          "cobrancas_do_cheque"
+        ],
+        "title": "ContaDoExtratoSaida"
+      },
       "ContaQuePesaSaida": {
         "properties": {
           "descricao": {
@@ -6521,6 +7853,83 @@
         ],
         "title": "ConviteCriado"
       },
+      "ConviteDoCasalCriado": {
+        "properties": {
+          "painel": {
+            "$ref": "#/components/schemas/PainelDoCasalSaida"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "Só aparece agora."
+          }
+        },
+        "type": "object",
+        "required": [
+          "painel",
+          "codigo"
+        ],
+        "title": "ConviteDoCasalCriado"
+      },
+      "ConviteDoCasalEntrada": {
+        "properties": {
+          "seu_nome": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Seu Nome"
+          },
+          "nome_da_outra_pessoa": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nome Da Outra Pessoa"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seu_nome",
+          "nome_da_outra_pessoa"
+        ],
+        "title": "ConviteDoCasalEntrada"
+      },
+      "ConviteDoCasalPrevia": {
+        "properties": {
+          "de": {
+            "type": "string",
+            "title": "De"
+          },
+          "para": {
+            "type": "string",
+            "title": "Para"
+          },
+          "aparece": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aparece"
+          },
+          "nao_aparece": {
+            "type": "string",
+            "title": "Nao Aparece"
+          },
+          "deducao": {
+            "type": "string",
+            "title": "Deducao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "de",
+          "para",
+          "aparece",
+          "nao_aparece",
+          "deducao"
+        ],
+        "title": "ConviteDoCasalPrevia"
+      },
       "ConvitePrevia": {
         "properties": {
           "de": {
@@ -6583,6 +7992,75 @@
           "senha"
         ],
         "title": "Credenciais"
+      },
+      "CreditoDeBeneficioSaida": {
+        "properties": {
+          "data_hora": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Hora"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "saiu_centavos": {
+            "type": "integer",
+            "title": "Saiu Centavos"
+          },
+          "saidas": {
+            "items": {
+              "$ref": "#/components/schemas/SaidaVigiadaSaida"
+            },
+            "type": "array",
+            "title": "Saidas"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_hora",
+          "descricao",
+          "valor_centavos",
+          "saiu_centavos",
+          "saidas",
+          "calculo"
+        ],
+        "title": "CreditoDeBeneficioSaida"
+      },
+      "CustoDoVermelhoSaida": {
+        "properties": {
+          "no_periodo_centavos": {
+            "type": "integer",
+            "title": "No Periodo Centavos"
+          },
+          "por_mes_centavos": {
+            "type": "integer",
+            "title": "Por Mes Centavos"
+          },
+          "por_ano_centavos": {
+            "type": "integer",
+            "title": "Por Ano Centavos"
+          },
+          "por_dia_no_vermelho_centavos": {
+            "type": "integer",
+            "title": "Por Dia No Vermelho Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "no_periodo_centavos",
+          "por_mes_centavos",
+          "por_ano_centavos",
+          "por_dia_no_vermelho_centavos"
+        ],
+        "title": "CustoDoVermelhoSaida"
       },
       "Decisao": {
         "type": "string",
@@ -6672,6 +8150,34 @@
           "percentual"
         ],
         "title": "DiaDaSemanaSaida"
+      },
+      "DiaDoCalendarioSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
+          "movimentos": {
+            "items": {
+              "$ref": "#/components/schemas/MovimentoSaida"
+            },
+            "type": "array",
+            "title": "Movimentos",
+            "description": "Os lançamentos que se repetem; o resto do dinheiro entra no saldo pela média."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "saldo_centavos",
+          "movimentos"
+        ],
+        "title": "DiaDoCalendarioSaida"
       },
       "DiarioSaida": {
         "properties": {
@@ -6855,6 +8361,68 @@
         "title": "DividaAlteracao",
         "description": "Só muda o que for enviado; `null` apaga o campo."
       },
+      "DividaDaTrocaSaida": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/Modalidade"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
+          "juros_mensal_percentual": {
+            "type": "string",
+            "title": "Juros Mensal Percentual"
+          },
+          "mensal_centavos": {
+            "type": "integer",
+            "title": "Mensal Centavos"
+          },
+          "so_juros": {
+            "type": "boolean",
+            "title": "So Juros",
+            "description": "Sem parcela: o pagamento do mês é só juro e o saldo não cai."
+          },
+          "meses_restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses Restantes",
+            "description": "Nulo quando, no ritmo de hoje, não acaba."
+          },
+          "taxa_estimada": {
+            "type": "boolean",
+            "title": "Taxa Estimada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "modalidade",
+          "saldo_centavos",
+          "juros_mensal_percentual",
+          "mensal_centavos",
+          "so_juros",
+          "meses_restantes",
+          "taxa_estimada"
+        ],
+        "title": "DividaDaTrocaSaida"
+      },
       "DividaEntrada": {
         "properties": {
           "credor": {
@@ -6965,6 +8533,77 @@
           "saldo_centavos"
         ],
         "title": "DividaEntrada"
+      },
+      "DividaForaDoPlano": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "pago_hoje_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pago Hoje Centavos",
+            "description": "Parcela que a pessoa informou, separada da sobra."
+          },
+          "orientacao": {
+            "type": "string",
+            "title": "Orientacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "pago_hoje_centavos",
+          "orientacao"
+        ],
+        "title": "DividaForaDoPlano"
+      },
+      "DividaNaSobra": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/Modalidade"
+          },
+          "pagar_centavos": {
+            "type": "integer",
+            "title": "Pagar Centavos",
+            "description": "Quanto do que sobra vai para ela no primeiro mês."
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "modalidade",
+          "pagar_centavos",
+          "motivo"
+        ],
+        "title": "DividaNaSobra"
       },
       "DividaSaida": {
         "properties": {
@@ -7127,6 +8766,73 @@
         ],
         "title": "DividaSaida"
       },
+      "DividasNoPrazo": {
+        "properties": {
+          "pago_centavos": {
+            "type": "integer",
+            "title": "Pago Centavos"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          },
+          "ainda_deve_centavos": {
+            "type": "integer",
+            "title": "Ainda Deve Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pago_centavos",
+          "juros_centavos",
+          "ainda_deve_centavos"
+        ],
+        "title": "DividasNoPrazo"
+      },
+      "EmprestimoNovoSaida": {
+        "properties": {
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "juros_mensal_percentual": {
+            "type": "string",
+            "title": "Juros Mensal Percentual"
+          },
+          "taxa_informada": {
+            "type": "boolean",
+            "title": "Taxa Informada",
+            "description": "False quando a taxa é a do consignado que a pessoa já tem."
+          },
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "parcela_centavos": {
+            "type": "integer",
+            "title": "Parcela Centavos"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor_centavos",
+          "juros_mensal_percentual",
+          "taxa_informada",
+          "meses",
+          "parcela_centavos",
+          "juros_centavos",
+          "total_centavos"
+        ],
+        "title": "EmprestimoNovoSaida"
+      },
       "EntradaCalculo": {
         "properties": {
           "nome": {
@@ -7150,6 +8856,75 @@
           "valor"
         ],
         "title": "EntradaCalculo"
+      },
+      "Envelope": {
+        "type": "string",
+        "enum": [
+          "alimentacao",
+          "agua_e_luz",
+          "gas",
+          "escola",
+          "transporte",
+          "moradia",
+          "saude",
+          "outros"
+        ],
+        "title": "Envelope",
+        "description": "Para onde vai o dinheiro de viver (`dominio/envelopes.py`)."
+      },
+      "EnvelopeSaida": {
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos",
+            "description": "O informado ou, sem ele, a média. Nulo quando não há nenhum."
+          },
+          "no_extrato_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Extrato Centavos"
+          },
+          "informado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Informado Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "envelope",
+          "nome",
+          "valor_centavos",
+          "no_extrato_centavos",
+          "informado_centavos"
+        ],
+        "title": "EnvelopeSaida"
       },
       "EtapaTrilha": {
         "properties": {
@@ -7261,7 +9036,8 @@
         "enum": [
           "diagnostico_financeiro",
           "contato_de_confianca",
-          "diario_de_humor"
+          "diario_de_humor",
+          "painel_do_casal"
         ],
         "title": "Finalidade",
         "description": "Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I)."
@@ -7391,6 +9167,69 @@
         "title": "HumorEntrada",
         "description": "Sem texto livre: só o nível e, se quiser, o assunto."
       },
+      "ImpactoDoCreditoSaida": {
+        "properties": {
+          "divida_hoje_centavos": {
+            "type": "integer",
+            "title": "Divida Hoje Centavos"
+          },
+          "divida_depois_centavos": {
+            "type": "integer",
+            "title": "Divida Depois Centavos"
+          },
+          "parcelas_hoje_centavos": {
+            "type": "integer",
+            "title": "Parcelas Hoje Centavos"
+          },
+          "parcelas_depois_centavos": {
+            "type": "integer",
+            "title": "Parcelas Depois Centavos"
+          },
+          "total_a_pagar_centavos": {
+            "type": "integer",
+            "title": "Total A Pagar Centavos"
+          },
+          "custo_centavos": {
+            "type": "integer",
+            "title": "Custo Centavos",
+            "description": "Quanto se paga além do que se recebe."
+          },
+          "juros_mensal_percentual": {
+            "type": "string",
+            "title": "Juros Mensal Percentual"
+          },
+          "livre_no_mes_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Livre No Mes Centavos",
+            "description": "O que sobra no mês já com a parcela nova."
+          },
+          "quitado_centavos": {
+            "type": "integer",
+            "title": "Quitado Centavos",
+            "description": "Saldo das dívidas que o crédito quitaria, já descontado."
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_hoje_centavos",
+          "divida_depois_centavos",
+          "parcelas_hoje_centavos",
+          "parcelas_depois_centavos",
+          "total_a_pagar_centavos",
+          "custo_centavos",
+          "juros_mensal_percentual",
+          "livre_no_mes_centavos",
+          "quitado_centavos"
+        ],
+        "title": "ImpactoDoCreditoSaida"
+      },
       "ImpulsoSaida": {
         "properties": {
           "noite": {
@@ -7469,6 +9308,58 @@
           "pagamento_primeiro_mes_centavos"
         ],
         "title": "ItemPlano"
+      },
+      "JurosPagosSaida": {
+        "properties": {
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "parcela_centavos": {
+            "type": "integer",
+            "title": "Parcela Centavos"
+          },
+          "emprestado_centavos": {
+            "type": "integer",
+            "title": "Emprestado Centavos"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
+          "pago_centavos": {
+            "type": "integer",
+            "title": "Pago Centavos"
+          },
+          "abatido_centavos": {
+            "type": "integer",
+            "title": "Abatido Centavos"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          },
+          "percentual_do_emprestado": {
+            "type": "string",
+            "title": "Percentual Do Emprestado"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "parcela_centavos",
+          "emprestado_centavos",
+          "saldo_centavos",
+          "pago_centavos",
+          "abatido_centavos",
+          "juros_centavos",
+          "percentual_do_emprestado",
+          "calculo"
+        ],
+        "title": "JurosPagosSaida"
       },
       "LadoDaComparacaoSaida": {
         "properties": {
@@ -7637,6 +9528,52 @@
         ],
         "title": "MesDeApostasSaida"
       },
+      "MesNoVermelhoSaida": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          },
+          "dias_no_vermelho": {
+            "type": "integer",
+            "title": "Dias No Vermelho"
+          },
+          "pior_saldo_centavos": {
+            "type": "integer",
+            "title": "Pior Saldo Centavos"
+          },
+          "juros_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Centavos"
+          },
+          "completo": {
+            "type": "boolean",
+            "title": "Completo",
+            "description": "O extrato cobre o mês inteiro."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "dias",
+          "dias_no_vermelho",
+          "pior_saldo_centavos",
+          "juros_centavos",
+          "completo"
+        ],
+        "title": "MesNoVermelhoSaida"
+      },
       "MetaAlteracao": {
         "properties": {
           "nome": {
@@ -7694,6 +9631,76 @@
         "additionalProperties": false,
         "type": "object",
         "title": "MetaAlteracao"
+      },
+      "MetaDoCasalSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "minha": {
+            "type": "boolean",
+            "title": "Minha"
+          },
+          "de": {
+            "type": "string",
+            "title": "De",
+            "description": "Nome de quem é a meta, como aparece no painel."
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "alvo_centavos": {
+            "type": "integer",
+            "title": "Alvo Centavos"
+          },
+          "guardado_centavos": {
+            "type": "integer",
+            "title": "Guardado Centavos"
+          },
+          "falta_centavos": {
+            "type": "integer",
+            "title": "Falta Centavos"
+          },
+          "prazo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo"
+          },
+          "aporte_mensal_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aporte Mensal Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "minha",
+          "de",
+          "nome",
+          "alvo_centavos",
+          "guardado_centavos",
+          "falta_centavos",
+          "prazo",
+          "aporte_mensal_centavos"
+        ],
+        "title": "MetaDoCasalSaida"
       },
       "MetaEntrada": {
         "properties": {
@@ -7803,6 +9810,26 @@
         ],
         "title": "MetaSaida"
       },
+      "MetasDoCasalEntrada": {
+        "properties": {
+          "metas": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Metas",
+            "description": "Só as suas. Vazio: nenhuma aparece."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metas"
+        ],
+        "title": "MetasDoCasalEntrada"
+      },
       "Metodo": {
         "type": "string",
         "enum": [
@@ -7810,6 +9837,30 @@
           "bola_de_neve"
         ],
         "title": "Metodo"
+      },
+      "MinhaMetaNoPainel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "compartilhada": {
+            "type": "boolean",
+            "title": "Compartilhada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "compartilhada"
+        ],
+        "title": "MinhaMetaNoPainel"
       },
       "Modalidade": {
         "type": "string",
@@ -7822,9 +9873,86 @@
           "financiamento",
           "financiamento_imovel",
           "servico_essencial",
+          "informal",
           "outra"
         ],
         "title": "Modalidade"
+      },
+      "MovimentoSaida": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos"
+        ],
+        "title": "MovimentoSaida"
+      },
+      "MudancaDeDataSaida": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeMudanca"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "de": {
+            "type": "string",
+            "format": "date",
+            "title": "De"
+          },
+          "para": {
+            "type": "string",
+            "format": "date",
+            "title": "Para"
+          },
+          "entrada": {
+            "type": "string",
+            "title": "Entrada",
+            "description": "O que entra na data nova."
+          },
+          "economia_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economia Centavos",
+            "description": "Juros a menos no período; `null` sem a taxa."
+          },
+          "dias_a_menos": {
+            "type": "integer",
+            "title": "Dias A Menos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "descricao",
+          "valor_centavos",
+          "de",
+          "para",
+          "entrada",
+          "economia_centavos",
+          "dias_a_menos"
+        ],
+        "title": "MudancaDeDataSaida"
       },
       "NegocioDoMesSaida": {
         "properties": {
@@ -7884,6 +10012,83 @@
         ],
         "title": "OpcaoSuitability"
       },
+      "OrcamentoEmEnvelopesSaida": {
+        "properties": {
+          "meses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meses",
+            "description": "Meses dos extratos usados na média."
+          },
+          "renda_centavos": {
+            "type": "integer",
+            "title": "Renda Centavos"
+          },
+          "envelopes": {
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeSaida"
+            },
+            "type": "array",
+            "title": "Envelopes"
+          },
+          "essenciais_centavos": {
+            "type": "integer",
+            "title": "Essenciais Centavos",
+            "description": "Mínimo Existencial: sai antes de qualquer dívida."
+          },
+          "nao_distribuido_centavos": {
+            "type": "integer",
+            "title": "Nao Distribuido Centavos",
+            "description": "Gasto declarado no perfil que não está em envelope."
+          },
+          "sobra_centavos": {
+            "type": "integer",
+            "title": "Sobra Centavos",
+            "description": "Renda menos essenciais. Negativa quando o essencial não cabe."
+          },
+          "dividas": {
+            "items": {
+              "$ref": "#/components/schemas/DividaNaSobra"
+            },
+            "type": "array",
+            "title": "Dividas",
+            "description": "Na ordem de pagamento (Avalanche)."
+          },
+          "fora_do_plano": {
+            "items": {
+              "$ref": "#/components/schemas/DividaForaDoPlano"
+            },
+            "type": "array",
+            "title": "Fora Do Plano"
+          },
+          "alertas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "renda_centavos",
+          "envelopes",
+          "essenciais_centavos",
+          "nao_distribuido_centavos",
+          "sobra_centavos",
+          "dividas",
+          "fora_do_plano",
+          "alertas",
+          "calculo"
+        ],
+        "title": "OrcamentoEmEnvelopesSaida"
+      },
       "OrigemCategoria": {
         "type": "string",
         "enum": [
@@ -7907,6 +10112,24 @@
           "voz"
         ],
         "title": "OrigemDoRegistro"
+      },
+      "PagandoOMesmoSaida": {
+        "properties": {
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "juros_centavos"
+        ],
+        "title": "PagandoOMesmoSaida"
       },
       "PaginaTransacoes": {
         "properties": {
@@ -7938,6 +10161,127 @@
           "por_pagina"
         ],
         "title": "PaginaTransacoes"
+      },
+      "PainelDoCasalSaida": {
+        "properties": {
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoPainel"
+          },
+          "consentimento_ativo": {
+            "type": "boolean",
+            "title": "Consentimento Ativo"
+          },
+          "seu_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seu Nome"
+          },
+          "com": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Com",
+            "description": "Nome da outra pessoa."
+          },
+          "convite_expira_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convite Expira Em"
+          },
+          "aparece": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aparece"
+          },
+          "nao_aparece": {
+            "type": "string",
+            "title": "Nao Aparece"
+          },
+          "deducao": {
+            "type": "string",
+            "title": "Deducao",
+            "description": "O limite do sigilo numa soma de duas contas."
+          },
+          "minhas_metas": {
+            "items": {
+              "$ref": "#/components/schemas/MinhaMetaNoPainel"
+            },
+            "type": "array",
+            "title": "Minhas Metas"
+          },
+          "metas": {
+            "items": {
+              "$ref": "#/components/schemas/MetaDoCasalSaida"
+            },
+            "type": "array",
+            "title": "Metas"
+          },
+          "saldo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaldoDoCasalSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sem_saldo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sem Saldo",
+            "description": "Quem ainda precisa informar o saldo ou enviar um extrato."
+          },
+          "calculo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Calculo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "situacao",
+          "consentimento_ativo",
+          "seu_nome",
+          "com",
+          "convite_expira_em",
+          "aparece",
+          "nao_aparece",
+          "deducao",
+          "minhas_metas",
+          "metas",
+          "saldo",
+          "sem_saldo",
+          "calculo"
+        ],
+        "title": "PainelDoCasalSaida"
       },
       "ParcelaSaida": {
         "properties": {
@@ -8074,6 +10418,26 @@
               }
             ],
             "title": "Saldo Atual Centavos"
+          },
+          "envelopes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer",
+                  "maximum": 100000000000.0,
+                  "minimum": 0.0
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelopes",
+            "description": "Quanto separar por mês em cada envelope. Substitui a lista inteira; `null` apaga. O valor informado vale no lugar da média dos extratos e entra no Mínimo Existencial."
           }
         },
         "additionalProperties": false,
@@ -8157,6 +10521,23 @@
               }
             ],
             "title": "Saldo Atual Centavos"
+          },
+          "envelopes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/Envelope"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelopes"
           },
           "atualizado_em": {
             "anyOf": [
@@ -8576,6 +10957,50 @@
         ],
         "title": "PorqueEntrada"
       },
+      "PortabilidadeSaida": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "parcela_atual_centavos": {
+            "type": "integer",
+            "title": "Parcela Atual Centavos"
+          },
+          "parcela_nova_centavos": {
+            "type": "integer",
+            "title": "Parcela Nova Centavos"
+          },
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "juros_atuais_centavos": {
+            "type": "integer",
+            "title": "Juros Atuais Centavos"
+          },
+          "juros_novos_centavos": {
+            "type": "integer",
+            "title": "Juros Novos Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "parcela_atual_centavos",
+          "parcela_nova_centavos",
+          "meses",
+          "juros_atuais_centavos",
+          "juros_novos_centavos"
+        ],
+        "title": "PortabilidadeSaida"
+      },
       "Preocupacao": {
         "type": "string",
         "enum": [
@@ -8767,6 +11192,50 @@
         ],
         "title": "PropostaDeRenovacao"
       },
+      "ProximoVermelhoSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "falta_centavos": {
+            "type": "integer",
+            "title": "Falta Centavos",
+            "description": "O pior saldo até voltar ao positivo, sem o sinal."
+          },
+          "volta_ao_azul": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Azul"
+          },
+          "em_dias": {
+            "type": "integer",
+            "title": "Em Dias"
+          },
+          "avisar": {
+            "type": "boolean",
+            "title": "Avisar",
+            "description": "Faltam 5 dias ou menos."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "falta_centavos",
+          "volta_ao_azul",
+          "em_dias",
+          "avisar"
+        ],
+        "title": "ProximoVermelhoSaida"
+      },
       "RaioX": {
         "properties": {
           "mes": {
@@ -8830,6 +11299,159 @@
           "calculo"
         ],
         "title": "RaioX"
+      },
+      "RaioXDoChequeSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/SaldoDoDiaSaida"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesNoVermelhoSaida"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "mes_de_referencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MesNoVermelhoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O último mês que o extrato cobre inteiro."
+          },
+          "dias_no_vermelho": {
+            "type": "integer",
+            "title": "Dias No Vermelho"
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxaDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "media_bcb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxaDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "custo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustoDoVermelhoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estimativa dos juros, sem o IOF."
+          },
+          "custo_na_media_por_ano_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Na Media Por Ano Centavos"
+          },
+          "teto_mensal_percentual": {
+            "type": "string",
+            "title": "Teto Mensal Percentual",
+            "description": "Resolução CMN 4.765/2019."
+          },
+          "acima_do_teto": {
+            "type": "boolean",
+            "title": "Acima Do Teto"
+          },
+          "cobrado_no_extrato_centavos": {
+            "type": "integer",
+            "title": "Cobrado No Extrato Centavos",
+            "description": "Juros, IOF e tarifas do cheque especial que aparecem nos lançamentos do período."
+          },
+          "volta_ao_azul_dia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Azul Dia",
+            "description": "Dia do mês em que a conta costuma voltar ao positivo."
+          },
+          "volta_ao_vermelho_dia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Vermelho Dia"
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "dias",
+          "meses",
+          "mes_de_referencia",
+          "dias_no_vermelho",
+          "taxa",
+          "media_bcb",
+          "custo",
+          "custo_na_media_por_ano_centavos",
+          "teto_mensal_percentual",
+          "acima_do_teto",
+          "cobrado_no_extrato_centavos",
+          "volta_ao_azul_dia",
+          "volta_ao_vermelho_dia",
+          "observacoes",
+          "calculo"
+        ],
+        "title": "RaioXDoChequeSaida"
       },
       "ReferenciaDoRepasse": {
         "properties": {
@@ -9079,6 +11701,12 @@
               }
             ],
             "description": "Vem quando a mensagem pede uma projeção."
+          },
+          "simulou_troca": {
+            "type": "boolean",
+            "title": "Simulou Troca",
+            "description": "A resposta leva a conta de troca de dívida: o front oferece o simulador em Dívidas.",
+            "default": false
           }
         },
         "type": "object",
@@ -9283,6 +11911,207 @@
         ],
         "title": "ResumoApostas"
       },
+      "ResumoDoCalendarioSaida": {
+        "properties": {
+          "dias_no_vermelho": {
+            "type": "integer",
+            "title": "Dias No Vermelho"
+          },
+          "juros_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Centavos",
+            "description": "Estimativa, sem o IOF."
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias_no_vermelho",
+          "juros_centavos"
+        ],
+        "title": "ResumoDoCalendarioSaida"
+      },
+      "ResumoSemanalSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "lancamentos": {
+            "type": "integer",
+            "title": "Lancamentos"
+          },
+          "entrou_centavos": {
+            "type": "integer",
+            "title": "Entrou Centavos"
+          },
+          "gasto_centavos": {
+            "type": "integer",
+            "title": "Gasto Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "title": "Essencial Centavos"
+          },
+          "apostas": {
+            "type": "integer",
+            "title": "Apostas"
+          },
+          "apostas_centavos": {
+            "type": "integer",
+            "title": "Apostas Centavos"
+          },
+          "maior_categoria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Categoria"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maior_categoria_centavos": {
+            "type": "integer",
+            "title": "Maior Categoria Centavos"
+          },
+          "ultimo_lancamento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Lancamento"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto",
+            "description": "A semana numa mensagem só, para ler ou ouvir."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "lancamentos",
+          "entrou_centavos",
+          "gasto_centavos",
+          "essencial_centavos",
+          "apostas",
+          "apostas_centavos",
+          "maior_categoria",
+          "maior_categoria_centavos",
+          "ultimo_lancamento",
+          "texto",
+          "calculo"
+        ],
+        "title": "ResumoSemanalSaida"
+      },
+      "SaidaVigiadaSaida": {
+        "properties": {
+          "data_hora": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Hora",
+            "description": "Meia-noite quando o extrato só informa o dia."
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos",
+            "description": "Positivo: quanto saiu."
+          },
+          "aposta": {
+            "type": "boolean",
+            "title": "Aposta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_hora",
+          "descricao",
+          "valor_centavos",
+          "aposta"
+        ],
+        "title": "SaidaVigiadaSaida"
+      },
+      "SaldoDoCasalSaida": {
+        "properties": {
+          "hoje_centavos": {
+            "type": "integer",
+            "title": "Hoje Centavos"
+          },
+          "menor_centavos": {
+            "type": "integer",
+            "title": "Menor Centavos"
+          },
+          "menor_em": {
+            "type": "string",
+            "format": "date",
+            "title": "Menor Em"
+          },
+          "fim_centavos": {
+            "type": "integer",
+            "title": "Fim Centavos"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hoje_centavos",
+          "menor_centavos",
+          "menor_em",
+          "fim_centavos",
+          "ate"
+        ],
+        "title": "SaldoDoCasalSaida"
+      },
+      "SaldoDoDiaSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos",
+            "description": "No fim do dia, sem o limite."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "saldo_centavos"
+        ],
+        "title": "SaldoDoDiaSaida"
+      },
       "Saude": {
         "properties": {
           "status": {
@@ -9337,6 +12166,30 @@
           "calculo"
         ],
         "title": "Score"
+      },
+      "SeOLimiteVoltarSaida": {
+        "properties": {
+          "limite_novo_centavos": {
+            "type": "integer",
+            "title": "Limite Novo Centavos"
+          },
+          "mensal_centavos": {
+            "type": "integer",
+            "title": "Mensal Centavos",
+            "description": "Parcela nova mais os juros do cheque especial usado de novo."
+          },
+          "divida_total_centavos": {
+            "type": "integer",
+            "title": "Divida Total Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limite_novo_centavos",
+          "mensal_centavos",
+          "divida_total_centavos"
+        ],
+        "title": "SeOLimiteVoltarSaida"
       },
       "SemanaDeComprasSaida": {
         "properties": {
@@ -9604,6 +12457,50 @@
         ],
         "title": "SituacaoDaEspera"
       },
+      "SituacaoDoCalendarioSaida": {
+        "properties": {
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaDoExtratoSaida"
+            },
+            "type": "array",
+            "title": "Contas"
+          },
+          "saldo_do_perfil": {
+            "type": "boolean",
+            "title": "Saldo Do Perfil",
+            "description": "O saldo usado foi o guardado no perfil."
+          },
+          "calendario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarioSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` enquanto falta o saldo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "contas",
+          "saldo_do_perfil",
+          "calendario"
+        ],
+        "title": "SituacaoDoCalendarioSaida"
+      },
+      "SituacaoDoPainel": {
+        "type": "string",
+        "enum": [
+          "sem_painel",
+          "convite_enviado",
+          "ativo",
+          "pausado"
+        ],
+        "title": "SituacaoDoPainel"
+      },
       "SituacaoDoRepasse": {
         "properties": {
           "aviso": {
@@ -9796,6 +12693,42 @@
         ],
         "title": "SuitabilitySaida"
       },
+      "TaxaDoChequeSaida": {
+        "properties": {
+          "mensal_percentual": {
+            "type": "string",
+            "title": "Mensal Percentual"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "sua_divida",
+              "media_bcb"
+            ],
+            "title": "Origem"
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencia",
+            "description": "Data do dado do Banco Central (SGS 25463)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensal_percentual",
+          "origem",
+          "referencia"
+        ],
+        "title": "TaxaDoChequeSaida"
+      },
       "TipoAlerta": {
         "type": "string",
         "enum": [
@@ -9804,7 +12737,8 @@
           "teto_cheque_especial",
           "acima_media_bcb",
           "taxa_estimada",
-          "taxa_nao_informada"
+          "taxa_nao_informada",
+          "credito_informal"
         ],
         "title": "TipoAlerta"
       },
@@ -9816,6 +12750,22 @@
           "pedido_de_ajuda"
         ],
         "title": "TipoAviso"
+      },
+      "TipoDeEspera": {
+        "type": "string",
+        "enum": [
+          "compra",
+          "credito"
+        ],
+        "title": "TipoDeEspera"
+      },
+      "TipoDeMudanca": {
+        "type": "string",
+        "enum": [
+          "adiar_compra",
+          "mudar_vencimento"
+        ],
+        "title": "TipoDeMudanca"
       },
       "TipoReferencia": {
         "type": "string",
@@ -9837,7 +12787,8 @@
         "type": "string",
         "enum": [
           "pausa_noturna",
-          "aviso_pos_renda"
+          "aviso_pos_renda",
+          "cofre_do_beneficio"
         ],
         "title": "TipoTrava"
       },
@@ -10134,6 +13085,196 @@
         ],
         "title": "TravaSaida"
       },
+      "TrocaEntrada": {
+        "properties": {
+          "divida_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divida Ids",
+            "description": "Padrão: as que custam mais que o empréstimo novo."
+          },
+          "juros_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Mensal",
+            "description": "Juros oferecidos, em % ao mês. Padrão: os do consignado que a pessoa já tem."
+          },
+          "prazo_meses": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 1.0,
+            "title": "Prazo Meses",
+            "default": 36
+          },
+          "margem_livre_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margem Livre Centavos"
+          },
+          "limite_novo_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Limite Novo Centavos",
+            "description": "Limite do cheque especial que a pessoa vai pedir.",
+            "default": 50000
+          },
+          "juros_portabilidade_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Portabilidade Mensal",
+            "description": "Juros oferecidos na portabilidade, em % ao mês."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TrocaEntrada"
+      },
+      "TrocaSaida": {
+        "properties": {
+          "dividas": {
+            "items": {
+              "$ref": "#/components/schemas/DividaDaTrocaSaida"
+            },
+            "type": "array",
+            "title": "Dividas"
+          },
+          "mensal_hoje_centavos": {
+            "type": "integer",
+            "title": "Mensal Hoje Centavos"
+          },
+          "acaba_em_meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acaba Em Meses"
+          },
+          "no_prazo": {
+            "$ref": "#/components/schemas/DividasNoPrazo",
+            "description": "As dívidas de hoje, no mesmo prazo do empréstimo novo."
+          },
+          "novo": {
+            "$ref": "#/components/schemas/EmprestimoNovoSaida"
+          },
+          "diferenca_mensal_centavos": {
+            "type": "integer",
+            "title": "Diferenca Mensal Centavos",
+            "description": "Positiva quando o mês fica mais leve."
+          },
+          "cabe_na_margem": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabe Na Margem"
+          },
+          "pagando_o_mesmo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PagandoOMesmoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "portabilidades": {
+            "items": {
+              "$ref": "#/components/schemas/PortabilidadeSaida"
+            },
+            "type": "array",
+            "title": "Portabilidades"
+          },
+          "se_o_limite_voltar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeOLimiteVoltarSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vem quando há cheque especial na troca: reduzir o limite é condição."
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dividas",
+          "mensal_hoje_centavos",
+          "acaba_em_meses",
+          "no_prazo",
+          "novo",
+          "diferenca_mensal_centavos",
+          "cabe_na_margem",
+          "pagando_o_mesmo",
+          "portabilidades",
+          "se_o_limite_voltar",
+          "avisos",
+          "calculo"
+        ],
+        "title": "TrocaSaida"
+      },
       "UsuarioSaida": {
         "properties": {
           "id": {
@@ -10349,7 +13490,7 @@
     },
     {
       "name": "apoio",
-      "description": "Diário de humor (RF15), contato de confiança e avisos dentro do app (RF16)."
+      "description": "Diário de humor (RF15), contato de confiança e Painel do Casal (RF16)."
     },
     {
       "name": "reserva",

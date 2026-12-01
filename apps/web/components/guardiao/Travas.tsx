@@ -12,7 +12,17 @@ import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const hora = (valor: string | null) => (valor ?? "").slice(0, 5);
 
-const NOME: Record<TipoTrava, string> = { pausa_noturna: "Pausa noturna", aviso_pos_renda: "Aviso no dia da renda" };
+const NOME: Record<TipoTrava, string> = {
+  pausa_noturna: "Pausa noturna",
+  aviso_pos_renda: "Aviso no dia da renda",
+  cofre_do_beneficio: "Cofre do Benefício",
+};
+
+const CONVITE: Record<TipoTrava, string> = {
+  pausa_noturna: "Um lembrete firme nas horas que você escolher.",
+  aviso_pos_renda: "Um lembrete no dia em que o dinheiro costuma entrar.",
+  cofre_do_beneficio: "Mostra o que saiu acima de R$ 50 nas 48 horas depois de o benefício cair.",
+};
 
 /**
  * Travas voluntárias (RF11). Ligar vale na hora; desligar só depois da espera
@@ -27,7 +37,7 @@ export function Travas() {
     <Cartao titulo="Travas que você escolhe">
       {carga.tipo === "carregando" ? <Carregando texto="Buscando as suas travas…" /> : null}
       {carga.tipo === "pronto"
-        ? (["pausa_noturna", "aviso_pos_renda"] as const).map((tipo) => (
+        ? (["pausa_noturna", "aviso_pos_renda", "cofre_do_beneficio"] as const).map((tipo) => (
             <ControleDeTrava
               key={tipo}
               tipo={tipo}
@@ -42,7 +52,7 @@ export function Travas() {
   );
 }
 
-function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Trava; onMudou: () => void }) {
+export function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Trava; onMudou: () => void }) {
   const { Botao, Selo } = usePandora();
   const acao = useAcao();
   const [avisados, setAvisados] = useState(0);
@@ -68,20 +78,22 @@ function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Tr
     }
     const dados: TravaEntrada = noturna
       ? { tipo, resfriamento_horas: espera, inicio, fim }
-      : { tipo, resfriamento_horas: espera, dia_da_semana: dia };
+      : tipo === "aviso_pos_renda"
+        ? { tipo, resfriamento_horas: espera, dia_da_semana: dia }
+        : { tipo, resfriamento_horas: espera };
     agir(() => ligarTrava(dados));
   }
 
   const descricao = !trava
-    ? noturna
-      ? "Um lembrete firme nas horas que você escolher."
-      : "Um lembrete no dia em que o dinheiro costuma entrar."
+    ? CONVITE[tipo]
     : trava.situacao === "desligando" && trava.desliga_em
       ? `Desliga em ${dataEHora(trava.desliga_em)}. Até lá continua valendo.`
       : `${
           noturna
             ? `${hora(trava.inicio)} às ${hora(trava.fim)}`
-            : `Toda ${DIAS[trava.dia_da_semana ?? 0]}`
+            : tipo === "aviso_pos_renda"
+              ? `Toda ${DIAS[trava.dia_da_semana ?? 0]}`
+              : "Ligado"
         }. Para desligar, há ${trava.resfriamento_horas}h de espera.`;
 
   return (
@@ -114,7 +126,7 @@ function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Tr
                 <Campo rotulo="Começa às" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} />
                 <Campo rotulo="Termina às" type="time" value={fim} onChange={(e) => setFim(e.target.value)} />
               </>
-            ) : (
+            ) : tipo === "aviso_pos_renda" ? (
               <Selecao
                 rotulo="Dia em que o dinheiro entra"
                 value={dia}
@@ -126,7 +138,7 @@ function ControleDeTrava({ tipo, trava, onMudou }: { tipo: TipoTrava; trava?: Tr
                   </option>
                 ))}
               </Selecao>
-            )}
+            ) : null}
             <Selecao
               rotulo="Espera para desligar"
               value={espera}

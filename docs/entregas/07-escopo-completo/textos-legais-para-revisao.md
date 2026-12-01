@@ -4,9 +4,17 @@ Respostas que o app escreve sem o modelo de linguagem, porque ele errava ou podi
 
 Os temas 5 a 8 acompanham outras respostas (crise, recusa de recomendação, simulação). Neles, o parágrafo sem o trecho citado fica de fora, e a seção some quando falta o trecho essencial. O código está em `services/rag/src/pandora_rag/agents/secoes_fixas.py`. O tema 9 é uma orientação da tela, sem citação.
 
+O tema 13 trata do empréstimo informal: resposta fixa (`revisadas.py`), seção que acompanha o orçamento de quem tem essa dívida (`secoes_fixas.py`) e o alerta da API (`apps/api/src/pandora_api/dominio/divida.py`).
+
+O tema 14 é a resposta fixa de quando alguém de casa mexe no dinheiro (`revisadas.py`).
+
+O tema 15 é a troca de dívida: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/TrocaDeDivida.tsx`).
+
+O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
+
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
 
-Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4) e com o código sobre o acervo coletado (temas 5 a 8, 10 e 11). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
+Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4 e 14) e com o código sobre o acervo coletado (temas 5 a 8, 10 e 11). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
 
 ## 1. Apostas: é permitido apostar?
 
@@ -22,7 +30,7 @@ Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4) e com o código 
 >
 > A medida vale desde a publicação, mas ainda depende de votação no Congresso. Se um site continuar pedindo dinheiro, não envie Pix, TED nem boleto.
 >
-> Se parar está difícil, o SUS atende de graça nas unidades básicas de saúde, nos CAPS e por teleatendimento no aplicativo Meu SUS Digital [3].
+> Se parar está difícil, o SUS atende de graça nas unidades básicas de saúde, nos CAPS e por teleatendimento no aplicativo Meu SUS Digital [3] [4].
 
 ### Trechos citados
 
@@ -51,6 +59,13 @@ Art. 14. Ressalvadas as transações necessárias ao encerramento das operaçõe
 Na rede presencial, a UBS é uma das portas de entrada para acolhimento e avaliação inicial. Quando necessário, o usuário pode ser encaminhado a um Centro de Atenção Psicossocial (CAPS) ou a outros serviços da RAPS.
 Orientações para prevenção
 A campanha também recomenda medidas para reduzir a exposição a conteúdos relacionados às apostas, como deixar de seguir perfis que os divulgam, evitar clicar
+```
+
+**[4] Ministério da Saúde: riscos das apostas on-line e atendimento no SUS** ([fonte](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus))
+
+```text
+Desde março deste ano, o SUS oferece atendimento remoto para pessoas com problemas relacionados a jogos e apostas, além de familiares e integrantes da rede de apoio. O serviço é gratuito e sigiloso e pode ser acessado pelo aplicativo ou pela versão web do Meu SUS Digital, com login pela conta gov.br.
+Na página inicial, o usuário deve acessar “ Miniapps ”, selecionar a opção “Problemas com jogos de
 ```
 
 ## 2. Saque-aniversário e demissão
@@ -542,6 +557,152 @@ Art. 104-C. Compete concorrente e facultativamente aos órgãos públicos integr
 
 A menção ao MED não tem trecho próprio no aviso; a base é a Resolução BCB 147/2021, já citada na verificação de golpe.
 
+## 12. Proteger a conta e conversar em casa (tela)
+
+- **Quando aparece:** na tela “Proteger a minha conta”, aberta pelo Guardião, pela pergunta sobre apostas depois do envio do extrato e pelo aviso do benefício.
+- **Fontes mostradas:** Resolução BCB 142/2021, art. 2º (limite do Pix e as 24 horas para aumentar) e a página do Ministério da Saúde sobre apostas e atendimento no SUS.
+- **Revisão:** pendente
+
+### Textos
+
+> **Deixe a senha só com você:** troque a senha do app do banco e a do celular; apague a digital ou o rosto de outra pessoa; remova os aparelhos que não são seus; sem essas opções, ligue para o banco pelo número do cartão.
+>
+> **Baixe o limite do Pix:** deixe o limite do dia e o da noite no valor que você costuma usar. Para aumentar de novo, o banco só libera depois de pelo menos 24 horas.
+>
+> **Como conversar:** hora calma; comece pelo que viu, sem rótulos; diga o que isso mexe na casa; pergunte e escute; combinem proteção, não castigo; ofereça ir junto ao SUS (unidade de saúde e CAPS). Com ameaça ou risco, 190; para conversar, CVV 188.
+
+A ficha da persona citava a autoexclusão nas operadoras autorizadas (Lei 14.790/2023). Com a proibição das apostas, a tela indica o bloqueio dos sites no aparelho, se a própria pessoa aceitar, e o SUS.
+
+## 13. Empréstimo informal e usura
+
+- **Quando responde:** a pergunta fala em agiota ou usura (resposta completa). A seção curta acompanha perguntas sobre dívidas de quem cadastrou um empréstimo informal com saldo. O alerta aparece no cartão da dívida.
+- **Pergunta usada:** O agiota está me cobrando. Agiotagem é crime?
+- **Revisão:** pendente
+
+### Resposta completa
+
+> Cobrar juros acima do que a lei permite numa dívida em dinheiro é crime de usura, com pena de detenção e multa (Lei 1.521/1951, art. 4º) [1].
+>
+> Se houver ameaça, ligue 190 e registre ocorrência. Não enfrente quem emprestou nem vá conversar sem apoio.
+>
+> Antes de mudar o pagamento, procure a Defensoria Pública. Leve anotado quanto pegou, quando, quanto já pagou e as mensagens de cobrança.
+>
+> No PANDORA, cadastre a dívida como “Empréstimo informal (pessoa)” para ver quanto do que você pagou foi só juros. Ela fica fora do plano de pagamento.
+
+### Seção junto do orçamento
+
+> O empréstimo informal ficou fora da ordem de pagamento.
+>
+> Cobrar juros acima do que a lei permite é crime de usura (Lei 1.521/1951, art. 4º) [1].
+>
+> Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190. Não enfrente quem emprestou.
+
+### Alerta no cartão da dívida (sem conferência do trecho na hora)
+
+> Cobrar juros acima do que a lei permite é crime de usura (Lei 1.521/1951, art. 4º). Antes de decidir o que fazer com este empréstimo, procure a Defensoria Pública. Se houver ameaça, ligue 190 e registre ocorrência. Não enfrente quem emprestou por conta própria.
+
+### Trechos citados
+
+- [1] [Lei 1.521/1951, art. 4º](https://www.planalto.gov.br/ccivil_03/leis/l1521.htm): “cobrar juros, comissões ou descontos percentuais, sobre dívidas em dinheiro superiores à taxa permitida por lei”.
+
+## 14. Alguém de casa mexe no dinheiro (conversa)
+
+- **Quando responde:** A pergunta diz que um parente ou alguém de casa mexe, pega, usa, tira ou gasta o dinheiro, a conta, o benefício, o cartão, a senha ou o Pix de quem pergunta, ou sabe a senha. Falas sobre golpe ficam fora.
+- **Pergunta usada:** Como eu faço pra ele não mexer mais no meu dinheiro sem brigar com ele?
+- **Revisão:** pendente
+
+### Texto
+
+> Comece pela sua conta: troque a senha do aplicativo do banco e a do celular, apague a digital ou o rosto de outra pessoa e remova os aparelhos que não são seus.
+>
+> No aplicativo do banco, baixe o limite do Pix. Um aumento pedido depois só vale após pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [1].
+>
+> Para conversar sem briga, escolha uma hora calma, conte o que você viu sem acusar e diga o que esse dinheiro paga em casa. Pergunte o que está acontecendo e combinem proteção, não castigo.
+>
+> Se o dinheiro foi para apostas: elas estão proibidas no Brasil desde 25/09/2026 (MP 1.394/2026, art. 1º) [2].
+>
+> O SUS atende de graça e com sigilo, inclusive quem convive com quem aposta, pelo aplicativo Meu SUS Digital [3]. Presencialmente, comece pela unidade básica de saúde, que pode encaminhar ao CAPS [4].
+>
+> Se houver ameaça ou risco para alguém, ligue 190. No PANDORA, em Guardião, abra “Proteger a conta” e ligue o Cofre do Benefício. O PANDORA não vê nem bloqueia a conta de ninguém.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix), Art. 2** ([fonte](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=142))
+
+Ressalva: A Resolução BCB 584/2026 altera esta norma a partir de 01/01/2027.
+
+```text
+II - prazo mínimo de vinte e quatro horas para a efetivação do aumento de limites para transações de pagamento a pedido do cliente, formalizado nos canais de atendimento eletrônicos disponibilizados pela instituição.
+§ 1º As transações de pagamento citadas no caput contemplam:
+I - transações realizadas no âmbito de arranjos de pagamento de transferência com emprego de instrumentos de pagamento com
+```
+
+**[2] Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa), Art. 1** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm))
+
+Ressalva: Medida provisória em vigor desde 25/09/2026. Depende de votação no Congresso, com prazo até 04/03/2027.
+
+```text
+Art. 1º Ficam proibidas, no território nacional, a exploração, a oferta, a intermediação e a publicidade de loterias de aposta de quota fixa, em meio físico ou virtual, inclusive quando realizadas por agente sediado no exterior que as ofereça a pessoa localizada no território nacional.
+§ 1º A proibição de que trata o caput abrange as apostas sobre eventos reais de temática esportiva e sobre evento
+```
+
+**[3] Ministério da Saúde: riscos das apostas on-line e atendimento no SUS** ([fonte](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus))
+
+```text
+Desde março deste ano, o SUS oferece atendimento remoto para pessoas com problemas relacionados a jogos e apostas, além de familiares e integrantes da rede de apoio. O serviço é gratuito e sigiloso e pode ser acessado pelo aplicativo ou pela versão web do Meu SUS Digital, com login pela conta gov.br.
+Na página inicial, o usuário deve acessar “ Miniapps ”, selecionar a opção “Problemas com jogos de
+```
+
+**[4] Ministério da Saúde: riscos das apostas on-line e atendimento no SUS** ([fonte](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus))
+
+```text
+Na rede presencial, a UBS é uma das portas de entrada para acolhimento e avaliação inicial. Quando necessário, o usuário pode ser encaminhado a um Centro de Atenção Psicossocial (CAPS) ou a outros serviços da RAPS.
+Orientações para prevenção
+A campanha também recomenda medidas para reduzir a exposição a conteúdos relacionados às apostas, como deixar de seguir perfis que os divulgam, evitar clicar
+```
+
+## 15. Troca de dívida (conversa e tela)
+
+- **Quando aparece:** A pessoa pergunta se vale pegar um empréstimo para quitar dívidas, e na tela de Dívidas, em “Trocar dívida cara por barata”.
+- **Pergunta usada:** Vale a pena pegar mais consignado pra quitar o cheque especial e o empréstimo pessoal?
+- **Sobre os valores:** São os da ficha do Rafael: a API calcula com as dívidas de quem pergunta.
+- **Revisão:** pendente
+
+### Texto
+
+> **TROCA DE DÍVIDA, NA CONTA**
+>
+> - Hoje você paga R$ 725,40 por mês em Cheque especial (R$ 205,40) e Empréstimo pessoal (R$ 520,00).
+>
+> - Parte disso é só juro: paga todo mês e o saldo não cai.
+>
+> - Um empréstimo novo de R$ 8.600,00 em 3 anos, a 1,85% ao mês (a taxa do consignado que você já tem), teria parcela de R$ 329,33: R$ 396,07 a menos por mês.
+>
+> - Em 3 anos, os juros do empréstimo novo somam R$ 3.255,82. Seguindo como hoje, os juros somariam R$ 10.794,21 e você ainda deveria R$ 2.600,00.
+>
+> - Se continuar separando os mesmos R$ 725,40 por mês no empréstimo novo, você quita em 14 meses.
+>
+> - Condição: no mesmo dia, peça ao banco para reduzir o limite do cheque especial para R$ 500,00. Se o limite voltar a ser usado, o mês passa a R$ 534,73 e a dívida a R$ 11.200,00.
+>
+> - Outra saída é a portabilidade, sem usar margem consignável: levar o empréstimo para um banco com juros menores. Na mesma modalidade, o valor e o prazo novos não podem passar do saldo e do prazo que faltam (Resolução CMN 5.057/2022, art. 6º) [1].
+>
+> - Antes de assinar, peça o Custo Efetivo Total (CET) por escrito: a conta acima usa só os juros. Em Dívidas, o simulador de troca deixa mudar a taxa, o prazo e o limite.
+
+Na tela, a portabilidade mostra a mesma frase do art. 6º, sem a margem consignável, e os avisos da conta.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Resolução CMN 5.057/2022 (Portabilidade de crédito), Art. 6** ([fonte](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=5057))
+
+```text
+O valor e o prazo da operação na instituição proponente não podem ser superiores, respectivamente, ao saldo devedor e ao prazo remanescente da operação de crédito objeto da portabilidade na data da transferência de recursos de que trata o art. 9º.
+§ 1º Na hipótese de o valor da prestação da operação de crédito objeto da portabilidade na instituição proponente ser maior do que o valor da prestação 
+```
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -551,6 +712,8 @@ A menção ao MED não tem trecho próprio no aviso; a base é a Resolução BCB
 - **Resolução BCB 584/2026.** Entra em vigor em 01/01/2027 e altera a ementa e os arts. 1º, 2º-A, 2º-B, 4º e 6º-A da Resolução BCB 142/2021. No texto coletado, não reescreve o art. 2º, que sustenta o limite noturno e o prazo de 24 horas. Confirmar depois da vigência.
 - **Resgate no mesmo dia (tema 6).** A fonte é uma notícia de 2021; confirmar o horário limite atual.
 - **Prazo de 80 dias (tema 9).** A tela usa 80 dias a partir do Pix para listar os pagamentos; confirmar contra o regulamento do Pix em vigor.
+- **Empréstimo informal (tema 13).** O plano não manda pagar mais nem parar de pagar: separa o que a pessoa já paga e indica a Defensoria. O app não calcula se a taxa cobrada passa do limite legal (o Decreto 22.626/1933 não está no acervo). Confirmar a conduta.
 - **Resolução CMN 4.292/2013.** As fichas de Rafael citam essa norma para portabilidade, mas ela foi revogada pela Resolução CMN 5.057/2022, que é a que está no acervo.
 - **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.
 - **Teto do rotativo (tema 10).** O app compara o saldo com o valor original informado, sem olhar a data da dívida. O limite do art. 28 da Lei 14.690 depende do § 1º e vale para dívidas contratadas a partir de janeiro de 2024 (conferir na Resolução CMN 5.112/2023). Decidir se o app deve pedir a data.
+- **Troca de dívida (tema 15).** A conta usa só os juros informados, sem IOF, seguro ou tarifas. A condição de reduzir o limite do cheque especial, com R$ 500,00 de padrão, vem da ficha do Rafael. Confirmar a conduta.

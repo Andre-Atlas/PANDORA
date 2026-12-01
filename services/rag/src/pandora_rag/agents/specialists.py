@@ -26,6 +26,7 @@ from pandora_rag.agents.models import (
     AgentRole,
     CitacaoAgente,
     ContextoPessoa,
+    DiagnosticoFinanceiro,
     DividaItem,
     EstadoMultiagente,
     EvidenciaNormativa,
@@ -74,7 +75,13 @@ ORIENTACAO_DA_RENOVACAO = (
     "Não passe senha nem código por telefone."
 )
 
+# "O que eu pago primeiro?" e "pago o que antes?", em qualquer ordem.
+_PAGAR_PRIMEIRO = (
+    r"\bpag(?:o|ar|amos|ue)\s+(?:o\s+que|qual(?:\s+(?:conta|divida))?)\s+(?:primeiro|antes)\b|"
+    r"\b(?:o\s+que|qual(?:\s+(?:conta|divida))?)\s+(?:(?:que\s+)?eu\s+)?(?:devo\s+)?pag(?:o|ar|amos|ue)\s+(?:primeiro|antes)\b"
+)
 _RE_PERGUNTA_PESSOAL = re.compile(
+    rf"{_PAGAR_PRIMEIRO}|"
     r"\braio.?x\b|\borcamento\b|\bpriorizar\b|\bsobra\w*\b|\bcomo\s+estou\b|"
     r"\b(?:o\s+que|qual|quais|como|quando|quanto)\b[^.?!]{0,40}?"
     r"\b(?:pago|pagar|quito|quitar|negocio|negociar|organizo|organizar|junto|juntar|guardo|guardar|poupo|poupar|saio|sair)\b|"
@@ -358,7 +365,7 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     anexadas = estado.transacoes if estado.contexto is None or _extrato_anexado(estado) else []
 
     tem_dividas_extrato = any(t.category == "DIVIDA_JUROS" for t in anexadas)
-    if tem_dividas_extrato or re.search(
+    if tem_dividas_extrato or re.search(_PAGAR_PRIMEIRO, norm) or re.search(
         r"\b(?:dividas?|rotativo|cart(?:ao|oes)|faturas?|emprestimos?|consignados?|atrasad[oa]s?|"
         r"superendividamento|superendividad[oa]|priorizar|pagar\s+primeiro|juros|luz\s+atrasada|"
         r"conta\s+de\s+luz|cheque\s+especial|prestac(?:ao|oes)|parcelas?|parcelar|parcelad[oa]s?|"
@@ -465,6 +472,11 @@ def _conferiu_algo(estado: EstadoMultiagente) -> bool:
         or (p is not None and (p.codigo_barras_44d or p.pix_brcode))
         or (f is not None and f.fraude_detectada)
     )
+
+
+def _so_informal(diagnostico: DiagnosticoFinanceiro) -> bool:
+    dividas = diagnostico.dividas_identificadas
+    return bool(dividas) and all(d.informal for d in dividas)
 
 
 def _montar_blocos_sintese(
@@ -608,7 +620,12 @@ def _montar_blocos_sintese(
             ):
                 linhas_plano.append(f"- Orientação do Estrategista: {parecer_est}")
             secoes.append(("PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO)", "\n".join(linhas_plano)))
-        elif estado.diagnostico is not None and estado.diagnostico.gasto_dividas_mensal > 0:
+        elif (
+            estado.diagnostico is not None
+            and estado.diagnostico.gasto_dividas_mensal > 0
+            # Só com empréstimo informal não há o que comparar: o texto fixo explica.
+            and not _so_informal(estado.diagnostico)
+        ):
             secoes.append(
                 (
                     "DÍVIDAS IDENTIFICADAS NO EXTRATO (SEM DETALHAMENTO DE CONTRATO)",
@@ -1175,7 +1192,7 @@ class EstrategistaAgent:
             )
             return estado
 
-        dividas: list[DividaItem] = list(diag.dividas_identificadas)
+        dividas: list[DividaItem] = [d for d in diag.dividas_identificadas if not d.informal]
         pronto = None if _extrato_anexado(estado) else _contexto(estado).plano
 
         tool_estrategista = criar_tool_estrategista(diag, dividas, pronto)

@@ -249,6 +249,27 @@ def test_leitura_interrompida_e_marcada_na_subida(com_consentimento, repos):
     assert (situacao["status"], situacao["avisos"]) == ("falhou", [AVISO_INTERROMPIDO])
 
 
+@pytest.mark.parametrize(
+    "conteudo", [b"\x89PNG\r\n\x1a\n resto", b"\xff\xd8\xff\xe0 resto", b"RIFF0000WEBP resto"]
+)
+def test_prints_em_sequencia_vao_a_leitura_de_imagem_e_o_repetido_nao_entra_duas_vezes(
+    com_consentimento, ocr: OcrFalso, agendador, conteudo
+):
+    """Quem rola a tela e tira vários prints repete linhas entre um e outro."""
+    ocr.leitura = LeituraExtrato((_lida(descricao="MERCADO"), _lida(-12_000, "PIX BET")))
+    primeiro = com_consentimento.post("/extratos", files={"arquivo": ("1.jpg", conteudo, "image/jpeg")}).json()
+    assert primeiro["status"] == StatusExtrato.PROCESSANDO and primeiro["avisos"] == [AVISO_LENDO_IMAGEM]
+    agendador.rodar()
+    ocr.leitura = LeituraExtrato((_lida(-12_000, "PIX BET"), _lida(-20_000, "PIX JOGOS")))
+    segundo = com_consentimento.post("/extratos", files={"arquivo": ("2.jpg", conteudo, "image/jpeg")}).json()
+    agendador.rodar()
+
+    situacao = com_consentimento.get(f"/extratos/{segundo['id']}").json()
+    assert situacao["transacoes_importadas"] == 1
+    assert any("já estavam importadas" in a for a in situacao["avisos"])
+    assert com_consentimento.get("/transacoes").json()["total"] == 3
+
+
 # --- Classificador -----------------------------------------------------------
 
 

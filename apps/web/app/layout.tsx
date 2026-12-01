@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@pandora/design-system/tokens.css";
 import "@pandora/design-system/components/bundle.css";
 import "./globals.css";
+import { PortaoPin } from "@/components/conta/PortaoPin";
 import { CriseProvider } from "@/components/crise/CriseProvider";
 import { TemaProvider } from "@/components/TemaProvider";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <PandoraProvider>
             {/* A casca (com ou sem navegação) fica no layout de cada grupo de rotas. */}
             <CriseProvider>
-              {children}
+              <PortaoPin>{children}</PortaoPin>
             </CriseProvider>
           </PandoraProvider>
         </TemaProvider>

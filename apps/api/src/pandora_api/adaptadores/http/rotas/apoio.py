@@ -1,4 +1,4 @@
-"""Contato de confiança e avisos dentro do app (RF16) e diário de humor (RF15)."""
+"""Contato de confiança, avisos dentro do app e Painel do Casal (RF16) e diário de humor (RF15)."""
 
 from __future__ import annotations
 
@@ -20,22 +20,33 @@ from pandora_api.adaptadores.http.esquemas import (
     ContatoSaida,
     ContatosSaida,
     ConviteCriado,
+    ConviteDoCasalCriado,
+    ConviteDoCasalEntrada,
+    ConviteDoCasalPrevia,
     ConvitePrevia,
     DiarioSaida,
     HumorEntrada,
     LadoDaComparacaoSaida,
+    MetaDoCasalSaida,
+    MetasDoCasalEntrada,
+    MinhaMetaNoPainel,
+    PainelDoCasalSaida,
     PedidoDeAjudaSaida,
     RegistroDeHumorSaida,
+    SaldoDoCasalSaida,
     SugestaoDeHumor,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo
+from pandora_api.dominio.calculo import Entrada
+from pandora_api.dominio.casal import APARECE, DEDUCAO, NAO_APARECE
 from pandora_api.dominio.conversa import TAMANHO_MAXIMO_DO_ANEXO, identificar_anexo
 from pandora_api.dominio.humor import DIAS_MINIMOS, ComparacaoDaNoite
 from pandora_api.dominio.vinculo import MAXIMO_DE_CONTATOS, TipoAviso, Vinculo, texto_do_aviso
 
 contatos = APIRouter(tags=["apoio"], responses=respostas(401))
 diario = APIRouter(tags=["apoio"], responses=respostas(401))
+casal = APIRouter(tags=["apoio"], responses=respostas(401))
 
 
 def _contato(v: Vinculo, c: ConteinerDep) -> ContatoSaida:
@@ -153,6 +164,131 @@ def _aviso(a) -> AvisoDoContato:
     return AvisoDoContato(
         id=a.id, tipo=a.tipo, de=a.nome_do_titular, texto=a.texto, criado_em=a.criado_em, lido_em=a.lido_em
     )
+
+
+# --- Painel do Casal (RF16) --------------------------------------------------
+
+
+def _painel(usuario_id: UUID, c: ConteinerDep) -> PainelDoCasalSaida:
+    p = c.casal.painel(usuario_id)
+    casal = p.casal
+    outra = casal.outra_pessoa(usuario_id) if casal else None
+    hoje = c.diagnostico.hoje()
+    entradas = []
+    if p.saldo:
+        entradas = [
+            Entrada("Saldo hoje", "o que cada pessoa informou no perfil, somado"),
+            Entrada(
+                "Menor ponto",
+                f"a menor soma dos saldos previstos, dia a dia, até {p.saldo.ate:%d/%m/%Y}",
+            ),
+        ]
+    return PainelDoCasalSaida(
+        situacao=p.situacao,
+        consentimento_ativo=p.consentido,
+        seu_nome=casal.nome_de(usuario_id) if casal else None,
+        com=(casal.nome_de(outra) if outra else casal.nome_do_convidado) if casal else None,
+        convite_expira_em=casal.expira_em if casal and not casal.aceito else None,
+        aparece=list(APARECE),
+        nao_aparece=NAO_APARECE,
+        deducao=DEDUCAO,
+        minhas_metas=[
+            MinhaMetaNoPainel(id=m.id, nome=m.nome, compartilhada=m.id in casal.metas) for m in p.minhas_metas
+        ],
+        metas=[
+            MetaDoCasalSaida(
+                id=x.meta.id,
+                minha=x.de == usuario_id,
+                de=casal.nome_de(x.de),
+                nome=x.meta.nome,
+                alvo_centavos=x.meta.alvo_centavos,
+                guardado_centavos=x.meta.guardado_centavos,
+                falta_centavos=x.meta.falta_centavos,
+                prazo=x.meta.prazo,
+                aporte_mensal_centavos=x.meta.aporte_mensal_necessario(hoje),
+            )
+            for x in p.metas
+        ],
+        saldo=p.saldo and SaldoDoCasalSaida.model_validate(p.saldo),
+        sem_saldo=[casal.nome_de(pessoa) for pessoa in p.sem_saldo],
+        calculo=calculo(entradas) if entradas else None,
+    )
+
+
+@casal.get(
+    "/casal",
+    summary="Painel do Casal: metas escolhidas e saldo previsto somado (RF16)",
+    description="Nenhum lançamento, dívida ou gasto de uma pessoa aparece para a outra.",
+)
+def obter_painel(usuario: UsuarioDep, c: ConteinerDep) -> PainelDoCasalSaida:
+    return _painel(usuario.id, c)
+
+
+@casal.post(
+    "/casal/convite",
+    status_code=status.HTTP_201_CREATED,
+    summary="Convidar para o Painel do Casal",
+    description=(
+        "Pede consentimento para `painel_do_casal`. Devolve um código de uso único, válido por 7 dias. Um convite "
+        "novo cancela o anterior."
+    ),
+    responses=respostas(403, 409, 422),
+)
+def convidar_para_o_painel(dados: ConviteDoCasalEntrada, usuario: UsuarioDep, c: ConteinerDep) -> ConviteDoCasalCriado:
+    _, codigo = c.casal.convidar(usuario.id, dados.seu_nome, dados.nome_da_outra_pessoa)
+    return ConviteDoCasalCriado(painel=_painel(usuario.id, c), codigo=codigo)
+
+
+@casal.post(
+    "/casal/convites/consulta",
+    summary="Ver o que o painel mostra, antes de aceitar",
+    responses=respostas(404, 422, 429),
+    dependencies=[Depends(limite_de_convite)],
+)
+def consultar_convite_do_painel(dados: CodigoDeConvite, usuario: UsuarioDep, c: ConteinerDep) -> ConviteDoCasalPrevia:
+    convite = c.casal.ver_convite(usuario.id, dados.codigo)
+    return ConviteDoCasalPrevia(
+        de=convite.nome_do_convidante,
+        para=convite.nome_do_convidado,
+        aparece=list(APARECE),
+        nao_aparece=NAO_APARECE,
+        deducao=DEDUCAO,
+    )
+
+
+@casal.post(
+    "/casal/convites/aceite",
+    status_code=status.HTTP_201_CREATED,
+    summary="Entrar no Painel do Casal",
+    description="Pede consentimento para `painel_do_casal`.",
+    responses=respostas(403, 404, 409, 422, 429),
+    dependencies=[Depends(limite_de_convite)],
+)
+def aceitar_painel(dados: CodigoDeConvite, usuario: UsuarioDep, c: ConteinerDep) -> PainelDoCasalSaida:
+    c.casal.aceitar(usuario.id, dados.codigo)
+    return _painel(usuario.id, c)
+
+
+@casal.put(
+    "/casal/metas",
+    summary="Escolher quais das minhas metas aparecem no painel",
+    responses=respostas(403, 404, 422),
+)
+def mostrar_metas(dados: MetasDoCasalEntrada, usuario: UsuarioDep, c: ConteinerDep) -> PainelDoCasalSaida:
+    c.casal.mostrar_metas(usuario.id, dados.metas)
+    return _painel(usuario.id, c)
+
+
+@casal.delete(
+    "/casal",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Sair do painel ou cancelar o convite",
+    description="Vale para qualquer uma das duas pessoas: o painel some para as duas.",
+    responses=respostas(404),
+)
+def sair_do_painel(usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.casal.sair(usuario.id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Diário de humor (RF15) --------------------------------------------------

@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
+from pandora_api.dominio.apostas import Detector, marcar_aposta
 from pandora_api.dominio.transacao import (
     Categoria,
     FormaPagamento,
@@ -34,9 +35,15 @@ class Resultado:
 
 
 class Importador:
-    def __init__(self, transacoes: RepositorioTransacoes, classificador: ClassificadorTransacoes) -> None:
+    def __init__(
+        self,
+        transacoes: RepositorioTransacoes,
+        classificador: ClassificadorTransacoes,
+        detector: Detector | None = None,
+    ) -> None:
         self._transacoes = transacoes
         self._classificador = classificador
+        self._detector = detector
 
     def de_arquivo(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
         """Arquivo não tem identificador confiável: descarta o que já foi importado, contando repetições.
@@ -66,7 +73,10 @@ class Importador:
         self._guardar_novas(usuario_id, list(novas.values()), list(novas))
         classificacoes = self._classificador.classificar(list(mudadas.values()))
         for (i, lida), classificacao in zip(mudadas.items(), classificacoes, strict=True):
-            self._transacoes.atualizar(usuario_id, _atualizada(existentes[i], lida, classificacao))
+            nova = _atualizada(existentes[i], lida, classificacao)
+            if nova.origem_categoria == OrigemCategoria.MODELO:
+                nova = self._com_apostas(nova)
+            self._transacoes.atualizar(usuario_id, nova)
         return Resultado(len(novas), atualizadas=len(mudadas), parecidas_com_arquivo=parecidas)
 
     def esquecer_contas(self, usuario_id: UUID, prefixo: str) -> int:
@@ -80,10 +90,13 @@ class Importador:
         self._transacoes.adicionar(
             usuario_id,
             [
-                _como_a_pessoa_ensinou(_transacao(i, lida, c), aprendidas)
+                _como_a_pessoa_ensinou(self._com_apostas(_transacao(i, lida, c)), aprendidas)
                 for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
             ],
         )
+
+    def _com_apostas(self, transacao: Transacao) -> Transacao:
+        return transacao if self._detector is None else marcar_aposta(transacao, self._detector)
 
     def _dos_meses(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> list[Transacao]:
         meses = {mes_local(t.data_hora) for t in lidas}

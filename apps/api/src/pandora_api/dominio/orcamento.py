@@ -21,6 +21,8 @@ class Orcamento:
     """Meses das transações usadas. Vazio quando os valores são os declarados no perfil."""
     renda_declarada: bool
     essencial_declarado: bool
+    ajuste_informado_centavos: int = 0
+    """Quanto os envelopes informados pela pessoa mudaram o Mínimo Existencial."""
 
     @property
     def folga_centavos(self) -> int:
@@ -31,8 +33,13 @@ class Orcamento:
         base = f"média de {', '.join(self.meses)}" if self.meses else "informado no perfil"
         renda = "informada no perfil" if self.renda_declarada else base
         essencial = "informado no perfil" if self.essencial_declarado else base
+        ajuste = ()
+        if self.ajuste_informado_centavos:
+            essencial += ", com os envelopes que você informou"
+            ajuste = (Entrada("Ajuste dos envelopes", reais(self.ajuste_informado_centavos)),)
         return (
             Entrada(f"Renda mensal ({renda})", reais(self.renda_centavos)),
+            *ajuste,
             Entrada(f"Mínimo Existencial ({essencial})", reais(self.minimo_existencial_centavos)),
             Entrada("Folga = renda − Mínimo Existencial", reais(self.folga_centavos)),
         )

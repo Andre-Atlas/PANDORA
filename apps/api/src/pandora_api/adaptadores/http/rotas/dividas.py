@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import fields
 from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Query, Response, status
 from pandora_ingestion.mascara import mascarar
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
@@ -17,12 +19,15 @@ from pandora_api.adaptadores.http.esquemas import (
     DividaEntrada,
     DividaSaida,
     ItemPlano,
+    JurosPagosSaida,
     Plano,
     PlanoEntrada,
     PropostaDeRenovacao,
     ResultadoDoMetodo,
     Score,
     SimulacaoDeRenovacao,
+    TrocaEntrada,
+    TrocaSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo
@@ -31,6 +36,7 @@ from pandora_api.dominio.erros import RespostaInvalida
 from pandora_api.dominio.financeiro import mensal_para_anual
 from pandora_api.dominio.plano import Metodo, Simulacao
 from pandora_api.dominio.renovacao import Proposta
+from pandora_api.dominio.troca import PedidoDeTroca
 
 router = APIRouter(tags=["dividas"], responses=respostas(401))
 
@@ -145,6 +151,52 @@ def simular_renovacao(
         cet_do_troco_anual=r.cet_do_troco_anual,
         media_bcb_cet_anual=r.media_bcb_anual,
         serie_sgs=r.serie_sgs,
+        calculo=calculo(r.entradas),
+    )
+
+
+@router.post(
+    "/dividas/troca",
+    summary="Simular a troca de dívidas caras por um empréstimo mais barato",
+    description=(
+        "Tabela Price, comparada com o que acontece no mesmo prazo se nada mudar. Nada é contratado nem gravado."
+    ),
+    responses=respostas(409, 422),
+)
+def simular_troca(dados: TrocaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> TrocaSaida:
+    pedido = dados.model_dump()
+    if pedido["divida_ids"] is not None:
+        pedido["divida_ids"] = tuple(pedido["divida_ids"])
+    t = c.dividas.simular_troca(usuario.id, PedidoDeTroca(**pedido))
+    return TrocaSaida.model_validate(
+        {**{f.name: getattr(t, f.name) for f in fields(t) if f.name != "entradas"}, "calculo": calculo(t.entradas)}
+    )
+
+
+@router.get(
+    "/dividas/{divida_id}/juros-pagos",
+    summary="Quanto do que já foi pago virou juros",
+    description=(
+        "Supõe a mesma parcela em todos os meses. Usa o valor original, o saldo e a parcela informados na dívida."
+    ),
+    responses=respostas(404, 409, 422),
+)
+def obter_juros_pagos(
+    divida_id: UUID,
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    meses: Annotated[int, Query(ge=1, le=600, description="Há quantos meses a pessoa paga.")],
+) -> JurosPagosSaida:
+    r = c.dividas.juros_pagos(usuario.id, divida_id, meses)
+    return JurosPagosSaida(
+        meses=r.meses,
+        parcela_centavos=r.parcela_centavos,
+        emprestado_centavos=r.emprestado_centavos,
+        saldo_centavos=r.saldo_centavos,
+        pago_centavos=r.pago_centavos,
+        abatido_centavos=r.abatido_centavos,
+        juros_centavos=r.juros_centavos,
+        percentual_do_emprestado=r.percentual_do_emprestado,
         calculo=calculo(r.entradas),
     )
 

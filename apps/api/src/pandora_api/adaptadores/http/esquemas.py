@@ -8,16 +8,18 @@ from enum import IntEnum
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
+from pandora_api.dominio.calendario import TipoDeMudanca
+from pandora_api.dominio.casal import MAXIMO_DE_METAS, SituacaoDoPainel
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
-from pandora_api.dominio.espera import Decisao, SituacaoDaEspera
+from pandora_api.dominio.espera import Decisao, SituacaoDaEspera, TipoDeEspera
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
-from pandora_api.dominio.perfil import Preocupacao, TipoRenda
+from pandora_api.dominio.perfil import Envelope, Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
 from pandora_api.dominio.repasse import TipoReferencia
 from pandora_api.dominio.reserva import Classe
@@ -282,6 +284,107 @@ class PropostaDeRenovacao(Esquema):
     parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
 
 
+class TrocaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    divida_ids: list[UUID] | None = Field(
+        None, min_length=1, max_length=50, description="Padrão: as que custam mais que o empréstimo novo."
+    )
+    juros_mensal: Decimal | None = Field(
+        None,
+        ge=0,
+        le=30,
+        decimal_places=4,
+        description="Juros oferecidos, em % ao mês. Padrão: os do consignado que a pessoa já tem.",
+    )
+    prazo_meses: int = Field(36, ge=1, le=360)
+    margem_livre_centavos: int | None = Field(None, ge=0, le=100_000_000_000)
+    limite_novo_centavos: int = Field(
+        50_000, ge=0, le=100_000_000_000, description="Limite do cheque especial que a pessoa vai pedir."
+    )
+    juros_portabilidade_mensal: Decimal | None = Field(
+        None, ge=0, le=30, decimal_places=4, description="Juros oferecidos na portabilidade, em % ao mês."
+    )
+
+
+class DividaDaTrocaSaida(Esquema):
+    divida_id: UUID
+    credor: str
+    modalidade: Modalidade
+    saldo_centavos: int
+    juros_mensal_percentual: Decimal
+    mensal_centavos: int
+    so_juros: bool = Field(description="Sem parcela: o pagamento do mês é só juro e o saldo não cai.")
+    meses_restantes: int | None = Field(description="Nulo quando, no ritmo de hoje, não acaba.")
+    taxa_estimada: bool
+
+
+class DividasNoPrazo(Esquema):
+    pago_centavos: int
+    juros_centavos: int
+    ainda_deve_centavos: int
+
+
+class EmprestimoNovoSaida(Esquema):
+    valor_centavos: int
+    juros_mensal_percentual: Decimal
+    taxa_informada: bool = Field(description="False quando a taxa é a do consignado que a pessoa já tem.")
+    meses: int
+    parcela_centavos: int
+    juros_centavos: int
+    total_centavos: int
+
+
+class PagandoOMesmoSaida(Esquema):
+    meses: int
+    juros_centavos: int
+
+
+class PortabilidadeSaida(Esquema):
+    divida_id: UUID
+    credor: str
+    parcela_atual_centavos: int
+    parcela_nova_centavos: int
+    meses: int
+    juros_atuais_centavos: int
+    juros_novos_centavos: int
+
+
+class SeOLimiteVoltarSaida(Esquema):
+    limite_novo_centavos: int
+    mensal_centavos: int = Field(description="Parcela nova mais os juros do cheque especial usado de novo.")
+    divida_total_centavos: int
+
+
+class TrocaSaida(Esquema):
+    dividas: list[DividaDaTrocaSaida]
+    mensal_hoje_centavos: int
+    acaba_em_meses: int | None
+    no_prazo: DividasNoPrazo = Field(description="As dívidas de hoje, no mesmo prazo do empréstimo novo.")
+    novo: EmprestimoNovoSaida
+    diferenca_mensal_centavos: int = Field(description="Positiva quando o mês fica mais leve.")
+    cabe_na_margem: bool | None
+    pagando_o_mesmo: PagandoOMesmoSaida | None
+    portabilidades: list[PortabilidadeSaida]
+    se_o_limite_voltar: SeOLimiteVoltarSaida | None = Field(
+        description="Vem quando há cheque especial na troca: reduzir o limite é condição."
+    )
+    avisos: list[str]
+    calculo: Calculo
+
+
+class JurosPagosSaida(Esquema):
+    meses: int
+    parcela_centavos: int
+    emprestado_centavos: int
+    saldo_centavos: int
+    pago_centavos: int
+    abatido_centavos: int
+    juros_centavos: int
+    percentual_do_emprestado: Decimal
+    calculo: Calculo
+
+
 class ContrapropostaSaida(Esquema):
     divida_id: UUID
     credor: str
@@ -381,6 +484,219 @@ class Plano(Esquema):
 
 
 # --- Previsão de caixa e orçamento -----------------------------------------
+
+
+class EnvelopeSaida(Esquema):
+    envelope: Envelope
+    nome: str
+    valor_centavos: int | None = Field(description="O informado ou, sem ele, a média. Nulo quando não há nenhum.")
+    no_extrato_centavos: int | None
+    informado_centavos: int | None
+
+
+class DividaNaSobra(Esquema):
+    divida_id: UUID
+    credor: str
+    modalidade: Modalidade
+    pagar_centavos: int = Field(description="Quanto do que sobra vai para ela no primeiro mês.")
+    motivo: str
+
+
+class DividaForaDoPlano(Esquema):
+    divida_id: UUID
+    credor: str
+    pago_hoje_centavos: int | None = Field(description="Parcela que a pessoa informou, separada da sobra.")
+    orientacao: str
+
+
+class OrcamentoEmEnvelopesSaida(Esquema):
+    meses: list[str] = Field(description="Meses dos extratos usados na média.")
+    renda_centavos: int
+    envelopes: list[EnvelopeSaida]
+    essenciais_centavos: int = Field(description="Mínimo Existencial: sai antes de qualquer dívida.")
+    nao_distribuido_centavos: int = Field(description="Gasto declarado no perfil que não está em envelope.")
+    sobra_centavos: int = Field(description="Renda menos essenciais. Negativa quando o essencial não cabe.")
+    dividas: list[DividaNaSobra] = Field(description="Na ordem de pagamento (Avalanche).")
+    fora_do_plano: list[DividaForaDoPlano]
+    alertas: list[str]
+    calculo: Calculo
+
+
+class ResumoSemanalSaida(Esquema):
+    desde: date
+    ate: date
+    lancamentos: int
+    entrou_centavos: int
+    gasto_centavos: int
+    essencial_centavos: int
+    apostas: int
+    apostas_centavos: int
+    maior_categoria: Categoria | None
+    maior_categoria_centavos: int
+    ultimo_lancamento: date | None
+    texto: str = Field(description="A semana numa mensagem só, para ler ou ouvir.")
+    calculo: Calculo
+
+
+class ChequeEspecialEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    conta_id: str | None = Field(
+        None, max_length=200, description="Padrão: a conta que tem cobrança de cheque especial."
+    )
+    saldo_centavos: int | None = Field(
+        None,
+        ge=-100_000_000_000,
+        le=100_000_000_000,
+        description="Saldo da conta hoje, sem somar o limite: negativo se está no cheque especial.",
+    )
+    meses: Literal[3, 12] = 12
+
+
+class ContaDoExtratoSaida(Esquema):
+    conta_id: str
+    nome: str
+    lancamentos: int
+    ultimo: date
+    cobrancas_do_cheque: int = Field(description="Lançamentos de juros, IOF ou tarifa do cheque especial.")
+
+
+class SaldoDoDiaSaida(Esquema):
+    data: date
+    saldo_centavos: int = Field(description="No fim do dia, sem o limite.")
+
+
+class MesNoVermelhoSaida(Esquema):
+    mes: str
+    dias: int
+    dias_no_vermelho: int
+    pior_saldo_centavos: int
+    juros_centavos: int | None
+    completo: bool = Field(description="O extrato cobre o mês inteiro.")
+
+
+class TaxaDoChequeSaida(Esquema):
+    mensal_percentual: Decimal
+    origem: Literal["sua_divida", "media_bcb"]
+    referencia: date | None = Field(description="Data do dado do Banco Central (SGS 25463).")
+
+
+class CustoDoVermelhoSaida(Esquema):
+    no_periodo_centavos: int
+    por_mes_centavos: int
+    por_ano_centavos: int
+    por_dia_no_vermelho_centavos: int
+
+
+class RaioXDoChequeSaida(Esquema):
+    desde: date
+    ate: date
+    dias: list[SaldoDoDiaSaida]
+    meses: list[MesNoVermelhoSaida]
+    mes_de_referencia: MesNoVermelhoSaida | None = Field(description="O último mês que o extrato cobre inteiro.")
+    dias_no_vermelho: int
+    taxa: TaxaDoChequeSaida | None
+    media_bcb: TaxaDoChequeSaida | None
+    custo: CustoDoVermelhoSaida | None = Field(description="Estimativa dos juros, sem o IOF.")
+    custo_na_media_por_ano_centavos: int | None
+    teto_mensal_percentual: Decimal = Field(description="Resolução CMN 4.765/2019.")
+    acima_do_teto: bool
+    cobrado_no_extrato_centavos: int = Field(
+        description="Juros, IOF e tarifas do cheque especial que aparecem nos lançamentos do período."
+    )
+    volta_ao_azul_dia: int | None = Field(description="Dia do mês em que a conta costuma voltar ao positivo.")
+    volta_ao_vermelho_dia: int | None
+    observacoes: list[str]
+    calculo: Calculo
+
+
+class ChequeEspecialSaida(Esquema):
+    contas: list[ContaDoExtratoSaida]
+    conta_id: str
+    saldo_do_perfil: bool = Field(description="O saldo usado foi o guardado no perfil.")
+    analise: RaioXDoChequeSaida | None = Field(description="Nulo enquanto falta o saldo da conta.")
+
+
+class CalendarioEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    contas: list[Annotated[str, Field(max_length=200)]] | None = Field(
+        None, min_length=1, max_length=10, description="Padrão: todas as contas do extrato, sem o cartão."
+    )
+    saldo_centavos: int | None = Field(
+        None,
+        ge=-100_000_000_000,
+        le=100_000_000_000,
+        description="Quanto há hoje somando as contas, sem o limite. Padrão: o saldo do perfil, com todas as contas.",
+    )
+
+
+class MovimentoSaida(Esquema):
+    descricao: str
+    valor_centavos: int
+
+
+class DiaDoCalendarioSaida(Esquema):
+    data: date
+    saldo_centavos: int
+    movimentos: list[MovimentoSaida] = Field(
+        description="Os lançamentos que se repetem; o resto do dinheiro entra no saldo pela média."
+    )
+
+
+class ProximoVermelhoSaida(Esquema):
+    data: date
+    falta_centavos: int = Field(description="O pior saldo até voltar ao positivo, sem o sinal.")
+    volta_ao_azul: date | None
+    em_dias: int
+    avisar: bool = Field(description="Faltam 5 dias ou menos.")
+
+
+class MudancaDeDataSaida(Esquema):
+    tipo: TipoDeMudanca
+    descricao: str
+    valor_centavos: int
+    de: date
+    para: date
+    entrada: str = Field(description="O que entra na data nova.")
+    economia_centavos: int | None = Field(description="Juros a menos no período; `null` sem a taxa.")
+    dias_a_menos: int
+
+
+class AntecipacaoSaida(Esquema):
+    """Pagar mais cedo, logo depois do salário, quando isso custa mais."""
+
+    descricoes: list[str]
+    ate_dia: int
+    juros_a_mais_centavos: int | None
+    dias_a_mais: int
+
+
+class ResumoDoCalendarioSaida(Esquema):
+    dias_no_vermelho: int
+    juros_centavos: int | None = Field(description="Estimativa, sem o IOF.")
+
+
+class CalendarioSaida(Esquema):
+    dias: list[DiaDoCalendarioSaida]
+    saldo_inicial_centavos: int
+    situacao: ResumoDoCalendarioSaida
+    pior_saldo_centavos: int
+    volta_ao_azul: date | None = Field(description="Só quando o saldo informado é negativo.")
+    proximo_vermelho: ProximoVermelhoSaida | None
+    mudancas: list[MudancaDeDataSaida] = Field(description="Só as que diminuem o que fica negativo.")
+    com_as_mudancas: ResumoDoCalendarioSaida | None
+    antecipacao: AntecipacaoSaida | None
+    taxa: TaxaDoChequeSaida | None
+    contas: list[str] = Field(description="Nomes das contas que entraram na previsão.")
+    observacoes: list[str]
+    calculo: Calculo
+
+
+class SituacaoDoCalendarioSaida(Esquema):
+    contas: list[ContaDoExtratoSaida]
+    saldo_do_perfil: bool = Field(description="O saldo usado foi o guardado no perfil.")
+    calendario: CalendarioSaida | None = Field(description="`null` enquanto falta o saldo.")
 
 
 class Horizonte(IntEnum):
@@ -562,6 +878,29 @@ class SituacaoDoRepasse(Esquema):
     aviso: AvisoDoRepasseSaida | None = Field(description="Nulo quando não há o que avisar agora.")
 
 
+class SaidaVigiadaSaida(Esquema):
+    data_hora: datetime = Field(description="Meia-noite quando o extrato só informa o dia.")
+    descricao: str
+    valor_centavos: int = Field(description="Positivo: quanto saiu.")
+    aposta: bool
+
+
+class CreditoDeBeneficioSaida(Esquema):
+    data_hora: datetime
+    descricao: str
+    valor_centavos: int
+    saiu_centavos: int
+    saidas: list[SaidaVigiadaSaida]
+    calculo: Calculo
+
+
+class CofreDoBeneficioSaida(Esquema):
+    ligado: bool = Field(description="A pessoa pediu o aviso (trava `cofre_do_beneficio`).")
+    limite_centavos: int = Field(description="Só saídas acima deste valor entram.")
+    horas: int
+    creditos: list[CreditoDeBeneficioSaida] = Field(description="Do mais novo para o mais antigo.")
+
+
 class PixParaContestarSaida(Esquema):
     transacao_id: UUID
     data: date
@@ -617,6 +956,13 @@ class PerfilEntrada(Esquema):
     gasto_essencial_centavos: Centavos | None = None
     reserva_centavos: Centavos | None = None
     saldo_atual_centavos: int | None = Field(None, ge=-100_000_000_000, le=100_000_000_000)
+    envelopes: dict[Envelope, Centavos] | None = Field(
+        None,
+        description=(
+            "Quanto separar por mês em cada envelope. Substitui a lista inteira; `null` apaga. O valor informado "
+            "vale no lugar da média dos extratos e entra no Mínimo Existencial."
+        ),
+    )
 
 
 class PerfilSaida(Esquema):
@@ -627,6 +973,7 @@ class PerfilSaida(Esquema):
     gasto_essencial_centavos: int | None = None
     reserva_centavos: int | None = None
     saldo_atual_centavos: int | None = None
+    envelopes: dict[Envelope, int] | None = None
     atualizado_em: datetime | None = None
 
 
@@ -670,13 +1017,47 @@ class CompraEmEsperaEntrada(Esquema):
     model_config = ConfigDict(extra="forbid")
 
     descricao: str = Field(min_length=1, max_length=80)
-    valor_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)]
+    valor_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)] = Field(
+        description="Preço da compra, ou o dinheiro que o crédito entrega."
+    )
+    tipo: TipoDeEspera = TipoDeEspera.COMPRA
+    parcela_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)] | None = Field(
+        None, description="Só no crédito, onde é obrigatória."
+    )
+    meses: Annotated[int, Field(ge=1, le=420)] | None = Field(None, description="Só no crédito, onde é obrigatório.")
+    quita: list[UUID] = Field(
+        default_factory=list, max_length=20, description="Só no crédito: dívidas que o dinheiro quitaria."
+    )
+
+    @model_validator(mode="after")
+    def _conferir_o_credito(self):
+        tem = (self.parcela_centavos is not None, self.meses is not None)
+        if self.tipo == TipoDeEspera.CREDITO:
+            if not all(tem):
+                raise ValueError("Informe o valor da parcela e em quantos meses.")
+            if self.parcela_centavos * self.meses < self.valor_centavos:
+                raise ValueError("As parcelas somam menos que o valor recebido. Confira os números.")
+        elif any(tem) or self.quita:
+            raise ValueError("Parcela, meses e dívidas quitadas são só para oferta de crédito.")
+        return self
 
 
 class DecisaoDaCompra(Esquema):
     model_config = ConfigDict(extra="forbid")
 
     decisao: Decisao
+
+
+class ImpactoDoCreditoSaida(Esquema):
+    divida_hoje_centavos: int
+    divida_depois_centavos: int
+    parcelas_hoje_centavos: int
+    parcelas_depois_centavos: int
+    total_a_pagar_centavos: int
+    custo_centavos: int = Field(description="Quanto se paga além do que se recebe.")
+    juros_mensal_percentual: Decimal
+    livre_no_mes_centavos: int | None = Field(description="O que sobra no mês já com a parcela nova.")
+    quitado_centavos: int = Field(description="Saldo das dívidas que o crédito quitaria, já descontado.")
 
 
 class CompraEmEsperaSaida(Esquema):
@@ -687,7 +1068,14 @@ class CompraEmEsperaSaida(Esquema):
     libera_em: datetime
     situacao: SituacaoDaEspera
     decidida_em: datetime | None
-    cabe_no_mes: bool | None = Field(description="Se o valor cabe no que sobra no mês. Nulo sem orçamento.")
+    cabe_no_mes: bool | None = Field(
+        description="Se o valor (no crédito, a parcela) cabe no que sobra no mês. Nulo sem orçamento."
+    )
+    tipo: TipoDeEspera
+    parcela_centavos: int | None
+    meses: int | None
+    quita: list[UUID]
+    impacto: ImpactoDoCreditoSaida | None = Field(description="Só em oferta de crédito ainda sem decisão.")
 
 
 class SobraDoMesSaida(Esquema):
@@ -885,6 +1273,9 @@ class RespostaChat(Esquema):
         False, description="Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`)."
     )
     simulacao: SimulacaoNaConversa | None = Field(None, description="Vem quando a mensagem pede uma projeção.")
+    simulou_troca: bool = Field(
+        False, description="A resposta leva a conta de troca de dívida: o front oferece o simulador em Dívidas."
+    )
 
 
 # --- Trilha ----------------------------------------------------------------
@@ -1078,3 +1469,71 @@ class SugestaoDeHumor(Esquema):
     humor: NivelDeHumor | None = None
     causa: CausaDoHumor | None = None
     crise: bool = Field(False, description="A fala tem sinais de crise: o front abre o fluxo de apoio.")
+
+
+class ConviteDoCasalEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    seu_nome: str = Field(min_length=1, max_length=80)
+    nome_da_outra_pessoa: str = Field(min_length=1, max_length=80)
+
+
+class MetasDoCasalEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    metas: list[UUID] = Field(max_length=MAXIMO_DE_METAS, description="Só as suas. Vazio: nenhuma aparece.")
+
+
+class MinhaMetaNoPainel(Esquema):
+    id: UUID
+    nome: str
+    compartilhada: bool
+
+
+class MetaDoCasalSaida(Esquema):
+    id: UUID
+    minha: bool
+    de: str = Field(description="Nome de quem é a meta, como aparece no painel.")
+    nome: str
+    alvo_centavos: int
+    guardado_centavos: int
+    falta_centavos: int
+    prazo: date | None
+    aporte_mensal_centavos: int | None
+
+
+class SaldoDoCasalSaida(Esquema):
+    hoje_centavos: int
+    menor_centavos: int
+    menor_em: date
+    fim_centavos: int
+    ate: date
+
+
+class PainelDoCasalSaida(Esquema):
+    situacao: SituacaoDoPainel
+    consentimento_ativo: bool
+    seu_nome: str | None
+    com: str | None = Field(description="Nome da outra pessoa.")
+    convite_expira_em: datetime | None
+    aparece: list[str]
+    nao_aparece: str
+    deducao: str = Field(description="O limite do sigilo numa soma de duas contas.")
+    minhas_metas: list[MinhaMetaNoPainel]
+    metas: list[MetaDoCasalSaida]
+    saldo: SaldoDoCasalSaida | None
+    sem_saldo: list[str] = Field(description="Quem ainda precisa informar o saldo ou enviar um extrato.")
+    calculo: Calculo | None
+
+
+class ConviteDoCasalCriado(Esquema):
+    painel: PainelDoCasalSaida
+    codigo: str = Field(description="Só aparece agora.")
+
+
+class ConviteDoCasalPrevia(Esquema):
+    de: str
+    para: str
+    aparece: list[str]
+    nao_aparece: str
+    deducao: str

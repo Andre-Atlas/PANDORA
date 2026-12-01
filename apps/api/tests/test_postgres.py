@@ -22,11 +22,11 @@ from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSist
 from pandora_api.aplicacao.contas import hash_do_token
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.divida import Modalidade, OrigemDivida
-from pandora_api.dominio.espera import Decisao
+from pandora_api.dominio.espera import Decisao, TipoDeEspera
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
-from pandora_api.dominio.perfil import Preocupacao, TipoRenda
+from pandora_api.dominio.perfil import Envelope, Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PERGUNTAS
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria
 from pandora_api.dominio.travas import TipoTrava
@@ -87,6 +87,7 @@ def banco():
 def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
         AvisosPostgres,
+    CasaisPostgres,
         ConexoesPostgres,
         ConsentimentosPostgres,
         DiarioPostgres,
@@ -132,7 +133,7 @@ def test_fluxo_completo_e_exclusao(banco):
             AnomaliasIsolationForest(),
             DossiePdf(),
         ),
-        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco)),
+        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -209,6 +210,7 @@ def test_fluxo_completo_e_exclusao(banco):
 
     _motores(c, usuario.id)
     _contatos(c, usuario.id)
+    _painel(c, usuario.id)
     c.consentimentos.registrar(usuario.id, Finalidade.DIARIO_DE_HUMOR, "2026-11")
     registro = c.diario.registrar(usuario.id, 2, CausaDoHumor.TRABALHO, OrigemDoRegistro.VOZ)
     assert c.diario.listar(usuario.id) == [registro]
@@ -237,6 +239,8 @@ def test_fluxo_completo_e_exclusao(banco):
             "suitability",
             "diario_de_humor",
         )
+        pares = con.execute("SELECT count(*) AS n FROM paineis_do_casal").fetchone()
+        assert pares["n"] == 0
         for tabela in tabelas:
             coluna = "id" if tabela == "usuarios" else "usuario_id"
             restantes = con.execute(f"SELECT count(*) AS n FROM {tabela} WHERE {coluna} = %s", (usuario.id,)).fetchone()
@@ -274,6 +278,21 @@ def _contatos(c, usuario_id):
     assert c.contatos.pedir_ajuda(usuario_id).novos == 1
 
 
+def _painel(c, usuario_id):
+    """O painel grava, volta igual e some quando uma das duas pessoas apaga a conta."""
+    outra = c.contas.cadastrar(f"par-{uuid4().hex[:8]}@exemplo.com", "senha-forte-1")
+    for pessoa in (usuario_id, outra.id):
+        c.consentimentos.registrar(pessoa, Finalidade.PAINEL_DO_CASAL, "2026-11")
+    convite, codigo = c.casal.convidar(usuario_id, "Rafael", "Camila")
+    assert c.casal.painel(usuario_id).casal == convite
+    c.casal.aceitar(outra.id, codigo)
+    meta = c.metas.listar(usuario_id)[0]
+    c.casal.mostrar_metas(usuario_id, [meta.id])
+    assert c.casal.painel(outra.id).casal.metas == (meta.id,)
+    c.privacidade.apagar_tudo(outra.id)
+    assert c.casal.painel(usuario_id).casal is None
+
+
 def _motores(c, usuario_id):
     """Cada repositório dos motores grava, lê de volta igual e apaga."""
     divida = c.dividas.criar(
@@ -297,11 +316,20 @@ def _motores(c, usuario_id):
     assert c.perfis.obter(usuario_id) == perfil
     perfil = c.perfis.atualizar(usuario_id, {"preocupacao": None, "tipo_renda": TipoRenda.VARIAVEL})
     assert c.perfis.obter(usuario_id) == perfil and perfil.reserva_centavos == 10_000
+    perfil = c.perfis.atualizar(usuario_id, {"envelopes": {Envelope.GAS: 12_000, Envelope.ESCOLA: 0}})
+    assert c.perfis.obter(usuario_id) == perfil and perfil.envelopes[Envelope.GAS] == 12_000
+    perfil = c.perfis.atualizar(usuario_id, {"envelopes": None})
+    assert c.perfis.obter(usuario_id) == perfil and perfil.envelopes is None
 
     compra = c.esperas.anotar(usuario_id, "Fone de ouvido", 30_000)
     assert c.esperas.listar(usuario_id) == [compra]
     desistida = c.esperas.decidir(usuario_id, compra.id, Decisao.DESISTIU)
     assert c.esperas.listar(usuario_id) == [desistida]
+    quitavel = c.dividas.mapa(usuario_id)[0].divida
+    oferta = c.esperas.anotar(
+        usuario_id, "Empréstimo", 900_000, TipoDeEspera.CREDITO, 98_000, 12, (quitavel.id,)
+    )
+    assert oferta in c.esperas.listar(usuario_id)
 
     meta = c.metas.criar(
         usuario_id, {"nome": "Moto", "alvo_centavos": 900_000, "guardado_centavos": 0, "prazo": date(2027, 6, 1)}

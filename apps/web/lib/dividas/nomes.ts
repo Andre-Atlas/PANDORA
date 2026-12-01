@@ -9,6 +9,7 @@ export const NOME_DA_MODALIDADE: Record<Modalidade, string> = {
   financiamento: "Financiamento",
   financiamento_imovel: "Financiamento de imóvel",
   servico_essencial: "Conta essencial (luz, água, gás)",
+  informal: "Empréstimo informal (pessoa)",
   outra: "Outra dívida",
 };
 
@@ -22,4 +23,5 @@ export const NOME_DO_ALERTA: Record<TipoAlerta, string> = {
   acima_media_bcb: "Acima da média do Banco Central",
   taxa_estimada: "Taxa estimada",
   taxa_nao_informada: "Falta a taxa",
+  credito_informal: "Empréstimo informal",
 };

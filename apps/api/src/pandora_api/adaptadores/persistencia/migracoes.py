@@ -259,6 +259,46 @@ DIARIO_DE_HUMOR = Migracao(
     ),
 )
 
+ENVELOPES = Migracao(
+    7,
+    "envelopes do orçamento no perfil",
+    ("ALTER TABLE perfis ADD COLUMN envelopes JSONB",),
+)
+
+ESPERA_DE_CREDITO = Migracao(
+    8,
+    "oferta de crédito na espera",
+    (
+        "ALTER TABLE compras_em_espera ADD COLUMN tipo TEXT NOT NULL DEFAULT 'compra'",
+        "ALTER TABLE compras_em_espera ADD COLUMN parcela_centavos BIGINT",
+        "ALTER TABLE compras_em_espera ADD COLUMN meses INTEGER",
+        "ALTER TABLE compras_em_espera ADD COLUMN quita UUID[] NOT NULL DEFAULT '{}'",
+    ),
+)
+
+PAINEL_DO_CASAL = Migracao(
+    9,
+    "painel do casal",
+    (
+        """
+        CREATE TABLE paineis_do_casal (
+            id UUID PRIMARY KEY,
+            convidante_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            nome_do_convidante TEXT NOT NULL,
+            nome_do_convidado TEXT NOT NULL,
+            codigo_hash TEXT NOT NULL UNIQUE,
+            criado_em TIMESTAMPTZ NOT NULL,
+            expira_em TIMESTAMPTZ NOT NULL,
+            convidado_id UUID REFERENCES usuarios(id) ON DELETE CASCADE,
+            aceito_em TIMESTAMPTZ,
+            metas UUID[] NOT NULL DEFAULT '{}'
+        )
+        """,
+        "CREATE INDEX paineis_do_casal_convidante ON paineis_do_casal (convidante_id)",
+        "CREATE INDEX paineis_do_casal_convidado ON paineis_do_casal (convidado_id)",
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -266,4 +306,7 @@ MIGRACOES: tuple[Migracao, ...] = (
     ESPERA_DE_COMPRAS,
     CONTATO_DE_CONFIANCA,
     DIARIO_DE_HUMOR,
+    ENVELOPES,
+    ESPERA_DE_CREDITO,
+    PAINEL_DO_CASAL,
 )

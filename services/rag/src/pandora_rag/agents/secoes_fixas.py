@@ -1,7 +1,7 @@
 """Textos fixos dos temas em que o modelo não escreve.
 
-Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto e a
-simulação pedida na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
+Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto, a
+simulação e a troca de dívida pedidas na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
 trecho, o parágrafo fica de fora. Os números vêm da própria pergunta ou de quem chamou, que os calculou
 (RNF03). Os textos estão reunidos em docs/entregas/07-escopo-completo/textos-legais-para-revisao.md.
 """
@@ -13,6 +13,7 @@ from pandora_rag.agents.models import (
     EstadoMultiagente,
     SimulacaoContexto,
     TaxaReferencia,
+    TrocaContexto,
 )
 from pandora_rag.agents.tools import (
     _normalizar_texto,
@@ -20,7 +21,12 @@ from pandora_rag.agents.tools import (
     detectar_sinais_crise,
 )
 from pandora_rag.generate.answer import Citacao
-from pandora_rag.generate.revisadas import Paragrafo, secoes_com_fonte
+from pandora_rag.generate.revisadas import (
+    LEI_DA_USURA,
+    Paragrafo,
+    pergunta_sobre_agiota,
+    secoes_com_fonte,
+)
 
 Secao = tuple[str, tuple[Paragrafo, ...]]
 
@@ -117,6 +123,33 @@ _CRITERIOS_DE_INVESTIMENTO: Secao = (
         ),
     ),
 )
+
+_EMPRESTIMO_INFORMAL: Secao = (
+    "EMPRÉSTIMO COM PESSOA",
+    (
+        Paragrafo("O empréstimo informal ficou fora da ordem de pagamento.", essencial=False),
+        Paragrafo(
+            "Cobrar juros acima do que a lei permite é crime de usura (Lei 1.521/1951, art. 4º) [{0}].",
+            (LEI_DA_USURA,),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190. Não "
+            "enfrente quem emprestou.",
+            essencial=False,
+        ),
+    ),
+)
+
+_RE_VAI_MANDAR_EXTRATO = re.compile(
+    r"\b(?:vou|quero|posso|como)\s+(?:eu\s+)?(?:te\s+)?(?:mando|mandar|envio|enviar|mostro|mostrar)\b"
+    r"[^.?!]{0,30}?\b(?:fotos?|prints?|extratos?)\b"
+)
+_ONDE_MANDAR = (
+    "Mande as fotos na tela Início, no botão de enviar extrato. Pode escolher várias de uma vez. Depois eu mostro "
+    "o que achei."
+)
+_ENVIO_DO_EXTRATO: Secao = ("COMO ENVIAR O EXTRATO", (Paragrafo(_ONDE_MANDAR, essencial=False),))
 
 # --- Promessa de ganho -------------------------------------------------------------------------------
 
@@ -258,6 +291,60 @@ def simulacao(s: SimulacaoContexto) -> tuple[Secao, str]:
     return ("SIMULAÇÃO COM AS TAXAS DE HOJE", tuple(paragrafos)), resumo
 
 
+# --- Troca de dívida ---------------------------------------------------------------------------------
+
+
+def troca(t: TrocaContexto) -> tuple[Secao, str]:
+    """A conta da troca feita pela API, com a condição do limite junto, e a versão falada."""
+    *antes, ultima = [f"{d.credor} ({_reais(d.mensal)})" for d in t.dividas]
+    hoje = f"{'; '.join(antes)} e {ultima}" if antes else ultima
+    linhas = [f"Hoje você paga {_reais(t.mensal_hoje)} por mês em {hoje}."]
+    if any(d.so_juros for d in t.dividas):
+        linhas.append("Parte disso é só juro: paga todo mês e o saldo não cai.")
+    de_onde = "a taxa que você informou" if t.taxa_informada else "a taxa do consignado que você já tem"
+    sinal = "a menos" if t.diferenca_mensal >= 0 else "a mais"
+    linhas.append(
+        f"Um empréstimo novo de {_reais(t.valor)} em {_prazo(t.meses)}, a {_numero(t.juros_mensal_pct, 2)}% ao mês "
+        f"({de_onde}), teria parcela de {_reais(t.parcela)}: {_reais(abs(t.diferenca_mensal))} {sinal} por mês."
+    )
+    atual = f"Em {_prazo(t.meses)}, os juros do empréstimo novo somam {_reais(t.juros_novo)}."
+    atual += f" Seguindo como hoje, os juros somariam {_reais(t.juros_no_prazo_hoje)}"
+    atual += f" e você ainda deveria {_reais(t.ainda_deve_no_prazo)}." if t.ainda_deve_no_prazo > 0 else "."
+    linhas.append(atual)
+    if t.meses_pagando_o_mesmo:
+        linhas.append(
+            f"Se continuar separando os mesmos {_reais(t.mensal_hoje)} por mês no empréstimo novo, você quita em "
+            f"{_prazo(t.meses_pagando_o_mesmo)}."
+        )
+    resumo = f"A parcela nova seria {_reais(t.parcela)}, {_reais(abs(t.diferenca_mensal))} {sinal} por mês."
+    if t.mensal_se_voltar is not None:
+        if t.limite_novo:
+            limite = f"reduzir o limite do cheque especial para {_reais(t.limite_novo)}"
+        else:
+            limite = "cancelar o limite do cheque especial"
+        linhas.append(
+            f"Condição: no mesmo dia, peça ao banco para {limite}. Se o limite voltar a ser usado, o mês passa a "
+            f"{_reais(t.mensal_se_voltar)} e a dívida a {_reais(t.divida_se_voltar)}."
+        )
+        resumo += f" A condição é {limite} no mesmo dia."
+    paragrafos = [Paragrafo(linha, essencial=False) for linha in linhas]
+    paragrafos += [
+        Paragrafo(
+            "Outra saída é a portabilidade, sem usar margem consignável: levar o empréstimo para um banco com juros "
+            "menores. Na mesma modalidade, o valor e o prazo novos não podem passar do saldo e do prazo que faltam "
+            "(Resolução CMN 5.057/2022, art. 6º) [{0}].",
+            (("cmn-5057", "O valor e o prazo da operação na instituição proponente"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Antes de assinar, peça o Custo Efetivo Total (CET) por escrito: a conta acima usa só os juros. Em "
+            "Dívidas, o simulador de troca deixa mudar a taxa, o prazo e o limite.",
+            essencial=False,
+        ),
+    ]
+    return ("TROCA DE DÍVIDA, NA CONTA", tuple(paragrafos)), resumo
+
+
 # --- Montagem ----------------------------------------------------------------------------------------
 
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
@@ -273,6 +360,12 @@ def _crise_com_apostas(estado: EstadoMultiagente, consulta: str) -> bool:
     return tem_historico and bool(_RE_PERDA_DE_CONTROLE.search(_normalizar_texto(consulta)))
 
 
+def _deve_a_pessoa(estado: EstadoMultiagente) -> bool:
+    """Há empréstimo informal com saldo entre as dívidas de quem pergunta."""
+    diagnostico = estado.diagnostico or (estado.contexto.diagnostico if estado.contexto else None)
+    return bool(diagnostico) and any(d.informal and d.saldo > 0 for d in diagnostico.dividas_identificadas)
+
+
 def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[list[tuple[str, str]], list[Citacao], str]:
     """As seções fixas que a conversa pede, as citações delas e a versão falada (se houver)."""
     secoes: list[Secao] = []
@@ -282,11 +375,20 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
         secoes.append(_PROTECAO_DAS_APOSTAS)
     # Em crise, nada de investimento: só o apoio e a proteção.
     if not crise:
+        # Quem pergunta sobre o agiota já recebe a resposta revisada: a seção não se repete.
+        if "dividas" in estado.intencoes_detectadas and _deve_a_pessoa(estado) and not pergunta_sobre_agiota(consulta):
+            secoes.append(_EMPRESTIMO_INFORMAL)
+        if _RE_VAI_MANDAR_EXTRATO.search(_normalizar_texto(consulta)):
+            secoes.append(_ENVIO_DO_EXTRATO)
+            resumo = _ONDE_MANDAR
         selic = estado.contexto.taxas.get("432") if estado.contexto else None
         if promessa := promessa_de_ganho(consulta, selic):
             secoes.append(promessa)
         if estado.contexto and estado.contexto.simulacao:
             secao, resumo = simulacao(estado.contexto.simulacao)
+            secoes.append(secao)
+        if estado.contexto and estado.contexto.troca:
+            secao, resumo = troca(estado.contexto.troca)
             secoes.append(secao)
         if detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
             secoes.append(_CRITERIOS_DE_INVESTIMENTO)

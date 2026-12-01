@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { ContatoDeConfianca } from "@/components/apoio/ContatoDeConfianca";
 import { BotaoConfirmado, Campo, Selecao } from "@/components/Campos";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
+import { TravaComPin } from "@/components/conta/TravaComPin";
 import { BotaoEnviar, CabecalhoMitoVoltar } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { SeletorTema } from "@/components/SeletorTema";
@@ -20,6 +21,7 @@ import {
   sair,
 } from "@/lib/api/cliente";
 import type { Perfil, PerfilEntrada } from "@/lib/api/tipos";
+import { removerPin } from "@/lib/conta/pin";
 import { apagarSessao } from "@/lib/conta/sessao";
 import { centavosDeTexto, dataCurta, textoDeCentavos } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
@@ -37,6 +39,7 @@ export function Conta() {
       // Mesmo sem resposta da API, a sessão some deste aparelho.
     } finally {
       apagarSessao();
+      removerPin();
       router.replace(ROTA_ENTRAR);
     }
   }
@@ -50,6 +53,7 @@ export function Conta() {
       <div className="pd-corpo">
         <MeusNumeros />
         <Autorizacao />
+        {usuario.carga.tipo === "pronto" ? <TravaComPin email={usuario.carga.dados.email} /> : null}
         <ContatoDeConfianca />
         <SeletorTema />
         <ApagarTudo />
@@ -219,6 +223,7 @@ function ApagarTudo() {
           void acao.executar(async () => {
             await apagarMeusDados();
             apagarSessao();
+            removerPin();
             router.replace("/");
           })
         }

@@ -80,6 +80,7 @@ export const RESPOSTA: RespostaChat = {
   bloqueio_cvm: false,
   resumo_falado: "",
   pode_contestar_pix: false,
+  simulou_troca: false,
 };
 
 export const ETAPAS: EtapaTrilha[] = [
@@ -359,4 +360,55 @@ export const DADOS_DO_MED = {
       pedir_ate: "2027-01-27",
     },
   ],
+};
+
+export const COFRE = {
+  ligado: true,
+  limite_centavos: 5_000,
+  horas: 48,
+  creditos: [
+    {
+      data_hora: "2026-10-17T06:40:00-03:00",
+      descricao: "CREDITO BOLSA FAMILIA",
+      valor_centavos: 70_000,
+      saiu_centavos: 32_000,
+      saidas: [
+        { data_hora: "2026-10-17T23:12:00-03:00", descricao: "PIX BET.BR", valor_centavos: 12_000, aposta: true },
+        { data_hora: "2026-10-18T00:00:00-03:00", descricao: "PIX ENVIADO ***", valor_centavos: 20_000, aposta: false },
+      ],
+      calculo: { fonte: "motor_deterministico", entradas: [] },
+    },
+  ],
+};
+
+export const ENVELOPES = {
+  meses: ["2026-09", "2026-10"],
+  renda_centavos: 156_000,
+  envelopes: [
+    { envelope: "alimentacao", nome: "Comida", valor_centavos: 60_000, no_extrato_centavos: 60_000, informado_centavos: null },
+    { envelope: "agua_e_luz", nome: "Água e luz", valor_centavos: 9_500, no_extrato_centavos: null, informado_centavos: 9_500 },
+    { envelope: "escola", nome: "Escola", valor_centavos: null, no_extrato_centavos: null, informado_centavos: null },
+  ],
+  essenciais_centavos: 69_500,
+  nao_distribuido_centavos: 0,
+  sobra_centavos: 86_500,
+  dividas: [
+    {
+      divida_id: "d-agua",
+      credor: "Embasa",
+      modalidade: "servico_essencial",
+      pagar_centavos: 19_000,
+      motivo: "Serviço essencial em atraso: evita o corte",
+    },
+  ],
+  fora_do_plano: [
+    {
+      divida_id: "d-ze",
+      credor: "Seu Zé",
+      pago_hoje_centavos: 16_000,
+      orientacao: "Antes de mudar esse pagamento, procure a Defensoria Pública. Se houver ameaça, ligue 190.",
+    },
+  ],
+  alertas: [],
+  calculo: { fonte: "motor_deterministico", entradas: [] },
 };

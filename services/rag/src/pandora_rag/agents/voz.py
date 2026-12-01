@@ -32,7 +32,8 @@ _RE_URL = re.compile(r"https?://\S+")
 
 _SUBSTITUICOES_VOZ_PTBR: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\br\$\s*(\d+)", re.IGNORECASE), r"R$ \1"),
-    (re.compile(r"\bpix\b", re.IGNORECASE), "Pix"),
+    # "pics" e parecidas não são palavras em português: é "Pix" mal ouvido.
+    (re.compile(r"\b(?:pix|pics|picks|piks|pips)\b", re.IGNORECASE), "Pix"),
     (re.compile(r"\bmed\b", re.IGNORECASE), "MED"),
     (re.compile(r"\bcvm\b", re.IGNORECASE), "CVM"),
     (re.compile(r"\bcvv\b", re.IGNORECASE), "CVV"),

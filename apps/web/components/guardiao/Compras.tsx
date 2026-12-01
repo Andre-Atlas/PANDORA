@@ -1,42 +1,63 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { BotaoConfirmado, Campo } from "@/components/Campos";
 import { BotaoEnviar } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
+import { CreditoNovo } from "@/components/guardiao/CreditoNovo";
 import { useAcao, useCarregar } from "@/components/useCarregar";
 import { anotarCompra, apagarCompra, decidirCompra, listarComprasEmEspera, obterImpulso } from "@/lib/api/cliente";
-import type { CompraEmEspera, Decisao } from "@/lib/api/tipos";
+import type { CompraEmEspera, ComprasEmEspera, Decisao } from "@/lib/api/tipos";
 import { centavosDeTexto, dataCurta, dataEHora, DIAS_DA_SEMANA, nomeDoMes, porcento, reais } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
-/** A Regra das 48 Horas (RF11): anotar agora, decidir depois. A espera e a sobra do mês vêm da API. */
-export function RegraDas48Horas() {
-  const { Cartao, BlocoCalculado } = usePandora();
+/** As anotações em espera (RF11): compras (48 horas) e ofertas de crédito (24 horas) vêm da mesma lista. */
+export function Esperas() {
   const { carga, recarregar, tentarDeNovo } = useCarregar(listarComprasEmEspera);
 
-  if (carga.tipo === "erro") return <Falha erro={carga.erro} titulo="Regra das 48 horas" onTentar={tentarDeNovo} />;
+  if (carga.tipo === "erro") return <Falha erro={carga.erro} titulo="Anotações em espera" onTentar={tentarDeNovo} />;
+  const dados = carga.tipo === "pronto" ? carga.dados : null;
+  return (
+    <>
+      <RegraDas48Horas dados={dados} onMudou={recarregar} />
+      <CreditoNovo dados={dados} onMudou={recarregar} />
+    </>
+  );
+}
+
+interface CartaoDaEsperaProps {
+  /** `null` enquanto carrega. */
+  dados: ComprasEmEspera | null;
+  onMudou: () => void;
+}
+
+/** A Regra das 48 Horas: anotar agora, decidir depois. A espera e a sobra do mês vêm da API. */
+function RegraDas48Horas({ dados, onMudou }: CartaoDaEsperaProps) {
+  const { Cartao, BlocoCalculado } = usePandora();
+
   return (
     <Cartao titulo="Regra das 48 horas">
       <p>Deu vontade de comprar? Anote aqui e decida daqui a dois dias. O PANDORA não bloqueia nada.</p>
-      {carga.tipo === "carregando" ? <Carregando texto="Buscando as suas anotações…" /> : null}
-      {carga.tipo === "pronto" ? (
+      {!dados ? <Carregando texto="Buscando as suas anotações…" /> : null}
+      {dados ? (
         <>
-          {carga.dados.sobra ? (
+          {dados.sobra ? (
             <p className="pd-apoio">
               Livre neste mês, depois do essencial, das parcelas e das metas:{" "}
-              {reais(Math.max(carga.dados.sobra.livre_centavos, 0))}.
+              {reais(Math.max(dados.sobra.livre_centavos, 0))}.
             </p>
           ) : null}
           <ul className="pd-lista">
-            {carga.dados.itens.map((compra) => (
-              <LinhaDaCompra key={compra.id} compra={compra} onMudou={recarregar} />
-            ))}
+            {dados.itens
+              .filter((item) => item.tipo !== "credito")
+              .map((compra) => (
+                <LinhaDaEspera key={compra.id} item={compra} onMudou={onMudou} />
+              ))}
           </ul>
-          <NovaCompra onAnotada={recarregar} />
+          <NovaCompra onAnotada={onMudou} />
           <details className="app-detalhes">
             <summary>Como foi calculado</summary>
-            <BlocoCalculado linhas={carga.dados.calculo.entradas.map((e): [string, string] => [e.nome, e.valor])} />
+            <BlocoCalculado linhas={dados.calculo.entradas.map((e): [string, string] => [e.nome, e.valor])} />
           </details>
         </>
       ) : null}
@@ -44,53 +65,69 @@ export function RegraDas48Horas() {
   );
 }
 
-function situacao(compra: CompraEmEspera) {
-  if (compra.situacao === "esperando") return `decida a partir de ${dataEHora(compra.libera_em)}`;
-  if (compra.situacao === "liberada") {
-    if (compra.cabe_no_mes == null) return "as 48 horas passaram";
-    return compra.cabe_no_mes
-      ? "as 48 horas passaram, e o valor cabe no mês"
-      : "as 48 horas passaram, mas o valor não cabe no que sobra no mês";
+function situacao(item: CompraEmEspera) {
+  const credito = item.tipo === "credito";
+  if (item.situacao === "esperando") return `decida a partir de ${dataEHora(item.libera_em)}`;
+  if (item.situacao === "liberada") {
+    const passou = credito ? "as 24 horas passaram" : "as 48 horas passaram";
+    if (item.cabe_no_mes == null) return passou;
+    if (credito) {
+      return item.cabe_no_mes ? `${passou}, e o mês comporta a parcela` : `${passou}, mas o mês não comporta a parcela`;
+    }
+    return item.cabe_no_mes
+      ? `${passou}, e o valor cabe no mês`
+      : `${passou}, mas o valor não cabe no que sobra no mês`;
   }
-  const quando = compra.decidida_em ? ` em ${dataCurta(compra.decidida_em)}` : "";
-  return compra.situacao === "desistida" ? `você desistiu${quando}` : `você comprou${quando}`;
+  const quando = item.decidida_em ? ` em ${dataCurta(item.decidida_em)}` : "";
+  if (item.situacao === "desistida") return `você desistiu${quando}`;
+  return credito ? `você aceitou${quando}` : `você comprou${quando}`;
 }
 
-function LinhaDaCompra({ compra, onMudou }: { compra: CompraEmEspera; onMudou: () => void }) {
+/** Uma anotação, com a decisão que cabe a quem anotou. `children` entra abaixo do nome. */
+export function LinhaDaEspera({
+  item,
+  onMudou,
+  children,
+}: {
+  item: CompraEmEspera;
+  onMudou: () => void;
+  children?: ReactNode;
+}) {
   const { Botao } = usePandora();
   const acao = useAcao();
-  const aberta = compra.situacao === "esperando" || compra.situacao === "liberada";
+  const aberta = item.situacao === "esperando" || item.situacao === "liberada";
   const agir = (pedido: () => Promise<unknown>) =>
     void acao.executar(async () => {
       await pedido();
       onMudou();
     });
-  const decidir = (decisao: Decisao) => agir(() => decidirCompra(compra.id, decisao));
+  const decidir = (decisao: Decisao) => agir(() => decidirCompra(item.id, decisao));
 
   return (
     <li className="app-conexao">
       <span className="pd-lista-texto">
-        <strong>{compra.descricao}</strong> · <span className="pd-num">{reais(compra.valor_centavos)}</span>
-        <span className="pd-apoio app-linha-propria">{situacao(compra)}</span>
+        <strong>{item.descricao}</strong> · <span className="pd-num">{reais(item.valor_centavos)}</span>
+        <span className="pd-apoio app-linha-propria">{situacao(item)}</span>
       </span>
+      {children}
       {aberta ? (
         <>
           <Botao variante="secundario" desativado={acao.enviando} onClick={() => decidir("desistiu")}>
             Desisti
           </Botao>
-          {compra.situacao === "liberada" ? (
+          {item.situacao === "liberada" ? (
             <Botao variante="secundario" desativado={acao.enviando} onClick={() => decidir("comprou")}>
-              Comprei
+              {item.tipo === "credito" ? "Aceitei" : "Comprei"}
             </Botao>
           ) : null}
         </>
       ) : null}
       <BotaoConfirmado
         rotulo="Apagar"
-        pergunta={`Apagar a anotação "${compra.descricao}"?`}
+        pergunta={`Apagar a anotação "${item.descricao}"?`}
         confirmar="Apagar anotação"
         desativado={acao.enviando}
-        onConfirmar={() => agir(() => apagarCompra(compra.id))}
+        onConfirmar={() => agir(() => apagarCompra(item.id))}
       />
       <Erro>{acao.erro}</Erro>
     </li>

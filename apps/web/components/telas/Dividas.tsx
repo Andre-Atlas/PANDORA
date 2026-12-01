@@ -3,8 +3,13 @@
 import { useCallback, useState } from "react";
 import { BotaoConfirmado } from "@/components/Campos";
 import { CartaAoCredor } from "@/components/dividas/CartaAoCredor";
+import { Envelopes } from "@/components/dividas/Envelopes";
+import { RaioXDoChequeEspecial } from "@/components/dividas/RaioXDoChequeEspecial";
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
+import { JurosPagos } from "@/components/dividas/JurosPagos";
+import { PlanoDoVermelho } from "@/components/dividas/PlanoDoVermelho";
 import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
+import { TrocaDeDivida } from "@/components/dividas/TrocaDeDivida";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { useAcao, useCarregar, type Carga } from "@/components/useCarregar";
 import { calcularPlano, gerarDossie, listarDividas, removerDivida } from "@/lib/api/cliente";
@@ -15,6 +20,7 @@ import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const METODOS: Record<string, MetodoPlano> = { Avalanche: "avalanche", "Bola de Neve": "bola_de_neve" };
 const NOME_DO_METODO: Record<MetodoPlano, string> = { avalanche: "Avalanche", bola_de_neve: "Bola de Neve" };
+const URGENTES: ReadonlySet<string> = new Set(["risco_corte", "credito_informal"]);
 
 /**
  * Tela 3 da galeria: as dívidas na ordem do plano e o dossiê. Saldos, taxas,
@@ -28,9 +34,12 @@ export function Dividas() {
   const plano = useCarregar(buscarPlano);
   const [formulario, setFormulario] = useState<"fechado" | "nova" | Divida>("fechado");
 
+  // Muda quando uma dívida muda, para os envelopes serem refeitos.
+  const [versao, setVersao] = useState(0);
   const recarregar = () => {
     dividas.recarregar();
     plano.recarregar();
+    setVersao((n) => n + 1);
   };
 
   const lista = dividas.carga.tipo === "pronto" ? dividas.carga.dados : null;
@@ -66,6 +75,15 @@ export function Dividas() {
           </Cartao>
         ) : null}
 
+        {lista ? <Envelopes key={versao} onMudanca={plano.recarregar} /> : null}
+
+        {lista ? (
+          <>
+            <RaioXDoChequeEspecial temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
+            <PlanoDoVermelho temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
+          </>
+        ) : null}
+
         {lista && lista.length > 0 ? (
           <>
             <Segmento
@@ -86,6 +104,8 @@ export function Dividas() {
               onEditar={(d) => setFormulario(d)}
               onRemovida={recarregar}
             />
+            {/* A chave desfaz um resultado antigo quando uma dívida muda. */}
+            <TrocaDeDivida key={`troca-${versao}`} dividas={lista} />
           </>
         ) : null}
 
@@ -229,7 +249,9 @@ function ListaDeDividas({ dividas, plano, onEditar, onRemovida }: ListaProps) {
                 {item.motivo}
               </p>
             ) : d.parcela_mensal_centavos != null ? (
-              <p className="pd-num">Parcela de {reais(d.parcela_mensal_centavos)} por mês.</p>
+              <p className="pd-num">
+                Parcela de {reais(d.parcela_mensal_centavos)} por mês.{d.modalidade === "informal" ? " Fora do plano." : ""}
+              </p>
             ) : null}
             {d.cet_anual != null ? (
               <p className="pd-apoio pd-num">
@@ -243,7 +265,7 @@ function ListaDeDividas({ dividas, plano, onEditar, onRemovida }: ListaProps) {
             ) : null}
             {d.alertas.map((alerta) => (
               <div key={alerta.tipo}>
-                <Selo tom={alerta.tipo === "risco_corte" ? "alerta" : "neutro"} icone="lupa">
+                <Selo tom={URGENTES.has(alerta.tipo) ? "alerta" : "neutro"} icone="lupa">
                   {NOME_DO_ALERTA[alerta.tipo]}
                 </Selo>
                 <p className="pd-apoio">{alerta.mensagem}</p>
@@ -251,7 +273,16 @@ function ListaDeDividas({ dividas, plano, onEditar, onRemovida }: ListaProps) {
             ))}
             {d.nota ? <p className="pd-apoio">{d.nota}</p> : null}
             {podeRenovar(d) ? <SimularRenovacao divida={d} /> : null}
-            {d.saldo_centavos > 0 ? <CartaAoCredor key={d.atualizada_em} divida={d} /> : null}
+            {d.modalidade === "informal" ? (
+              <>
+                <p>
+                  <a href="tel:190">Em caso de ameaça, ligar 190</a>
+                </p>
+                <JurosPagos key={d.atualizada_em} divida={d} />
+              </>
+            ) : d.saldo_centavos > 0 ? (
+              <CartaAoCredor key={d.atualizada_em} divida={d} />
+            ) : null}
             {d.modalidade === "consignado_inss" && !podeRenovar(d) ? (
               <p className="pd-apoio">Para simular uma renovação, informe a parcela e quantas faltam.</p>
             ) : null}

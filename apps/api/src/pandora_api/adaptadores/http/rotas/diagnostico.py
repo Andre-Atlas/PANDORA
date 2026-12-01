@@ -9,32 +9,63 @@ from fastapi import APIRouter, Query
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
+    AntecipacaoSaida,
     AvisoDoRepasseSaida,
+    CalendarioEntrada,
+    CalendarioSaida,
+    ChequeEspecialEntrada,
+    ChequeEspecialSaida,
+    CofreDoBeneficioSaida,
     ComprasANoiteSaida,
     ComprometidoSaida,
     CompromissoSaida,
+    ContaDoExtratoSaida,
     ContaQuePesaSaida,
     ContestacaoDePixSaida,
+    CreditoDeBeneficioSaida,
+    CustoDoVermelhoSaida,
     DiaDaSemanaSaida,
+    DiaDoCalendarioSaida,
+    DividaForaDoPlano,
+    DividaNaSobra,
+    EnvelopeSaida,
     FuroDeCaixaSaida,
     Horizonte,
     ImpulsoSaida,
     LancamentoAtipico,
     LancamentoRecorrente,
     MesDeApostasSaida,
+    MesNoVermelhoSaida,
+    MovimentoSaida,
+    MudancaDeDataSaida,
+    OrcamentoEmEnvelopesSaida,
     PisoDeRendaSaida,
     PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
+    ProximoVermelhoSaida,
+    RaioXDoChequeSaida,
     ReferenciaDoRepasse,
     ResumoApostas,
+    ResumoDoCalendarioSaida,
+    ResumoSemanalSaida,
+    SaidaVigiadaSaida,
+    SaldoDoDiaSaida,
     SemanaDeComprasSaida,
+    SituacaoDoCalendarioSaida,
     SituacaoDoRepasse,
+    TaxaDoChequeSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
+from pandora_api.dominio.calendario import Calendario
+from pandora_api.dominio.cheque_especial import RaioXDoCheque
+from pandora_api.dominio.cofre import HORAS_DE_VIGIA, LIMITE_CENTAVOS
+from pandora_api.dominio.divida import ORIENTACAO_INFORMAL, TETO_MENSAL_CHEQUE_ESPECIAL, Modalidade
+from pandora_api.dominio.envelopes import NOMES_DOS_ENVELOPES
 from pandora_api.dominio.med import PRAZO_DO_MED_DIAS
+from pandora_api.dominio.travas import SituacaoTrava, TipoTrava
 
 previsao = APIRouter(tags=["previsao"], responses=respostas(401, 409))
 protecao = APIRouter(tags=["protecao"], responses=respostas(401))
@@ -126,6 +157,172 @@ def obter_parcelas(
         percentual_do_piso=r.percentual_do_piso,
         itens=[CompromissoSaida.model_validate(i) for i in r.itens],
         calculo=calculo(r.entradas),
+    )
+
+
+@previsao.get(
+    "/orcamento/envelopes",
+    summary="Quanto separar para viver e o que pagar com o que sobra (RF02, RF06)",
+    description="Os valores informados entram pelo perfil (`envelopes`). Empréstimo informal fica fora do plano.",
+)
+def obter_envelopes(usuario: UsuarioDep, c: ConteinerDep) -> OrcamentoEmEnvelopesSaida:
+    r = c.diagnostico.envelopes(usuario.id)
+    dividas = {a.divida.id: a.divida for a in r.dividas}
+    ordem = r.plano.ordem if r.plano else ()
+    return OrcamentoEmEnvelopesSaida(
+        meses=list(r.orcamento.meses),
+        renda_centavos=r.orcamento.renda_centavos,
+        envelopes=[
+            EnvelopeSaida(
+                envelope=e.envelope,
+                nome=NOMES_DOS_ENVELOPES[e.envelope],
+                valor_centavos=e.valor_centavos,
+                no_extrato_centavos=e.no_extrato_centavos,
+                informado_centavos=e.informado_centavos,
+            )
+            for e in r.envelopes
+        ],
+        essenciais_centavos=r.orcamento.minimo_existencial_centavos,
+        nao_distribuido_centavos=r.nao_distribuido_centavos,
+        sobra_centavos=r.orcamento.folga_centavos,
+        dividas=[
+            DividaNaSobra(
+                divida_id=i.divida_id,
+                credor=dividas[i.divida_id].credor,
+                modalidade=dividas[i.divida_id].modalidade,
+                pagar_centavos=i.pagamento_primeiro_mes_centavos,
+                motivo=i.motivo,
+            )
+            for i in ordem
+        ],
+        fora_do_plano=[
+            DividaForaDoPlano(
+                divida_id=d.id,
+                credor=d.credor,
+                pago_hoje_centavos=d.parcela_mensal_centavos,
+                orientacao=ORIENTACAO_INFORMAL,
+            )
+            for d in dividas.values()
+            if d.modalidade == Modalidade.INFORMAL and d.saldo_centavos > 0
+        ],
+        alertas=list(r.plano.alertas) if r.plano else [],
+        calculo=calculo(r.plano.entradas if r.plano else r.orcamento.entradas),
+    )
+
+
+@previsao.get(
+    "/resumo-semanal",
+    summary="Os últimos 7 dias numa mensagem só",
+    description="Sem lançamento na semana, o texto diz a data do último que o app tem.",
+)
+def obter_resumo_semanal(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    ate: Annotated[
+        date | None, Query(ge=date(2000, 1, 1), le=date(2100, 1, 1), description="Último dia. Padrão: hoje.")
+    ] = None,
+) -> ResumoSemanalSaida:
+    r = c.diagnostico.resumo_semanal(usuario.id, ate)
+    return ResumoSemanalSaida(
+        desde=r.desde,
+        ate=r.ate,
+        lancamentos=r.lancamentos,
+        entrou_centavos=r.entrou_centavos,
+        gasto_centavos=r.gasto_centavos,
+        essencial_centavos=r.essencial_centavos,
+        apostas=r.apostas,
+        apostas_centavos=r.apostas_centavos,
+        maior_categoria=r.maior_categoria,
+        maior_categoria_centavos=r.maior_categoria_centavos,
+        ultimo_lancamento=r.ultimo_lancamento,
+        texto=r.texto,
+        calculo=calculo(r.entradas),
+    )
+
+
+@previsao.post(
+    "/cheque-especial",
+    summary="Raio-X do cheque especial: o saldo de cada dia sem o limite e quanto o vermelho custa (RF02, RF10)",
+    description=(
+        "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado e "
+        "com uma conta só, vale o saldo do perfil; senão, a resposta traz as contas e `analise` nula."
+    ),
+)
+def analisar_cheque_especial(
+    pedido: ChequeEspecialEntrada, usuario: UsuarioDep, c: ConteinerDep
+) -> ChequeEspecialSaida:
+    r = c.diagnostico.cheque_especial(usuario.id, pedido.conta_id, pedido.saldo_centavos, pedido.meses)
+    return ChequeEspecialSaida(
+        contas=[ContaDoExtratoSaida.model_validate(x) for x in r.contas],
+        conta_id=r.conta_id,
+        saldo_do_perfil=r.saldo_do_perfil,
+        analise=r.analise and _raio_x_do_cheque(r.analise),
+    )
+
+
+@previsao.post(
+    "/cheque-especial/calendario",
+    summary="Plano de Saída do Vermelho: o saldo previsto dia a dia e o que adiar (RF13)",
+    description=(
+        "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado, "
+        "vale o do perfil quando todas as contas entram; sem nenhum, a resposta traz as contas e `calendario` nulo."
+    ),
+)
+def montar_calendario_do_vermelho(
+    pedido: CalendarioEntrada, usuario: UsuarioDep, c: ConteinerDep
+) -> SituacaoDoCalendarioSaida:
+    r = c.diagnostico.calendario(usuario.id, pedido.contas, pedido.saldo_centavos)
+    return SituacaoDoCalendarioSaida(
+        contas=[ContaDoExtratoSaida.model_validate(x) for x in r.contas],
+        saldo_do_perfil=r.saldo_do_perfil,
+        calendario=r.calendario and _calendario(r.calendario),
+    )
+
+
+def _calendario(k: Calendario) -> CalendarioSaida:
+    return CalendarioSaida(
+        dias=[
+            DiaDoCalendarioSaida(
+                data=d.data,
+                saldo_centavos=d.saldo_centavos,
+                movimentos=[MovimentoSaida.model_validate(m) for m in d.movimentos],
+            )
+            for d in k.dias
+        ],
+        saldo_inicial_centavos=k.saldo_inicial_centavos,
+        situacao=ResumoDoCalendarioSaida.model_validate(k.situacao),
+        pior_saldo_centavos=k.pior_saldo_centavos,
+        volta_ao_azul=k.volta_ao_azul,
+        proximo_vermelho=k.proximo_vermelho and ProximoVermelhoSaida.model_validate(k.proximo_vermelho),
+        mudancas=[MudancaDeDataSaida.model_validate(m) for m in k.mudancas],
+        com_as_mudancas=k.com_as_mudancas and ResumoDoCalendarioSaida.model_validate(k.com_as_mudancas),
+        antecipacao=k.antecipacao and AntecipacaoSaida.model_validate(k.antecipacao),
+        taxa=k.taxa and TaxaDoChequeSaida.model_validate(k.taxa),
+        contas=list(k.contas),
+        observacoes=list(k.observacoes),
+        calculo=calculo(k.entradas),
+    )
+
+
+def _raio_x_do_cheque(a: RaioXDoCheque) -> RaioXDoChequeSaida:
+    return RaioXDoChequeSaida(
+        desde=a.desde,
+        ate=a.ate,
+        dias=[SaldoDoDiaSaida.model_validate(d) for d in a.dias],
+        meses=[MesNoVermelhoSaida.model_validate(m) for m in a.meses],
+        mes_de_referencia=a.mes_de_referencia and MesNoVermelhoSaida.model_validate(a.mes_de_referencia),
+        dias_no_vermelho=a.dias_no_vermelho,
+        taxa=a.taxa and TaxaDoChequeSaida.model_validate(a.taxa),
+        media_bcb=a.media_bcb and TaxaDoChequeSaida.model_validate(a.media_bcb),
+        custo=a.custo and CustoDoVermelhoSaida.model_validate(a.custo),
+        custo_na_media_por_ano_centavos=a.custo_na_media_por_ano_centavos,
+        teto_mensal_percentual=TETO_MENSAL_CHEQUE_ESPECIAL,
+        acima_do_teto=a.acima_do_teto,
+        cobrado_no_extrato_centavos=a.cobrado_no_extrato_centavos,
+        volta_ao_azul_dia=a.volta_ao_azul_dia,
+        volta_ao_vermelho_dia=a.volta_ao_vermelho_dia,
+        observacoes=list(a.observacoes),
+        calculo=calculo(a.entradas),
     )
 
 
@@ -242,6 +439,38 @@ def obter_aviso_do_repasse(usuario: UsuarioDep, c: ConteinerDep) -> SituacaoDoRe
             pausa_noturna_ativa=a.pausa_noturna_ativa,
             calculo=calculo(a.entradas),
         )
+    )
+
+
+@protecao.get(
+    "/protecao/beneficio",
+    summary="O que saiu da conta logo depois de o benefício cair (RF11)",
+    description=(
+        "Olha os lançamentos enviados ou conectados: o PANDORA não vê a conta ao vivo nem bloqueia saída. "
+        "`ligado` diz se a pessoa pediu o aviso; ligar e desligar é pela trava `cofre_do_beneficio`."
+    ),
+)
+def cofre_do_beneficio(usuario: UsuarioDep, c: ConteinerDep) -> CofreDoBeneficioSaida:
+    agora = c.relogio.agora()
+    ligado = any(
+        t.tipo == TipoTrava.COFRE_DO_BENEFICIO and t.situacao(agora) != SituacaoTrava.DESLIGADA
+        for t in c.travas.listar(usuario.id)
+    )
+    return CofreDoBeneficioSaida(
+        ligado=ligado,
+        limite_centavos=LIMITE_CENTAVOS,
+        horas=HORAS_DE_VIGIA,
+        creditos=[
+            CreditoDeBeneficioSaida(
+                data_hora=x.data_hora,
+                descricao=x.descricao,
+                valor_centavos=x.valor_centavos,
+                saiu_centavos=x.saiu_centavos,
+                saidas=[SaidaVigiadaSaida.model_validate(s) for s in x.saidas],
+                calculo=calculo(x.entradas),
+            )
+            for x in c.diagnostico.cofre_do_beneficio(usuario.id)
+        ],
     )
 
 

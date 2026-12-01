@@ -22,6 +22,8 @@ class TipoTrava(StrEnum):
     """Das `inicio` às `fim`, o app lembra a pessoa antes de ela seguir."""
     AVISO_POS_RENDA = "aviso_pos_renda"
     """Lembrete no dia em que o dinheiro costuma entrar."""
+    COFRE_DO_BENEFICIO = "cofre_do_beneficio"
+    """Mostra o que saiu logo depois de o benefício cair (`dominio/cofre.py`)."""
 
 
 class SituacaoTrava(StrEnum):

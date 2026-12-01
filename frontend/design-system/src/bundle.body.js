@@ -93,6 +93,7 @@
   function ParteEmblema(p) {
     var e = p.parte, cor = p.apagado ? 'var(--texto-2)' : '#1a1410';
     if (e.tipo === 'inciso') return p.apagado ? null : h('path', { d: e.d, fill: 'none', stroke: '#f0792b', strokeWidth: 3.2, strokeLinecap: 'round' });
+    if (e.tipo === 'claro') return h('path', { d: e.d, style: { fill: p.apagado ? 'var(--cartao)' : '#f0792b' } });
     if (e.tipo === 'traco') return h('path', { d: e.d, fill: 'none', style: { stroke: cor }, strokeWidth: p.apagado ? Math.min(e.largura, 6) : e.largura, strokeLinecap: 'round', strokeLinejoin: 'round' });
     return p.apagado ? h('path', { d: e.d, fill: 'none', style: { stroke: cor }, strokeWidth: 5, strokeLinejoin: 'round' }) : h('path', { d: e.d, fill: cor, fillRule: e.regra });
   }
@@ -217,7 +218,10 @@
   function LinhaDivida(p) {
     return h('article', { className: 'pd-divida' },
       h('div', { className: 'pd-divida-cabeca' },
-        h('span', { className: cx('pd-divida-ordem', p.protegida && 'pd-divida-ordem-ok') }, p.protegida ? h(Icone, { nome: 'escudo', tamanho: 20 }) : p.ordem),
+        /* Dívida fora do plano não tem ordem: sem número, sem círculo vazio. */
+        p.protegida || p.ordem != null
+          ? h('span', { className: cx('pd-divida-ordem', p.protegida && 'pd-divida-ordem-ok') }, p.protegida ? h(Icone, { nome: 'escudo', tamanho: 20 }) : p.ordem)
+          : null,
         h('span', { className: 'pd-divida-nome' }, p.nome), h('span', { className: 'pd-valor-lg' }, p.valor)),
       p.children);
   }

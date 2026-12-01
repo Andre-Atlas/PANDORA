@@ -6,9 +6,10 @@ import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { TemaProvider } from "@/components/TemaProvider";
 import { lerToken } from "@/lib/conta/sessao";
 import { retirarEntrega } from "@/lib/elpis/entrega";
-import { ROTA_CONTA, ROTA_METAS } from "@/lib/navegacao";
+import { ROTA_CONTA, ROTA_METAS, ROTA_PROTEGER_CONTA } from "@/lib/navegacao";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
 import {
+  COFRE,
   comSessao,
   CONEXAO,
   json,
@@ -66,6 +67,7 @@ function apiComMes(transacoes = TRANSACOES, extras: Parameters<typeof simularApi
     "GET /score": SEM_DADOS,
     "GET /travas": () => json([]),
     "GET /apostas/repasse": () => json({ aviso: null }),
+    "GET /protecao/beneficio": () => json({ ligado: false, limite_centavos: 5_000, horas: 48, creditos: [] }),
     "GET /open-finance/conexoes": () => json([]),
     ...extras,
   });
@@ -99,6 +101,40 @@ describe("Início", () => {
     );
     const autorizacao = (api.pedidos[0].init?.headers as Record<string, string>).Authorization;
     expect(autorizacao).toBe("Bearer token-de-teste");
+  });
+
+  it("com o aviso ligado, mostra o que saiu depois do benefício", async () => {
+    apiComMes(TRANSACOES, { "GET /protecao/beneficio": () => json(COFRE) });
+    await renderizar();
+
+    expect(await screen.findByText(/O benefício de R\$\s700,00 entrou em 17\/10\./)).toHaveTextContent(
+      /saíram 2 envios acima de R\$\s50,00, somando R\$\s320,00\. 1 para apostas\. Você reconhece\?/,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Não reconheço" }));
+    expect(navegacao.push).toHaveBeenCalledWith(ROTA_PROTEGER_CONTA);
+  });
+
+  it("avisa quando o saldo deve ficar negativo em poucos dias e leva ao plano", async () => {
+    apiComMes(TRANSACOES, {
+      "POST /cheque-especial/calendario": () =>
+        json({
+          contas: [],
+          saldo_do_perfil: true,
+          calendario: {
+            dias: [],
+            saldo_inicial_centavos: 14_000,
+            situacao: { dias_no_vermelho: 3, juros_centavos: 900 },
+            proximo_vermelho: { data: "2026-12-16", falta_centavos: 219_000, em_dias: 2, avisar: true },
+            mudancas: [],
+            com_as_mudancas: null,
+          },
+        }),
+    });
+    await renderizar();
+
+    expect(await screen.findByText("Seu saldo deve ficar negativo em breve")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Ver o plano em Dívidas/ }));
+    expect(navegacao.push).toHaveBeenCalledWith("/dividas");
   });
 
   it("separa os encargos e o dinheiro do MEI", async () => {
@@ -225,6 +261,7 @@ describe("Início", () => {
       "GET /transacoes": () => json({ title: "x", status: 401 }, 401),
       "GET /travas": () => json([]),
       "GET /apostas/repasse": () => json({ aviso: null }),
+    "GET /protecao/beneficio": () => json({ ligado: false, limite_centavos: 5_000, horas: 48, creditos: [] }),
     });
     await renderizar();
     const cartao = (await screen.findByText("Não consegui abrir o seu mês")).closest("section") as HTMLElement;

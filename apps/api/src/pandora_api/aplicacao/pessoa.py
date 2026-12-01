@@ -25,7 +25,14 @@ from pandora_api.dominio.erros import (
     TravaJaExiste,
     TravaNaoEncontrada,
 )
-from pandora_api.dominio.espera import CompraEmEspera, Decisao, SobraDoMes
+from pandora_api.dominio.espera import (
+    CompraEmEspera,
+    Decisao,
+    ImpactoDoCredito,
+    SobraDoMes,
+    TipoDeEspera,
+    impacto_do_credito,
+)
 from pandora_api.dominio.med import PRAZO_DO_MED_DIAS, PixParaContestar, pix_para_contestar
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.perfil import Perfil
@@ -131,9 +138,34 @@ class Esperas:
         decididas = [c for c in todas if c.decisao]
         return [c for c in todas if not c.decisao] + sorted(decididas, key=lambda c: c.decidida_em, reverse=True)
 
-    def anotar(self, usuario_id: UUID, descricao: str, valor_centavos: int) -> CompraEmEspera:
+    def anotar(
+        self,
+        usuario_id: UUID,
+        descricao: str,
+        valor_centavos: int,
+        tipo: TipoDeEspera = TipoDeEspera.COMPRA,
+        parcela_centavos: int | None = None,
+        meses: int | None = None,
+        quita: tuple[UUID, ...] = (),
+    ) -> CompraEmEspera:
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
-        compra = CompraEmEspera(uuid4(), usuario_id, descricao, valor_centavos, self._relogio.agora())
+        if quita:
+            saldos = {a.divida.id: a.divida.saldo_centavos for a in self._dividas.mapa(usuario_id)}
+            if not set(quita) <= saldos.keys():
+                raise RespostaInvalida("Uma das dívidas marcadas não está mais no seu mapa. Atualize a tela.")
+            if sum(saldos[i] for i in set(quita)) > valor_centavos:
+                raise RespostaInvalida("O dinheiro desse crédito não cobre as dívidas que você marcou.")
+        compra = CompraEmEspera(
+            uuid4(),
+            usuario_id,
+            descricao,
+            valor_centavos,
+            self._relogio.agora(),
+            tipo=tipo,
+            parcela_centavos=parcela_centavos,
+            meses=meses,
+            quita=tuple(dict.fromkeys(quita)),
+        )
         self._repo.salvar(compra)
         return compra
 
@@ -153,6 +185,16 @@ class Esperas:
 
     def remover(self, usuario_id: UUID, compra_id: UUID) -> None:
         self._repo.remover(usuario_id, self._da_pessoa(usuario_id, compra_id).id)
+
+    def impactos(
+        self, usuario_id: UUID, itens: list[CompraEmEspera], sobra: SobraDoMes | None
+    ) -> dict[UUID, ImpactoDoCredito]:
+        """O efeito de cada oferta de crédito sem decisão sobre a dívida e o mês de hoje."""
+        ofertas = [c for c in itens if c.tipo == TipoDeEspera.CREDITO and c.decisao is None]
+        if not ofertas:
+            return {}
+        dividas = [a.divida for a in self._dividas.mapa(usuario_id) if a.divida.saldo_centavos]
+        return {c.id: impacto_do_credito(c, dividas, sobra) for c in ofertas}
 
     def sobra_do_mes(self, usuario_id: UUID) -> SobraDoMes | None:
         """Renda menos essenciais, parcelas das dívidas e o que as metas com prazo pedem por mês."""
@@ -201,10 +243,12 @@ class Travas:
             inicio, fim, dia_da_semana = inicio or time(23), fim or time(3), None
             if inicio == fim:
                 raise RespostaInvalida("O começo e o fim da pausa precisam ser diferentes.")
-        else:
+        elif tipo == TipoTrava.AVISO_POS_RENDA:
             if dia_da_semana is None or not 0 <= dia_da_semana <= 6:
                 raise RespostaInvalida("Escolha o dia da semana em que o dinheiro costuma entrar.")
             inicio = fim = None
+        else:
+            inicio = fim = dia_da_semana = None
         agora = self._relogio.agora()
         with self._trava:
             for existente in self._repo.do_usuario(usuario_id):

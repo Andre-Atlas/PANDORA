@@ -41,6 +41,7 @@ export function FormularioDivida({ divida, onSalva, onCancelar }: Props) {
   }));
   const mudar = (nome: keyof typeof campos) => (e: { target: { value: string } }) =>
     setCampos((atual) => ({ ...atual, [nome]: e.target.value }));
+  const informal = campos.modalidade === "informal";
 
   /** Os campos que a pessoa pode completar em qualquer dívida, ou a frase que diz o que corrigir. */
   function lerComplemento(): Partial<DividaEntrada> | string {
@@ -142,6 +143,11 @@ export function FormularioDivida({ divida, onSalva, onCancelar }: Props) {
       />
       <Campo
         rotulo="Ou os juros ao mês (%)"
+        dica={
+          informal
+            ? "Se paga R$ 160 por mês só de juros num empréstimo de R$ 800, são 20 por cento."
+            : undefined
+        }
         inputMode="decimal"
         value={campos.juros}
         onChange={mudar("juros")}
@@ -150,8 +156,12 @@ export function FormularioDivida({ divida, onSalva, onCancelar }: Props) {
       <Campo rotulo="Parcelas que faltam" inputMode="numeric" value={campos.parcelas} onChange={mudar("parcelas")} />
       {doBanco ? null : (
         <Campo
-          rotulo="Valor original (R$)"
-          dica="No rotativo e no cheque especial, ajuda a conferir o teto de juros."
+          rotulo={informal ? "Quanto você pegou emprestado (R$)" : "Valor original (R$)"}
+          dica={
+            informal
+              ? "Serve para calcular quanto do que você já pagou foi só juros."
+              : "No rotativo e no cheque especial, ajuda a conferir o teto de juros."
+          }
           inputMode="decimal"
           value={campos.original}
           onChange={mudar("original")}

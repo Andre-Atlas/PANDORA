@@ -7,6 +7,7 @@ import { ROTA_DEPOIS_DAS_PERGUNTAS } from "@/components/abertura/Perguntas";
 import { BotaoEnviar } from "@/components/Controlados";
 import { cadastrar, entrar, ErroApi } from "@/lib/api/cliente";
 import { destinoDepoisDeEntrar } from "@/lib/conta/consentimento";
+import { esquecerPinDeOutraConta } from "@/lib/conta/pin";
 import { guardarSessao } from "@/lib/conta/sessao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -36,7 +37,9 @@ export function Entrar() {
     setErro(null);
     try {
       if (criando) await cadastrar(email, senha);
-      guardarSessao(await entrar(email, senha));
+      const sessao = await entrar(email, senha);
+      esquecerPinDeOutraConta(email);
+      guardarSessao(sessao);
       const destino = await destinoDepoisDeEntrar();
       router.replace(destino === "inicio" ? ROTA_DEPOIS_DAS_PERGUNTAS : ROTA_COMECAR);
     } catch (falha) {

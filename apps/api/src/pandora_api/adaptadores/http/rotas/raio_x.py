@@ -98,12 +98,12 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
 @router.post(
     "/extratos",
     status_code=status.HTTP_202_ACCEPTED,
-    summary="Enviar extrato ou fatura (OFX, CSV ou PDF)",
+    summary="Enviar extrato ou fatura (OFX, CSV, PDF, print ou foto)",
     description=(
         "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. "
-        f"Até {TAMANHO_MAXIMO_BYTES // (1024 * 1024)} MB. PDF escaneado volta com `status = processando` e é lido "
-        "em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em "
-        "`avisos`. Linhas já importadas não entram de novo."
+        f"Até {TAMANHO_MAXIMO_BYTES // (1024 * 1024)} MB. PDF escaneado, print e foto (PNG, JPG ou WEBP) voltam com "
+        "`status = processando` e são lidos em segundo plano: consulte a situação até mudar. Se não der para ler, "
+        "`status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo; envie um print por vez."
     ),
     responses=respostas(403, 413),
 )

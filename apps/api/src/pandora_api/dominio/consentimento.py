@@ -15,6 +15,8 @@ class Finalidade(StrEnum):
     """Contar a uma pessoa escolhida que algo aconteceu, sem valores nem documentos (RF16)."""
     DIARIO_DE_HUMOR = "diario_de_humor"
     """Guardar como a pessoa se sentiu: dado sensível, usado só para ela mesma (RF15)."""
+    PAINEL_DO_CASAL = "painel_do_casal"
+    """Mostrar a outra pessoa as metas escolhidas e o saldo previsto somado, nunca os gastos (RF16)."""
 
 
 @dataclass(frozen=True)

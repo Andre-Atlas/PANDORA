@@ -76,6 +76,11 @@ class DividaItem(BaseModel):
     essencial: bool = False
     saldo_original: float | None = Field(default=None, ge=0.0)
 
+    @property
+    def informal(self) -> bool:
+        """Empréstimo com pessoa: fica fora da ordem de pagamento, como na API."""
+        return self.modalidade == "informal"
+
 
 class DiagnosticoFinanceiro(BaseModel):
     """Saída determinística do AnalistaAgent com renda, mínimo existencial e comparativos SGS."""
@@ -195,6 +200,34 @@ class SimulacaoContexto(BaseModel):
     cenarios: list[CenarioSimulado] = Field(min_length=1, max_length=3)
 
 
+class DividaTrocada(BaseModel):
+    credor: str = Field(max_length=200)
+    saldo: float = Field(ge=0)
+    mensal: float = Field(ge=0)
+    so_juros: bool = False
+
+
+class TrocaContexto(BaseModel):
+    """A troca das dívidas caras por um empréstimo, calculada pela API quando a pergunta pede (RNF03)."""
+
+    dividas: list[DividaTrocada] = Field(min_length=1, max_length=50)
+    mensal_hoje: float = Field(ge=0)
+    valor: float = Field(gt=0)
+    parcela: float = Field(ge=0)
+    meses: int = Field(ge=1, le=360)
+    juros_mensal_pct: float = Field(ge=0)
+    taxa_informada: bool = False
+    diferenca_mensal: float
+    juros_novo: float = Field(ge=0)
+    juros_no_prazo_hoje: float = Field(ge=0)
+    ainda_deve_no_prazo: float = Field(ge=0)
+    meses_pagando_o_mesmo: int | None = None
+    limite_novo: float | None = Field(default=None, ge=0)
+    """Vem com os dois campos seguintes quando há cheque especial na troca."""
+    mensal_se_voltar: float | None = Field(default=None, ge=0)
+    divida_se_voltar: float | None = Field(default=None, ge=0)
+
+
 class ContextoPessoa(BaseModel):
     """Dados reais de quem pergunta, enviados por quem chama o grafo. O grafo não busca dados por conta própria.
 
@@ -209,6 +242,7 @@ class ContextoPessoa(BaseModel):
     plano: PlanoReestruturacao | None = None
     apostas: ResumoApostasContexto | None = None
     simulacao: SimulacaoContexto | None = None
+    troca: TrocaContexto | None = None
 
     @property
     def tem_dados(self) -> bool:
@@ -278,9 +312,10 @@ class ExtracaoVisualQuarantinada(BaseModel):
 
 
 class LancamentoExtratoVLM(BaseModel):
-    """Lançamento estruturado extraído pelo VLM no Estágio 2 de extratos PDF."""
+    """Lançamento estruturado extraído pelo VLM de um extrato em PDF ou de um print."""
 
     data: str
+    hora: str | None = None
     descricao: str
     valor_brl: str
     natureza: Literal["D", "C"] = "D"

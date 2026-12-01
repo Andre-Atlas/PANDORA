@@ -13,6 +13,9 @@ export const ROTA_DIVIDAS = "/dividas";
 /** Metas e previsão (tela 7), aberta pelo Início. */
 export const ROTA_METAS = "/inicio/metas";
 
+/** Passo a passo para proteger a conta e o benefício, aberto pelo Guardião (RF11). */
+export const ROTA_PROTEGER_CONTA = "/guardiao/proteger-conta";
+
 /** Conta, autorização e dados da pessoa, aberta pelo Início. */
 export const ROTA_CONTA = "/inicio/conta";
 

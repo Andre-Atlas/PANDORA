@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from pandora_api.adaptadores.http.limite import Limite, Limites
+from pandora_api.aplicacao.casal import PainelDoCasal
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
@@ -36,6 +37,7 @@ from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, G
 from pandora_api.portas.open_finance import BancoAberto
 from pandora_api.portas.repositorios import (
     RepositorioAvisos,
+    RepositorioCasais,
     RepositorioConexoes,
     RepositorioConsentimentos,
     RepositorioDiario,
@@ -77,6 +79,7 @@ class Conteiner:
     contestacao: ContestacaoDePix
     contatos: Contatos
     diario: Diario
+    casal: PainelDoCasal
     relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
@@ -107,11 +110,12 @@ class Agregador:
 
 @dataclass(frozen=True)
 class Apoio:
-    """Repositórios do apoio: contato de confiança (RF16) e diário de humor (RF15)."""
+    """Repositórios do apoio: contato de confiança e painel do casal (RF16) e diário de humor (RF15)."""
 
     vinculos: RepositorioVinculos
     avisos: RepositorioAvisos
     diario: RepositorioDiario
+    casais: RepositorioCasais
 
 
 @dataclass(frozen=True)
@@ -162,7 +166,7 @@ def montar(
     open_finance = OpenFinance(
         agregador.conexoes,
         agregador.banco,
-        Importador(financeiro.transacoes, financeiro.classificador),
+        Importador(financeiro.transacoes, financeiro.classificador, motores.detector_apostas),
         casos_consentimento,
         relogio,
         agregador.agendador,
@@ -184,6 +188,7 @@ def montar(
                 apoio.avisos,
                 apoio.vinculos,
                 apoio.diario,
+                apoio.casais,
                 motores.dividas,
                 motores.perfis,
                 motores.travas,
@@ -213,6 +218,7 @@ def montar(
             relogio,
             financeiro.ocr,
             financeiro.agendador,
+            motores.detector_apostas,
         ),
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
         limites=Limites(
@@ -240,6 +246,7 @@ def montar(
             casos_consentimento,
             relogio,
         ),
+        casal=PainelDoCasal(apoio.casais, metas, diagnostico, casos_consentimento, relogio),
         relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

@@ -29,7 +29,10 @@ class Consentimentos:
         self._repo.atualizar(revogado)
         return revogado
 
+    def ativo(self, usuario_id: UUID, finalidade: Finalidade) -> bool:
+        return any(c.ativo and c.finalidade == finalidade for c in self._repo.do_usuario(usuario_id))
+
     def exigir(self, usuario_id: UUID, finalidade: Finalidade) -> None:
         """Barra a operação se não houver consentimento ativo para a finalidade."""
-        if not any(c.ativo and c.finalidade == finalidade for c in self._repo.do_usuario(usuario_id)):
+        if not self.ativo(usuario_id, finalidade):
             raise ConsentimentoNecessario(finalidade)

@@ -145,5 +145,13 @@ class JaEContato(ErroDominio):
     pass
 
 
+class JaHaPainel(ErroDominio):
+    pass
+
+
+class PainelNaoEncontrado(ErroDominio):
+    pass
+
+
 class RegistroNaoEncontrado(ErroDominio):
     pass

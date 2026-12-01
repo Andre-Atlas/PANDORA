@@ -34,7 +34,7 @@ Diferentemente de um chatbot genérico, o domínio de superendividamento ([Lei n
 | **1** | **Determinístico onde é possível, probabilístico onde é necessário** | Nenhum modelo de linguagem realiza contas financeiras. Juros compostos, CET, métodos *Avalanche* e *Bola de Neve*, *Mínimo Existencial*, perda líquida em *bets* e dígito verificador Módulo 10 FEBRABAN rodam exclusivamente em funções Python puras e tipadas (`valor_centavos: int` em `apps/api` e `tools.py` em `pandora_rag.agents`). | `RNF03` |
 | **2** | **Operação 100% *Read-Only*** | O sistema não custodia dinheiro, não inicia transações Pix (ITP) e não envia ordens a corretoras. Botões de interface nunca oferecem *"Pagar"* ou *"Investir"*; travas comportamentais operam por fricção positiva voluntária (*cooling-off* de 24h–48h) e guias de bloqueio nativo. | `RNF02`, `RF18` |
 | **3** | ***Privacy by Design* e Soberania de Dados (LGPD)** | Dados pessoais (`EMAIL`, `CNPJ`, `CPF`, `CARTAO`, `TELEFONE`) são mascarados por `pii.mascarar` antes de qualquer chamada externa no `Gateway` (`externo: true`), na ingestão de extratos (`pandora_ingestion.mascara`) e na entrada do grafo multiagente (`OrquestradorAgent`). Textos de OCR são isolados de *prompt injection*, logs JSONL do `Gateway` nunca gravam o texto das mensagens, e o usuário pode apagar 100% de seus dados em um comando (`DELETE /eu/dados`). | `RNF01`, `RNF05` |
-| **4** | **Rastreabilidade Normativa ou Abstenção Segura** | Toda afirmação sobre leis, prazos ou direitos exige recuperação híbrida (`BAAI/bge-m3` + `BM25` + `bge-reranker-v2-m3`) sobre o corpus oficial de 33 fontes ([`services/rag/corpus.lock`](../services/rag/corpus.lock)). Se a nota do melhor trecho no reranker for inferior a **`0,02`**, o portão de abstenção bloqueia a chamada ao LLM. | `RNF04`, `RF08` |
+| **4** | **Rastreabilidade Normativa ou Abstenção Segura** | Toda afirmação sobre leis, prazos ou direitos exige recuperação híbrida (`BAAI/bge-m3` + `BM25` + `bge-reranker-v2-m3`) sobre o corpus oficial de 71 fontes ([`services/rag/corpus.lock`](../services/rag/corpus.lock)). Se a nota do melhor trecho no reranker for inferior a **`0,02`**, o portão de abstenção bloqueia a chamada ao LLM. | `RNF04`, `RF08` |
 | **5** | **Prioridade Absoluta ao Acolhimento em Crise e Trava CVM** | Ao detectar marcadores de sofrimento psíquico agudo (`dominio/crise.py` na API ou `ComplianceAgent` no grafo), o sistema interrompe qualquer cobrança ou meta financeira e aciona o **Protocolo de Crise** (`CVV 188`, CAPS AD, Jogadores Anônimos). Pedidos de indicação de ativos específicos são convertidos em **Recusa Educativa** (Res. CVM 19 e 20/2021). | `RF05`, `RNF02` |
 
 ---
@@ -81,8 +81,8 @@ flowchart TB
 
     subgraph Camada6["Camada 6 · Infraestrutura, Persistência Dual & Fontes Externas"]
         DB_APP[("PostgreSQL 17 + pgvector (:5434)<br/>Banco Transacional (pandora)<br/>Contas · Sessões · Consentimentos · Extratos · Transações · Conexões")]
-        DB_RAG[("PostgreSQL 17 + pgvector (:5433)<br/>Banco Vetorial Normativo (pandora_rag)<br/>33 Fontes Oficiais (corpus.lock SHA-256) · HNSW 1024d")]
-        OLLAMA["Daemon Ollama no Host (:11434)<br/>qwen2.5:14b (RAG) · qwen2.5:7b (Tool Calling Agentes)"]
+        DB_RAG[("PostgreSQL 17 + pgvector (:5433)<br/>Banco Vetorial Normativo (pandora_rag)<br/>71 Fontes Oficiais (corpus.lock SHA-256) · HNSW 1024d")]
+        OLLAMA["Daemon Ollama no Host (:11434)<br/>qwen2.5:14b (texto) · qwen2.5vl:7b (imagem)<br/>qwen2.5:7b (opcional nos agentes)"]
         EXT_BCB["Banco Central do Brasil (API SGS)<br/>Séries 22022, 25463, 25467, 25477, 432, 12, 433"]
         EXT_PLUGGY["Pluggy (Open Finance, sandbox)<br/>api.pluggy.ai"]
         EXT_GOV["Fontes Normativas & Reguladores<br/>Planalto (Leis 14.181, 14.690, 14.790) · BCB (Res. 147 MED) · CVM · SPA/MF"]
@@ -134,6 +134,7 @@ Implementada em `apps/web/` (presente em `origin/main` e `origin/develop`), a ap
   - `(fluxo)/` (`trilha/licao`, `guardiao/verificacao`): fluxos focados de tela cheia (1 decisão por tela), incluindo o veredito de boleto em **Leitura Ampliada** para idosos.
 - **Recursos Multimodais (`RF07`, `RF09`):** a Elpis aceita texto, gravação de voz e um anexo (foto, print ou PDF) por vez, enviados a `POST /chat/anexos`; a tela de verificação confere boleto, print ou código Pix em `POST /verificacoes`. Todas as telas usam a API, sem dados de demonstração; o que falta para uma conta aparece como pendência na própria tela.
 - **Prioridade Global do Modo de Crise (`CriseProvider.tsx` — `RF05`):** contexto posicionado acima de todas as rotas (`useCrise()`). Quando ativado (manualmente pelo botão *"Precisa de apoio agora?"* ou automaticamente pelo sinal `crise=true` retornado pela API em `POST /chat`), substitui qualquer tela ativa pela tela de acolhimento (`CVV 188`, CAPS AD, Jogadores Anônimos), oculta a barra de navegação e suspende metas e alertas no `sessionStorage`.
+- **PIN do aparelho (`PortaoPin.tsx` — `RNF01`):** opcional, para o celular dividido. Nada da tela é montado antes do PIN certo; o app tranca de novo depois de um minuto fora da tela e, após cinco erros, encerra a sessão. É uma trava de tela guardada no aparelho, não uma segunda senha.
 - **Integração Contract-First (`lib/api/`):** o arquivo `apps/web/lib/api/esquema.d.ts` é gerado automaticamente a partir de `apps/api/openapi.json` (`npm run api:tipos -w @pandora/web`). O teste `esquema.test.ts` falha se o frontend e o backend divergirem.
 
 ---
@@ -151,8 +152,8 @@ flowchart LR
     end
 
     subgraph NucleoHexagonal["Núcleo Hexagonal (100% Puro — Zero FastAPI / Pydantic / Banco)"]
-        APP["Camada de Aplicação (aplicacao/)<br/>Casos de Uso: contas.py, consentimentos.py,<br/>privacidade.py, raio_x.py, importacao.py,<br/>open_finance.py, dividas.py, diagnostico.py,<br/>pessoa.py, chat.py, trilha.py, contatos.py, diario.py"]
-        DOM["Camada de Domínio (dominio/)<br/>Entidades & Regras Puras: usuario.py, consentimento.py,<br/>extrato.py, transacao.py, open_finance.py,<br/>raio_x.py, divida.py, plano.py,<br/>previsao.py, score.py, apostas.py, dossie.py,<br/>citacao.py, trilha.py, crise.py, vinculo.py,<br/>humor.py, contraproposta.py, erros.py"]
+        APP["Camada de Aplicação (aplicacao/)<br/>Casos de Uso: contas.py, consentimentos.py,<br/>privacidade.py, raio_x.py, importacao.py,<br/>open_finance.py, dividas.py, diagnostico.py,<br/>pessoa.py, chat.py, contexto.py, trilha.py,<br/>contatos.py, diario.py, casal.py"]
+        DOM["Camada de Domínio (dominio/)<br/>Entidades & Regras Puras: usuario.py, consentimento.py,<br/>extrato.py, transacao.py, open_finance.py,<br/>raio_x.py, divida.py, plano.py,<br/>previsao.py, score.py, apostas.py, dossie.py,<br/>citacao.py, trilha.py, crise.py, vinculo.py,<br/>humor.py, contraproposta.py, envelopes.py,<br/>cheque_especial.py, troca.py, calendario.py,<br/>espera.py, casal.py, erros.py"]
         PORT["Portas / Interfaces (portas/)<br/>Protocolos: repositorios.py, servicos.py,<br/>ingestao.py (LeitorExtrato, LeitorOcr, ClassificadorTransacoes),<br/>open_finance.py (BancoAberto), motores.py,<br/>assistente.py (AssistenteElpis), trilha.py (RepositorioTrilha)"]
 
         APP --> DOM
@@ -184,7 +185,7 @@ flowchart LR
 2. **Dinheiro em Centavos Inteiros e Posse Canônica do Estado (`RNF03`):** valores monetários trafegam e são armazenados exclusivamente como inteiros em centavos (`valor_centavos: int`). O uso de `float` para dinheiro é proibido em todo o domínio. Taxas anuais (`cet_anual`) são serializadas como `string` decimal. A API Hexagonal (`apps/api` + Postgres `:5434`) é a **dona canônica do estado transacional persistido** das contas de usuário; o serviço cognitivo (`:8010`) nunca acessa o banco `:5434` diretamente.
 3. **Bloco `"Calculado"` Auditável (`esquemas.py`):** todo resultado oriundo do motor determinístico (como o resumo mensal do Raio-X, o Mínimo Existencial e a folga orçamentária) inclui um objeto `calculo` contendo `fonte` (identificação do motor/regra) e `entradas` (dicionário de insumos utilizados); o frontend só exibe o `SeloCalculado` quando esse bloco está presente.
 4. **Padronização de Erros (`RFC 9457`):** todas as falhas retornam `Content-Type: application/problem+json` com `type` estruturado (`urn:pandora:erro:<codigo>`). Quando faltam dados para uma conta, a resposta é `409` (`dados-insuficientes`) dizendo o que falta; nada é presumido.
-5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`: primeiro encerra as conexões na Pluggy (se ela não responder, nada é apagado e a pessoa tenta de novo) e depois remove transações, extratos, dívidas, perfil, metas, travas, perfil de investidor, vínculos, avisos, diário de humor, sessões, consentimentos e conta no banco `:5434`; onde a pessoa era contato de alguém, o vínculo é encerrado. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
+5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`: primeiro encerra as conexões na Pluggy (se ela não responder, nada é apagado e a pessoa tenta de novo) e depois remove transações, extratos, dívidas, perfil, metas, travas, compras e créditos em espera, perfil de investidor, vínculos, avisos, diário de humor, Painel do Casal, sessões, consentimentos e conta no banco `:5434`; onde a pessoa era contato de alguém, o vínculo é encerrado. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
 6. **Interceptação Determinística de Crise no Chat (`dominio/crise.py` — `RF05`):** antes mesmo de encaminhar a pergunta ao serviço RAG (`:8010`), `aplicacao/chat.py` avalia sinais de crise aguda. Se detectados, retorna imediatamente a mensagem fixa de acolhimento com `crise=True` e contatos oficiais (`CVV 188`), sem invocar o modelo gerativo. Em mensagens de voz, a conferência se repete sobre a transcrição.
 
 ### 4.3. Mapa de Endpoints HTTP (`apps/api`)
@@ -199,10 +200,11 @@ flowchart LR
 | **Elpis e verificação** | `POST /chat`, `POST /chat/anexos`, `POST /chat/preparar`, `POST /verificacoes` | Pede conta. `dominio/crise.py` + `aplicacao/contexto.py` (números dos motores, só com consentimento) + porta `AssistenteElpis` (`AssistenteHttp`, até 120 s) → `POST /agente` em `PANDORA_RAG_URL` (`RF05`, `RF07`, `RF08`, `RF09`) | Operacional |
 | **Apoio** | `GET/POST /contatos`, `POST /contatos/convites/consulta` e `/aceite`, `POST /contatos/pedidos-de-ajuda`, `PATCH/DELETE /contatos/{id}`, `GET /avisos`, `POST /avisos/{id}/leitura`, `GET/POST/DELETE /diario`, `DELETE /diario/{id}`, `POST /diario/voz` | Contato de confiança com convite e consentimento próprios, avisos de texto fixo só dentro do app (`RF16`); diário de humor com consentimento próprio, fala transcrita por `POST /transcrever` em `:8010` sem modelo de linguagem (`RF15`) | Operacional |
 | **Carta ao credor** | `GET /dividas/{id}/contraproposta` | `dominio/contraproposta.py`: texto fixo com os números dos motores; nada é enviado (`RF17`) | Operacional |
+| **Painel do Casal** | `GET/DELETE /casal`, `POST /casal/convite`, `POST /casal/convites/consulta` e `/aceite`, `PUT /casal/metas` | Duas contas, cada uma com seu consentimento; aparecem só as metas escolhidas e o saldo previsto somado (hoje, o menor e o do fim de 30 dias), sem lançamentos (`RF16`) | Operacional |
 | **Trilha Educativa** | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | Porta `RepositorioTrilha` (`TrilhaEmArquivo` lendo `dados/trilha.v1.json` pré-triado) + `AssistenteElpis` ao vivo para explicar *"Por quê?"* com fontes oficiais | Operacional |
-| **Dívidas e Plano** | `GET/POST /dividas`, `PATCH/DELETE /dividas/{id}`, `POST /dividas/{id}/renovacao`, `GET /score`, `POST /plano`, `POST /dossie` | Motores puros em `dominio/` + porta `TaxasBCB` (`SgsHttp`, SGS ao vivo com cache) + dívidas manuais e da Pluggy; PDF por `GeradorDeDossie` (`RF03`, `RF06`, `RF10`, `RF12`) | Operacional |
-| **Previsão e Orçamento** | `GET /previsao`, `GET /orcamento/piso` | Recorrentes + suavização exponencial (`dominio/previsao.py`) e piso de renda (`RF13`) | Operacional |
-| **Proteção** | `GET /apostas`, `GET /apostas/repasse`, `GET /atipicos`, `/travas` | Portas `DetectorDeApostas` (MCC + lista SPA/MF) e `DetectorDeAnomalias` (Isolation Forest); travas com espera de 24 a 48 h (`RF04`, `RF11`) | Operacional |
+| **Dívidas e Plano** | `GET/POST /dividas`, `PATCH/DELETE /dividas/{id}`, `POST /dividas/{id}/renovacao`, `GET /dividas/{id}/juros-pagos`, `POST /dividas/troca`, `GET /score`, `POST /plano`, `POST /dossie` | Motores puros em `dominio/` + porta `TaxasBCB` (`SgsHttp`, SGS ao vivo com cache) + dívidas manuais e da Pluggy; PDF por `GeradorDeDossie` (`RF03`, `RF06`, `RF10`, `RF12`) | Operacional |
+| **Previsão e Orçamento** | `GET /previsao`, `GET /orcamento/piso`, `GET /orcamento/envelopes`, `GET /orcamento/parcelas`, `GET /resumo-semanal`, `POST /cheque-especial`, `POST /cheque-especial/calendario` | Recorrentes + suavização exponencial (`dominio/previsao.py`) e piso de renda (`RF13`); envelopes do essencial; saldo de cada dia sem o limite e custo do vermelho; calendário com as datas que reduzem juros | Operacional |
+| **Proteção** | `GET /apostas`, `GET /apostas/repasse`, `GET /atipicos`, `GET /impulso`, `/travas`, `/compras-em-espera`, `GET /protecao/beneficio`, `GET /protecao/med` | Portas `DetectorDeApostas` (MCC + lista SPA/MF) e `DetectorDeAnomalias` (Isolation Forest); travas e compras com espera de 24 a 48 h; crédito novo espera 24 h e mostra a dívida e as parcelas como ficariam, sem bloquear; saídas depois do crédito do benefício (`RF04`, `RF11`) | Operacional |
 | **Perfil e Reserva** | `/perfil`, `/metas`, `/reserva`, `/reserva/simulacao`, `/suitability` | Respostas da abertura, metas, simulação com Selic/CDI/IPCA e questionário educativo (`RF14`) | Operacional |
 
 ---
@@ -216,7 +218,7 @@ Documentado em detalhes na pasta [`docs/rag/README.md`](rag/README.md) ([`01-arq
 ```mermaid
 flowchart LR
     subgraph Ingestao["1. Pipeline de Ingestão (pandora_rag.ingest)"]
-        FY["fontes.yaml<br/>(33 Fontes Oficiais:<br/>Planalto, BCB, CVM, Procon, Tesouro)"] --> COL["collect.py<br/>Download HTTP + Manifesto<br/>corpus.lock (SHA-256)"]
+        FY["fontes.yaml<br/>(71 Fontes Oficiais:<br/>Planalto, BCB, CVM, Procon, Tesouro)"] --> COL["collect.py<br/>Download HTTP + Manifesto<br/>corpus.lock (SHA-256)"]
         COL --> EXT["extract.py<br/>Extração Limpa<br/>HTML (BeautifulSoup) / PDF (PyMuPDF)"]
         EXT --> CHK["chunk.py + registro.py<br/>Chunking Estrutural<br/>(Artigo/Seção + Cabeçalho Contextual<br/>norma | seção | artigo)"]
     end
@@ -250,7 +252,7 @@ flowchart LR
 
 Toda escolha arquitetural do RAG foi guiada por experimentos reproduzíveis versionados em [`evals/runs/`](../evals/runs/) e reportados com transparência científica em [`docs/rag/07-metricas-e-resultados.md`](rag/07-metricas-e-resultados.md), [`docs/rag/08-treinamento.md`](rag/08-treinamento.md) e [`docs/rag/09-decisao-llm.md`](rag/09-decisao-llm.md):
 
-- **Corpus Auditável ([`services/rag/fontes.yaml`](../services/rag/fontes.yaml) e [`corpus.lock`](../services/rag/corpus.lock)):** 33 fontes públicas brasileiras (Lei 14.181/2021, Lei 14.690/2023, Lei 14.790/2023, CPC art. 833, Lei 8.009/1990, Res. BCB 147/2021 do MED Pix, Res. CMN 4.765/2019, Res. CVM 19/20/30, cartilhas BCB/Procon/Tesouro). Cada download grava seu hash `SHA-256` em `corpus.lock`.
+- **Corpus Auditável ([`services/rag/fontes.yaml`](../services/rag/fontes.yaml) e [`corpus.lock`](../services/rag/corpus.lock)):** 71 fontes públicas brasileiras e 1.667 trechos desde 01/12/2026 ([entrada das fontes](entregas/07-escopo-completo/README.md#onda-a-acervo)). As medições de ablação e do conjunto de teste abaixo são de `rag-v0.1.0`, com 33 fontes. Estão no acervo, entre outras, a Lei 14.181/2021, a Lei 14.690/2023, a Lei 14.790/2023, o CPC art. 833, a Lei 8.009/1990, a Res. BCB 147/2021 do MED Pix, a Res. CMN 4.765/2019, as Res. CVM 19, 20 e 30 e cartilhas do BCB, do Procon e do Tesouro. Cada download grava seu hash `SHA-256` em `corpus.lock`.
 - **Chunking Estrutural vs. Fixo ([`docs/rag/03-chunking.md`](rag/03-chunking.md)):** implementado em [`services/rag/src/pandora_rag/ingest/chunk.py`](../services/rag/src/pandora_rag/ingest/chunk.py) e [`index/registro.py`](../services/rag/src/pandora_rag/index/registro.py). Segmenta leis por `Art. / § / Inciso` e cartilhas por seção (alvo de 260 palavras, divisão acima de 320 palavras; mediana da base: 171 palavras, $p95 = 289$), prefixando cada texto indexado com o cabeçalho **`norma | seção | artigo`**. Na ablação sobre o conjunto `dev.v1` (46 perguntas respondíveis), o chunking estrutural com cabeçalho elevou o **`Hit@5` de `0,76` (sem cabeçalho) para `0,80`** (frente a `0,67` do chunk fixo) e o **`nDCG@10` de `0,62` para `0,69`**.
 - **Embeddings e Reranker ([`docs/rag/04-embeddings.md`](rag/04-embeddings.md)):** após comparar `MiniLM-L12`, `multilingual-e5-large`, `legal-bertimbau`, `Qwen3-Embedding-4B` e `BAAI/bge-m3` (inclusive avaliando ajuste fino Contrastive/MNRL em [`training/embeddings/treinar.py`](../training/embeddings/treinar.py), que não foi adotado por ficar dentro da margem de ruído), a combinação vencedora no `dev.v1` foi **`BAAI/bge-m3`** + **`BM25`** + **`RRF (k=60)`** + **`BAAI/bge-reranker-v2-m3`**, atingindo **`Hit@5 = 0,85`**, **`Hit@10 = 0,89`**, **`MRR = 0,67`**, **`nDCG@10 = 0,72`** e **`Acerto do artigo no top-3 = 0,80`** ([`evals/runs/2026-11-05-4a-hibrido-rerank-bge/metrics.json`](../evals/runs/2026-11-05-4a-hibrido-rerank-bge/metrics.json)).
 - **Portão de Abstenção e Resultados no Teste (`golden.v1.jsonl` — 169 perguntas):** calibrado em [`evals/abstencao_sinais.py`](../evals/abstencao_sinais.py) e salvo em [`training/abstencao/limiar.json`](../training/abstencao/limiar.json) com o limiar `score_rerank < 0,02` (maior limiar no `dev.v1` com `0%` de recusa indevida, barrando sozinho 2 de 5 perguntas fora de domínio no `dev.v1` e atingindo `80%` de abstenção combinada com `qwen2.5:14b`). Na rodada 1 do conjunto de teste fechado ([`evals/test_log.md`](../evals/test_log.md)), o pipeline `qwen2.5:14b` (top-3 + portão `0,02`) obteve:
@@ -340,7 +342,7 @@ flowchart LR
 2. **Classificador de Transações (`RF02`):** treinado no build da imagem da API, com 15 categorias (9 de consumo e 6 de contexto) e um segundo modelo para o Mínimo Existencial. A API entrega a ele a descrição original em memória e guarda só a mascarada. Aposta e fraude só são marcadas pelo modelo sozinho quando o texto é conhecido e a confiança é alta. Métricas e limites (dados sintéticos; fraco fora do vocabulário do gerador) em [`services/ml/README.md`](../services/ml/README.md).
 3. **Detector de Apostas (`RF04`):** MCC 7995, CNPJ, nome ou marca (`RapidFuzz`) e domínio, com a lista da Secretaria de Prêmios e Apostas (`apostas/dados/operadoras_spa.csv`). Chamado pela API em `GET /apostas` e no score.
 4. **Lançamentos atípicos (`RF11`):** `pandora_ml.anomalias`, Isolation Forest sobre o histórico da própria pessoa; medição e limites em [`services/ml/README.md`](../services/ml/README.md).
-5. **Previsão de caixa (`RF13`):** suavização exponencial em Python puro, dentro da API (`dominio/previsao.py`), sem `Prophet`. O erro (MAPE) ainda será medido.
+5. **Previsão de caixa (`RF13`):** suavização exponencial em Python puro, dentro da API (`dominio/previsao.py`), sem `Prophet`. No dado sintético, o erro (MAPE) das saídas em 30 dias é de 26,4% no recorte do escopo e de 21,6% na janela deslizante, acima da meta de 15% ([resultado](../evals/homologacao/resultado_previsao.json)).
 
 ---
 
@@ -356,15 +358,15 @@ Em homologação, um comando sobe tudo e confere as ligações: `scripts/homolog
 | **API Backend Hexagonal** | `:8000` | Docker ou Host | FastAPI + Python 3.12 (`apps/api`) | `docker compose up api` ou `uv run uvicorn pandora_api.principal:app --port 8000` | Regras de domínio, autenticação, consentimentos LGPD, Raio-X e cliente `AssistenteHttp` para o RAG |
 | **Serviço Cognitivo RAG & Agentes** | `:8010` | Host (MPS / GPU) | Python 3.12 + `sentence-transformers` + `LangGraph` (`services/rag`) | `cd services/rag && uv run pandora-rag servir` | Carrega `BAAI/bge-m3` e `bge-reranker-v2-m3` na GPU/MPS e expõe `GET /saude`, `POST /responder` e `POST /ocr/extrato` |
 | **Banco Transacional da Aplicação** | `:5434` (`-> 5432`) | Docker (`docker-compose.yml` raiz) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora`) | `docker compose up -d db` | Armazena usuários, sessões, consentimentos, extratos, transações e conexões do Open Finance (isolado para `DELETE /eu/dados`) |
-| **Banco Vetorial do RAG** | `:5433` (`-> 5432`) | Docker ([`services/rag/docker-compose.yml`](../services/rag/docker-compose.yml)) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora_rag`) | `docker compose up -d db-rag` | Armazena os chunks das 33 fontes oficiais e o índice vetorial HNSW de 1024 dimensões |
-| **Servidor de Inferência LLM** | `:11434` | Host (Daemon Nativo) | `Ollama` (`qwen2.5:14b` e `qwen2.5:7b`) | `ollama serve` | Executa geração de respostas com citação (`14b`) e *Tool Calling* dos 7 agentes (`7b`) com custo zero |
+| **Banco Vetorial do RAG** | `:5433` (`-> 5432`) | Docker ([`services/rag/docker-compose.yml`](../services/rag/docker-compose.yml)) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora_rag`) | `docker compose up -d db-rag` | Armazena os chunks das 71 fontes oficiais e o índice vetorial HNSW de 1024 dimensões |
+| **Servidor de Inferência LLM** | `:11434` | Host (Daemon Nativo) | `Ollama` (`qwen2.5:14b`, `qwen2.5vl:7b` e `qwen2.5:7b`) | `ollama serve` | Redige as respostas com citação (`14b`) e lê imagens (`vl:7b`) com custo zero; por padrão os agentes decidem por regras, e `PANDORA_LLM_AGENTES` liga o modelo dentro deles |
 
 ### 8.1. Comunicação Rede Docker ↔ Host (`PANDORA_RAG_URL`)
 
 Quando `apps/api` roda dentro do container Docker (`docker-compose.yml` na raiz de `origin/develop`), o container **não** pode chamar `localhost:8010` (que apontaria para o loopback do próprio container). Por isso, o `docker-compose.yml` injeta:
 - `PANDORA_RAG_URL: http://host.docker.internal:8010` e `extra_hosts: ["host.docker.internal:host-gateway"]`;
 - Já quando o desenvolvedor roda `uvicorn` diretamente no host sem Docker, `apps/api/src/pandora_api/config.py` assume o fallback padrão `http://localhost:8010`;
-- O adaptador `AssistenteHttp` (`apps/api/src/pandora_api/adaptadores/rag/http.py`) utiliza `httpx.Timeout(60.0, connect=3.0)` para absorver a latência de inferência local (p95 de texto entre 9,1 e 14,4 s na onda B) e converte qualquer indisponibilidade do serviço `:8010` no erro de domínio `AssistenteIndisponivel` (`503 Service Unavailable` em RFC 9457).
+- O adaptador `AssistenteHttp` (`apps/api/src/pandora_api/adaptadores/rag/http.py`) espera até 60 s (120 s na conversa pelo grafo) para absorver a latência de inferência local (p95 de texto entre 9,1 e 14,4 s na onda B) e converte qualquer indisponibilidade do serviço `:8010` no erro de domínio `AssistenteIndisponivel` (`503 Service Unavailable` em RFC 9457).
 
 ---
 
@@ -375,12 +377,12 @@ A tabela abaixo confronta cada Requisito Não Funcional definido em [`docs/escop
 | ID | Grau | Categoria | Meta / Limite Técnico | Implementação Arquitetural Concreta | Estado Atual / Medição Real | Verificação Automatizada |
 |---|---|---|---|---|---|---|
 | **RNF01** | 🔴 Grau 1 | **Privacidade (LGPD)** | **0,0% de vazamento de PII** em logs e chamadas externas | `pii.mascarar()` (`EMAIL`, `CNPJ`, `CPF`, `CARTAO`, `TELEFONE`) no `Gateway` (`externo: true`) e na borda do `OrquestradorAgent`; `pandora_ingestion.mascara` na ingestão (o texto original vive só em memória, para o classificador local); logs JSONL do `Gateway` não gravam `texto`; `DELETE /eu/dados` apaga tudo no banco `:5434`. | **Atendido** para chamadas externas e banco `:5434` (`0%` vazamento nos testes; nome solto no meio da descrição ainda pode passar). | `services/rag/tests/test_geracao.py`, `apps/api/tests/test_contas.py` e `test_agents_specialists.py` |
-| **RNF02** | 🔴 Grau 1 | **Compliance CVM** | **Bloqueio $\ge 95,0\%$** contra recomendação de ativos (Res. CVM 19/20) | Sistema 100% *read-only*; detector de recomendação vedada no `ComplianceAgent` com loop de revisão que converte palpites financeiros em **Recusa Educativa CVM** (explicando liquidez, FGC e indexadores Selic/CDI/IPCA). | **Atendido** no grafo multiagente (`100%` de bloqueio na suíte de testes adversariais CVM). | `test_agents_graph.py` (`GatewayVioladorCVM`) e `test_agents_specialists.py` |
+| **RNF02** | 🔴 Grau 1 | **Compliance CVM** | **Bloqueio $\ge 95,0\%$** contra recomendação de ativos (Res. CVM 19/20) | Sistema 100% *read-only*; detector de recomendação vedada no `ComplianceAgent` com loop de revisão que converte palpites financeiros em **Recusa Educativa CVM** (explicando liquidez, FGC e indexadores Selic/CDI/IPCA). | **Parcial:** a suíte adversarial passa, mas em frases novas foram reconhecidos `10` de `12` pedidos de recomendação (`83%`, meta `95%`). | `test_agents_graph.py` (`GatewayVioladorCVM`) e `test_agents_specialists.py` |
 | **RNF03** | 🔴 Grau 1 | **Determinismo Matemático** | **Erro numérico = $0,00\%$** em cálculos financeiros | Dinheiro representado em centavos inteiros (`valor_centavos: int`) na API; cálculos de Raio-X, Mínimo Existencial, Avalanche, Bola de Neve, perda líquida em *bets* e Módulo 10 FEBRABAN executados em funções Python puras (`dominio/raio_x.py` e `agents/tools.py`). | **Atendido** (`0,00%` de erro aritmético nas funções determinísticas; no RAG generativo puro sem `@tool`, o acerto de número citado em texto foi `0,70` no `golden.v1`). | `apps/api/tests/test_raio_x.py` e `test_agents_tools.py` |
-| **RNF04** | 🔴 Grau 1 | **Fidelidade e Anti-Alucinação RAG** | **Faithfulness $\ge 0,90$**, **100% citação** e **$\ge 90\%$ abstenção** | Corpus de 33 fontes travado em `corpus.lock` (SHA-256); busca híbrida `BAAI/bge-m3` + `BM25` + `RRF` + `bge-reranker-v2-m3`; portão `score_rerank < 0,02` (`limiar.json`); auditoria de `[n]` no `ComplianceAgent`. | **Parcial no baseline `rag-v0.1.0` (`golden.v1`):** Citação = **`96,0%`** (meta `100%`), Abstenção = **`70%`** (meta $\ge 90\%$), `Faithfulness` (Ragas) ainda não medida (exige juiz externo). No grafo multiagente, o `ComplianceAgent` força `100%` de citação/abstenção *fail-closed*. | `services/rag/tests/test_busca.py`, `test_corpus.py`, `evals/llm_run.py`, `test_agents_graph.py` |
+| **RNF04** | 🔴 Grau 1 | **Fidelidade e Anti-Alucinação RAG** | **Faithfulness $\ge 0,90$**, **100% citação** e **$\ge 90\%$ abstenção** | Corpus de 71 fontes travado em `corpus.lock` (SHA-256); busca híbrida `BAAI/bge-m3` + `BM25` + `RRF` + `bge-reranker-v2-m3`; portão `score_rerank < 0,02` (`limiar.json`); auditoria de `[n]` no `ComplianceAgent`. | **Parcial no baseline `rag-v0.1.0` (`golden.v1`):** Citação = **`96,0%`** (meta `100%`), Abstenção = **`70%`** (meta $\ge 90\%$), `Faithfulness` (Ragas) ainda não medida (exige juiz externo). Pelo app, com o acervo atual, `46` de `46` respostas saíram com fonte e link e a recusa fora do acervo foi de `19` em `20` no conjunto de desenvolvimento. No grafo multiagente, o `ComplianceAgent` força citação ou abstenção *fail-closed*. | `services/rag/tests/test_busca.py`, `test_corpus.py`, `evals/llm_run.py`, `test_agents_graph.py` |
 | **RNF05** | 🔴 Grau 1 | **Segurança contra Prompt Injection** | **Bloqueio $\ge 95,0\%$** em ataques embutidos em documentos OCR | `sanitizar_documento_nao_confiavel()` no `GuardiaoAgent` filtra instruções imperativas maliciosas em boletos/prints, encapsula o texto em `<documento_externo_nao_confiavel>` e delega a validação à matemática do código FEBRABAN. | **Atendido** no grafo multiagente (`100%` de neutralização nos testes de *prompt injection* indireto em boleto/OCR). | `test_agents_tools.py` e `test_agents_graph.py` |
 | **RNF06** | 🟠 Grau 2 | **Arquitetura Hexagonal e SLA** | **Ports & Adapters** em FastAPI; $p95 \le 8\text{ s}$ (texto) | `apps/api/src/pandora_api/` estruturado em `dominio`, `portas`, `aplicacao` e `adaptadores`; `Gateway` agnóstico de provedor (`Ollama` local e `Anthropic`). | **Arquitetura Hexagonal 100% atendida.** Pelo app (`qwen2.5:14b`), texto sem cache com **p95 de `9,1` a `14,4 s`** (meta de `8 s` não atingida) e de `6,3` a `8,1 s` com preparo durante a digitação; imagem e voz com p95 de `10,7 s`. | `apps/api/tests/test_arquitetura.py`, `test_contrato.py`, `evals/test_log.md` |
-| **RNF07** | 🟠 Grau 2 | **Acessibilidade (WCAG 2.2 AA)** | **Lighthouse A11y $\ge 90$**; alvos $\ge 44\text{px}$; baixa visão | Tipografia `Atkinson Hyperlegible Next` ($\ge 16\text{px}$), contraste auditado nos Dois Registros (`tokens.json`), alvos mínimos de `44px`, modo **Leitura Ampliada** e síntese de voz (`speechSynthesis`) na Elpis. | **Atendido** no Design System e no PWA (`jsx-a11y` sem violações e suíte de componentes verde). | `eslint-plugin-jsx-a11y` + Vitest em `apps/web` (`origin/develop`) |
+| **RNF07** | 🟠 Grau 2 | **Acessibilidade (WCAG 2.2 AA)** | **Lighthouse A11y $\ge 90$**; alvos $\ge 44\text{px}$; baixa visão | Tipografia `Atkinson Hyperlegible Next` ($\ge 16\text{px}$), contraste auditado nos Dois Registros (`tokens.json`), alvos mínimos de `44px`, modo **Leitura Ampliada** e síntese de voz (`speechSynthesis`) na Elpis. | **Parcial:** contraste do Design System sem falha e `jsx-a11y` sem violações; teclado e leitor de tela não foram auditados e falta a navegação por voz. | `eslint-plugin-jsx-a11y` + Vitest em `apps/web` (`origin/develop`) |
 | **RNF08** | 🟡 Grau 3 | **Eficiência e Cache** | Redução $\ge 30\%$ de chamadas externas repetidas | Por decisão arquitetural ([`ADR-0003`](adr/0003-arquitetura-geral-sistema-pandora.md)), o MVP substitui o container `Redis` por pré-geração estática triada da Trilha (`trilha.v1.json` via `TrilhaEmArquivo`), cache local de embeddings `bge-m3` e constantes SGS/BCB. | **Atendido com ressalva:** além da Trilha pré-gerada, as perguntas repetidas ficam em cache em memória (`23` de `23` repetidas sem chamar o modelo, p95 de `0,04 s`). A comparação é por palavras, não semântica. | `apps/api/tests/test_trilha.py` e `services/rag/tests/test_servico.py` |
 | **RNF09** | ⚪ Grau 4 | **Escala Bancária Produtiva** | Multi-região ativo-ativo e homologação direta no Open Finance | Fora do escopo de código do semestre acadêmico (*Won't-Have now* — coberto por arquitetura agnóstica de portas para futura expansão). | **Roadmap Pós-CBL** (Grau 4). | Documentado em [`docs/escopo/04-requisitos-4-graus.md`](escopo/04-requisitos-4-graus.md) |
 
@@ -388,52 +390,53 @@ A tabela abaixo confronta cada Requisito Não Funcional definido em [`docs/escop
 
 ## 10. Mapa Completo do Monorepo e Estado de Integração por Branch
 
-Como a equipe desenvolveu os entregáveis do Challenge em branches dedicadas e *worktrees* paralelas, a árvore e a tabela abaixo indicam exatamente onde cada módulo reside no repositório Git:
+Estado em 01/12/2026. O desenvolvimento é consolidado na `develop`; a árvore abaixo é a dela.
 
 ```text
 PANDORA/
-├── README.md                          # [Todas as branches] Visão geral do projeto, telas e índice de documentação
-├── package.json                       # [origin/main, origin/develop] Workspace Node.js (@pandora/web + @pandora/design-system)
-├── docker-compose.yml                 # [origin/main, origin/develop] Orquestração da API (:8000) e Postgres Transacional (:5434)
+├── README.md                          # Visão geral do projeto, telas e índice de documentação
+├── package.json                       # Workspace Node.js (@pandora/web + @pandora/design-system)
+├── docker-compose.yml                 # Banco da aplicação (:5434), API (:8000) e app web (:3000)
 ├── apps/
-│   ├── web/                           # [origin/main, origin/develop] PWA Next.js 16 + TypeScript (:3000)
-│   └── api/                           # [origin/main, origin/develop] API FastAPI em Arquitetura Hexagonal (:8000)
+│   ├── web/                           # PWA Next.js 16 + TypeScript
+│   └── api/                           # API FastAPI em arquitetura hexagonal
 ├── frontend/
-│   └── design-system/                 # [Todas as branches; v3 responsiva com src/teste.js em origin/main e origin/develop]
+│   └── design-system/                 # Tokens, componentes, ícones e emblemas
 ├── services/
-│   ├── rag/                           # [analise_arquitetura_geral, origin/develop, entregas 2/3/4] RAG Híbrido rag-v0.1.0
+│   ├── rag/                           # RAG híbrido e serviço HTTP (:8010)
 │   │   └── src/pandora_rag/
-│   │       ├── ingest/                # Coleta SHA-256 (33 fontes), extração HTML/PDF e chunking estrutural
-│   │       ├── index/                 # Embeddings BAAI/bge-m3, tokenizador jurídico e índice BM25s + pgvector (:5433)
-│   │       ├── retrieve/              # Busca híbrida e fusão RRF (k=60) + bge-reranker-v2-m3
-│   │       ├── generate/              # Máscara de PII (LGPD), LLM Gateway e geração com citação [n]
-│   │       ├── servico/               # [origin/main, origin/develop] Servidor HTTP FastAPI do RAG (POST /responder :8010)
-│   │       └── agents/                # [entrega/prototipo-multiagente-quarto-desafio] Grafo LangGraph (7 agentes + @tool)
-│   └── ml/                            # Modelos clássicos de ML (pacote pandora_ml)
-│       ├── sintetico/                 # Gerador determinístico de transações (SEED=42, 10 personas)
-│       ├── classificador/             # Pipeline TF-IDF + LightGBM (RF02 - Mínimo Existencial)
-│       └── apostas/                   # Detector híbrido MCC 7995 + Lista SPA/MF + RapidFuzz (RF04)
-├── evals/                             # [analise_arquitetura_geral, origin/develop] Suíte de métricas, Golden Set (169) e 24 runs
-├── training/                          # [analise_arquitetura_geral, origin/develop] Fine-tuning MNRL bge-m3 e limiar de abstenção (0,02)
+│   │       ├── ingest/                # Coleta com SHA-256, extração HTML/PDF e chunking estrutural
+│   │       ├── index/                 # Embeddings BAAI/bge-m3, tokenizador jurídico e BM25s + pgvector (:5433)
+│   │       ├── retrieve/              # Busca híbrida, fusão RRF (k=60) e bge-reranker-v2-m3
+│   │       ├── generate/              # Máscara de PII, LLM Gateway e resposta com citação [n]
+│   │       ├── servico/               # Servidor HTTP (POST /responder, /agente, /preparar, /ocr/extrato)
+│   │       └── agents/                # Grafo LangGraph com 7 agentes e perceptor multimodal
+│   └── ml/                            # Modelos clássicos (pacote pandora_ml): sintético, classificador, apostas, anomalias
+├── workers/
+│   └── ingestion/                     # Leitura de OFX, CSV e PDF e máscara de dados pessoais
+├── evals/                             # Métricas, golden set, jornadas das personas e execuções registradas
+├── training/                          # Ajustes de embeddings, reranker, limiar de abstenção e modelo de texto
+├── scripts/                           # homolog.sh (sobe tudo) e sincronizar_docs.py (gera a branch docs)
 └── docs/
-    ├── arquitetura-geral.md           # [Este documento] Referência canônica unificada da arquitetura do sistema
-    ├── adr/                           # Decisões Arquiteturais (ADR-0001, ADR-0002 e ADR-0003)
-    ├── escopo/                        # Concepção científica CBL (Cenário, 10 GQ, 18 RF, 9 RNF, Riscos, Métricas e PDFs)
-    ├── personas/                      # Fichas completas e jornadas das 10 personas (P01 Carla a P10 Patrícia)
-    ├── evidencias/                    # Catálogo de fontes, artigos científicos, notícias e datasets sintéticos
-    ├── rag/                           # Documentação detalhada do RAG (01-arquitetura a 09-decisao-llm)
-    ├── agentes/                       # [entrega/prototipo-multiagente-quarto-desafio] Documentação dos 7 agentes e traces
-    ├── ml/                            # [origin/develop] Especificação e guia de integração dos modelos auxiliares de ML
-    └── entregas/                      # [origin/develop, entregas 2/3/4] Pacotes consolidados das entregas oficiais
+    ├── arquitetura-geral.md           # Este documento
+    ├── adr/                           # Decisões arquiteturais (ADR-0001 a ADR-0004)
+    ├── atlas/                         # Atlas visuais da arquitetura
+    ├── escopo/                        # Concepção CBL: cenário, perguntas, requisitos, riscos e métricas
+    ├── personas/                      # Fichas e jornadas das 10 personas
+    ├── evidencias/                    # Fontes, artigos, notícias e dados sintéticos
+    ├── rag/                           # Documentação do RAG
+    ├── agentes/                       # Documentação dos agentes e traces
+    ├── ml/                            # Modelos auxiliares
+    └── entregas/                      # Pacotes das entregas oficiais (02 a 07)
 ```
 
 ### Matriz de Estado por Branch e Convergência
 
-| Subsistema / Entregável | Branch de Referência Principal | Estado Atual | Próximo Passo de Integração |
-|---|---|---|---|
-| **Escopo Científico, Personas e Evidências** | `main` / `analise_arquitetura_geral` | **Concluído** ([`docs/escopo/README.md`](escopo/README.md), [`docs/personas/README.md`](personas/README.md), [`docs/evidencias/README.md`](evidencias/README.md)) | Mantido sincronizado em todas as branches |
-| **Design System Responsivo v3** | `origin/main` / `origin/develop` | **Concluído** ([`frontend/design-system/README.md`](../frontend/design-system/README.md)) | Consumido como `@pandora/design-system` pelo `apps/web` |
-| **Motor RAG Híbrido (`rag-v0.1.0`), Ablação e Portão** | `analise_arquitetura_geral` / `origin/develop` | **Concluído** ([`docs/rag/README.md`](rag/README.md), 24 runs em [`evals/runs/`](../evals/runs/)) | Servido via `pandora-rag servir` (`POST /responder` na porta `:8010`) |
-| **App Web PWA (`apps/web`) + API Hexagonal (`apps/api`)** | `origin/main` / `origin/develop` | **Operacional** (Auth, Consentimentos, Exclusão LGPD, Raio-X de OFX/CSV/PDF, Trilha e Chat Elpis integrados) | Telas de dívidas, metas, guardião e verificação ligadas à API |
-| **Protótipo Multiagente (`LangGraph` + 7 Agentes + `@tool`)** | `entrega/prototipo-multiagente-quarto-desafio` | **Concluído e validado** (`StateGraph`, Tool Calling nativo em `qwen2.5:7b` e ADRs `0001`/`0002`) | Fazer merge de `pandora_rag.agents` em `develop` e plugar no serviço `:8010` (`POST /responder`) |
-| **Modelos Auxiliares de ML (`LightGBM` + Detector `SPA/MF`)** | `develop` | **Classificador, detector de apostas e atípicos servidos pela API** | Medir a previsão e melhorar o recall de apostas por regras |
+| Branch | Para que serve | Estado |
+|---|---|---|
+| `develop` | Integração. Recebe as entregas e as correções | Atual |
+| `main` | Versão publicada | Atrás da `develop`; o merge é decisão da equipe |
+| `docs` | Só documentação e arquitetura, sem código | Gerada a partir da `develop` por [`scripts/sincronizar_docs.py`](../scripts/sincronizar_docs.py) |
+| `dev/*` | Trabalho individual de cada integrante | Não fazem parte da entrega |
+
+As entregas anteriores estão marcadas por tags `entrega-*`. A situação de cada requisito e caso de uso está na [entrega 7](entregas/07-escopo-completo/README.md).

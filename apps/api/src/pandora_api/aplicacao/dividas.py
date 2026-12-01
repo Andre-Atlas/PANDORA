@@ -7,9 +7,18 @@ from dataclasses import replace
 from uuid import UUID, uuid4
 
 from pandora_api.dominio.consentimento import Finalidade
-from pandora_api.dominio.divida import SERIES_DA_MODALIDADE, Divida, DividaAnalisada, OrigemDivida, analisar
+from pandora_api.dominio.divida import (
+    SERIES_DA_MODALIDADE,
+    Divida,
+    DividaAnalisada,
+    OrigemDivida,
+    Serie,
+    analisar,
+)
 from pandora_api.dominio.erros import DividaNaoEncontrada, RespostaInvalida
+from pandora_api.dominio.juros_pagos import JurosPagos, juros_pagos
 from pandora_api.dominio.renovacao import Proposta, Renovacao, simular
+from pandora_api.dominio.troca import PedidoDeTroca, Troca, simular_troca
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.open_finance import DividaNoBanco
 from pandora_api.portas.repositorios import RepositorioDividas
@@ -33,6 +42,9 @@ class Dividas:
         """Da maior para a menor, sem as que a pessoa mandou ignorar."""
         visiveis = [d for d in self._repo.do_usuario(usuario_id) if not d.ignorada]
         return self._analisar(sorted(visiveis, key=lambda d: (-d.saldo_centavos, d.credor, str(d.id))))
+
+    def serie_do_bcb(self, codigo: str) -> Serie | None:
+        return self._taxas.ultimas([codigo]).get(codigo)
 
     def criar(self, usuario_id: UUID, dados: Mapping[str, object]) -> DividaAnalisada:
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
@@ -71,6 +83,13 @@ class Dividas:
     def simular_renovacao(self, usuario_id: UUID, divida_id: UUID, proposta: Proposta) -> Renovacao:
         """Só faz a conta: nada é gravado."""
         return simular(self._analisar([self._da_pessoa(usuario_id, divida_id)])[0], proposta)
+
+    def simular_troca(self, usuario_id: UUID, pedido: PedidoDeTroca) -> Troca:
+        """Só faz a conta: nada é gravado."""
+        return simular_troca(self.mapa(usuario_id), pedido)
+
+    def juros_pagos(self, usuario_id: UUID, divida_id: UUID, meses: int) -> JurosPagos:
+        return juros_pagos(self._da_pessoa(usuario_id, divida_id), meses)
 
     def sincronizar_do_banco(self, usuario_id: UUID, prefixo: str, lidas: Sequence[DividaNoBanco]) -> None:
         agora = self._relogio.agora()

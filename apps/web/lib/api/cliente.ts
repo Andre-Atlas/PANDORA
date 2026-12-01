@@ -1,15 +1,21 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
+  SituacaoDoCalendario,
+  PedidoDoCalendario,
   AvisoDoContato,
   Categoria,
   CompraEmEspera,
+  CompraEmEsperaEntrada,
   ComprasEmEspera,
   Comprometido,
   ConexaoOpenFinance,
   Conferencia,
   Consentimento,
+  ConviteDoCasalCriado,
+  ConviteDoCasalPrevia,
   Contato,
   Contatos,
+  ChequeEspecial,
   Contraproposta,
   ConviteCriado,
   ConvitePrevia,
@@ -23,12 +29,17 @@ import type {
   Horizonte,
   HumorEntrada,
   Impulso,
+  JurosPagos,
   LancamentoAtipico,
   LicaoTrilha,
   Meta,
   MetaEntrada,
   MetodoPlano,
+  OrcamentoEmEnvelopes,
   PaginaTransacoes,
+  PedidoDoCheque,
+  PedidoDeTroca,
+  PainelDoCasal,
   PedidoDeAjuda,
   Perfil,
   PerfilEntrada,
@@ -43,15 +54,18 @@ import type {
   Reserva,
   RespostaChat,
   ResumoApostas,
+  ResumoSemanal,
   Score,
   Sessao,
   Simulacao,
   SimulacaoDeRenovacao,
   SituacaoDoRepasse,
+  CofreDoBeneficio,
   SugestaoDeHumor,
   Suitability,
   TipoAviso,
   Transacao,
+  Troca,
   Trava,
   TravaEntrada,
   Usuario,
@@ -241,6 +255,29 @@ export const registrarConsentimento = (versaoTermo: string = VERSAO_TERMO) =>
 export const autorizarAvisos = () =>
   pedir<Consentimento>("/consentimentos", post({ finalidade: "contato_de_confianca", versao_termo: VERSAO_TERMO }));
 
+/* Painel do Casal (RF16): opt-in das duas pessoas, metas escolhidas e saldo somado. */
+
+export const autorizarPainel = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "painel_do_casal", versao_termo: VERSAO_TERMO }));
+
+export const obterPainel = (sinal?: AbortSignal) => pedir<PainelDoCasal>("/casal", {}, sinal);
+
+export const convidarParaPainel = (seuNome: string, nomeDaOutra: string) =>
+  pedir<ConviteDoCasalCriado>(
+    "/casal/convite",
+    post({ seu_nome: seuNome, nome_da_outra_pessoa: nomeDaOutra }),
+  );
+
+export const consultarConviteDoPainel = (codigo: string) =>
+  pedir<ConviteDoCasalPrevia>("/casal/convites/consulta", post({ codigo }));
+
+export const aceitarPainel = (codigo: string) => pedir<PainelDoCasal>("/casal/convites/aceite", post({ codigo }));
+
+export const mostrarMetasNoPainel = (metas: string[]) =>
+  pedir<PainelDoCasal>("/casal/metas", { method: "PUT", body: JSON.stringify({ metas }) });
+
+export const sairDoPainel = () => pedir<void>("/casal", APAGAR);
+
 /* Diário de humor (RF15). A autorização é própria: é um dado sensível. */
 
 export const autorizarDiario = () =>
@@ -347,6 +384,10 @@ export const simularRenovacao = (dividaId: string, proposta: PropostaDeRenovacao
 export const obterContraproposta = (dividaId: string, sinal?: AbortSignal) =>
   pedir<Contraproposta>(`/dividas/${id(dividaId)}/contraproposta`, {}, sinal);
 
+/** Quanto do que já foi pago virou juros, com a mesma parcela todo mês. */
+export const obterJurosPagos = (dividaId: string, meses: number) =>
+  pedir<JurosPagos>(`/dividas/${id(dividaId)}/juros-pagos${consulta({ meses })}`);
+
 export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
 
 export const calcularPlano = (metodo: MetodoPlano, sinal?: AbortSignal) =>
@@ -364,6 +405,20 @@ export const obterPiso = (sinal?: AbortSignal) => pedir<PisoDeRenda>("/orcamento
 /** O que do mês que vem já está contratado em parcelas (RF13). */
 export const obterParcelas = (sinal?: AbortSignal) => pedir<Comprometido>("/orcamento/parcelas", {}, sinal);
 
+/** O que separar para viver antes das dívidas. */
+export const obterEnvelopes = (sinal?: AbortSignal) =>
+  pedir<OrcamentoEmEnvelopes>("/orcamento/envelopes", {}, sinal);
+
+export const analisarChequeEspecial = (pedido: PedidoDoCheque, sinal?: AbortSignal) =>
+  pedir<ChequeEspecial>("/cheque-especial", post(pedido), sinal);
+
+export const montarCalendario = (pedido: PedidoDoCalendario, sinal?: AbortSignal) =>
+  pedir<SituacaoDoCalendario>("/cheque-especial/calendario", post(pedido), sinal);
+
+export const simularTroca = (pedido: PedidoDeTroca) => pedir<Troca>("/dividas/troca", post(pedido));
+
+export const obterResumoSemanal = (sinal?: AbortSignal) => pedir<ResumoSemanal>("/resumo-semanal", {}, sinal);
+
 /* Compras à noite, resumo da semana e a Regra das 48 Horas (RF11). */
 
 export const obterImpulso = (sinal?: AbortSignal) => pedir<Impulso>("/impulso", {}, sinal);
@@ -373,6 +428,10 @@ export const listarComprasEmEspera = (sinal?: AbortSignal) =>
 
 export const anotarCompra = (descricao: string, valorCentavos: number) =>
   pedir<CompraEmEspera>("/compras-em-espera", post({ descricao, valor_centavos: valorCentavos }));
+
+/** Oferta de crédito: espera 24 horas e volta com o efeito na dívida e nas parcelas. */
+export const anotarCredito = (oferta: Omit<CompraEmEsperaEntrada, "tipo">) =>
+  pedir<CompraEmEspera>("/compras-em-espera", post({ ...oferta, tipo: "credito" }));
 
 export const decidirCompra = (compraId: string, decisao: Decisao) =>
   pedir<CompraEmEspera>(`/compras-em-espera/${id(compraId)}`, patch({ decisao }));
@@ -416,8 +475,10 @@ export const responderSuitability = (respostas: Record<string, string>) =>
 
 /* Apostas, lançamentos atípicos e travas (RF04, RF11). */
 
-export const obterApostas = (sinal?: AbortSignal) => pedir<ResumoApostas>("/apostas", {}, sinal);
+export const obterApostas = (sinal?: AbortSignal, meses?: number) =>
+  pedir<ResumoApostas>(meses ? `/apostas?meses=${meses}` : "/apostas", {}, sinal);
 
+export const obterCofre = (sinal?: AbortSignal) => pedir<CofreDoBeneficio>("/protecao/beneficio", {}, sinal);
 export const obterAvisoDoRepasse = (sinal?: AbortSignal) =>
   pedir<SituacaoDoRepasse>("/apostas/repasse", {}, sinal);
 

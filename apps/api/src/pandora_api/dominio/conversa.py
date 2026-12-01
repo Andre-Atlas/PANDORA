@@ -11,6 +11,7 @@ from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SimulacaoDeReserva, degraus
+from pandora_api.dominio.troca import Troca
 
 TAMANHO_MAXIMO_DO_ANEXO = 5 * 1024 * 1024
 FORMATOS_ACEITOS = "Envie uma foto ou print (PNG, JPG ou WEBP), um PDF ou um áudio."
@@ -86,6 +87,8 @@ class ContextoDaPessoa:
     """Séries do Banco Central: dado público, vai mesmo sem consentimento."""
     simulacao: SimulacaoPedida | None = None
     """Feita com os valores da própria mensagem: não usa dado guardado, vai mesmo sem consentimento."""
+    troca: Troca | None = None
+    """A conta de trocar as dívidas caras por um empréstimo, quando a mensagem pergunta isso."""
 
     @property
     def parcelas_centavos(self) -> int:

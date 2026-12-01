@@ -52,7 +52,7 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.TravaAindaAtiva, 409, "trava-ainda-ativa", "A trava ainda está valendo."),
         (erros.MetaNaoEncontrada, 404, "meta-nao-encontrada", "Meta não encontrada."),
         (erros.CompraEmEsperaNaoEncontrada, 404, "compra-nao-encontrada", "Compra não encontrada."),
-        (erros.AindaEsperando, 409, "ainda-esperando", "As 48 horas ainda não passaram."),
+        (erros.AindaEsperando, 409, "ainda-esperando", "O tempo de espera ainda não passou."),
         (erros.CompraJaDecidida, 409, "compra-ja-decidida", "Essa compra já tem uma decisão."),
         (erros.SuitabilityNaoRespondida, 404, "suitability-nao-respondida", "O questionário ainda não foi respondido."),
         (erros.RespostaInvalida, 422, "dado-invalido", "Algum dado enviado não vale."),
@@ -63,6 +63,8 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.AvisoNaoEncontrado, 404, "aviso-nao-encontrado", "Aviso não encontrado."),
         (erros.LimiteDeContatos, 409, "limite-de-contatos", "Já há três contatos ou convites em aberto."),
         (erros.JaEContato, 409, "ja-e-contato", "Você já é contato desta pessoa."),
+        (erros.JaHaPainel, 409, "ja-ha-painel", "Você já está num painel. Saia dele antes de entrar em outro."),
+        (erros.PainelNaoEncontrado, 404, "painel-nao-encontrado", "Painel não encontrado."),
         (erros.RegistroNaoEncontrado, 404, "registro-nao-encontrado", "Registro não encontrado."),
     ]
     for classe, status, codigo, titulo in tabela:

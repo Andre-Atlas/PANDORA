@@ -211,3 +211,27 @@ def test_contrato_documenta_os_erros_do_raio_x():
 )
 def test_encargo_e_reconhecido_pela_descricao(descricao, valor, esperado):
     assert e_encargo(_transacao(descricao, valor)) is esperado
+
+
+def test_aposta_reconhecida_pelo_detector_nao_vira_outra_categoria(com_consentimento):
+    csv = (
+        b"data;valor;descricao\n"
+        b"05/10/2026;-120,00;PIX ENVIADO BET.BR APOSTAS\n"
+        b"06/10/2026;-240,00;MERCADINHO DO BAIRRO\n"
+        b"07/10/2026;150,00;PREMIO RECEBIDO BET.BR\n"
+    )
+    _enviar(com_consentimento, csv)
+
+    itens = com_consentimento.get("/transacoes").json()["itens"]
+    por_descricao = {t["descricao_mascarada"]: t for t in itens}
+    aposta = por_descricao["PIX ENVIADO BET.BR APOSTAS"]
+    assert (aposta["categoria"], aposta["essencial"], aposta["versao_modelo"], aposta["origem_categoria"]) == (
+        "APOSTAS_BETS", False, "detector-apostas", "modelo",
+    )
+    assert aposta["confianca_categoria"] is None
+    # Só a saída muda: o prêmio recebido continua como o modelo classificou, e o mercado também.
+    assert por_descricao["PREMIO RECEBIDO BET.BR"]["categoria"] != "APOSTAS_BETS"
+    assert por_descricao["MERCADINHO DO BAIRRO"]["categoria"] != "APOSTAS_BETS"
+    raio_x = com_consentimento.get("/raio-x?mes=2026-10").json()
+    gastos = {g["categoria"]: g["total_centavos"] for g in raio_x["gastos"]}
+    assert gastos["APOSTAS_BETS"] == 12_000

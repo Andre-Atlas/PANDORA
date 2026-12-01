@@ -61,6 +61,7 @@ def saida_do_chat(r: RespostaElpis) -> RespostaChat:
         else None,
         pode_contestar_pix=r.pode_contestar_pix,
         simulacao=_simulacao_na_conversa(r.simulacao) if r.simulacao else None,
+        simulou_troca=r.simulou_troca,
     )
 
 

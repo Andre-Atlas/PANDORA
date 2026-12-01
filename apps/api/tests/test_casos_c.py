@@ -4,6 +4,8 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
+import pytest
+
 from pandora_api.dominio.apostas import resumir
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
 from pandora_api.dominio.impulso import analisar
@@ -234,6 +236,93 @@ def test_regra_das_48_horas(autenticado, relogio):
     assert cliente.patch(f"/compras-em-espera/{compra['id']}", json={"decisao": "comprou"}).status_code == 409
     assert cliente.delete(f"/compras-em-espera/{compra['id']}").status_code == 204
     assert cliente.delete(f"/compras-em-espera/{compra['id']}").status_code == 404
+
+
+OFERTA = {"descricao": "Empréstimo no app", "valor_centavos": 300_000, "tipo": "credito"}
+
+
+def test_credito_novo_espera_24_horas_e_mostra_a_divida(autenticado, relogio):
+    cliente = _consentir(autenticado)
+    cliente.post("/extratos", files={"arquivo": ("e.csv", CSV, "text/csv")})
+    divida = {"credor": "Banco", "modalidade": "rotativo_cartao", "saldo_centavos": 400_000}
+    assert cliente.post("/dividas", json={**divida, "parcela_mensal_centavos": 25_000}).status_code == 201
+
+    nova = cliente.post("/compras-em-espera", json={**OFERTA, "parcela_centavos": 38_000, "meses": 12})
+    assert nova.status_code == 201
+    oferta = nova.json()
+    assert (oferta["tipo"], oferta["situacao"], oferta["parcela_centavos"], oferta["meses"]) == (
+        "credito",
+        "esperando",
+        38_000,
+        12,
+    )
+    assert oferta["libera_em"] > oferta["criada_em"]
+    impacto = oferta["impacto"]
+    assert (impacto["divida_hoje_centavos"], impacto["divida_depois_centavos"]) == (400_000, 700_000)
+    assert (impacto["parcelas_hoje_centavos"], impacto["parcelas_depois_centavos"]) == (25_000, 63_000)
+    assert (impacto["total_a_pagar_centavos"], impacto["custo_centavos"]) == (456_000, 156_000)
+    assert Decimal("6.9") < Decimal(impacto["juros_mensal_percentual"]) < Decimal("7.4")
+    sobra = cliente.get("/compras-em-espera").json()["sobra"]
+    assert impacto["livre_no_mes_centavos"] == sobra["livre_centavos"] - 38_000
+    assert oferta["cabe_no_mes"] is (sobra["livre_centavos"] >= 38_000)
+
+    cedo = cliente.patch(f"/compras-em-espera/{oferta['id']}", json={"decisao": "comprou"})
+    assert cedo.status_code == 409 and cedo.json()["title"] == "O tempo de espera ainda não passou."
+    relogio.avancar(hours=24)
+    _entrar_de_novo(cliente)
+    (lida,) = cliente.get("/compras-em-espera").json()["itens"]
+    assert lida["situacao"] == "liberada" and lida["impacto"] == impacto
+    feita = cliente.patch(f"/compras-em-espera/{oferta['id']}", json={"decisao": "comprou"}).json()
+    assert feita["situacao"] == "comprada" and feita["impacto"] is None
+
+
+def test_credito_para_quitar_dividas_nao_soma_a_divida_duas_vezes(autenticado):
+    cliente = _consentir(autenticado)
+    base = {"credor": "Banco", "modalidade": "credito_pessoal"}
+    cara = cliente.post("/dividas", json={**base, "saldo_centavos": 200_000, "parcela_mensal_centavos": 40_000})
+    fica = cliente.post("/dividas", json={**base, "saldo_centavos": 500_000, "parcela_mensal_centavos": 20_000})
+    ids = [cara.json()["id"]]
+    corpo = {**OFERTA, "parcela_centavos": 25_000, "meses": 18, "quita": ids}
+
+    oferta = cliente.post("/compras-em-espera", json=corpo).json()
+
+    impacto = oferta["impacto"]
+    assert (impacto["divida_hoje_centavos"], impacto["quitado_centavos"]) == (700_000, 200_000)
+    assert impacto["divida_depois_centavos"] == 800_000, "sai a quitada, entra o crédito novo"
+    assert (impacto["parcelas_hoje_centavos"], impacto["parcelas_depois_centavos"]) == (60_000, 45_000)
+    assert oferta["quita"] == ids
+
+    pouco = {**corpo, "quita": [fica.json()["id"]]}
+    assert cliente.post("/compras-em-espera", json=pouco).status_code == 422, "não cobre a dívida"
+    sumida = {**corpo, "quita": ["00000000-0000-0000-0000-000000000000"]}
+    assert cliente.post("/compras-em-espera", json=sumida).status_code == 422
+    compra = {"descricao": "Fone", "valor_centavos": 30_000, "quita": ids}
+    assert cliente.post("/compras-em-espera", json=compra).status_code == 422
+
+
+def test_oferta_sem_custo_nao_inventa_juros(autenticado):
+    cliente = _consentir(autenticado)
+    oferta = cliente.post(
+        "/compras-em-espera", json={**OFERTA, "parcela_centavos": 100_000, "meses": 3}
+    ).json()
+    assert Decimal(oferta["impacto"]["juros_mensal_percentual"]) == 0
+    assert oferta["impacto"]["custo_centavos"] == 0
+    assert oferta["impacto"]["livre_no_mes_centavos"] is None and oferta["cabe_no_mes"] is None, "sem extrato"
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        OFERTA,
+        {**OFERTA, "parcela_centavos": 38_000},
+        {**OFERTA, "parcela_centavos": 10_000, "meses": 12},
+        {"descricao": "Fone", "valor_centavos": 30_000, "parcela_centavos": 10_000},
+    ],
+)
+def test_oferta_de_credito_incompleta_e_recusada(autenticado, corpo):
+    cliente = _consentir(autenticado)
+    assert cliente.post("/compras-em-espera", json=corpo).status_code == 422
+    assert cliente.get("/compras-em-espera").json()["itens"] == []
 
 
 def test_compra_de_outra_pessoa_nao_aparece(autenticado, cliente):

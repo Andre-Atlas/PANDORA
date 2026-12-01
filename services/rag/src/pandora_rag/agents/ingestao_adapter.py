@@ -8,7 +8,7 @@ import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 import httpx
 import pymupdf
@@ -31,7 +31,7 @@ from pandora_ingestion.normalizar import (
     parcela_da_descricao,
 )
 from pandora_ingestion.pdf import PrecisaDeOcr
-from PIL import Image
+from PIL import Image, ImageOps
 
 from pandora_rag.agents.models import ExtratoDocumentalVLM, TransacaoPersona
 from pandora_rag.config import OLLAMA_URL
@@ -54,8 +54,19 @@ SYSTEM_EXTRATOR_EXTRATO_VLM = (
     "com o sinal '-' quando estiver impresso.\n"
     "Em `natureza`, use 'C' para dinheiro que entra (crédito, salário, depósito, recebimento) e 'D' para o que sai.\n"
     "Mapeie 'SALDO ANTERIOR' ou 'SALDO INICIAL' para `saldo_inicial_brl` e "
-    "'SALDO FINAL', 'SALDO ATUAL' ou 'TOTAL DA FATURA' para `saldo_final_ou_total_brl` sempre que impressos (ex: '1.000,00', '300,00')."
+    "'SALDO FINAL', 'SALDO ATUAL' ou 'TOTAL DA FATURA' para `saldo_final_ou_total_brl` sempre que impressos (ex: '1.000,00', '300,00').\n"
+    "Em `data`, copie a data impressa na linha; se ela aparecer só no título de um grupo de linhas, repita a do título.\n"
+    "Em `hora`, copie o horário impresso na linha (ex: '23:12'). Sem horário impresso, deixe `hora` vazio."
 )
+
+_MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+_RE_DIA_E_MES = re.compile(r"^(\d{1,2})\s*[/.-]\s*(\d{1,2})$")
+_RE_DIA_E_NOME_DO_MES = re.compile(
+    rf"^(\d{{1,2}})\s*(?:de\s+|[/.-])?\s*({'|'.join(_MESES)})[a-zç]*\.?(?:\s*(?:de\s+|[/.-])?\s*(\d{{4}}))?$"
+)
+_RE_DIA_DA_SEMANA = re.compile(r"^(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|seg|ter|qua|qui|sex|s[áa]b|dom)(?:-feira)?\.?\s*,\s*")
+_RE_HORA = re.compile(r"\b([01]?\d|2[0-3])\s*[:h]\s*([0-5]\d)\b")
+AVISO_SEM_ANO = "Há datas sem o ano na imagem: usamos a ocorrência mais recente de cada uma. Confira."
 
 _RE_SALDO_INICIAL_ANCORA = re.compile(
     r"SALDO\s+(?:ANTERIOR|INICIAL)\s*:?\s*(?:R\$\s*)?([+-]?\d[\d.]*,\d{2})",
@@ -131,6 +142,28 @@ def converter_para_transacoes_persona(
     return convertidas
 
 
+def eh_imagem(conteudo: bytes) -> bool:
+    """JPEG, PNG ou WEBP, pelo começo do arquivo: o nome não é confiável."""
+    return conteudo.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")) or (
+        conteudo[:4] == b"RIFF" and conteudo[8:12] == b"WEBP"
+    )
+
+
+def _em_jpeg(imagem: Image.Image, lado: int) -> str:
+    imagem.thumbnail((lado, lado), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    imagem.convert("RGB").save(buf, format="JPEG", quality=85)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _imagem_em_jpeg(conteudo: bytes, lado: int) -> str:
+    """Print ou foto de extrato: desvira a foto (EXIF) e reduz. Recusa imagem grande demais para a memória."""
+    with Image.open(io.BytesIO(conteudo)) as original:
+        if original.width * original.height > MAXIMO_PIXELS:
+            raise ArquivoIlegivel("A imagem é grande demais. Envie um print ou uma foto menor.")
+        return _em_jpeg(ImageOps.exif_transpose(original), lado)
+
+
 def _paginas_em_jpeg(pdf_bytes: bytes, maximo: int, lado: int) -> tuple[list[str], int]:
     """Renderiza as primeiras páginas em JPEG (base64). Devolve também o total de páginas do arquivo."""
     imagens: list[str] = []
@@ -139,10 +172,7 @@ def _paginas_em_jpeg(pdf_bytes: bytes, maximo: int, lado: int) -> tuple[list[str
         for pag in list(doc)[:maximo]:
             pix = pag.get_pixmap(dpi=150)
             with Image.open(io.BytesIO(pix.tobytes("png"))) as im:
-                im.thumbnail((lado, lado), Image.Resampling.LANCZOS)
-                buf = io.BytesIO()
-                im.convert("RGB").save(buf, format="JPEG", quality=85)
-                imagens.append(base64.b64encode(buf.getvalue()).decode("ascii"))
+                imagens.append(_em_jpeg(im, lado))
     return imagens, total
 
 
@@ -198,6 +228,9 @@ def extrair_extrato_vlm_ollama(
 MAXIMO_PAGINAS_OCR = 10
 # Página inteira, uma por chamada: abaixo disso os dígitos de um extrato em A4 ficam ilegíveis.
 _LADO_OCR = 1400
+# Print de celular é estreito e comprido: o lado maior precisa ser maior para a largura continuar legível.
+_LADO_DO_PRINT = 1800
+MAXIMO_PIXELS = 40_000_000
 
 
 def extrair_pagina_ollama(
@@ -216,20 +249,25 @@ def extrair_pagina_ollama(
     )
 
 
-def ler_pdf_escaneado(
+def ler_documento_escaneado(
     conteudo: bytes,
     nomes: tuple[str, ...] = (),
     extrair_pagina: Callable[[str], ExtratoDocumentalVLM] = extrair_pagina_ollama,
 ) -> Leitura:
-    """PDF sem texto: o modelo visual em quarentena transcreve página a página e o código confere.
+    """PDF sem texto, print ou foto: o modelo visual em quarentena transcreve e o código confere.
 
     O que o modelo devolve é só dado: passa pelas mesmas conversões determinísticas (datas, centavos,
     máscara de PII) e pela conferência de saldos. Levanta `ArquivoIlegivel` se nada se aproveita.
     """
     try:
-        imagens, total = _paginas_em_jpeg(conteudo, MAXIMO_PAGINAS_OCR, _LADO_OCR)
-    except Exception:  # o PyMuPDF levanta vários tipos
-        raise ArquivoIlegivel("Não foi possível abrir o PDF.") from None
+        if eh_imagem(conteudo):
+            imagens, total = [_imagem_em_jpeg(conteudo, _LADO_DO_PRINT)], 1
+        else:
+            imagens, total = _paginas_em_jpeg(conteudo, MAXIMO_PAGINAS_OCR, _LADO_OCR)
+    except ArquivoIlegivel:
+        raise
+    except Exception:  # o PyMuPDF e o Pillow levantam vários tipos
+        raise ArquivoIlegivel("Não foi possível abrir o arquivo.") from None
     paginas: list[ExtratoDocumentalVLM] = []
     ilegiveis: list[int] = []
     for numero, imagem in enumerate(imagens, start=1):
@@ -295,17 +333,54 @@ def _negativo(valor_brl: str) -> bool:
         return False
 
 
+def _data_impressa(texto: str, hoje: date) -> tuple[datetime, bool]:
+    """A data como aparece na tela do banco. O segundo valor diz se o ano teve de ser deduzido."""
+    try:
+        return data_do_texto(texto), False
+    except ValueError:
+        pass
+    limpo = _RE_DIA_DA_SEMANA.sub("", " ".join(texto.lower().split()))
+    ano = None
+    if achada := _RE_DIA_E_MES.match(limpo):
+        dia, mes = int(achada[1]), int(achada[2])
+    elif achada := _RE_DIA_E_NOME_DO_MES.match(limpo):
+        dia, mes, ano = int(achada[1]), _MESES.index(achada[2]) + 1, achada[3] and int(achada[3])
+    else:
+        raise ValueError("data inválida.")
+    anos = (ano,) if ano else (hoje.year, hoje.year - 1)
+    for candidato in anos:
+        try:
+            quando = date(candidato, mes, dia)
+        except ValueError:
+            continue
+        # Um dia de folga: o relógio do banco pode estar à frente.
+        if ano or quando <= hoje + timedelta(days=1):
+            return datetime(quando.year, quando.month, quando.day, tzinfo=FUSO_DA_PESSOA), ano is None
+    raise ValueError("data inválida.")
+
+
+def _com_hora(momento: datetime, hora: str | None) -> datetime:
+    """Só quando a linha não trouxe a hora junto da data e o horário copiado é válido."""
+    if (momento.hour, momento.minute) != (0, 0) or not (achada := _RE_HORA.search(hora or "")):
+        return momento
+    return momento.replace(hour=int(achada[1]), minute=int(achada[2]))
+
+
 def _converter_extrato_vlm_para_leitura(
     extrato: ExtratoDocumentalVLM,
     nomes: tuple[str, ...] = (),
+    hoje: date | None = None,
 ) -> Leitura:
     transacoes: list[Transacao] = []
     avisos: list[str] = []
+    hoje = hoje or datetime_agora_brasilia().date()
+    sem_ano = False
     # Num extrato que imprime o sinal nas saídas, valor sem sinal é entrada, diga o modelo o que disser.
     com_sinal = any(_negativo(item.valor_brl) for item in extrato.lancamentos)
     for idx, item in enumerate(extrato.lancamentos, start=1):
         try:
-            dt = data_do_texto(item.data)
+            dt, deduzido = _data_impressa(item.data, hoje)
+            dt = _com_hora(dt, item.hora)
             val = centavos(item.valor_brl)
             if extrato.eh_fatura_cartao:
                 val = abs(val) if item.natureza == "C" else -abs(val)
@@ -327,11 +402,14 @@ def _converter_extrato_vlm_para_leitura(
                     parcela=parcela_da_descricao(desc),
                 )
             )
+            sem_ano = sem_ano or deduzido
         except ValueError as err:
             avisos.append(f"Lançamento VLM {idx}: {err}")
 
     if not transacoes:
-        raise ArquivoIlegivel("Estágio 2 VLM não encontrou lançamentos válidos no PDF.")
+        raise ArquivoIlegivel("Nenhum lançamento com data e valor legíveis no arquivo.")
+    if sem_ano:
+        avisos.append(AVISO_SEM_ANO)
 
     reconciliado: bool | None = None
     divergencia = 0

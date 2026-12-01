@@ -52,6 +52,12 @@ export const FONTES = {
     rotuloLink: "Ler na Agência Gov",
     conferidoEm: CONFERIDO_EM,
   },
+  sus: {
+    norma: "Ministério da Saúde: riscos das apostas on-line e atendimento no SUS",
+    href: "https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus",
+    rotuloLink: "Ler no Ministério da Saúde",
+    conferidoEm: "2026-12-01",
+  },
 } satisfies Record<string, Fonte>;
 
 /** Links de ação (não são normas, mas também foram conferidos). */

@@ -1,4 +1,4 @@
-"""PDF escaneado: o serviço do RAG lê a imagem com o modelo visual local, em quarentena (RNF05)."""
+"""PDF escaneado, print ou foto: o serviço do RAG lê com o modelo visual local, em quarentena (RNF05)."""
 
 from __future__ import annotations
 

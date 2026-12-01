@@ -35,6 +35,11 @@ def _barras_44_valida(banco: str = "001", valor_centavos: int = 119800) -> str:
     return f"{sem_dv[:4]}{dv}{sem_dv[4:]}"
 
 
+@pytest.mark.parametrize("ouvido", ["pics", "Piks", "pips", "pix"])
+def test_pix_mal_ouvido_volta_a_ser_pix(ouvido):
+    assert normalizar_transcricao_financeira_ptbr(f"Não fiz esses {ouvido}.") == "Não fiz esses Pix."
+
+
 @pytest.mark.ao_vivo
 def test_normalizacao_voz_decodificacao_pyav_e_transcricao_real_whisper():
     texto = normalizar_transcricao_financeira_ptbr(

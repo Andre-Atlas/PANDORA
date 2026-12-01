@@ -235,6 +235,12 @@ body {
   gap: var(--espaco-4);
   margin-top: var(--espaco-4);
 }
+/* Resultado de uma simulação: respiro entre frases, selos e tabela sem esticar os botões.
+   A classe repetida vence o `.pd-tela p { margin: 0 }` do design system. */
+.app-resultado.app-resultado > * + * {
+  margin-top: var(--espaco-3);
+}
+
 .app-campo-grupo {
   display: flex;
   flex-direction: column;
@@ -325,6 +331,17 @@ body {
 }
 .app-linha-propria {
   display: block;
+}
+/* Envolve o app para a trava do PIN escondê-lo sem desmontar; fora isso, não muda o desenho. */
+.app-trava {
+  display: contents;
+}
+.app-trava[hidden] {
+  display: none;
+}
+/* Dentro de `.app-conexao`, que quebra linha: o bloco ocupa a largura toda, acima dos botões. */
+.app-linha-inteira {
+  flex-basis: 100%;
 }
 .pd-lista li.app-conexao {
   flex-wrap: wrap;
@@ -457,10 +474,6 @@ body {
   text-align: center;
   cursor: pointer;
 }
-.app-humor span {
-  font-size: 1.75rem;
-  line-height: 1;
-}
 .app-humor[aria-pressed="true"] {
   border-color: var(--acao);
   background: var(--superficie-2);
@@ -510,4 +523,141 @@ body {
   height: 100%;
   border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--acao) 75%, var(--cartao));
+}
+
+.app-envelopes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-envelopes li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-1);
+  padding: var(--espaco-3);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-md);
+  text-align: center;
+}
+
+/* Saldo dia a dia do cheque especial: uma série só, com a área abaixo de zero pintada. */
+.app-saldo {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: 0;
+}
+.app-saldo figcaption {
+  font-weight: 700;
+}
+.app-saldo p {
+  margin: 0;
+}
+/* O eixo fica numa coluna própria, para os valores não cobrirem o desenho. */
+.app-saldo-quadro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--espaco-2);
+}
+.app-saldo-eixo {
+  position: relative;
+  width: 4.25rem;
+  height: 180px;
+  margin: var(--espaco-2) 0;
+  color: var(--texto-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.app-saldo-eixo span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.app-saldo-area {
+  position: relative;
+  height: 180px;
+  margin: var(--espaco-2) 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.app-saldo-area svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.app-saldo-area path,
+.app-saldo-area line {
+  vector-effect: non-scaling-stroke;
+}
+.app-saldo-vermelho {
+  fill: color-mix(in srgb, var(--alerta) 35%, var(--cartao));
+}
+.app-saldo-linha {
+  fill: none;
+  stroke: var(--texto-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.app-saldo-denso .app-saldo-linha {
+  stroke-width: 1.25;
+}
+.app-saldo-zero {
+  stroke: var(--linha-forte);
+  stroke-width: 1;
+}
+.app-saldo-cursor {
+  stroke: var(--texto);
+  stroke-width: 1;
+}
+.app-saldo-ponto {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cartao);
+  border-radius: 50%;
+  background: var(--texto);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.app-saldo-datas {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+.app-saldo-legenda {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+.app-saldo-amostra {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--alerta) 35%, var(--cartao));
+  border: 1px solid var(--alerta);
+}
+
+.app-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.app-tabela th,
+.app-tabela td {
+  padding: var(--espaco-2) var(--espaco-1);
+  border-bottom: 1px solid var(--linha);
+  text-align: right;
+}
+.app-tabela tr > :first-child {
+  text-align: left;
+}
+
+.app-pergunta-apostas {
+  display: grid;
+  gap: var(--espaco-2);
 }

@@ -355,6 +355,11 @@ def simular_estrategias_divida(
         folga_acordos = diferenca
         deficit_vital = 0.0
 
+    # Empréstimo informal fica fora da ordem: o que se paga nele hoje é separado, sem mandar pagar mais nem menos.
+    separado = round(sum(d.parcela_mensal for d in dividas if d.informal), 2)
+    dividas = [d for d in dividas if not d.informal]
+    folga_acordos = round(max(0.0, folga_acordos - separado), 2)
+
     ordenadas_avalanche = sorted(
         dividas,
         key=lambda d: (not d.essencial, -d.dias_atraso, -d.cet_anual_pct, d.saldo),

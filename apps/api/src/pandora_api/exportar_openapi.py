@@ -10,6 +10,7 @@ from pandora_api.adaptadores.http.app import criar_app
 from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.persistencia.memoria import (
     AvisosEmMemoria,
+    CasaisEmMemoria,
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
     DiarioEmMemoria,
@@ -73,7 +74,7 @@ def gerar() -> str:
             _SemMotor(),
             _SemMotor(),
         ),
-        Apoio(VinculosEmMemoria(), AvisosEmMemoria(), DiarioEmMemoria()),
+        Apoio(VinculosEmMemoria(), AvisosEmMemoria(), DiarioEmMemoria(), CasaisEmMemoria()),
     )
     return json.dumps(criar_app(conteiner).openapi(), ensure_ascii=False, indent=2) + "\n"
 

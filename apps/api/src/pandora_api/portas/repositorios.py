@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
+from pandora_api.dominio.casal import Casal
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.divida import Divida
 from pandora_api.dominio.espera import CompraEmEspera
@@ -174,6 +175,16 @@ class RepositorioAvisos(ApagaDadosDoUsuario, Protocol):
     def recebidos(self, destinatario_id: UUID) -> list[Aviso]: ...
     def do_vinculo(self, vinculo_id: UUID) -> list[Aviso]: ...
     def remover_do_vinculo(self, vinculo_id: UUID) -> None: ...
+
+
+class RepositorioCasais(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, casal: Casal) -> None: ...
+    def por_codigo(self, codigo_hash: str) -> Casal | None: ...
+    def da_pessoa(self, usuario_id: UUID) -> list[Casal]:
+        """Onde a pessoa convidou ou foi convidada."""
+        ...
+
+    def remover(self, casal_id: UUID) -> None: ...
 
 
 class RepositorioDiario(ApagaDadosDoUsuario, Protocol):

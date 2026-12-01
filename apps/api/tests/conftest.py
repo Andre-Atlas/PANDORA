@@ -13,6 +13,7 @@ from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Conteiner, 
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.persistencia.memoria import (
     AvisosEmMemoria,
+    CasaisEmMemoria,
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
     DiarioEmMemoria,
@@ -174,7 +175,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector
         financeiro,
         Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
         Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf()),
-        Apoio(vinculos, avisos, diario),
+        Apoio(vinculos, avisos, diario, CasaisEmMemoria()),
     )
 
 

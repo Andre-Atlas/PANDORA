@@ -6,6 +6,7 @@ import { CartoesDeFonte, TextoComCitacoes } from "@/components/CitacoesResposta"
 import { useCrise } from "@/components/crise/CriseProvider";
 import { DadosDoMed } from "@/components/DadosDoMed";
 import { GraficoDaSimulacao } from "@/components/elpis/GraficoDaSimulacao";
+import { LinkTroca } from "@/components/elpis/LinkTroca";
 import type { RespostaChat, Verificacao } from "@/lib/api/tipos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -87,6 +88,7 @@ export function RespostaElpis({
       ) : null}
       <ContatosAvisados quantos={resposta.verificacao?.contatos_avisados} />
       {resposta.simulacao ? <GraficoDaSimulacao simulacao={resposta.simulacao} /> : null}
+      {resposta.simulou_troca ? <LinkTroca /> : null}
       <CartoesDeFonte citacoes={resposta.citacoes} base={base} />
       {resposta.pode_contestar_pix ? <DadosDoMed idFimAFim={resposta.verificacao?.id_fim_a_fim} /> : null}
     </Balao>
