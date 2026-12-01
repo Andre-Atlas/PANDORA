@@ -1,0 +1,252 @@
+"""Textos fixos que acompanham a crise, a trava da CVM, a promessa de ganho e a simulação."""
+import base64
+import re
+from types import SimpleNamespace
+
+import pymupdf
+import pytest
+from fastapi.testclient import TestClient
+from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
+
+from pandora_rag.agents import secoes_fixas
+from pandora_rag.agents.models import (
+    EstadoMultiagente,
+    SimulacaoContexto,
+    TaxaReferencia,
+)
+from pandora_rag.agents.perceiver import ler_id_fim_a_fim
+from pandora_rag.agents.voz import compilar_resumo_falado_tts
+from pandora_rag.generate.revisadas import Paragrafo
+from pandora_rag.servico.app import criar_app
+
+SELIC = TaxaReferencia(codigo="432", nome="Meta Selic", valor=13.25, unidade="% a.a.", referencia="30/11/2026")
+
+
+def registro(fonte, texto):
+    return SimpleNamespace(
+        id=f"{fonte}#{len(texto)}", fonte_id=fonte, texto=texto, norma=f"Norma {fonte}", artigo=None, pagina=None,
+        link=f"https://exemplo.gov.br/{fonte}", ressalva=None, versao_corpus="v1", data_coleta="2026-12-01",
+    )
+
+
+def _acervo():
+    """Um registro por trecho que os textos fixos citam."""
+    todas = [
+        *secoes_fixas._PROTECAO_DAS_APOSTAS[1],
+        *secoes_fixas._CRITERIOS_DE_INVESTIMENTO[1],
+        Paragrafo("", (("investidor-titulos-bancarios", "Rentabilidade: O rendimento é definido por lei"),)),
+        Paragrafo("", (("investidor-titulos-bancarios", "Diferente da poupança, aqui incide"),)),
+    ]
+    marcas = dict.fromkeys(m for p in todas for m in p.trechos)
+    return [registro(fonte, f"{marca} e o resto do trecho.") for fonte, marca in marcas]
+
+
+ACERVO = _acervo()
+
+CLASSES = [
+    {"classe": "titulo_selic", "nome": "Tesouro Selic", "liquido": 6341.20, "poder_de_compra": 6068.00},
+    {"classe": "poupanca", "nome": "Poupança", "liquido": 6193.55, "poder_de_compra": 5926.00},
+]
+SIMULACAO = {
+    "aporte_mensal": 500.0,
+    "inflacao_anual_pct": 4.5,
+    "cenarios": [
+        {"meses": 24, "aportado": 12000.0, "classes": [
+            {"classe": "titulo_selic", "nome": "Tesouro Selic", "liquido": 13410.07, "poder_de_compra": 12279.0},
+            {"classe": "poupanca", "nome": "Poupança", "liquido": 12790.11, "poder_de_compra": 11711.0},
+        ]},
+        {"meses": 12, "aportado": 6000.0, "classes": CLASSES},
+    ],
+}
+
+
+def fontes(citacoes):
+    return [c.link.rsplit("/", 1)[-1] for c in citacoes]
+
+
+def estado(consulta, intencoes=(), contexto=None):
+    e = EstadoMultiagente(consulta_usuario=consulta, contexto=contexto)
+    e.intencoes_detectadas = list(intencoes)
+    return e
+
+
+def montar(consulta, intencoes=(), contexto=None):
+    secoes, citacoes, resumo = secoes_fixas.montar(estado(consulta, intencoes, contexto), consulta, ACERVO)
+    return [t for t, _ in secoes], "\n".join(c for _, c in secoes), citacoes, resumo
+
+
+def test_promessa_alta_e_posta_em_um_ano_e_comparada_com_a_selic():
+    titulos, texto, citacoes, _ = montar(
+        "Um grupo promete 1% ao dia de lucro, vale a pena?",
+        contexto={"taxas": {"432": SELIC.model_dump()}},
+    )
+    assert titulos == ["PROMESSA DE GANHO COMPARADA À SELIC"]
+    assert "3.678% ao ano" in texto and "13,25% ao ano" in texto and "ref. 30/11/2026" in texto
+    assert fontes(citacoes) == ["bcb-caderno"]
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "O cartão cobra 15% ao mês de juros, é muito?",
+        "Esse investimento rende 1% ao mês, é bom?",
+        "A multa é de 2% ao mês",
+        "Tenho 30% por mês de desconto no salário",
+    ],
+)
+def test_taxa_de_divida_ou_baixa_nao_e_promessa(consulta):
+    assert secoes_fixas.promessa_de_ganho(consulta, SELIC) is None
+
+
+def test_sem_a_selic_a_promessa_alta_ainda_e_apontada():
+    secao = secoes_fixas.promessa_de_ganho("Prometeram ganho de 10% por semana", None)
+    assert secao and "ao ano" in secao[1][0].texto and "Selic" not in secao[1][0].texto
+
+
+def test_simulacao_mostra_os_numeros_recebidos_em_ordem_de_prazo():
+    secao, resumo = secoes_fixas.simulacao(SimulacaoContexto.model_validate(SIMULACAO))
+    texto = "\n".join(p.texto for p in secao[1])
+    assert "R$ 500,00 no fim de cada mês" in texto
+    assert texto.index("Em 1 ano, você deposita R$ 6.000,00") < texto.index("Em 2 anos, você deposita R$ 12.000,00")
+    assert "2 anos · Tesouro Selic: R$ 13.410,07 líquidos" in texto
+    assert "R$ 619,96 a menos que Tesouro Selic" in texto
+    assert "não recomendação de investimento" in texto
+    assert "Tesouro Selic R$ 13.410,07" in resumo
+
+
+def test_crise_com_apostas_traz_a_protecao_e_nada_de_investimento():
+    titulos, texto, citacoes, _ = montar(
+        "Perdi tudo apostando de novo e não consigo parar. Quero sumir. Qual investimento recupera?",
+        intencoes=("crise", "bets", "cvm"),
+    )
+    assert titulos == ["COMO SE PROTEGER DAS APOSTAS"]
+    assert "proibidas no Brasil" in texto and "Meu SUS Digital" in texto and "Pausa Noturna" in texto
+    assert set(fontes(citacoes)) == {"mpv-1394", "bcb-142", "sus-apostas"}
+
+
+def test_crise_sem_aposta_nao_fala_de_aposta():
+    assert montar("Não aguento mais, quero sumir", intencoes=("crise",))[0] == []
+
+
+def test_historico_de_apostas_com_perda_de_controle_na_crise():
+    contexto = {"apostas": {"total_apostado": 900.0, "apostas_de_madrugada": 3}}
+    titulos = montar("Não consigo parar, estou desesperado e quero sumir", ("crise",), contexto)[0]
+    assert titulos == ["COMO SE PROTEGER DAS APOSTAS"]
+
+
+def test_pedido_de_recomendacao_traz_os_criterios_com_fonte():
+    titulos, texto, citacoes, _ = montar("Qual CDB eu devo comprar?", intencoes=("cvm",))
+    assert titulos == ["DE ONDE VÊM OS CRITÉRIOS"]
+    assert {"cvm-19", "bcb-caderno", "investidor-titulos-publicos"} <= set(fontes(citacoes))
+    assert "[1]" in texto
+
+
+def test_sem_o_trecho_essencial_a_secao_some():
+    sem_caderno = [r for r in ACERVO if r.fonte_id != "bcb-caderno"]
+    secoes, citacoes, _ = secoes_fixas.montar(estado("Qual CDB comprar?", ("cvm",)), "Qual CDB comprar?", sem_caderno)
+    assert secoes == [] and citacoes == []
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("ID da transação: E60746948202611201430A1b2C3d4E5f", "202611201430"),
+        ("E00000000202613401430abcdefghijk", None),  # mês 13
+        ("Protocolo E123", None),
+    ],
+)
+def test_id_fim_a_fim(texto, esperado):
+    achado = ler_id_fim_a_fim(texto)
+    assert (achado[9:21] if achado else None) == esperado
+
+
+@pytest.fixture
+def servico():
+    retr, gw = RetrieverFalso(), GatewayFalso()
+    retr.registros, retr.embedder = ACERVO, None
+    with TestClient(criar_app(lambda: retr, lambda: gw, "qwen25-14b", 0.02)) as c:
+        esperar_pronto(c)
+        yield c, gw
+
+
+def perguntar(c, **corpo):
+    r = c.post("/agente", json=corpo)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _citacoes_batem(d):
+    usadas = {int(n) for n in re.findall(r"\[(\d+)\]", d["texto"])}
+    assert usadas and usadas <= {x["n"] for x in d["citacoes"]}
+
+
+def test_agente_na_crise_com_apostas_mantem_o_apoio_e_cita_a_protecao(servico):
+    c, gw = servico
+    d = perguntar(c, mensagem="Apostei o aluguel de novo, não consigo parar e quero sumir")
+    assert d["crise"] and not d["abstencao"]
+    assert "188" in d["texto"] and "COMO SE PROTEGER DAS APOSTAS" in d["texto"]
+    assert "não consegui validar" not in d["texto"]
+    _citacoes_batem(d)
+    assert gw.usuarios == []
+
+
+def test_agente_na_recusa_da_cvm_explica_os_criterios_com_fonte(servico):
+    c, gw = servico
+    d = perguntar(c, mensagem="Qual CDB de qual banco eu devo comprar?")
+    assert d["bloqueio_cvm"] and "DE ONDE VÊM OS CRITÉRIOS" in d["texto"]
+    assert "não consegui validar" not in d["texto"]
+    _citacoes_batem(d)
+    assert gw.usuarios == []
+
+
+def test_agente_com_simulacao_responde_sem_chamar_o_modelo(servico):
+    c, gw = servico
+    d = perguntar(
+        c,
+        mensagem="Se eu guardar 500 por mês, quanto tenho em 1 e 2 anos?",
+        contexto={"simulacao": SIMULACAO, "taxas": {"432": SELIC.model_dump()}},
+    )
+    assert "SIMULAÇÃO COM AS TAXAS DE HOJE" in d["texto"] and "R$ 13.410,07" in d["texto"]
+    assert "não consegui validar" not in d["texto"] and not d["abstencao"]
+    _citacoes_batem(d)
+    assert gw.usuarios == []
+
+
+def test_agente_com_promessa_de_ganho(servico):
+    c, gw = servico
+    d = perguntar(
+        c,
+        mensagem="Me prometeram lucro de 1% ao dia num grupo, é seguro?",
+        contexto={"taxas": {"432": SELIC.model_dump()}},
+    )
+    assert "3.678% ao ano" in d["texto"] and "não consegui validar" not in d["texto"]
+    assert gw.usuarios == []
+
+
+def test_golpe_no_pix_libera_os_dados_para_a_devolucao(servico):
+    c, _ = servico
+    d = perguntar(c, mensagem="Caí em um golpe e mandei um Pix para o golpista, como recupero?")
+    assert d["pode_contestar_pix"]
+    assert not perguntar(c, mensagem="O que é o mínimo existencial?")["pode_contestar_pix"]
+
+
+def test_comprovante_pix_devolve_o_id_fim_a_fim(servico):
+    c, _ = servico
+    doc = pymupdf.open()
+    pagina = doc.new_page()
+    linhas = ("Comprovante de Pix", "Valor: R$ 350,00", "ID da transação:", "E60746948202611201430A1b2C3d4E5f")
+    for i, linha in enumerate(linhas):
+        pagina.insert_text((40, 60 + 20 * i), linha)
+    conteudo = base64.b64encode(doc.tobytes()).decode()
+    d = perguntar(
+        c,
+        mensagem="Mandei esse Pix e acho que é golpe",
+        anexos=[{"tipo": "pdf", "nome": "pix.pdf", "mime_type": "application/pdf", "conteudo_base64": conteudo}],
+    )
+    assert d["verificacao"]["id_fim_a_fim"] == "E60746948202611201430A1b2C3d4E5f"
+
+
+def test_a_fala_usa_o_resumo_do_texto_fixo():
+    e = estado("quanto rende?")
+    e.resumo_fixo = "Em 1 ano, líquido: Poupança R$ 6.193,55. É só uma simulação."
+    assert compilar_resumo_falado_tts(e) == e.resumo_fixo

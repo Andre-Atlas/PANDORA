@@ -34,6 +34,7 @@ dominios:
       # páginas de orientação ao cidadão usadas no acervo, uma a uma para o crawler não se espalhar
       - /inss/pt-br/noticias/veja-como-bloquear-ou-desbloquear-o-beneficio-para-emprestimo-consignado
       - /inss/pt-br/direitos-e-deveres/pagamento-de-beneficios/
+      - /tesouronacional/pt-br/noticias/tesouro-direto-passa-a-ter-resgate-no-mesmo-dia
       - /saude/pt-br/composicao/sectics/daf/ceaf/faq
       - /saude/pt-br/assuntos/noticias/2025/maio/sus-amplia-tratamento-para-casos-graves-de-alzheimer
       - /saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus

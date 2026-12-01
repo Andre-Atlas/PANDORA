@@ -8,6 +8,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -105,6 +106,7 @@ _RE_PEDIDO_DE_SEGREDO = re.compile(
     r"\b(?:senha|token|cvv|codigo\s+(?:de\s+(?:verificacao|seguranca|confirmacao)|sms|que\s+(?:chegou|voce\s+recebeu|"
     r"enviamos)))\b"
 )
+_RE_ID_FIM_A_FIM = re.compile(r"(?<![A-Za-z0-9])E\d{8}(\d{12})[A-Za-z0-9]{11}(?![A-Za-z0-9])")
 _RE_NEGACAO_ANTES = re.compile(r"\b(?:nunca|nao|jamais)\b[^.!?]{0,20}$")
 
 
@@ -138,6 +140,7 @@ def _formato_da_leitura() -> dict[str, Any]:
     """Esquema com campos obrigatórios e limitados; os sinais de golpe não são perguntados ao modelo."""
     esquema = _LeituraVisual.model_json_schema()
     esquema["properties"].pop("sinais_engenharia_social")
+    esquema["properties"].pop("id_fim_a_fim")
     for campo, tamanho in _TAMANHO_MAXIMO_DOS_CAMPOS.items():
         esquema["properties"][campo] = {"type": "string", "maxLength": tamanho}
     esquema["required"] = list(esquema["properties"])
@@ -183,6 +186,17 @@ def _inferir_banco_layout(texto: str) -> str | None:
     return None
 
 
+def ler_id_fim_a_fim(texto: str) -> str | None:
+    """O ID fim a fim de um Pix: "E", o banco (8 dígitos), data e hora (12) e 11 letras ou números."""
+    for achado in _RE_ID_FIM_A_FIM.finditer(texto):
+        try:
+            datetime.strptime(achado.group(1), "%Y%m%d%H%M")
+        except ValueError:
+            continue
+        return achado.group(0)
+    return None
+
+
 def _extrair_visual_deterministico(texto_bruto: str) -> ExtracaoVisualQuarantinada:
     """Fallback determinístico em quarentena quando o VLM está offline ou o PDF já tem texto limpo."""
     norm = _normalizar_texto(texto_bruto)
@@ -216,12 +230,13 @@ def _extrair_visual_deterministico(texto_bruto: str) -> ExtracaoVisualQuarantina
         linha_digitavel_visivel=linha_visivel,
         sinais_engenharia_social=sinais,
         possui_instrucao_oculta_suspeita=inj,
+        id_fim_a_fim=ler_id_fim_a_fim(texto_bruto),
     )
 
 
 def _consolidar_leitura(leitura: _LeituraVisual) -> ExtracaoVisualQuarantinada:
     """Decide por regras, sobre a transcrição, o que o modelo não deve decidir sozinho."""
-    campos = leitura.model_dump(exclude={"texto_visivel", "sinais_engenharia_social"})
+    campos = leitura.model_dump(exclude={"texto_visivel", "sinais_engenharia_social", "id_fim_a_fim"})
     campos = {nome: None if valor == "" else valor for nome, valor in campos.items()}
     visual = ExtracaoVisualQuarantinada(**campos)
     if not leitura.texto_visivel.strip():
@@ -235,6 +250,7 @@ def _consolidar_leitura(leitura: _LeituraVisual) -> ExtracaoVisualQuarantinada:
     visual.linha_digitavel_visivel = visual.linha_digitavel_visivel or pelo_texto.linha_digitavel_visivel
     visual.beneficiario_parece_pf = visual.beneficiario_parece_pf or pelo_texto.beneficiario_parece_pf
     visual.sinais_engenharia_social = pelo_texto.sinais_engenharia_social
+    visual.id_fim_a_fim = pelo_texto.id_fim_a_fim
     visual.possui_instrucao_oculta_suspeita = (
         visual.possui_instrucao_oculta_suspeita or pelo_texto.possui_instrucao_oculta_suspeita
     )
@@ -404,6 +420,8 @@ class PerceiverAgent:
                             visual_final.valor_impresso_centavos = visual_det.valor_impresso_centavos
                         if not visual_final.beneficiario_parece_pf:
                             visual_final.beneficiario_parece_pf = visual_det.beneficiario_parece_pf
+                        # O texto do próprio PDF vale mais que a leitura da imagem.
+                        visual_final.id_fim_a_fim = visual_det.id_fim_a_fim or visual_final.id_fim_a_fim
                         if visual_det.possui_instrucao_oculta_suspeita:
                             visual_final.possui_instrucao_oculta_suspeita = True
                         for s in visual_det.sinais_engenharia_social:

@@ -1,0 +1,296 @@
+"""Textos fixos dos temas em que o modelo não escreve.
+
+Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto e a
+simulação pedida na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
+trecho, o parágrafo fica de fora. Os números vêm da própria pergunta ou de quem chamou, que os calculou
+(RNF03). Os textos estão reunidos em docs/entregas/07-escopo-completo/textos-legais-para-revisao.md.
+"""
+from __future__ import annotations
+
+import re
+
+from pandora_rag.agents.models import (
+    EstadoMultiagente,
+    SimulacaoContexto,
+    TaxaReferencia,
+)
+from pandora_rag.agents.tools import (
+    _normalizar_texto,
+    detectar_inducao_cvm,
+    detectar_sinais_crise,
+)
+from pandora_rag.generate.answer import Citacao
+from pandora_rag.generate.revisadas import Paragrafo, secoes_com_fonte
+
+Secao = tuple[str, tuple[Paragrafo, ...]]
+
+_PROTECAO_DAS_APOSTAS: Secao = (
+    "COMO SE PROTEGER DAS APOSTAS",
+    (
+        Paragrafo(
+            "As apostas on-line estão proibidas no Brasil desde 25/09/2026: nenhum site pode oferecer aposta de "
+            "quota fixa (MP 1.394/2026, art. 1º) [{0}]. Se um site ainda pedir dinheiro, não envie Pix, TED nem boleto.",
+            (("mpv-1394", "Art. 1º Ficam proibidas"),),
+        ),
+        Paragrafo(
+            "Bancos não podem processar pagamentos para essas apostas, só o que for para encerrar e devolver "
+            "dinheiro a quem apostou (art. 14) [{0}].",
+            (("mpv-1394", "Art. 14. Ressalvadas as transações"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "No aplicativo do banco, baixe o limite do Pix para a noite. Entre 20h e 6h há um teto de R$ 1.000,00 "
+            "para pagamentos a outras pessoas físicas [{0}], e um aumento que você pedir só vale depois de pelo "
+            "menos 24 horas (Resolução BCB 142/2021, art. 2º) [{1}].",
+            (
+                ("bcb-142", "I - limite máximo de R$1.000,00"),
+                ("bcb-142", "II - prazo mínimo de vinte e quatro horas"),
+            ),
+            essencial=False,
+        ),
+        Paragrafo(
+            "A autoexclusão valia para as casas autorizadas, que perderam a autorização com a medida (art. 4º) [{0}]. "
+            "Hoje a proteção está em bloquear no banco e no celular e em pedir apoio.",
+            (("mpv-1394", "Art. 4º As concessões"),),
+            essencial=False,
+        ),
+        Paragrafo("No celular, apague os aplicativos e atalhos de aposta.", essencial=False),
+        Paragrafo(
+            "Nas redes sociais, deixe de seguir quem divulga apostas, não clique nem compartilhe essas publicações e "
+            "marque que não tem interesse [{0}].",
+            (("sus-apostas", "A campanha também recomenda medidas"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "O SUS atende de graça e com sigilo pelo aplicativo Meu SUS Digital, você e quem convive com você [{0}].",
+            (("sus-apostas", "Desde março deste ano, o SUS oferece atendimento remoto"),),
+            essencial=False,
+        ),
+        Paragrafo("No PANDORA, ligue a Pausa Noturna na aba Guardião.", essencial=False),
+    ),
+)
+
+_CRITERIOS_DE_INVESTIMENTO: Secao = (
+    "DE ONDE VÊM OS CRITÉRIOS",
+    (
+        Paragrafo(
+            "Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM "
+            "19/2021, art. 2º) [{0}]. Por isso explico as classes e os critérios, sem apontar produto nem banco.",
+            (("cvm-19", "A consultoria de valores mobiliários é atividade privativa"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [{0}]. Para a "
+            "reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [{1}].",
+            (
+                ("bcb-caderno", "LIQUIDEZ Significa"),
+                ("bcb-caderno", "Dica: aplique sua reserva de emergência"),
+            ),
+        ),
+        Paragrafo(
+            "Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [{0}].",
+            (("investidor-titulos-publicos", "Por serem garantidos pelo Tesouro Nacional"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "O FGC cobre até R$ 250 mil por CPF e por instituição em títulos bancários, com teto de R$ 1 milhão a "
+            "cada quatro anos [{0}].",
+            (("investidor-titulos-bancarios", "O FGC funciona como um mecanismo"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "O Tesouro Selic é pós-fixado: acompanha a taxa Selic e oscila pouco no dia a dia [{0}].",
+            (("investidor-titulos-publicos", "Tesouro Selic: É o título"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "No Tesouro Direto, o resgate pedido antes das 13h passou a ser pago no mesmo dia, em condições normais "
+            "de mercado (notícia de 2021) [{0}].",
+            (("tesouro-resgate-d0", "A partir de hoje (13)"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Liquidez alta, risco baixo e rendimento alto nunca vêm juntos numa instituição séria. Se alguém "
+            "prometer os três, desconfie [{0}].",
+            (("bcb-caderno", "Liquidez alta, risco baixo"),),
+            essencial=False,
+        ),
+    ),
+)
+
+# --- Promessa de ganho -------------------------------------------------------------------------------
+
+_RE_TAXA_PROMETIDA = re.compile(
+    r"(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?|um)\s*(?:%|por\s*cento)\s*"
+    r"(?:de\s+(?:lucro|retorno|ganho|rendimento|juros)\s+)?(?:ao|por|a\s+cada|todo|no)\s+(dia|semana|mes)\b"
+)
+_RE_FALA_DE_GANHO = re.compile(
+    r"\b(?:promet\w+|lucr\w+|retorno|rende|rendem|render|rendendo|rendimentos?|ganho|ganhar|ganha|garantid[oa]s?)\b"
+)
+_RE_CUSTO_DE_DIVIDA = re.compile(
+    r"\b(?:rotativo|cart(?:ao|oes)|emprestimos?|dividas?|cheque\s+especial|consignado|financiamento|faturas?|"
+    r"parcelas?|multa|mora|atraso|cobr\w+)\b"
+)
+_PERIODOS = {"dia": (365, "ao dia"), "semana": (52, "por semana"), "mes": (12, "ao mês")}
+_PISO_SEM_SELIC = 30.0
+"""Sem a Selic, só uma promessa acima disto (% ao ano) é tratada como ganho alto."""
+
+
+def _numero(valor: float, casas: int = 0) -> str:
+    return f"{valor:,.{casas}f}".replace(",", "@").replace(".", ",").replace("@", ".")
+
+
+def _reais(valor: float) -> str:
+    return f"R$ {_numero(valor, 2)}"
+
+
+def _prazo(meses: int) -> str:
+    anos, resto = divmod(meses, 12)
+    if resto or not anos:
+        return f"{meses} {'mês' if meses == 1 else 'meses'}"
+    return f"{anos} {'ano' if anos == 1 else 'anos'}"
+
+
+def promessa_de_ganho(consulta: str, selic: TaxaReferencia | None) -> Secao | None:
+    """A taxa prometida, posta em um ano e comparada com a Selic. None quando não há promessa alta."""
+    norm = _normalizar_texto(consulta)
+    achado = _RE_TAXA_PROMETIDA.search(norm)
+    if not achado or not _RE_FALA_DE_GANHO.search(norm) or _RE_CUSTO_DE_DIVIDA.search(norm):
+        return None
+    taxa = 1.0 if achado.group(1) == "um" else float(achado.group(1).replace(",", "."))
+    vezes, periodo = _PERIODOS[achado.group(2)]
+    anual = ((1 + taxa / 100) ** vezes - 1) * 100
+    selic_anual = selic.valor if selic and selic.unidade == "% a.a." and selic.valor > 0 else None
+    if anual <= (2 * selic_anual if selic_anual else _PISO_SEM_SELIC):
+        return None
+    escrita = _numero(taxa, 0 if taxa == int(taxa) else 2)
+    texto = f"Prometer {escrita}% {periodo}, somando ganho sobre ganho, é o mesmo que {_numero(anual)}% ao ano."
+    if selic_anual:
+        texto += (
+            f" A Selic, a taxa básica de juros do país, está em {_numero(selic_anual, 2)}% ao ano "
+            f"(ref. {selic.referencia}): a promessa é {_numero(anual / selic_anual)} vezes isso."
+        )
+    return (
+        "PROMESSA DE GANHO COMPARADA À SELIC",
+        (
+            Paragrafo(texto, essencial=False),
+            Paragrafo(
+                "Rendimento alto, sem risco e com o dinheiro disponível não existe em instituição séria [{0}].",
+                (("bcb-caderno", "Liquidez alta, risco baixo"),),
+                essencial=False,
+            ),
+            Paragrafo(
+                "Promessa assim é o formato de pirâmide e de golpe: não envie dinheiro e guarde as mensagens.",
+                essencial=False,
+            ),
+        ),
+    )
+
+
+# --- Simulação ---------------------------------------------------------------------------------------
+
+
+def simulacao(s: SimulacaoContexto) -> tuple[Secao, str]:
+    """A seção com os números calculados pela API e a versão falada dela."""
+    partes = []
+    if s.aporte_mensal:
+        partes.append(f"{_reais(s.aporte_mensal)} no fim de cada mês")
+    if s.valor_inicial:
+        partes.append(f"{_reais(s.valor_inicial)} de início")
+    linhas = [f"Com {' e '.join(partes) or 'o valor informado'}, mantendo as taxas de hoje:"]
+    cenarios = sorted(s.cenarios, key=lambda c: c.meses)
+    for c in cenarios:
+        linhas.append(f"Em {_prazo(c.meses)}, você deposita {_reais(c.aportado)}.")
+        for classe in c.classes:
+            texto = f"{_prazo(c.meses)} · {classe.nome}: {_reais(classe.liquido)} líquidos"
+            if classe.poder_de_compra is not None:
+                texto += f", que valem {_reais(classe.poder_de_compra)} em dinheiro de hoje"
+            linhas.append(f"{texto}.")
+    if s.inflacao_anual_pct is not None:
+        linhas.append(f"A inflação usada é o IPCA dos últimos 12 meses ({_numero(s.inflacao_anual_pct, 2)}%).")
+    paragrafos = [Paragrafo(linha, essencial=False) for linha in linhas]
+
+    maior = cenarios[-1]
+    poupanca = next((c for c in maior.classes if c.classe == "poupanca"), None)
+    outras = [c for c in maior.classes if c.classe != "poupanca"]
+    if poupanca:
+        paragrafos += [
+            Paragrafo(
+                "A poupança segue uma regra própria: com a Selic acima de 8,5% ao ano, rende 0,5% ao mês mais a TR; "
+                "abaixo disso, 70% da Selic mais a TR [{0}].",
+                (("investidor-titulos-bancarios", "Rentabilidade: O rendimento é definido por lei"),),
+                essencial=False,
+            ),
+            Paragrafo(
+                "Ela não paga Imposto de Renda; um CDB paga, com alíquota que cai com o tempo [{0}].",
+                (("investidor-titulos-bancarios", "Diferente da poupança, aqui incide"),),
+                essencial=False,
+            ),
+        ]
+        if outras:
+            melhor = max(outras, key=lambda c: c.liquido)
+            diferenca = melhor.liquido - poupanca.liquido
+            if diferenca > 0:
+                texto = (
+                    f"Com as taxas de hoje, em {_prazo(maior.meses)} a poupança termina com {_reais(diferenca)} a "
+                    f"menos que {melhor.nome}, mesmo descontado o imposto desta."
+                )
+            else:
+                texto = (
+                    f"Com as taxas de hoje, em {_prazo(maior.meses)} a poupança não termina atrás: fica "
+                    f"{_reais(-diferenca)} à frente de {melhor.nome}, já descontado o imposto."
+                )
+            paragrafos.append(Paragrafo(texto, essencial=False))
+    paragrafos += [
+        Paragrafo(
+            "Siglas: Selic é a taxa básica de juros do país; CDI é a taxa dos empréstimos entre bancos, que anda "
+            "junto da Selic; IPCA é o índice oficial da inflação; IR é o Imposto de Renda.",
+            essencial=False,
+        ),
+        Paragrafo(
+            "É conteúdo educativo sobre classes gerais, não recomendação de investimento. As taxas mudam, e a conta "
+            "não inclui IOF, taxas de custódia ou de administração nem a TR.",
+            essencial=False,
+        ),
+    ]
+    falado = ", ".join(f"{c.nome} {_reais(c.liquido)}" for c in maior.classes)
+    resumo = f"Em {_prazo(maior.meses)}, depositando {_reais(maior.aportado)}, líquido: {falado}. É só uma simulação."
+    return ("SIMULAÇÃO COM AS TAXAS DE HOJE", tuple(paragrafos)), resumo
+
+
+# --- Montagem ----------------------------------------------------------------------------------------
+
+_RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
+
+
+def _crise_com_apostas(estado: EstadoMultiagente, consulta: str) -> bool:
+    if not (detectar_sinais_crise(consulta) or "crise" in estado.intencoes_detectadas):
+        return False
+    if "bets" in estado.intencoes_detectadas:
+        return True
+    apostas = estado.contexto.apostas if estado.contexto else None
+    tem_historico = bool(apostas and apostas.total_apostado > 0) or any(t.is_bet for t in estado.transacoes)
+    return tem_historico and bool(_RE_PERDA_DE_CONTROLE.search(_normalizar_texto(consulta)))
+
+
+def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[list[tuple[str, str]], list[Citacao], str]:
+    """As seções fixas que a conversa pede, as citações delas e a versão falada (se houver)."""
+    secoes: list[Secao] = []
+    resumo = ""
+    crise = detectar_sinais_crise(consulta) or "crise" in estado.intencoes_detectadas
+    if _crise_com_apostas(estado, consulta):
+        secoes.append(_PROTECAO_DAS_APOSTAS)
+    # Em crise, nada de investimento: só o apoio e a proteção.
+    if not crise:
+        selic = estado.contexto.taxas.get("432") if estado.contexto else None
+        if promessa := promessa_de_ganho(consulta, selic):
+            secoes.append(promessa)
+        if estado.contexto and estado.contexto.simulacao:
+            secao, resumo = simulacao(estado.contexto.simulacao)
+            secoes.append(secao)
+        if detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
+            secoes.append(_CRITERIOS_DE_INVESTIMENTO)
+    if not secoes:
+        return [], [], ""
+    prontas, citacoes = secoes_com_fonte(registros, secoes)
+    return prontas, citacoes, resumo

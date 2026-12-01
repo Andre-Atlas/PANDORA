@@ -415,6 +415,24 @@
       "sha256_texto": "363fb0a2081b32d507824821d6054453df1a68f3f2cdb408f9f73040252f67a1",
       "coletado_em": "2026-12-01T05:57:47Z"
     },
+    "investidor-titulos-bancarios": {
+      "url": "https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-bancarios",
+      "verificado_em": "2026-12-01T09:12:48Z",
+      "etag": "W/\"51a26-joj8wkJN0tVDujej6qRtR6cyGZo:dtagent10349261020121938a+TA:dtagent10349261020121938a+TA\"",
+      "sha256_bruto": "7df8e1f7ed23630588ed0e8d5cf6236b5691f0169fe1680d94e42d4a590cbc98",
+      "bytes": 335389,
+      "sha256_texto": "46810caa6ff22fac9bd6edefadaf8996e3909dfd299e5399cd393c508764cd80",
+      "coletado_em": "2026-12-01T09:12:48Z"
+    },
+    "investidor-titulos-publicos": {
+      "url": "https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-publicos",
+      "verificado_em": "2026-12-01T09:12:48Z",
+      "etag": "W/\"4cd01-EHQDRmUNMcqENL1SHMffNGYJtPM:dtagent10349261020121938a+TA:dtagent10349261020121938a+TA\"",
+      "sha256_bruto": "89e3a880dd1aa8131774ba287b7ab7a94c2cfdaf5e677421de9b44d1ce309237",
+      "bytes": 315637,
+      "sha256_texto": "db95a4b41d60d7c535e015d9eea836ab541e712bd0666655436ae0d095243d1d",
+      "coletado_em": "2026-12-01T09:12:48Z"
+    },
     "lei-10741": {
       "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.741.htm",
       "verificado_em": "2026-12-01T05:57:41Z",
@@ -678,6 +696,15 @@
       "bytes": 155876,
       "sha256_texto": "8af578e80df7c40df0fad6c146c347e1967147f8bd063afadfe77d0f31298585",
       "coletado_em": "2026-12-01T05:57:50Z"
+    },
+    "tesouro-resgate-d0": {
+      "url": "https://www.gov.br/tesouronacional/pt-br/noticias/tesouro-direto-passa-a-ter-resgate-no-mesmo-dia",
+      "verificado_em": "2026-12-01T09:12:49Z",
+      "etag": "W/\"902d8-zy/94Ew7btFHvTT/h7XHW3/AOMY:dtagent10349261020121938a+TA:dtagent10349261020121938a+TA\"",
+      "sha256_bruto": "1412b27a6b8b2cc2e8ac4605c5922b97f29f2046e7cb3b38664aff79fe5d167e",
+      "bytes": 591567,
+      "sha256_texto": "05578c3e6b9a8cb5756db7284ff376bfdd11f68be8a7a25e2108161634c34cb7",
+      "coletado_em": "2026-12-01T09:12:49Z"
     },
     "tjsp-manual": {
       "url": "https://www.tjsp.jus.br/Download/Conciliacao/Manual-Superindividamento.pdf",
