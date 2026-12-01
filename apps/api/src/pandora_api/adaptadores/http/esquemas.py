@@ -14,6 +14,7 @@ from pandora_api.dominio.calendario import TipoDeMudanca
 from pandora_api.dominio.casal import MAXIMO_DE_METAS, SituacaoDoPainel
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
+from pandora_api.dominio.cuidado import TAMANHO_DA_DICA, Item, MotivoDoAlerta, SituacaoDoAcesso
 from pandora_api.dominio.decisoes import TipoDeDecisao
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.espera import Decisao, SituacaoDaEspera, TipoDeEspera
@@ -1762,3 +1763,152 @@ class ConferenciaDeLojaSaida(Esquema):
     cnpj_consultado: str | None
     """O que saiu para a consulta pública: só o CNPJ e o domínio."""
     dominio_consultado: str | None
+
+
+# --- Cuidado de uma pessoa idosa (RF16) ------------------------------------
+
+
+class ConviteDeCuidadoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    seu_nome: str = Field(min_length=1, max_length=TAMANHO_DO_NOME)
+    nome_da_cuidadora: str = Field(min_length=1, max_length=TAMANHO_DO_NOME)
+    itens: list[Item] = Field(min_length=1, max_length=4, description="O que a cuidadora vai ver.")
+
+
+class ItensDeCuidadoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    itens: list[Item] = Field(min_length=1, max_length=4)
+
+
+class PalavraDaFamiliaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    combinada: bool
+    dica: str | None = Field(None, max_length=TAMANHO_DA_DICA, description="Um lembrete. Nunca a palavra.")
+
+
+class ItemQueAparece(Esquema):
+    item: Item
+    texto: str
+
+
+class AcessoDadoSaida(Esquema):
+    id: UUID
+    nome_da_cuidadora: str
+    seu_nome: str
+    itens: list[Item]
+    aceito: bool
+    convite_expira_em: datetime | None
+    palavra_combinada: bool
+    dica: str | None
+
+
+class AcessoRecebidoSaida(Esquema):
+    id: UUID
+    nome_da_titular: str
+    itens: list[Item]
+
+
+class AcessosDeCuidadoSaida(Esquema):
+    consentimento_ativo: bool
+    aparece: list[ItemQueAparece]
+    nao_aparece: str
+    dados: list[AcessoDadoSaida] = Field(description="Quem pode ver a sua conta, e convites ainda abertos.")
+    recebidos: list[AcessoRecebidoSaida] = Field(description="As contas que você pode ver como cuidadora.")
+
+
+class ConviteDeCuidadoCriado(Esquema):
+    acessos: AcessosDeCuidadoSaida
+    codigo: str = Field(description="Só aparece agora.")
+
+
+class ConviteDeCuidadoPrevia(Esquema):
+    de: str
+    para: str
+    aparece: list[ItemQueAparece]
+    nao_aparece: str
+
+
+class DescontoRecorrenteSaida(Esquema):
+    descricao: str
+    valor_centavos: int = Field(description="Por mês.")
+    meses: int
+    desde: date
+    ate: date
+    total_centavos: int
+
+
+class AlertaDePixSaida(Esquema):
+    data: date
+    hora: str
+    valor_centavos: int
+    motivos: list[MotivoDoAlerta]
+
+
+class PainelDoCuidadoSaida(Esquema):
+    situacao: SituacaoDoAcesso
+    nome_da_titular: str
+    itens: list[Item]
+    sem_dados: bool = Field(description="A titular ainda não enviou um extrato.")
+    mes: str | None = Field(description="O último mês fechado.")
+    renda_centavos: int | None
+    gastos_centavos: int | None
+    essencial_centavos: int | None
+    descontos: list[DescontoRecorrenteSaida]
+    alertas: list[AlertaDePixSaida]
+    palavra_combinada: bool
+    dica: str | None
+    calculo: Calculo | None
+
+
+class LancamentoDoCuidadoSaida(Esquema):
+    id: UUID
+    data: date
+    descricao: str
+    valor_centavos: int = Field(description="Positivo: o que saiu.")
+    do_cuidado: bool
+
+
+class MarcaDeCuidadoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    do_cuidado: bool
+
+
+class LinhaDeCustoSaida(Esquema):
+    id: UUID
+    data: date
+    descricao: str
+    valor_centavos: int
+
+
+class MesDeCustoSaida(Esquema):
+    mes: str
+    total_centavos: int
+
+
+class CustosDoCuidadoSaida(Esquema):
+    desde: date
+    ate: date
+    linhas: list[LinhaDeCustoSaida]
+    por_mes: list[MesDeCustoSaida]
+    total_centavos: int
+    media_mensal_centavos: int
+    calculo: Calculo
+
+
+class RelatorioDeCustosEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    pessoas: int = Field(ge=2, le=10, description="Quantas pessoas dividem, contando quem pagou.")
+    cuidado_de: str | None = Field(None, max_length=TAMANHO_DO_NOME)
+
+
+class RelatorioDeCustosSaida(Esquema):
+    pessoas: int
+    parte_centavos: int
+    cada_outra_repassa_centavos: int
+    texto: str = Field(description="Para copiar e levar à conversa em família.")
+    custos: CustosDoCuidadoSaida

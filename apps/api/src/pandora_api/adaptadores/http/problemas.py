@@ -72,6 +72,7 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.JaEContato, 409, "ja-e-contato", "Você já é contato desta pessoa."),
         (erros.JaHaPainel, 409, "ja-ha-painel", "Você já está num painel. Saia dele antes de entrar em outro."),
         (erros.PainelNaoEncontrado, 404, "painel-nao-encontrado", "Painel não encontrado."),
+        (erros.DelegacaoNaoEncontrada, 404, "delegacao-nao-encontrada", "Acesso não encontrado."),
         (erros.RegistroNaoEncontrado, 404, "registro-nao-encontrado", "Registro não encontrado."),
     ]
     for classe, status, codigo, titulo in tabela:

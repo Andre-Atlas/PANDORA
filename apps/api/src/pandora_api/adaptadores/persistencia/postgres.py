@@ -16,6 +16,7 @@ from psycopg_pool import ConnectionPool
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.casal import Casal
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
+from pandora_api.dominio.cuidado import Delegacao, Item
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
 from pandora_api.dominio.espera import CompraEmEspera, Decisao, TipoDeEspera
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
@@ -593,6 +594,63 @@ class CasaisPostgres(_TabelaDaPessoa):
             con.execute(
                 "DELETE FROM paineis_do_casal WHERE convidante_id = %s OR convidado_id = %s", (usuario_id, usuario_id)
             )
+
+
+class DelegacoesPostgres(_TabelaDaPessoa):
+    tabela, tipo, colunas = "delegacoes_de_cuidado", Delegacao, _colunas(Delegacao)
+
+    def _para_o_banco(self, campo: str, valor):
+        return [str(i) for i in valor] if campo == "itens" else super()._para_o_banco(campo, valor)
+
+    def _de_linha(self, linha: dict) -> Delegacao:
+        return Delegacao(**{**linha, "itens": tuple(Item(i) for i in linha["itens"])})
+
+    def por_id(self, delegacao_id: UUID) -> Delegacao | None:
+        return next(iter(self._buscar("id = %s", (delegacao_id,))), None)
+
+    def por_codigo(self, codigo_hash: str) -> Delegacao | None:
+        return next(iter(self._buscar("codigo_hash = %s", (codigo_hash,))), None)
+
+    def da_titular(self, usuario_id: UUID) -> list[Delegacao]:
+        return self._buscar("titular_id = %s", (usuario_id,))
+
+    def da_cuidadora(self, usuario_id: UUID) -> list[Delegacao]:
+        return self._buscar("cuidadora_id = %s", (usuario_id,))
+
+    def remover(self, delegacao_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM delegacoes_de_cuidado WHERE id = %s", (delegacao_id,))
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "DELETE FROM delegacoes_de_cuidado WHERE titular_id = %s OR cuidadora_id = %s",
+                (usuario_id, usuario_id),
+            )
+
+
+class CustosDoCuidadoPostgres(_TabelaDaPessoa):
+    tabela = "custos_do_cuidado"
+
+    def marcar(self, usuario_id: UUID, transacao_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "INSERT INTO custos_do_cuidado (usuario_id, transacao_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                (usuario_id, transacao_id),
+            )
+
+    def desmarcar(self, usuario_id: UUID, transacao_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "DELETE FROM custos_do_cuidado WHERE usuario_id = %s AND transacao_id = %s", (usuario_id, transacao_id)
+            )
+
+    def marcadas(self, usuario_id: UUID) -> set[UUID]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                "SELECT transacao_id FROM custos_do_cuidado WHERE usuario_id = %s", (usuario_id,)
+            ).fetchall()
+        return {linha["transacao_id"] for linha in linhas}
 
 
 class VinculosPostgres(_TabelaDaPessoa):

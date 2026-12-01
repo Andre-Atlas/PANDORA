@@ -224,6 +224,23 @@ test("a trilha abre uma lição com fontes", async () => {
   await expect(page.getByRole("link", { name: /Ler/ }).first()).toBeVisible();
 });
 
+test("cuidar de alguém: marcar uma saída soma o custo e o convite pede autorização própria", async () => {
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: /Cuidar de alguém/ }).click();
+  await expect(page.getByRole("heading", { name: "Cuidar de alguém" })).toBeVisible();
+  await expect(page.getByText(/Marque abaixo o que foi gasto com o cuidado/)).toBeVisible();
+
+  const saidas = page.getByRole("list", { name: "Saídas recentes" });
+  // A marca só vale depois que a API responde, então o clique não pode esperar a caixa mudar sozinho.
+  await saidas.getByRole("checkbox").first().click();
+  await expect(page.getByText(/por mês, em média/)).toBeVisible();
+  await expect(page.getByText(/Total de R\$\s.* em \d (mês|meses)/)).toBeVisible();
+
+  await page.getByRole("radio", { name: "Quem cuida de mim" }).click();
+  await expect(page.getByText("Ninguém vê a sua conta sem a sua autorização.")).toBeVisible();
+  await expect(page.getByText("Convidar quem cuida de mim")).toHaveCount(0);
+});
+
 test("conta: números, revogação do consentimento e exclusão de tudo", async () => {
   await page.goto("/inicio/conta");
   await page.getByLabel("Saldo na conta hoje (R$)").fill("350,00");

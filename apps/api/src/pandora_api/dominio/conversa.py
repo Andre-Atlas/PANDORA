@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from pandora_api.dominio.antecipacao import Antecipacao
 from pandora_api.dominio.apostas import ResumoDeApostas
 from pandora_api.dominio.cartao import SimulacaoDoMinimo
+from pandora_api.dominio.cuidado import CustosDoCuidado, DescontoRecorrente
 from pandora_api.dominio.divida import DividaAnalisada, Serie
 from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
 from pandora_api.dominio.folego import Folego
@@ -74,6 +76,27 @@ class SimulacaoPedida:
 
 
 @dataclass(frozen=True)
+class DescontosNaConversa:
+    """Descontos que se repetem no benefício, de quem pergunta ou de quem ela cuida (só se a titular mostra)."""
+
+    de: str | None
+    """`None` quando é a conta de quem pergunta; senão, o nome de quem ela cuida."""
+    descontos: tuple[DescontoRecorrente, ...]
+
+    @property
+    def mensal_centavos(self) -> int:
+        return sum(d.valor_centavos for d in self.descontos)
+
+    @property
+    def total_centavos(self) -> int:
+        return sum(d.total_centavos for d in self.descontos)
+
+    @property
+    def meses(self) -> int:
+        return max((d.meses for d in self.descontos), default=0)
+
+
+@dataclass(frozen=True)
 class ContextoDaPessoa:
     """Os números de quem pergunta, já calculados pelos motores. Quem responde só os repete (RNF03).
 
@@ -97,6 +120,17 @@ class ContextoDaPessoa:
     folego: Folego | None = None
     folego_sem_dados: bool = False
     """Perguntou quanto tempo o dinheiro dura e falta saber quanto há ou quanto custa o mês."""
+    cuidado: CustosDoCuidado | None = None
+    """O que a pessoa marcou como custo do cuidado de alguém, quando a mensagem pergunta quanto custa."""
+    cuidado_sem_marcas: bool = False
+    descontos: DescontosNaConversa | None = None
+    """Descontos no benefício, quando a mensagem fala deles e a conta (ou a delegação) os mostra."""
+    palavra_da_familia: bool | None = None
+    """A família combinou uma palavra (o app não a guarda). Só vai quando alguém pede dinheiro em nome de outro."""
+    dica_da_palavra: str | None = None
+    antecipacao: Antecipacao | None = None
+    antecipacao_sem_divida: bool = False
+    """Perguntou como sair do parcelamento e não há dívida parcelada cadastrada."""
     """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
 
     @property

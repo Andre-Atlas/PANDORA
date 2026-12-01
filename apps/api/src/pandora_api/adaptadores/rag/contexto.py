@@ -7,9 +7,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from pandora_api.dominio.antecipacao import Antecipacao, Cenario
 from pandora_api.dominio.apostas import ResumoDeApostas
 from pandora_api.dominio.cartao import SimulacaoDoMinimo
-from pandora_api.dominio.conversa import ContextoDaPessoa, SimulacaoPedida
+from pandora_api.dominio.conversa import ContextoDaPessoa, DescontosNaConversa, SimulacaoPedida
+from pandora_api.dominio.cuidado import CustosDoCuidado
 from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
 from pandora_api.dominio.folego import Folego
 from pandora_api.dominio.plano import PlanoCalculado
@@ -64,7 +66,69 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
         corpo["folego"] = _folego(contexto.folego)
     if contexto.folego_sem_dados:
         corpo["folego_sem_dados"] = True
+    if contexto.cuidado is not None:
+        corpo["cuidado"] = _cuidado(contexto.cuidado)
+    if contexto.cuidado_sem_marcas:
+        corpo["cuidado_sem_marcas"] = True
+    if contexto.descontos is not None:
+        corpo["descontos"] = _descontos(contexto.descontos)
+    if contexto.palavra_da_familia is not None:
+        corpo["palavra_da_familia"] = {"combinada": contexto.palavra_da_familia, "dica": contexto.dica_da_palavra}
+    if contexto.antecipacao is not None:
+        corpo["antecipacao"] = _antecipacao(contexto.antecipacao)
+    if contexto.antecipacao_sem_divida:
+        corpo["antecipacao_sem_divida"] = True
     return corpo
+
+
+def _cuidado(c: CustosDoCuidado) -> dict:
+    return {
+        "total": _reais(c.total_centavos),
+        "media_mensal": _reais(c.media_mensal_centavos),
+        "meses": len(c.por_mes),
+        "lancamentos": len(c.linhas),
+        "por_mes": [{"mes": m.mes, "total": _reais(m.total_centavos)} for m in c.por_mes],
+    }
+
+
+def _descontos(d: DescontosNaConversa) -> dict:
+    return {
+        "de": d.de,
+        "mensal": _reais(d.mensal_centavos),
+        "total": _reais(d.total_centavos),
+        "meses": d.meses,
+        "itens": [
+            {
+                "descricao": x.descricao[:80],
+                "valor": _reais(x.valor_centavos),
+                "meses": x.meses,
+                "total": _reais(x.total_centavos),
+            }
+            for x in d.descontos
+        ],
+    }
+
+
+def _cenario(c: Cenario) -> dict:
+    return {"meses": c.meses, "juros": _reais(c.juros_centavos), "pago": _reais(c.pago_centavos)}
+
+
+def _antecipacao(a: Antecipacao) -> dict:
+    economia = a.juros_economizados_centavos
+    return {
+        "credor": a.credor,
+        "saldo": _reais(a.saldo_centavos),
+        "parcela": _reais(a.parcela_centavos),
+        "juros_mensal_pct": float(a.taxa_mensal_percentual),
+        "taxa_informada": a.taxa_informada,
+        "como_esta": _cenario(a.como_esta),
+        "com_antecipacao": None if a.com_antecipacao is None else _cenario(a.com_antecipacao),
+        "extra_mensal": _reais(a.extra_mensal_centavos),
+        "valor_unico": _reais(a.valor_unico_centavos),
+        "economia_juros": None if economia is None else _reais(economia),
+        "meses_a_menos": a.meses_a_menos,
+        "a_cada_100": _cenario(a.a_cada_100),
+    }
 
 
 def _folego(f: Folego) -> dict:

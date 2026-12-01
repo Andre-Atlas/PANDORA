@@ -11,6 +11,7 @@ import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { ResumoDaSemana } from "@/components/ResumoDaSemana";
 import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
+import { LinkCuidado } from "@/components/cuidado/LinkCuidado";
 import { LinkTransicao } from "@/components/transicao/LinkTransicao";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
 import { CATEGORIAS, NOME_DA_CATEGORIA } from "@/lib/api/categorias";
@@ -144,6 +145,7 @@ export function Inicio() {
           onClick={() => router.push(ROTA_METAS)}
         />
         <LinkTransicao />
+        <LinkCuidado />
         <LinkCartao
           icone="pessoas"
           titulo="Minha conta e dados"

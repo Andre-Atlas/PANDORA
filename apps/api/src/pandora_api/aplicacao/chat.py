@@ -7,6 +7,13 @@ from uuid import UUID
 from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.pessoa import Reserva
+from pandora_api.dominio.antecipacao import (
+    Antecipacao,
+    escolher_divida,
+    pedido_de_antecipacao,
+    pergunta_de_antecipacao,
+    simular_antecipacao,
+)
 from pandora_api.dominio.cartao import (
     SERIE_DO_ROTATIVO,
     PedidoDeMinimo,
@@ -16,6 +23,11 @@ from pandora_api.dominio.cartao import (
 )
 from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, SimulacaoPedida, TipoDeAnexo
 from pandora_api.dominio.crise import detecta_crise
+from pandora_api.dominio.cuidado import (
+    pedido_de_dinheiro_em_nome_de_alguem,
+    pergunta_de_custo_do_cuidado,
+    pergunta_de_desconto_no_beneficio,
+)
 from pandora_api.dominio.erros import (
     AssistenteIndisponivel,
     DadosInsuficientes,
@@ -49,6 +61,13 @@ def _trocar(contexto: ContextoDaPessoa) -> Troca | None:
         return simular_troca(contexto.dividas, PedidoDeTroca())
     except DadosInsuficientes:
         return None
+
+
+def _antecipar(contexto: ContextoDaPessoa, mensagem: str) -> Antecipacao | None:
+    """Só com a dívida parcelada mais cara que a conversa já pode ver e com o que a própria mensagem traz."""
+    pedido = pedido_de_antecipacao(mensagem)
+    escolhida = escolher_divida(contexto.dividas) if pedido else None
+    return simular_antecipacao(escolhida, pedido) if pedido and escolhida else None
 
 
 def _pagando_o_minimo(contexto: ContextoDaPessoa, pedido: PedidoDeMinimo | None) -> SimulacaoDoMinimo | None:
@@ -118,6 +137,13 @@ class Chat:
         minimo = pedido_de_minimo(texto)
         pede_folego = pergunta_de_folego(texto)
         folego = self._contexto.folego(usuario_id) if pede_folego else None
+        pede_custo = pergunta_de_custo_do_cuidado(texto)
+        custos = self._contexto.custos_do_cuidado(usuario_id) if pede_custo else None
+        pede_descontos = pergunta_de_desconto_no_beneficio(texto)
+        descontos = self._contexto.descontos_no_beneficio(usuario_id) if pede_descontos else None
+        pede_palavra = pedido_de_dinheiro_em_nome_de_alguem(texto)
+        palavra, dica = self._contexto.palavra_da_familia(usuario_id) if pede_palavra else (None, None)
+        antecipacao = _antecipar(contexto, texto)
         return replace(
             contexto,
             simulacao=self._simular(pedido_de_simulacao(texto)),
@@ -126,6 +152,13 @@ class Chat:
             minimo_sem_valor=minimo is not None and minimo.fatura_centavos is None,
             folego=folego,
             folego_sem_dados=pede_folego and folego is None,
+            cuidado=custos,
+            cuidado_sem_marcas=pede_custo and custos is None,
+            descontos=descontos,
+            palavra_da_familia=palavra,
+            dica_da_palavra=dica,
+            antecipacao=antecipacao,
+            antecipacao_sem_divida=pergunta_de_antecipacao(texto) and antecipacao is None,
         )
 
     def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:

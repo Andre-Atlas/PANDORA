@@ -93,6 +93,10 @@ class Diagnostico:
     def hoje(self) -> date:
         return self._relogio.agora().astimezone(FUSO_DA_PESSOA).date()
 
+    def historico(self, usuario_id: UUID) -> list[Transacao]:
+        """Os lançamentos da própria pessoa, dos últimos meses."""
+        return self._historico(usuario_id)
+
     def orcamento(self, usuario_id: UUID) -> Orcamento | None:
         return self._orcamento(usuario_id, self._historico(usuario_id))
 

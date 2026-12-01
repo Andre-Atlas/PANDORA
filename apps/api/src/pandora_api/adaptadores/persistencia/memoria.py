@@ -270,6 +270,50 @@ class CasaisEmMemoria:
             self.remover(casal.id)
 
 
+class DelegacoesEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict = {}
+
+    def salvar(self, delegacao) -> None:
+        self.dados[delegacao.id] = delegacao
+
+    def por_id(self, delegacao_id: UUID):
+        return self.dados.get(delegacao_id)
+
+    def por_codigo(self, codigo_hash: str):
+        return next((d for d in self.dados.values() if d.codigo_hash == codigo_hash), None)
+
+    def da_titular(self, usuario_id: UUID) -> list:
+        return [d for d in self.dados.values() if d.titular_id == usuario_id]
+
+    def da_cuidadora(self, usuario_id: UUID) -> list:
+        return [d for d in self.dados.values() if d.cuidadora_id == usuario_id]
+
+    def remover(self, delegacao_id: UUID) -> None:
+        self.dados.pop(delegacao_id, None)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        for d in [*self.da_titular(usuario_id), *self.da_cuidadora(usuario_id)]:
+            self.remover(d.id)
+
+
+class CustosDoCuidadoEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict[UUID, set[UUID]] = {}
+
+    def marcar(self, usuario_id: UUID, transacao_id: UUID) -> None:
+        self.dados.setdefault(usuario_id, set()).add(transacao_id)
+
+    def desmarcar(self, usuario_id: UUID, transacao_id: UUID) -> None:
+        self.dados.get(usuario_id, set()).discard(transacao_id)
+
+    def marcadas(self, usuario_id: UUID) -> set[UUID]:
+        return set(self.dados.get(usuario_id, set()))
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        self.dados.pop(usuario_id, None)
+
+
 class VinculosEmMemoria:
     def __init__(self) -> None:
         self.dados: dict = {}

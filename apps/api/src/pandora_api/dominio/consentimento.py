@@ -17,6 +17,8 @@ class Finalidade(StrEnum):
     """Guardar como a pessoa se sentiu: dado sensível, usado só para ela mesma (RF15)."""
     PAINEL_DO_CASAL = "painel_do_casal"
     """Mostrar a outra pessoa as metas escolhidas e o saldo previsto somado, nunca os gastos (RF16)."""
+    CUIDADO_DELEGADO = "cuidado_delegado"
+    """Mostrar a uma cuidadora, só para leitura, o essencial escolhido da conta de uma pessoa idosa (RF16)."""
 
 
 @dataclass(frozen=True)

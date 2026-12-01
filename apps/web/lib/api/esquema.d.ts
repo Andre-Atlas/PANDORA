@@ -1251,6 +1251,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cuidado/acessos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quem vê a minha conta e de quem eu cuido (RF16)
+         * @description A cuidadora só lê o que a titular escolheu: nenhum lançamento, e nada se move em nome dela.
+         */
+        get: operations["obter_acessos"];
+        put?: never;
+        /**
+         * Convidar uma cuidadora
+         * @description Pede consentimento para `cuidado_delegado`. Devolve um código de uso único, válido por 7 dias, que a titular entrega à cuidadora. Um convite novo troca o anterior.
+         */
+        post: operations["convidar_cuidadora"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/convites/consulta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ver o que o convite mostra, antes de aceitar
+         * @description Código errado, vencido ou usado dá a mesma resposta.
+         */
+        post: operations["consultar_convite_de_cuidado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/convites/aceite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar ser cuidadora
+         * @description Pede consentimento para `cuidado_delegado`.
+         */
+        post: operations["aceitar_cuidado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/acessos/{acesso_id}/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mudar o que a cuidadora vê */
+        put: operations["mudar_itens"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/palavra": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Registrar que a família combinou uma palavra contra pedidos de dinheiro
+         * @description O app não guarda a palavra, só que ela existe e uma dica escolhida pela titular.
+         */
+        put: operations["combinar_palavra"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/acessos/{acesso_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Encerrar o acesso ou cancelar o convite
+         * @description Vale para a titular e para a cuidadora: o acesso some para as duas.
+         */
+        delete: operations["encerrar_acesso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/acessos/{acesso_id}/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Painel da cuidadora: só o essencial que a titular escolheu
+         * @description Só leitura. Sem o consentimento de uma das duas, ou sem o da titular para ler o extrato, vem pausado.
+         */
+        get: operations["obter_painel_do_cuidado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/lancamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saídas recentes para marcar o que é custo do cuidado */
+        get: operations["listar_lancamentos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/lancamentos/{transacao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marcar ou desmarcar um lançamento como custo do cuidado */
+        put: operations["marcar_lancamento"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/custos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quanto custa o cuidado: os lançamentos marcados nos últimos meses */
+        get: operations["obter_custos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuidado/relatorio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relatório para dividir os custos com a família
+         * @description Texto neutro, com cada lançamento, o total e a divisão em partes iguais. Nada é guardado nem enviado.
+         */
+        post: operations["montar_relatorio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/perfil": {
         parameters: {
             query?: never;
@@ -1535,12 +1747,79 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcessoDadoSaida */
+        AcessoDadoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome Da Cuidadora */
+            nome_da_cuidadora: string;
+            /** Seu Nome */
+            seu_nome: string;
+            /** Itens */
+            itens: components["schemas"]["Item"][];
+            /** Aceito */
+            aceito: boolean;
+            /** Convite Expira Em */
+            convite_expira_em: string | null;
+            /** Palavra Combinada */
+            palavra_combinada: boolean;
+            /** Dica */
+            dica: string | null;
+        };
+        /** AcessoRecebidoSaida */
+        AcessoRecebidoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome Da Titular */
+            nome_da_titular: string;
+            /** Itens */
+            itens: components["schemas"]["Item"][];
+        };
+        /** AcessosDeCuidadoSaida */
+        AcessosDeCuidadoSaida: {
+            /** Consentimento Ativo */
+            consentimento_ativo: boolean;
+            /** Aparece */
+            aparece: components["schemas"]["ItemQueAparece"][];
+            /** Nao Aparece */
+            nao_aparece: string;
+            /**
+             * Dados
+             * @description Quem pode ver a sua conta, e convites ainda abertos.
+             */
+            dados: components["schemas"]["AcessoDadoSaida"][];
+            /**
+             * Recebidos
+             * @description As contas que você pode ver como cuidadora.
+             */
+            recebidos: components["schemas"]["AcessoRecebidoSaida"][];
+        };
         /** AjusteEntrada */
         AjusteEntrada: {
             /** Descricao */
             descricao: string;
             /** Economia Centavos */
             economia_centavos: number;
+        };
+        /** AlertaDePixSaida */
+        AlertaDePixSaida: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Hora */
+            hora: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Motivos */
+            motivos: components["schemas"]["MotivoDoAlerta"][];
         };
         /** AlertaDivida */
         AlertaDivida: {
@@ -2509,6 +2788,38 @@ export interface components {
              */
             codigo: string;
         };
+        /** ConviteDeCuidadoCriado */
+        ConviteDeCuidadoCriado: {
+            acessos: components["schemas"]["AcessosDeCuidadoSaida"];
+            /**
+             * Codigo
+             * @description Só aparece agora.
+             */
+            codigo: string;
+        };
+        /** ConviteDeCuidadoEntrada */
+        ConviteDeCuidadoEntrada: {
+            /** Seu Nome */
+            seu_nome: string;
+            /** Nome Da Cuidadora */
+            nome_da_cuidadora: string;
+            /**
+             * Itens
+             * @description O que a cuidadora vai ver.
+             */
+            itens: components["schemas"]["Item"][];
+        };
+        /** ConviteDeCuidadoPrevia */
+        ConviteDeCuidadoPrevia: {
+            /** De */
+            de: string;
+            /** Para */
+            para: string;
+            /** Aparece */
+            aparece: components["schemas"]["ItemQueAparece"][];
+            /** Nao Aparece */
+            nao_aparece: string;
+        };
         /** ConviteDoCasalCriado */
         ConviteDoCasalCriado: {
             painel: components["schemas"]["PainelDoCasalSaida"];
@@ -2595,6 +2906,28 @@ export interface components {
             /** Por Dia No Vermelho Centavos */
             por_dia_no_vermelho_centavos: number;
         };
+        /** CustosDoCuidadoSaida */
+        CustosDoCuidadoSaida: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            /** Linhas */
+            linhas: components["schemas"]["LinhaDeCustoSaida"][];
+            /** Por Mes */
+            por_mes: components["schemas"]["MesDeCustoSaida"][];
+            /** Total Centavos */
+            total_centavos: number;
+            /** Media Mensal Centavos */
+            media_mensal_centavos: number;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** DadosDaTransicaoSaida */
         DadosDaTransicaoSaida: {
             /**
@@ -2653,6 +2986,30 @@ export interface components {
             nivel: string;
             /** Meses Para Completar */
             meses_para_completar: number | null;
+        };
+        /** DescontoRecorrenteSaida */
+        DescontoRecorrenteSaida: {
+            /** Descricao */
+            descricao: string;
+            /**
+             * Valor Centavos
+             * @description Por mês.
+             */
+            valor_centavos: number;
+            /** Meses */
+            meses: number;
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            /** Total Centavos */
+            total_centavos: number;
         };
         /** DiaDaSemanaSaida */
         DiaDaSemanaSaida: {
@@ -3057,7 +3414,7 @@ export interface components {
          * @description Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I).
          * @enum {string}
          */
-        Finalidade: "diagnostico_financeiro" | "contato_de_confianca" | "diario_de_humor" | "painel_do_casal";
+        Finalidade: "diagnostico_financeiro" | "contato_de_confianca" | "diario_de_humor" | "painel_do_casal" | "cuidado_delegado";
         /** FolegoEntrada */
         FolegoEntrada: {
             /** Caixa Centavos */
@@ -3211,6 +3568,11 @@ export interface components {
             semana: components["schemas"]["SemanaDeComprasSaida"] | null;
             calculo: components["schemas"]["Calculo"];
         };
+        /**
+         * Item
+         * @enum {string}
+         */
+        Item: "renda" | "gastos" | "descontos" | "pix";
         /** ItemDaRescisaoSaida */
         ItemDaRescisaoSaida: {
             /** Codigo */
@@ -3253,6 +3615,17 @@ export interface components {
             /** Pagamento Primeiro Mes Centavos */
             pagamento_primeiro_mes_centavos: number;
         };
+        /** ItemQueAparece */
+        ItemQueAparece: {
+            item: components["schemas"]["Item"];
+            /** Texto */
+            texto: string;
+        };
+        /** ItensDeCuidadoEntrada */
+        ItensDeCuidadoEntrada: {
+            /** Itens */
+            itens: components["schemas"]["Item"][];
+        };
         /** JurosPagosSaida */
         JurosPagosSaida: {
             /** Meses */
@@ -3294,6 +3667,28 @@ export interface components {
             pontuacao: number;
             /** Motivos */
             motivos: string[];
+        };
+        /** LancamentoDoCuidadoSaida */
+        LancamentoDoCuidadoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Descricao */
+            descricao: string;
+            /**
+             * Valor Centavos
+             * @description Positivo: o que saiu.
+             */
+            valor_centavos: number;
+            /** Do Cuidado */
+            do_cuidado: boolean;
         };
         /** LancamentoRecorrente */
         LancamentoRecorrente: {
@@ -3350,6 +3745,28 @@ export interface components {
             /** Perguntas */
             perguntas: string[];
         };
+        /** LinhaDeCustoSaida */
+        LinhaDeCustoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+        };
+        /** MarcaDeCuidadoEntrada */
+        MarcaDeCuidadoEntrada: {
+            /** Do Cuidado */
+            do_cuidado: boolean;
+        };
         /** MatrizSaida */
         MatrizSaida: {
             /** Meses Hoje */
@@ -3395,6 +3812,13 @@ export interface components {
             premios_centavos: number;
             /** Perda Centavos */
             perda_centavos: number;
+        };
+        /** MesDeCustoSaida */
+        MesDeCustoSaida: {
+            /** Mes */
+            mes: string;
+            /** Total Centavos */
+            total_centavos: number;
         };
         /** MesDoFolegoSaida */
         MesDoFolegoSaida: {
@@ -3581,6 +4005,11 @@ export interface components {
          * @enum {string}
          */
         Modalidade: "rotativo_cartao" | "cheque_especial" | "credito_pessoal" | "consignado_inss" | "consignado" | "financiamento" | "financiamento_imovel" | "servico_essencial" | "informal" | "outra";
+        /**
+         * MotivoDoAlerta
+         * @enum {string}
+         */
+        MotivoDoAlerta: "noite" | "valor_alto";
         /** MovimentoSaida */
         MovimentoSaida: {
             /** Descricao */
@@ -3779,6 +4208,49 @@ export interface components {
              */
             sem_saldo: string[];
             calculo: components["schemas"]["Calculo"] | null;
+        };
+        /** PainelDoCuidadoSaida */
+        PainelDoCuidadoSaida: {
+            situacao: components["schemas"]["SituacaoDoAcesso"];
+            /** Nome Da Titular */
+            nome_da_titular: string;
+            /** Itens */
+            itens: components["schemas"]["Item"][];
+            /**
+             * Sem Dados
+             * @description A titular ainda não enviou um extrato.
+             */
+            sem_dados: boolean;
+            /**
+             * Mes
+             * @description O último mês fechado.
+             */
+            mes: string | null;
+            /** Renda Centavos */
+            renda_centavos: number | null;
+            /** Gastos Centavos */
+            gastos_centavos: number | null;
+            /** Essencial Centavos */
+            essencial_centavos: number | null;
+            /** Descontos */
+            descontos: components["schemas"]["DescontoRecorrenteSaida"][];
+            /** Alertas */
+            alertas: components["schemas"]["AlertaDePixSaida"][];
+            /** Palavra Combinada */
+            palavra_combinada: boolean;
+            /** Dica */
+            dica: string | null;
+            calculo: components["schemas"]["Calculo"] | null;
+        };
+        /** PalavraDaFamiliaEntrada */
+        PalavraDaFamiliaEntrada: {
+            /** Combinada */
+            combinada: boolean;
+            /**
+             * Dica
+             * @description Um lembrete. Nunca a palavra.
+             */
+            dica?: string | null;
         };
         /** ParagrafoSaida */
         ParagrafoSaida: {
@@ -4279,6 +4751,31 @@ export interface components {
              */
             registrado_em: string;
         };
+        /** RelatorioDeCustosEntrada */
+        RelatorioDeCustosEntrada: {
+            /**
+             * Pessoas
+             * @description Quantas pessoas dividem, contando quem pagou.
+             */
+            pessoas: number;
+            /** Cuidado De */
+            cuidado_de?: string | null;
+        };
+        /** RelatorioDeCustosSaida */
+        RelatorioDeCustosSaida: {
+            /** Pessoas */
+            pessoas: number;
+            /** Parte Centavos */
+            parte_centavos: number;
+            /** Cada Outra Repassa Centavos */
+            cada_outra_repassa_centavos: number;
+            /**
+             * Texto
+             * @description Para copiar e levar à conversa em família.
+             */
+            texto: string;
+            custos: components["schemas"]["CustosDoCuidadoSaida"];
+        };
         /** ReservaSaida */
         ReservaSaida: {
             /** Guardado Centavos */
@@ -4733,6 +5230,11 @@ export interface components {
          * @enum {string}
          */
         SituacaoDaEspera: "esperando" | "liberada" | "comprada" | "desistida";
+        /**
+         * SituacaoDoAcesso
+         * @enum {string}
+         */
+        SituacaoDoAcesso: "ativo" | "pausado";
         /** SituacaoDoCalendarioSaida */
         SituacaoDoCalendarioSaida: {
             /** Contas */
@@ -8945,6 +9447,658 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_acessos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcessosDeCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    convidar_cuidadora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConviteDeCuidadoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteDeCuidadoCriado"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    consultar_convite_de_cuidado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteDeCuidadoPrevia"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aceitar_cuidado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcessosDeCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mudar_itens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acesso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItensDeCuidadoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcessosDeCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    combinar_palavra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PalavraDaFamiliaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcessosDeCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    encerrar_acesso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acesso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_painel_do_cuidado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acesso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDoCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_lancamentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LancamentoDoCuidadoSaida"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    marcar_lancamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transacao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcaDeCuidadoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustosDoCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_custos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustosDoCuidadoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    montar_relatorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelatorioDeCustosEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioDeCustosSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

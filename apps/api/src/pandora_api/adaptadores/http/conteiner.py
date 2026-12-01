@@ -14,6 +14,7 @@ from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
 from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
+from pandora_api.aplicacao.cuidado import AcessoDaCuidadora, CustosDoCuidadoDaPessoa
 from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.diario import Diario
 from pandora_api.aplicacao.dividas import Dividas
@@ -53,6 +54,8 @@ from pandora_api.portas.repositorios import (
     RepositorioCasais,
     RepositorioConexoes,
     RepositorioConsentimentos,
+    RepositorioCustosDoCuidado,
+    RepositorioDelegacoes,
     RepositorioDiario,
     RepositorioDividas,
     RepositorioEsperas,
@@ -93,6 +96,8 @@ class Conteiner:
     contatos: Contatos
     diario: Diario
     casal: PainelDoCasal
+    cuidadora: AcessoDaCuidadora
+    custos_do_cuidado: CustosDoCuidadoDaPessoa
     loja: VerificadorDeLoja
     transicao: Transicao
     relogio: Relogio
@@ -132,6 +137,8 @@ class Apoio:
     avisos: RepositorioAvisos
     diario: RepositorioDiario
     casais: RepositorioCasais
+    delegacoes: RepositorioDelegacoes
+    custos_do_cuidado: RepositorioCustosDoCuidado
 
 
 @dataclass(frozen=True)
@@ -193,6 +200,10 @@ def montar(
     metas = Metas(motores.metas, casos_consentimento, relogio)
     reserva = Reserva(diagnostico, motores.perfis, motores.taxas)
     contatos = Contatos(apoio.vinculos, apoio.avisos, casos_consentimento, relogio)
+    cuidadora = AcessoDaCuidadora(apoio.delegacoes, diagnostico, casos_consentimento, relogio)
+    custos_do_cuidado = CustosDoCuidadoDaPessoa(
+        apoio.custos_do_cuidado, financeiro.transacoes, diagnostico, casos_consentimento
+    )
     return Conteiner(
         contas=Contas(usuarios, sessoes, hasher, relogio, duracao_sessao),
         consentimentos=casos_consentimento,
@@ -206,6 +217,8 @@ def montar(
                 apoio.vinculos,
                 apoio.diario,
                 apoio.casais,
+                apoio.delegacoes,
+                apoio.custos_do_cuidado,
                 motores.dividas,
                 motores.perfis,
                 motores.travas,
@@ -221,7 +234,9 @@ def montar(
         ),
         chat=Chat(
             assistente,
-            ContextoDaConversa(diagnostico, dividas, motores.taxas, casos_consentimento),
+            ContextoDaConversa(
+                diagnostico, dividas, motores.taxas, casos_consentimento, cuidadora, custos_do_cuidado
+            ),
             reserva,
             contatos,
         ),
@@ -264,6 +279,8 @@ def montar(
             relogio,
         ),
         casal=PainelDoCasal(apoio.casais, metas, diagnostico, casos_consentimento, relogio),
+        cuidadora=cuidadora,
+        custos_do_cuidado=custos_do_cuidado,
         loja=VerificadorDeLoja(motores.lojas, assistente, relogio),
         transicao=Transicao(financeiro.documentos, diagnostico, casos_consentimento),
         relogio=relogio,

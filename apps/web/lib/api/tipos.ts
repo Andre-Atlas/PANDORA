@@ -103,6 +103,16 @@ export type ConvitePrevia = Esquemas["ConvitePrevia"];
 export type PedidoDeAjuda = Esquemas["PedidoDeAjudaSaida"];
 export type AvisoDoContato = Esquemas["AvisoDoContato"];
 export type TipoAviso = Esquemas["TipoAviso"];
+
+export type AcessosDeCuidado = Esquemas["AcessosDeCuidadoSaida"];
+export type AcessoDadoDeCuidado = Esquemas["AcessoDadoSaida"];
+export type ConviteDeCuidadoCriado = Esquemas["ConviteDeCuidadoCriado"];
+export type ConviteDeCuidadoPrevia = Esquemas["ConviteDeCuidadoPrevia"];
+export type ItemDoCuidado = Esquemas["Item"];
+export type PainelDoCuidado = Esquemas["PainelDoCuidadoSaida"];
+export type LancamentoDoCuidado = Esquemas["LancamentoDoCuidadoSaida"];
+export type CustosDoCuidado = Esquemas["CustosDoCuidadoSaida"];
+export type RelatorioDeCustos = Esquemas["RelatorioDeCustosSaida"];
 export type Diario = Esquemas["DiarioSaida"];
 export type RegistroDeHumor = Esquemas["RegistroDeHumorSaida"];
 export type CausaDoHumor = Esquemas["CausaDoHumor"];

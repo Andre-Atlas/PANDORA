@@ -1,6 +1,8 @@
 """Textos fixos que acompanham a crise, a trava da CVM, a promessa de ganho e a simulação."""
 import base64
+import json
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pymupdf
@@ -10,6 +12,8 @@ from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 
 from pandora_rag.agents import secoes_fixas
 from pandora_rag.agents.models import (
+    AntecipacaoContexto,
+    ContextoPessoa,
     EstadoMultiagente,
     FolegoContexto,
     MinimoContexto,
@@ -32,6 +36,16 @@ def registro(fonte, texto):
     )
 
 
+ANTECIPACAO = {
+    "credor": "Parcelamento da fatura", "saldo": 5200.0, "parcela": 690.0, "juros_mensal_pct": 8.0,
+    "taxa_informada": True,
+    "como_esta": {"meses": 12, "juros": 3080.0, "pago": 8280.0},
+    "com_antecipacao": {"meses": 6, "juros": 1250.0, "pago": 6450.0},
+    "extra_mensal": 310.0, "valor_unico": 1100.0, "economia_juros": 1830.0, "meses_a_menos": 6,
+    "a_cada_100": {"meses": 11, "juros": 2700.0, "pago": 7900.0},
+}
+
+
 def _acervo():
     """Um registro por trecho que os textos fixos citam."""
     todas = [
@@ -39,6 +53,12 @@ def _acervo():
         *secoes_fixas._CRITERIOS_DE_INVESTIMENTO[1],
         *secoes_fixas._EMPRESTIMO_INFORMAL[1],
         *secoes_fixas._LOJA_FALSA[1],
+        *secoes_fixas._CEAF,
+        *secoes_fixas._APOIO_AO_CUIDADOR,
+        *secoes_fixas.descontos_no_beneficio(None)[0][1],
+        *secoes_fixas.pedido_de_dinheiro_por_telefone("inss", None)[0][1],
+        *secoes_fixas.antecipacao(AntecipacaoContexto.model_validate(ANTECIPACAO))[0][1],
+        *secoes_fixas.apoio_formal_ao_cuidado()[1],
         Paragrafo("", (("lei-14690", "§ 1º Se os limites referidos no caput deste artigo não forem aprovados"),)),
         Paragrafo("", (("investidor-titulos-bancarios", "Rentabilidade: O rendimento é definido por lei"),)),
         Paragrafo("", (("investidor-titulos-bancarios", "Diferente da poupança, aqui incide"),)),
@@ -504,3 +524,211 @@ def test_em_crise_nao_ha_comparacao_de_decisoes():
     titulos, *_ = montar(consulta, ("crise",), {"folego": FOLEGO})
 
     assert "COMPARE ANTES DE DECIDIR" not in titulos and "QUANTO TEMPO O DINHEIRO DURA" not in titulos
+
+
+# --- Persona 10: cuidar de uma pessoa idosa --------------------------------------------------------------
+
+DESCONTOS = {
+    "de": "Dona Lurdes", "mensal": 137.5, "total": 1100.0, "meses": 8,
+    "itens": [
+        {"descricao": "RESERVA DE MARGEM RMC BANCO AZUL", "valor": 92.5, "meses": 8, "total": 740.0},
+        {"descricao": "CONTRIBUICAO ASSOCIATIVA", "valor": 45.0, "meses": 8, "total": 360.0},
+    ],
+}
+
+
+def test_os_descontos_do_beneficio_vem_com_os_passos_e_as_fontes_do_inss():
+    consulta = "Descobri descontos no benefício da minha mãe que ninguém pediu. O que faço?"
+
+    titulos, texto, citacoes, resumo = montar(consulta, (), {"descontos": DESCONTOS})
+
+    assert titulos == ["DESCONTOS NO BENEFÍCIO"]
+    assert "Na conta de Dona Lurdes, repetem-se por 8 meses" in texto
+    assert "RESERVA DE MARGEM RMC BANCO AZUL (R$ 92,50) e CONTRIBUICAO ASSOCIATIVA (R$ 45,00)" in texto
+    assert "Somam R$ 137,50 por mês e R$ 1.100,00 até agora" in texto
+    assert "quem sabe se foi autorizado é a titular" in texto
+    for passo in ("Meu INSS", "135", "cancelamento", "cópia do contrato", "bloqueie o benefício", "consumidor.gov.br"):
+        assert passo.lower() in texto.lower()
+    assert set(fontes(citacoes)) == {"inss-consignacao", "inss-bloqueio-consignado"}
+    assert "R$ 137,50 por mês" in resumo
+
+
+def test_sem_numeros_os_descontos_ainda_trazem_os_passos():
+    titulos, texto, _, resumo = montar("Vi um desconto na minha pensão que não reconheço")
+
+    assert titulos == ["DESCONTOS NO BENEFÍCIO"] and "repetem-se" not in texto and "Meu INSS" in texto
+    assert "135" in resumo
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    ["Tem desconto na loja de roupas?", "Quanto é o desconto do boleto pago antes do vencimento?", "Meu benefício atrasou"],
+)
+def test_desconto_ou_beneficio_sozinhos_nao_abrem_a_secao(consulta):
+    assert not montar(consulta)[0]
+
+
+def test_ligacao_do_falso_inss_e_golpe_e_a_resposta_e_curta_e_calma():
+    consulta = "Ligaram do INSS dizendo que minha pensão vai ser cortada se eu não fizer um Pix. É verdade?"
+
+    titulos, texto, citacoes, resumo = montar(consulta)
+
+    assert titulos == ["NÃO FAÇA O PIX"]
+    assert texto.startswith("- É golpe. Desligue o telefone agora e não faça nenhum Pix.")
+    assert "ligue você mesma para o 135" in texto and "senha do Gov.br" in texto and "MED" in texto
+    assert "Combinem em família uma palavra" in texto, "sem palavra combinada, ensina a combinar"
+    assert set(fontes(citacoes)) == {"inss-consignacao", "bcb-142"}
+    assert resumo == "É golpe. Desligue o telefone e não faça nenhum Pix. Para conferir, ligue você mesma para o 135."
+
+
+def test_com_a_palavra_da_familia_a_resposta_manda_pedir_por_ela_e_traz_a_dica():
+    consulta = "Ligaram do INSS dizendo que minha pensão vai ser cortada se eu não fizer um Pix"
+
+    _, texto, _, _ = montar(consulta, (), {"palavra_da_familia": {"combinada": True, "dica": "o cachorro da vovó"}})
+
+    assert "Peça a palavra que a família combinou" in texto and "“o cachorro da vovó”" in texto
+    assert "Combinem em família" not in texto
+
+
+def test_pedido_urgente_em_nome_de_alguem_manda_desligar_e_ligar_de_volta():
+    consulta = "Uma moça ligou dizendo que é minha filha e pediu um Pix urgente. O que eu faço?"
+
+    titulos, texto, _, resumo = montar(consulta, (), {"palavra_da_familia": {"combinada": True}})
+
+    assert titulos == ["NÃO FAÇA O PIX"] and texto.startswith("- Pare. Não faça o Pix agora")
+    assert "Peça a palavra" in texto and "ligue de volta para o número que você já tem" in texto
+    assert "falsa" not in texto and resumo.startswith("Pare.")
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Quero fazer um Pix hoje para pagar o mercado",
+        "Meu filho pediu um Pix de R$ 20 para o lanche",
+        "Recebi uma mensagem do banco sobre minha fatura",
+        "O INSS depositou minha aposentadoria hoje",
+    ],
+)
+def test_conversa_comum_sobre_pix_ou_inss_nao_vira_alerta_de_golpe(consulta):
+    assert not montar(consulta)[0]
+
+
+CUIDADO = {
+    "total": 4650.0, "media_mensal": 1550.0, "meses": 3, "lancamentos": 9,
+    "por_mes": [{"mes": "2026-09", "total": 1550.0}, {"mes": "2026-10", "total": 1550.0}, {"mes": "2026-11", "total": 1550.0}],
+}
+
+
+def test_o_custo_do_cuidado_soma_o_que_foi_marcado_e_mostra_o_que_o_sus_pode_cobrir():
+    consulta = "Quanto custa cuidar da minha mãe e como eu saio do parcelamento do cartão?"
+
+    titulos, texto, citacoes, resumo = montar(consulta, (), {"cuidado": CUIDADO, "antecipacao": ANTECIPACAO})
+
+    assert titulos == ["QUANTO CUSTA CUIDAR", "SAIR DO PARCELAMENTO"]
+    assert "Você marcou 9 lançamentos" in texto and "R$ 4.650,00 em 3 meses" in texto
+    assert "média de R$ 1.550,00 por mês (set/2026: R$ 1.550,00, out/2026: R$ 1.550,00 e nov/2026: R$ 1.550,00)" in texto
+    assert "Componente Especializado da Assistência Farmacêutica (CEAF)" in texto and "donepezila" in texto
+    assert "confirme na Secretaria de Saúde do seu estado" in texto
+    assert "atenção psicossocial" in texto and "CRAS" in texto
+    assert {"sus-alzheimer", "sus-ceaf-faq", "cdc"} <= set(fontes(citacoes))
+    assert resumo.startswith("Antecipando, você economiza R$ 1.830,00")
+
+
+def test_sem_marcas_o_custo_do_cuidado_diz_como_marcar_e_ainda_traz_o_sus():
+    titulos, texto, citacoes, resumo = montar(
+        "Quanto custa cuidar da minha mãe?", (), {"cuidado_sem_marcas": True}
+    )
+
+    assert titulos == ["QUANTO CUSTA CUIDAR"] and "aba Custos" in texto and "CEAF" in texto
+    assert "sus-ceaf-faq" in fontes(citacoes) and "marque no extrato" in resumo
+
+
+def test_a_antecipacao_compara_a_parcela_com_o_pagamento_a_mais_e_cita_o_cdc():
+    titulos, texto, citacoes, _ = montar(
+        "Posso antecipar as parcelas?", (), {"antecipacao": ANTECIPACAO}
+    )
+
+    assert titulos == ["SAIR DO PARCELAMENTO"]
+    assert "parcela de R$ 690,00" in texto and "saldo de R$ 5.200,00" in texto and "8,00% ao mês" in texto
+    assert "termina em 12 meses, com R$ 3.080,00 de juros" in texto
+    assert "Com R$ 310,00 a mais por mês e R$ 1.100,00 de uma vez, termina em 6 meses" in texto
+    assert "R$ 1.830,00 de juros a menos e 6 meses antes" in texto
+    assert "só entra quando o dinheiro estiver na sua conta" in texto
+    assert fontes(citacoes) == ["cdc"] and "art. 52, § 2º" in texto
+
+
+def test_sem_dinheiro_a_mais_a_antecipacao_mostra_o_efeito_de_cada_cem_reais():
+    sem_extra = ANTECIPACAO | {"com_antecipacao": None, "extra_mensal": 0.0, "valor_unico": 0.0,
+                               "economia_juros": None, "meses_a_menos": None}
+
+    _, texto, _, _ = montar("Como saio do parcelamento?", (), {"antecipacao": sem_extra})
+
+    assert "Cada R$ 100,00 a mais por mês levariam a dívida a 11 meses e poupariam R$ 380,00 de juros" in texto
+    assert "Me diga quanto vai sobrar" in texto
+
+
+def test_sem_divida_cadastrada_a_antecipacao_pede_o_cadastro():
+    titulos, texto, _, _ = montar("Como saio do parcelamento?", (), {"antecipacao_sem_divida": True})
+
+    assert titulos == ["SAIR DO PARCELAMENTO"] and "Abra Dívidas" in texto
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Quero acompanhar a conta da minha mãe com ela sabendo, como faço do jeito certo?",
+        "Preciso de procuração ou curatela para cuidar do dinheiro do meu pai?",
+        "O que é tomada de decisão apoiada?",
+    ],
+)
+def test_acompanhar_a_conta_de_um_parente_cita_a_tomada_de_decisao_apoiada(consulta):
+    titulos, texto, citacoes, _ = montar(consulta)
+
+    assert titulos == ["ACOMPANHAR A CONTA DE QUEM VOCÊ CUIDA"]
+    assert "art. 1.783-A" in texto and "só pode ler" in texto
+    assert fontes(citacoes) == ["codigo-civil"]
+
+
+@pytest.mark.parametrize("consulta", ["Quanto custa cuidar da minha mãe?", "Qual a conta de luz do mês?"])
+def test_outras_perguntas_nao_abrem_a_tomada_de_decisao_apoiada(consulta):
+    assert "ACOMPANHAR A CONTA DE QUEM VOCÊ CUIDA" not in montar(consulta)[0]
+
+
+def test_o_cansaco_de_quem_cuida_recebe_acolhimento_e_rede_de_apoio_sem_dizer_que_e_fraqueza():
+    titulos, texto, citacoes, _ = montar("Estou esgotada cuidando da minha mãe, o que posso fazer?")
+
+    assert titulos == ["QUEM CUIDA TAMBÉM PRECISA DE CUIDADO"]
+    assert "pedir ajuda não é fraqueza" in texto and "CRAS" in texto and "Melhor em Casa" in texto
+    assert set(fontes(citacoes)) == {"sus-alzheimer"}
+
+
+def test_o_apoio_a_quem_cuida_vale_mesmo_em_crise():
+    titulos, *_ = montar("Estou esgotada, não aguento mais cuidar da minha mãe", ("crise",))
+
+    assert titulos == ["QUEM CUIDA TAMBÉM PRECISA DE CUIDADO"]
+
+
+@pytest.mark.parametrize("consulta", ["Estou cansada do trabalho", "Cuidar do cachorro me cansa"])
+def test_cansaco_sem_cuidar_de_alguem_nao_abre_o_apoio(consulta):
+    assert not montar(consulta)[0]
+
+
+def test_o_protocolo_de_crise_de_quem_cuida_nao_manda_para_grupos_de_jogo():
+    from pandora_rag.agents.specialists import BLOCO_PROTOCOLO_CRISE, bloco_de_crise
+
+    cuidadora = bloco_de_crise("Estou esgotada cuidando da minha mãe")
+
+    assert "188" in cuidadora and "Jogadores" not in cuidadora and "CAPS AD" not in cuidadora
+    assert bloco_de_crise("Perdi tudo nas apostas, estou esgotada de cuidar da minha mãe") == BLOCO_PROTOCOLO_CRISE
+    assert bloco_de_crise("Não consigo parar de apostar") == BLOCO_PROTOCOLO_CRISE
+
+
+def test_o_contexto_do_cuidado_que_a_api_envia_e_entendido_inteiro():
+    """O arquivo é gerado e conferido pelos testes da API (`test_conversa_cuidado.py`)."""
+    corpo = json.loads((Path(__file__).parent / "fixtures" / "contexto_cuidado_api.json").read_text(encoding="utf-8"))
+    contexto = ContextoPessoa.model_validate(corpo)
+
+    # Nenhum campo enviado pode ser ignorado em silêncio.
+    assert contexto.model_dump(mode="json", exclude_unset=True) == corpo
+    assert contexto.cuidado.media_mensal == 1550.0 and contexto.descontos.total == 1100.0
+    assert contexto.palavra_da_familia.combinada and contexto.antecipacao.meses_a_menos == 7

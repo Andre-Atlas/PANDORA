@@ -102,6 +102,18 @@ def test_compliance_fail_closed_nao_expoe_rascunho_reprovado(monkeypatch):
     assert "Liquidez Diária" in res.resposta_final
 
 
+def test_quem_cuida_de_alguem_e_esta_esgotado_recebe_o_apoio_sem_cair_no_fail_closed():
+    """O protocolo de crise de quem cuida não traz os grupos de jogo, e o compliance precisa aceitá-lo."""
+    retr, _ = construir_retriever_padrao(usar_reranker=False, preferir_embutido=True)
+    grafo = GrafoPandora(retriever=retr)
+
+    res = grafo.executar("Estou esgotada cuidando da minha mãe, não aguento mais")
+
+    assert res.veredito is not None and res.veredito.aprovado is True and res.veredito.crise_acionada is True
+    assert "188" in res.resposta_final and "pedir ajuda não é fraqueza" in res.resposta_final
+    assert "Jogadores" not in res.resposta_final and "não consegui validar" not in res.resposta_final
+
+
 def test_loop_de_revisao_compliance_corrige_rascunho_que_viola_cvm():
     retr, _ = construir_retriever_padrao(usar_reranker=False, preferir_embutido=True)
     grafo = GrafoPandora(retriever=retr, gateway=GatewayVioladorCVM())

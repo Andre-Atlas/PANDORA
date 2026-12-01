@@ -258,6 +258,71 @@ class FolegoContexto(BaseModel):
     sai_depois: float = Field(ge=0)
 
 
+class MesDeCuidado(BaseModel):
+    mes: str = Field(max_length=7)
+    total: float = Field(ge=0)
+
+
+class CuidadoContexto(BaseModel):
+    """O que a pessoa marcou como custo do cuidado de alguém, somado pela API (RNF03)."""
+
+    total: float = Field(ge=0)
+    media_mensal: float = Field(ge=0)
+    meses: int = Field(ge=1, le=12)
+    lancamentos: int = Field(ge=1)
+    por_mes: list[MesDeCuidado] = Field(default_factory=list, max_length=12)
+
+
+class DescontoDoBeneficio(BaseModel):
+    descricao: str = Field(max_length=80)
+    valor: float = Field(ge=0)
+    meses: int = Field(ge=2)
+    total: float = Field(ge=0)
+
+
+class DescontosContexto(BaseModel):
+    """Descontos que se repetem no benefício, achados pela API no extrato (RNF03)."""
+
+    de: str | None = Field(default=None, max_length=80)
+    """`None`: a conta de quem pergunta. Senão, o nome de quem ela cuida."""
+    mensal: float = Field(ge=0)
+    total: float = Field(ge=0)
+    meses: int = Field(ge=2)
+    itens: list[DescontoDoBeneficio] = Field(min_length=1, max_length=20)
+
+
+class PalavraContexto(BaseModel):
+    """A família combinou uma palavra contra pedidos de dinheiro. O app não a guarda: só a dica."""
+
+    combinada: bool
+    dica: str | None = Field(default=None, max_length=60)
+
+
+class CenarioDeAntecipacao(BaseModel):
+    meses: int | None = Field(default=None, ge=0)
+    """`None`: a parcela não cobre nem os juros."""
+    juros: float = Field(ge=0)
+    pago: float = Field(ge=0)
+
+
+class AntecipacaoContexto(BaseModel):
+    """Antecipar parcelas de uma dívida, calculado pela API com os valores da pergunta (RNF03)."""
+
+    credor: str = Field(max_length=120)
+    saldo: float = Field(gt=0)
+    parcela: float = Field(gt=0)
+    juros_mensal_pct: float = Field(ge=0)
+    taxa_informada: bool = False
+    como_esta: CenarioDeAntecipacao
+    com_antecipacao: CenarioDeAntecipacao | None = None
+    extra_mensal: float = Field(default=0.0, ge=0)
+    valor_unico: float = Field(default=0.0, ge=0)
+    economia_juros: float | None = None
+    meses_a_menos: int | None = None
+    a_cada_100: CenarioDeAntecipacao
+    """O efeito de R$ 100,00 a mais por mês, para quem não disse quanto sobra."""
+
+
 class ContextoPessoa(BaseModel):
     """Dados reais de quem pergunta, enviados por quem chama o grafo. O grafo não busca dados por conta própria.
 
@@ -279,6 +344,12 @@ class ContextoPessoa(BaseModel):
     folego: FolegoContexto | None = None
     folego_sem_dados: bool = False
     """Perguntou quanto tempo o dinheiro dura sem salário e faltam dados para a conta."""
+    cuidado: CuidadoContexto | None = None
+    cuidado_sem_marcas: bool = False
+    descontos: DescontosContexto | None = None
+    palavra_da_familia: PalavraContexto | None = None
+    antecipacao: AntecipacaoContexto | None = None
+    antecipacao_sem_divida: bool = False
 
     @property
     def tem_dados(self) -> bool:

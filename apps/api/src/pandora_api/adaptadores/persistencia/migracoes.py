@@ -299,6 +299,38 @@ PAINEL_DO_CASAL = Migracao(
     ),
 )
 
+CUIDADO_DE_PESSOA_IDOSA = Migracao(
+    10,
+    "cuidado de pessoa idosa",
+    (
+        """
+        CREATE TABLE delegacoes_de_cuidado (
+            id UUID PRIMARY KEY,
+            titular_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            nome_da_titular TEXT NOT NULL,
+            nome_da_cuidadora TEXT NOT NULL,
+            itens TEXT[] NOT NULL,
+            codigo_hash TEXT NOT NULL UNIQUE,
+            criado_em TIMESTAMPTZ NOT NULL,
+            expira_em TIMESTAMPTZ NOT NULL,
+            cuidadora_id UUID REFERENCES usuarios(id) ON DELETE CASCADE,
+            aceito_em TIMESTAMPTZ,
+            palavra_combinada BOOLEAN NOT NULL DEFAULT FALSE,
+            dica TEXT
+        )
+        """,
+        "CREATE INDEX delegacoes_de_cuidado_titular ON delegacoes_de_cuidado (titular_id)",
+        "CREATE INDEX delegacoes_de_cuidado_cuidadora ON delegacoes_de_cuidado (cuidadora_id)",
+        """
+        CREATE TABLE custos_do_cuidado (
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            transacao_id UUID NOT NULL REFERENCES transacoes(id) ON DELETE CASCADE,
+            PRIMARY KEY (usuario_id, transacao_id)
+        )
+        """,
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -309,4 +341,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     ENVELOPES,
     ESPERA_DE_CREDITO,
     PAINEL_DO_CASAL,
+    CUIDADO_DE_PESSOA_IDOSA,
 )

@@ -1,5 +1,6 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
+  AcessosDeCuidado,
   AvisoDoContato,
   Categoria,
   ChequeEspecial,
@@ -22,7 +23,14 @@ import type {
   Contato,
   Contatos,
   Contraproposta,
+  CustosDoCuidado,
+  ItemDoCuidado,
+  LancamentoDoCuidado,
+  PainelDoCuidado,
+  RelatorioDeCustos,
   ConviteCriado,
+  ConviteDeCuidadoCriado,
+  ConviteDeCuidadoPrevia,
   ConviteDoCasalCriado,
   ConviteDoCasalPrevia,
   ConvitePrevia,
@@ -390,6 +398,49 @@ export const listarAvisos = (sinal?: AbortSignal) => pedir<AvisoDoContato[]>("/a
 
 export const marcarAvisoComoLido = (avisoId: string) =>
   pedir<AvisoDoContato>(`/avisos/${id(avisoId)}/leitura`, { method: "POST" });
+
+/* Cuidado de uma pessoa idosa (RF16): quem vê a conta, o painel de quem cuida e o custo do cuidado. */
+
+export const autorizarCuidado = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "cuidado_delegado", versao_termo: VERSAO_TERMO }));
+
+export const obterAcessosDeCuidado = (sinal?: AbortSignal) => pedir<AcessosDeCuidado>("/cuidado/acessos", {}, sinal);
+
+export const convidarCuidadora = (seuNome: string, nomeDaCuidadora: string, itens: ItemDoCuidado[]) =>
+  pedir<ConviteDeCuidadoCriado>(
+    "/cuidado/acessos",
+    post({ seu_nome: seuNome, nome_da_cuidadora: nomeDaCuidadora, itens }),
+  );
+
+export const consultarConviteDeCuidado = (codigo: string) =>
+  pedir<ConviteDeCuidadoPrevia>("/cuidado/convites/consulta", post({ codigo }));
+
+export const aceitarCuidado = (codigo: string) => pedir<AcessosDeCuidado>("/cuidado/convites/aceite", post({ codigo }));
+
+export const mudarItensDoCuidado = (acessoId: string, itens: ItemDoCuidado[]) =>
+  pedir<AcessosDeCuidado>(`/cuidado/acessos/${id(acessoId)}/itens`, { method: "PUT", body: JSON.stringify({ itens }) });
+
+export const combinarPalavra = (combinada: boolean, dica: string | null) =>
+  pedir<AcessosDeCuidado>("/cuidado/palavra", { method: "PUT", body: JSON.stringify({ combinada, dica }) });
+
+export const encerrarAcessoDeCuidado = (acessoId: string) => pedir<void>(`/cuidado/acessos/${id(acessoId)}`, APAGAR);
+
+export const obterPainelDoCuidado = (acessoId: string, sinal?: AbortSignal) =>
+  pedir<PainelDoCuidado>(`/cuidado/acessos/${id(acessoId)}/painel`, {}, sinal);
+
+export const listarLancamentosDoCuidado = (sinal?: AbortSignal) =>
+  pedir<LancamentoDoCuidado[]>("/cuidado/lancamentos", {}, sinal);
+
+export const marcarLancamentoDoCuidado = (transacaoId: string, doCuidado: boolean) =>
+  pedir<CustosDoCuidado>(`/cuidado/lancamentos/${id(transacaoId)}`, {
+    method: "PUT",
+    body: JSON.stringify({ do_cuidado: doCuidado }),
+  });
+
+export const obterCustosDoCuidado = (sinal?: AbortSignal) => pedir<CustosDoCuidado>("/cuidado/custos", {}, sinal);
+
+export const montarRelatorioDeCustos = (pessoas: number, cuidadoDe: string | null) =>
+  pedir<RelatorioDeCustos>("/cuidado/relatorio", post({ pessoas, cuidado_de: cuidadoDe }));
 
 /* Extrato, transações e Raio-X (#72). */
 

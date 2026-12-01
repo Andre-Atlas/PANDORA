@@ -1,0 +1,73 @@
+{
+  "taxas": {},
+  "cuidado": {
+    "total": 4650.0,
+    "media_mensal": 1550.0,
+    "meses": 3,
+    "lancamentos": 1,
+    "por_mes": [
+      {
+        "mes": "2026-09",
+        "total": 1550.0
+      },
+      {
+        "mes": "2026-10",
+        "total": 1550.0
+      },
+      {
+        "mes": "2026-11",
+        "total": 1550.0
+      }
+    ]
+  },
+  "descontos": {
+    "de": "Dona Lurdes",
+    "mensal": 137.5,
+    "total": 1100.0,
+    "meses": 8,
+    "itens": [
+      {
+        "descricao": "RESERVA DE MARGEM RMC BANCO AZUL",
+        "valor": 92.5,
+        "meses": 8,
+        "total": 740.0
+      },
+      {
+        "descricao": "CONTRIBUICAO ASSOCIATIVA",
+        "valor": 45.0,
+        "meses": 8,
+        "total": 360.0
+      }
+    ]
+  },
+  "palavra_da_familia": {
+    "combinada": true,
+    "dica": "o nome do cachorro"
+  },
+  "antecipacao": {
+    "credor": "Parcelamento",
+    "saldo": 5200.0,
+    "parcela": 690.0,
+    "juros_mensal_pct": 8.0,
+    "taxa_informada": true,
+    "como_esta": {
+      "meses": 13,
+      "juros": 3080.3,
+      "pago": 8280.3
+    },
+    "com_antecipacao": {
+      "meses": 6,
+      "juros": 1070.25,
+      "pago": 6270.25
+    },
+    "extra_mensal": 310.0,
+    "valor_unico": 1100.0,
+    "economia_juros": 2010.05,
+    "meses_a_menos": 7,
+    "a_cada_100": {
+      "meses": 10,
+      "juros": 2482.03,
+      "pago": 7682.03
+    }
+  }
+}
