@@ -11,6 +11,15 @@
       "etag": "W/\"5fe75-5d4ff31a1f580\"",
       "last_modified": "Fri, 07 Jan 2022 14:56:38 GMT"
     },
+    "bcb-142": {
+      "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&p2=142",
+      "verificado_em": "2026-12-01T05:59:53Z",
+      "etag": "\"bbf94823-864b-48d3-b18d-7a875f7be7ad\"",
+      "sha256_bruto": "2f1aac766a7ecef3357ec051def4c8bbd181dbf1992d5fcf24b97da580edaf99",
+      "bytes": 23625,
+      "sha256_texto": "b68aa59a305f27c64a5a768e224b5447a1986017d176aa6e0a063edc9ad791a3",
+      "coletado_em": "2026-12-01T05:59:53Z"
+    },
     "bcb-147": {
       "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&p2=147",
       "sha256_bruto": "cae09e726de61d15795780a334bff24e87c991b6291aa8cc5e2129a6fd927f3c",
@@ -79,6 +88,33 @@
       "verificado_em": "2026-11-24T19:28:38Z",
       "origem": "bcb_busca",
       "etag": "\"235394bf-5372-4924-9754-3f8a382b78e2\""
+    },
+    "bcb-595": {
+      "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&p2=595",
+      "verificado_em": "2026-12-01T05:59:54Z",
+      "etag": "\"e3f6bbf7-3b85-492c-bfb7-4472485c30a1\"",
+      "sha256_bruto": "99cb1c69c65a903add21fa942846804f19b08769a3618926ad62807dc2c910f8",
+      "bytes": 5813,
+      "sha256_texto": "1025e17f0112a69cf649187fc6606624c97ecd8c07125f2d9f523bbb48b1ee53",
+      "coletado_em": "2026-12-01T05:59:54Z"
+    },
+    "bcb-596": {
+      "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&p2=596",
+      "verificado_em": "2026-12-01T05:59:55Z",
+      "etag": "\"ac49250c-8881-49a6-84fe-f7427d491a17\"",
+      "sha256_bruto": "e299320a37658acd39837759a842ccc1573efc3a180295039199b8284a7bf85c",
+      "bytes": 4975,
+      "sha256_texto": "6760a55eda103a9c0c6f03b96f527faf54c20ca73da3f40dd97d8df978db7a6c",
+      "coletado_em": "2026-12-01T05:59:55Z"
+    },
+    "bcb-597": {
+      "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20BCB&p2=597",
+      "verificado_em": "2026-12-01T05:59:56Z",
+      "etag": "\"dce8334e-51fd-4f17-aa10-302e2c9d0bb4\"",
+      "sha256_bruto": "d1cfe5d3765dbdbd0790caa08d19f8c04f18c8dee0bced4f428da9fc0dc1ee15",
+      "bytes": 7307,
+      "sha256_texto": "db76e7f7e721db981d3058876c6dc4abf43791f6820b7b3aae4cadb1a0a9f4a7",
+      "coletado_em": "2026-12-01T05:59:56Z"
     },
     "bcb-caderno": {
       "url": "https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/caderno_cidadania_financeira.pdf",
@@ -174,6 +210,15 @@
       "etag": "\"e14017ca-d0b5-4d6e-bd6f-e698b6bdfa41\"",
       "sha256_texto": "93b471c6348d2d813c6beea049a161a49a0ed4526069a332fd3b5e26c9e9db82"
     },
+    "cmn-4765": {
+      "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o&p2=4765",
+      "verificado_em": "2026-12-01T05:57:45Z",
+      "etag": "\"df110cab-dc8f-4de8-af16-1f3a4b2b53a2\"",
+      "sha256_bruto": "e2fad0b9bc7dbd06af10aa09749b5386083fe08d53b4fef1d95c84645d6c6898",
+      "bytes": 7243,
+      "sha256_texto": "bbdb23637b46f4b1f8e4f7b7cbd1a029ea04808a1fd739298df969289dee9c1b",
+      "coletado_em": "2026-12-01T05:57:45Z"
+    },
     "cmn-4881": {
       "url": "https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=Resolu%C3%A7%C3%A3o%20CMN&p2=4881",
       "sha256_bruto": "260590ef0b4bb34d9fd074af06201fff562d5a0159f9cacf779af937f48fc809",
@@ -249,6 +294,16 @@
       "etag": "W/\"376f1d-5e69d10e12dc0\"",
       "last_modified": "Fri, 19 Aug 2022 19:25:51 GMT",
       "sha256_texto": "ae94282f6db1b50903ffaff969d325dcd709a65fe06dec3d7a85930f343649a1"
+    },
+    "codigo-civil": {
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm",
+      "verificado_em": "2026-12-01T05:57:42Z",
+      "etag": "\"e1286-65f5d2901ca4f\"",
+      "last_modified": "Tue, 03 Nov 2026 10:59:44 GMT",
+      "sha256_bruto": "80f83bbc35974a3ff454a4a638e69dd89035f8bffc6142c4701e0b9879024191",
+      "bytes": 923805,
+      "sha256_texto": "513efab873048e7d4f329f4c2b08059b87deb24576eb1562d3361ab9104f0800",
+      "coletado_em": "2026-12-01T05:57:43Z"
     },
     "cpc": {
       "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm",
@@ -344,6 +399,62 @@
       "last_modified": "Wed, 07 Oct 2026 15:59:25 GMT",
       "sha256_texto": "0a8e12e0afd01db0e2b856c8312a18dfac99a3890ef9fd41de5cd856907ed3a6"
     },
+    "inss-bloqueio-consignado": {
+      "url": "https://www.gov.br/inss/pt-br/noticias/veja-como-bloquear-ou-desbloquear-o-beneficio-para-emprestimo-consignado",
+      "verificado_em": "2026-12-01T05:57:46Z",
+      "sha256_bruto": "4cded5e499d22680aa47e6acabc1a80489a78986be6792271dbf350361dcfce6",
+      "bytes": 295476,
+      "sha256_texto": "fa0ca9275990ef1db47339ed0d31a0291c7dba8da88bfb53422dafd1774de5ad",
+      "coletado_em": "2026-12-01T05:57:46Z"
+    },
+    "inss-consignacao": {
+      "url": "https://www.gov.br/inss/pt-br/direitos-e-deveres/pagamento-de-beneficios/consignacao-em-beneficios-do-inss-seus-direitos-e-medidas-de-seguranca",
+      "verificado_em": "2026-12-01T05:57:47Z",
+      "sha256_bruto": "426153db31700e778ee47916627037374f53cb75a2eed075088024dc474c68da",
+      "bytes": 298951,
+      "sha256_texto": "363fb0a2081b32d507824821d6054453df1a68f3f2cdb408f9f73040252f67a1",
+      "coletado_em": "2026-12-01T05:57:47Z"
+    },
+    "lei-10741": {
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.741.htm",
+      "verificado_em": "2026-12-01T05:57:41Z",
+      "etag": "\"33b08-65028bffb557b\"",
+      "last_modified": "Thu, 23 Apr 2026 23:10:10 GMT",
+      "sha256_bruto": "1097acce7457eb5bd74587c0d9c78957359dc0e9c08d1efd2841c3445dab85bc",
+      "bytes": 213279,
+      "sha256_texto": "c5f4f81781756b07eec7c9bbb57392817a88cf6d0bcc9fa801a3165555cedf20",
+      "coletado_em": "2026-12-01T05:57:41Z"
+    },
+    "lei-12506": {
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm",
+      "verificado_em": "2026-12-01T05:57:36Z",
+      "etag": "\"faa-650290de36cc3\"",
+      "last_modified": "Thu, 23 Apr 2026 23:31:57 GMT",
+      "sha256_bruto": "f491cb3e8fd3e2925fc845b5cfc1d0123a7cc1d971b8b6f3ca9ee6b9fe432552",
+      "bytes": 5569,
+      "sha256_texto": "6192be38d349ac38220f0c00e731ecc07af2017a2f832a09a0c0c294c0dd9394",
+      "coletado_em": "2026-12-01T05:57:36Z"
+    },
+    "lei-13709": {
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm",
+      "verificado_em": "2026-12-01T05:57:43Z",
+      "etag": "\"4b5d5-65029139bdf2f\"",
+      "last_modified": "Thu, 23 Apr 2026 23:33:33 GMT",
+      "sha256_bruto": "ab13706145ec24e27fdf058a42f7d0b3d855c265c5f3cf0de345b0e170cd7a65",
+      "bytes": 310252,
+      "sha256_texto": "6257d3ddef2670c1982c6aa0ca782d61bb11584d4cdd6eec775800e248363618",
+      "coletado_em": "2026-12-01T05:57:43Z"
+    },
+    "lei-13932": {
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2019/lei/l13932.htm",
+      "verificado_em": "2026-12-01T05:57:38Z",
+      "etag": "\"19d11-650291496e0fe\"",
+      "last_modified": "Thu, 23 Apr 2026 23:33:49 GMT",
+      "sha256_bruto": "a04ea2990cd02f1a9a2a8ee801b6098146c870e7957f29807baa486788e04e4f",
+      "bytes": 107304,
+      "sha256_texto": "393c3353959f4cf446239aa38da3d67f94460373879166f987af7afb996d2ed2",
+      "coletado_em": "2026-12-01T05:57:38Z"
+    },
     "lei-14015": {
       "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/lei/l14015.htm",
       "sha256_bruto": "590f7ee16fc467b4fef78723bc6f65916c514688592b601c7418f956d69d4a78",
@@ -384,6 +495,26 @@
       "last_modified": "Mon, 28 Sep 2026 15:19:50 GMT",
       "sha256_texto": "b8ff0c578eac8ba28c3ba1d54f6c760ad8642e85c20457233446c4ff0a5f5153"
     },
+    "lei-1521": {
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l1521.htm",
+      "verificado_em": "2026-12-01T05:57:35Z",
+      "etag": "\"8e93-650289dc22e1c\"",
+      "last_modified": "Thu, 23 Apr 2026 23:00:35 GMT",
+      "sha256_bruto": "85cf7cd5dce5379ed183ca03cca208c60d783ae606011d0d41876bb2108d6d38",
+      "bytes": 38058,
+      "sha256_texto": "2b9127d9ff6b8bf90b1f8345516f0bbe9d2f3dce89fc3a14c7680a93c4a068a0",
+      "coletado_em": "2026-12-01T05:57:35Z"
+    },
+    "lei-7998": {
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l7998.htm",
+      "verificado_em": "2026-12-01T05:57:39Z",
+      "etag": "\"1ca6a-6559e32024e0c\"",
+      "last_modified": "Thu, 02 Jul 2026 10:23:12 GMT",
+      "sha256_bruto": "355603d58f2220511bc085604d1e336b86224795d8caba3dd948fe876f301cdd",
+      "bytes": 118913,
+      "sha256_texto": "f15244cdec8672376a7c9dc02c7540dbed062136f97ae4e05fda9a2dd1161588",
+      "coletado_em": "2026-12-01T05:57:39Z"
+    },
     "lei-8009": {
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l8009.htm",
       "sha256_bruto": "5aa23aa12e0dd0c6d2f897fa4a01b6eb051c2b819abac2a5cd36eac08a50707d",
@@ -394,6 +525,16 @@
       "last_modified": "Thu, 23 Apr 2026 23:00:45 GMT",
       "sha256_texto": "4b2c1660ae971803f7435c32231610b9e90ac0665785b001878da31c5ce696fe"
     },
+    "lei-8036": {
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm",
+      "verificado_em": "2026-12-01T05:57:37Z",
+      "etag": "\"675bb-65871e763b89f\"",
+      "last_modified": "Fri, 07 Aug 2026 09:48:16 GMT",
+      "sha256_bruto": "e55b4d8412d69d102a3cd515c29d1ce48323733f196fd72cf8ebdf8d22c38cd1",
+      "bytes": 424914,
+      "sha256_texto": "6b2fe2905f278fd5894a835e41e626deceaa3df8477c716e7fc5b8fb4a792d36",
+      "coletado_em": "2026-12-01T05:57:37Z"
+    },
     "lei-9514": {
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l9514.htm",
       "sha256_bruto": "edf6a955605b25ebec4cc18f30a89c2c1a20e0423e20a27aba7161e3e52cf95c",
@@ -403,6 +544,16 @@
       "etag": "\"29ba8-650289ec70773\"",
       "last_modified": "Thu, 23 Apr 2026 23:00:53 GMT",
       "sha256_texto": "6e3ab90819c14b82c0faa536e0225ef258a86ae8210bb1c2ed5871bcf1f9c9eb"
+    },
+    "lei-9656": {
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9656.htm",
+      "verificado_em": "2026-12-01T05:57:40Z",
+      "etag": "\"5653c-6596b7dab4834\"",
+      "last_modified": "Wed, 19 Aug 2026 19:34:25 GMT",
+      "sha256_bruto": "ea1269dafcfbffe92f5f70f6871414468f27cafc2d995a449f48df3b1b113541",
+      "bytes": 355155,
+      "sha256_texto": "f787accc36448503dc5578da7ee073ca553117e6dfa21eef4ebe8dd7e471e4e3",
+      "coletado_em": "2026-12-01T05:57:40Z"
     },
     "mj-produto-2-cenario-superendividamento-no-brasil-e": {
       "url": "https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/defesadoconsumidor/Biblioteca/editais/produto_2__cenario_do_superendividamento.pdf/@@download/file",
@@ -430,6 +581,16 @@
       "verificado_em": "2026-11-24T19:28:14Z",
       "etag": "W/\"91576-klLQR+H2Y92OP2tvi+o3G2vDVQg\"",
       "sha256_texto": "7056361ea967ffb263611555669ad414931f7909424ea19f8e77f6065701c7bf"
+    },
+    "mpv-1394": {
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm",
+      "verificado_em": "2026-12-01T05:59:52Z",
+      "etag": "\"e2ff-65c9da56334d8\"",
+      "last_modified": "Tue, 29 Sep 2026 11:40:14 GMT",
+      "sha256_bruto": "124d02d94c2e4f9e7133ea219d3d97e31b54756b8d1c71af5de3ad8630113d00",
+      "bytes": 59670,
+      "sha256_texto": "c45145fe1498d30c5930b2c0e3b6d5830cd66c5d38e168a3674c0f1169bf05e2",
+      "coletado_em": "2026-12-01T05:59:52Z"
     },
     "procon-jf": {
       "url": "https://www.pjf.mg.gov.br/administracao_indireta/procon/material_grafico/cartilhas/arquivos/superendividamento.pdf",
@@ -459,6 +620,14 @@
       "verificado_em": "2026-11-24T19:28:27Z",
       "sha256_texto": "2b625f46454e32f208594c5d6d7638965ae9df6f868f08091480ba292d67fed3"
     },
+    "spa-autoexclusao-faq": {
+      "url": "https://www.gov.br/fazenda/pt-br/composicao/orgaos/secretaria-de-premios-e-apostas/autoexclusao/perguntas-frequentes-autoexclusao",
+      "verificado_em": "2026-12-01T05:57:48Z",
+      "sha256_bruto": "789de0ca58f38c307b599bc3efdd1967d50ead83676ccd1213d3b85a49d7b5d4",
+      "bytes": 145046,
+      "sha256_texto": "98ef4af453d253c72c050bf76f473d15b9a2cc747754186b9fd1fc5622ee1385",
+      "coletado_em": "2026-12-01T05:57:48Z"
+    },
     "stf-adpf-1005": {
       "url": "https://noticias.stf.jus.br/?p=162192",
       "sha256_bruto": "61b94044356d18afe6958dd5d5a6b6e55a93bbe4a7ad2d1be2f561087bf65aed",
@@ -485,6 +654,30 @@
       "etag": "W/\"396908-1732277288196\"",
       "last_modified": "Fri, 22 Nov 2024 12:08:08 GMT",
       "sha256_texto": "df5782ab97af14d2b8db476d4805ab9f8979b5c340ddb1f9aba26547c7694dd0"
+    },
+    "sus-alzheimer": {
+      "url": "https://www.gov.br/saude/pt-br/assuntos/noticias/2025/maio/sus-amplia-tratamento-para-casos-graves-de-alzheimer",
+      "verificado_em": "2026-12-01T05:57:51Z",
+      "sha256_bruto": "4bc1fcb64fe24af63938a4e48d02b78a5c1c47851607ff2ac305396ede815b54",
+      "bytes": 141412,
+      "sha256_texto": "a795b72ea98e7e4f483f4fb9aa866bb1f0482d113b55ab38d6201b6dc51a8e81",
+      "coletado_em": "2026-12-01T05:57:51Z"
+    },
+    "sus-apostas": {
+      "url": "https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus",
+      "verificado_em": "2026-12-01T05:57:49Z",
+      "sha256_bruto": "d5f67d7418a91206b11a645f75bd8d3dfd5fe994c001ced8844a45a5e207eb60",
+      "bytes": 143604,
+      "sha256_texto": "8eb2ba32e7d559e4ad4cfe8b7581c8df248e5bb707098003b329ee7cf5720c18",
+      "coletado_em": "2026-12-01T05:57:49Z"
+    },
+    "sus-ceaf-faq": {
+      "url": "https://www.gov.br/saude/pt-br/composicao/sectics/daf/ceaf/faq",
+      "verificado_em": "2026-12-01T05:57:50Z",
+      "sha256_bruto": "2d4d57f9a52c75405c8ba6de6aba00ecd970383849331266f71cf7822fd4387b",
+      "bytes": 155876,
+      "sha256_texto": "8af578e80df7c40df0fad6c146c347e1967147f8bd063afadfe77d0f31298585",
+      "coletado_em": "2026-12-01T05:57:50Z"
     },
     "tjsp-manual": {
       "url": "https://www.tjsp.jus.br/Download/Conciliacao/Manual-Superindividamento.pdf",

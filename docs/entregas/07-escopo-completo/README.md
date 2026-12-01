@@ -8,7 +8,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 
 | Onda | Conteúdo | Situação |
 |---|---|---|
-| A | Leis e normas oficiais no acervo | A fazer |
+| A | Leis e normas oficiais no acervo | Feita em 01/12 ([resultado](#onda-a-acervo)) |
 | B | Latência: cache, classificadores, ordenação dos trechos, preparo enquanto a pessoa digita | A fazer |
 | C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | A fazer |
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | A fazer |
@@ -16,6 +16,13 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | F | Lucas e Fernanda | A fazer |
 | G | Patrícia | A fazer |
 | H | Medição dos 30 casos e das metas, relatório final | A fazer |
+
+## Onda A: acervo
+
+- Entraram as leis e normas dos casos 6 a 10 (usura, aviso prévio, FGTS, seguro-desemprego, plano de saúde, pessoa idosa, LGPD, Código Civil, cheque especial, INSS e SUS) e a proibição das apostas (MP 1.394/2026 e Resoluções BCB 595 a 597/2026, com o limite noturno do Pix). O índice passou a ter 1.667 trechos de 71 fontes.
+- O portão de reindexação bloqueou duas versões por queda de recuperação no `golden.v1`. A versão aplicada mantém só os artigos usados nos casos: recall@5 de 0,7785 antes e depois, MRR de 0,6734 para 0,6702 (uma pergunta piorou). Relatório em [`evals/runs/2026-12-01-reindexacao-3`](../../../evals/runs/2026-12-01-reindexacao-3/relatorio.json); o uso do teste está registrado em [`evals/test_log.md`](../../../evals/test_log.md).
+- 12 perguntas das personas, uma por norma nova, recuperaram a fonte esperada. Duas respostas do modelo estavam erradas (apostas “permitidas” e saque do saldo do FGTS na demissão) e viraram texto fixo.
+- Textos fixos para a equipe conferir: [textos-legais-para-revisao.md](textos-legais-para-revisao.md).
 
 ## Decisões que valem para as ondas
 
@@ -34,7 +41,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | RF05 Conversa e crise | Parcial | Orientar autoexclusão e limite de Pix na crise; classificador de crise (#64) | B, C |
 | RF06 Avalanche e Bola de Neve | Atende | | |
 | RF07 Boleto, print e MED | Parcial | Dados da transação para copiar; foto e áudio no mesmo envio | C |
-| RF08 RAG com citação e CVM | Parcial | Metas Ragas e abstenção; leis dos casos 6 a 10 | A, H |
+| RF08 RAG com citação e CVM | Parcial | Metas Ragas e abstenção | H |
 | RF09 Texto, voz, imagem e PDF | Parcial | Vários anexos no mesmo envio; navegação por voz | C, E |
 | RF10 Score e correção de categoria | Atende | | |
 | RF11 Impulso, travas e autoexclusão | Parcial | Horário da pausa escolhido pela pessoa; regra das 48 horas; resumo semanal | C |

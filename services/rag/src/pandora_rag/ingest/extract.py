@@ -47,11 +47,19 @@ def _descartar_riscados(sopa: BeautifulSoup) -> None:
         tag.decompose()
 
 
+def _titulos_de_sanfona(sopa: BeautifulSoup) -> None:
+    """Nas perguntas frequentes do gov.br a pergunta é um link que abre a resposta. Sem virar bloco,
+    ela se perde e sobra uma resposta sem pergunta."""
+    for tag in sopa.find_all("a", class_="toggle"):
+        tag.name = "h4"
+
+
 def blocos_html(html: str) -> list[str]:
     sopa = BeautifulSoup(html, "lxml")
     for tag in sopa(["script", "style", "noscript", "nav", "header", "footer", "form", "svg", "title"]):
         tag.decompose()
     _descartar_riscados(sopa)
+    _titulos_de_sanfona(sopa)
     for br in sopa.find_all("br"):
         br.replace_with(QUEBRA)
     saida: list[str] = []

@@ -1,4 +1,5 @@
 """Penhora de salário: quando o texto revisado entra, com que fontes, e quando o serviço se abstém."""
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -6,9 +7,11 @@ from fastapi.testclient import TestClient
 from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 
 from pandora_rag.generate.revisadas import (
+    REVISAR_ATE,
     pergunta_sobre_penhora_de_casa,
     pergunta_sobre_penhora_de_salario,
     resposta_revisada,
+    tema_revisado,
 )
 from pandora_rag.servico.app import criar_app
 
@@ -188,3 +191,88 @@ def test_decisao_que_esta_no_acervo_segue_para_a_busca():
 
     assert resposta_revisada(SimpleNamespace(registros=acervo), "O que diz a Súmula 4321 sobre penhora de salário?") is None
 
+
+
+APOSTAS = [
+    registro("mpv-1394", "Art. 1º Ficam proibidas, no território nacional, a exploração e a oferta", "Art. 1"),
+    registro("mpv-1394", "Art. 14. Ressalvadas as transações necessárias ao encerramento das operações", "Art. 14"),
+    registro("sus-apostas", "Na rede presencial, a UBS é uma das portas de entrada"),
+]
+FGTS = [
+    registro("lei-8036", "II - para a sistemática de saque-aniversário, as previstas no art. 20", "Art. 20-A"),
+    registro("lei-8036", "I - despedida sem justa causa, inclusive a indireta", "Art. 20"),
+    registro("lei-8036", "§ 7º Na hipótese de despedida sem justa causa, o trabalhador", "Art. 20-D"),
+    registro("lei-8036", "§ 1º Na hipótese de despedida pelo empregador sem justa causa, depositará", "Art. 18"),
+    registro("lei-8036", "§ 1º Caso o titular solicite novas alterações de sistemática", "Art. 20-C"),
+]
+FERNANDA = "Optei pelo saque-aniversário. Fui demitida sem justa causa: posso sacar o saldo do FGTS?"
+
+
+def _acervo(registros):
+    return SimpleNamespace(registros=registros)
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "As apostas on-line são permitidas no Brasil?",
+        "Bet é legal no Brasil?",
+        "Quais casas de apostas são autorizadas?",
+        "Posso apostar no tigrinho?",
+        "As bets foram proibidas?",
+        "Cassino online é crime?",
+    ],
+)
+def test_pergunta_sobre_apostas_recebe_a_proibicao(pergunta):
+    r = resposta_revisada(_acervo(APOSTAS), pergunta)
+    assert r is not None and not r.abstencao
+    assert r.texto.startswith("Não. Desde 25 de setembro de 2026")
+    assert [c.n for c in r.citacoes] == [1, 2, 3]
+    assert "[3]" in r.texto
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Perdi tudo nas apostas e não consigo parar",
+        "Quanto eu gastei com bets este mês?",
+        "Onde meu filho consegue ajuda para parar de apostar?",
+        "É legal investir no Tesouro? Aposto que sim.",
+        "A penhora é permitida?",
+    ],
+)
+def test_outras_falas_sobre_apostas_seguem_o_caminho_comum(pergunta):
+    assert tema_revisado(pergunta) is None
+
+
+def test_sem_o_atendimento_no_acervo_o_paragrafo_sai_e_sem_a_proibicao_ha_recusa():
+    sem_sus = resposta_revisada(_acervo(APOSTAS[:2]), "Bet é legal?")
+    assert not sem_sus.abstencao and "SUS" not in sem_sus.texto and len(sem_sus.citacoes) == 2
+    assert resposta_revisada(_acervo(APOSTAS[2:]), "Bet é legal?").abstencao
+
+
+def test_saque_aniversario_na_demissao_diz_o_que_nao_sai_e_o_que_sai():
+    r = resposta_revisada(_acervo(FGTS), FERNANDA)
+    assert not r.abstencao
+    assert "não saca o saldo" in r.texto and "40%" in r.texto and "25º mês" in r.texto
+    assert [c.n for c in r.citacoes] == [1, 2, 3, 4, 5]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Como funciona o saque-aniversário?",
+        "Fui demitida sem justa causa, posso sacar o FGTS?",
+        "Estou no saque aniversário e fui demitido por justa causa. E agora?",
+    ],
+)
+def test_outras_perguntas_sobre_fgts_seguem_o_caminho_comum(pergunta):
+    assert tema_revisado(pergunta) is None
+
+
+def test_sem_um_artigo_do_fgts_ha_recusa():
+    assert resposta_revisada(_acervo(FGTS[:4]), FERNANDA).abstencao
+
+
+def test_textos_revisados_estao_dentro_do_prazo_de_revisao():
+    assert date.today() <= REVISAR_ATE, "Confira a MP das apostas e os demais textos fixos e atualize REVISAR_ATE."

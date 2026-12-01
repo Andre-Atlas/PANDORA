@@ -157,9 +157,10 @@ SYSTEM_PROMPT_ESTRATEGISTA = (
 )
 
 SYSTEM_PROMPT_COACH = (
-    "Você é o Agente Coach Comportamental do PANDORA, especialista em psicologia econômica e redução de danos em apostas de quota fixa (Lei 14.790/2023).\n"
+    "Você é o Agente Coach Comportamental do PANDORA, especialista em psicologia econômica e redução de danos em apostas.\n"
+    "As apostas de quota fixa estão proibidas no Brasil desde 25/09/2026 (MP 1.394/2026). Nunca indique site, aplicativo ou operadora de aposta como permitido.\n"
     "Atue sempre com empatia radical e ZERO julgamento moral. Invocar OBRIGATORIAMENTE a ferramenta `tool_analisar_compulsao_apostas` informando:\n"
-    "1. `queries_normativas`: consultas sobre a Lei 14.790/2023, jogo responsável e limites bancários de proteção;\n"
+    "1. `queries_normativas`: consultas sobre a proibição das apostas (MP 1.394/2026), limites bancários de proteção e atendimento no SUS;\n"
     "2. `mensagem_acolhimento_sem_julgamento`: orientação acolhedora em linguagem simples propondo Pausa Noturna e uma pausa de 48h."
 )
 
@@ -617,7 +618,7 @@ def _montar_blocos_sintese(
             f"- Perda líquida real: {_formatar_brl(c.perda_liquida)} ({_formatar_pct(c.pct_renda_comprometida, 1)}% do repasse/renda analisada)",
             f"- Apostas de madrugada (23h–06h): {c.aposta_madrugada_qtd} aposta(s); pós-repasse: {'sim' if c.aposta_pos_salario else 'não'}",
             *([f"- Para comparar: {c.custo_oportunidade}"] if c.custo_oportunidade else []),
-            f"- Sugestão prática: ativar Pausa Noturna (22h–07h), pausa de {c.sugestao_cooling_off_horas}h antes de apostar de novo e bloqueio/limites no aplicativo do banco e nas plataformas.",
+            f"- Sugestão prática: ativar Pausa Noturna (22h–07h), pausa de {c.sugestao_cooling_off_horas}h antes de apostar de novo e um limite menor para o Pix à noite no aplicativo do banco.",
         ]
         parecer_coach = estado.pareceres_agentes.get("coach", "").strip()
         if (
@@ -1270,7 +1271,7 @@ class CoachAgent:
         prompt_usr = (
             f"Consulta do usuário: {estado.consulta_mascarada or estado.consulta_usuario}\n"
             f"Renda mensal apurada: R$ {renda:.2f} | Total de transações: {len(estado.transacoes)}\n"
-            "Invoque `tool_analisar_compulsao_apostas` com 1 query curta sobre a Lei 14.790/2023 "
+            "Invoque `tool_analisar_compulsao_apostas` com 1 query curta sobre a MP 1.394/2026 "
             "e mensagem_acolhimento_sem_julgamento curta (até 15 palavras)."
         )
         res_llm = executar_agente_com_tools(
@@ -1308,7 +1309,7 @@ class CoachAgent:
         if parecer:
             estado.pareceres_agentes["coach"] = parecer
 
-        query_base = "Lei 14.790 apostas quota fixa autoexclusao limites jogo responsavel"
+        query_base = "MP 1.394/2026 proibicao das apostas de quota fixa limite noturno Pix atendimento SUS jogo"
         todas_queries = list(dict.fromkeys([query_base, *queries_llm]))
         for q in todas_queries:
             if q not in estado.queries_normativas:
@@ -1321,7 +1322,7 @@ class CoachAgent:
             tipo="solicitacao_pesquisa",
             resumo=(
                 f"Compulsão avaliada (risco={analise.risco_compulsao}, perda líquida={_formatar_brl(analise.perda_liquida)}, "
-                f"madrugada={analise.aposta_madrugada_qtd}); solicitando base na Lei 14.790/2023."
+                f"madrugada={analise.aposta_madrugada_qtd}); solicitando base na MP 1.394/2026."
             ),
             dados_chave={
                 "perda_liquida": analise.perda_liquida,

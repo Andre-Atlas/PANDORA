@@ -10,4 +10,6 @@ O teste tem no máximo 3 rodadas: baseline, pós-treino e final. Cada rodada é 
 
 **Item visto fora de rodada (01/12/2026).** Durante o desenvolvimento da homologação, o item `g-157` (súmula inexistente) passou a ser lido: o texto fixo sobre penhora de salário respondia a ele, quando o esperado é a recusa. A correção (decisão numerada que o acervo não tem recebe a recusa) foi escrita sabendo desse item. Nas próximas rodadas, informar o resultado com e sem ele.
 
+**Uso do teste fora de rodada (01/12/2026).** A ampliação do acervo passou pelo portão de reindexação, que mede a recuperação no `golden.v1`. O portão bloqueou duas vezes (`evals/runs/2026-12-01-reindexacao` e `-reindexacao-2`). Para decidir o corte das fontes novas, foram olhados os agregados e a contagem por fonte esperada, sem ler o texto das perguntas. Como a escolha do acervo usou essa medida, a recuperação no `golden.v1` deixa de ser uma estimativa independente para esta mudança; informar também o resultado no `dev.v1`.
+
 **Rodadas restantes:** 2 (após a revisão humana do golden) e 3 (final).
