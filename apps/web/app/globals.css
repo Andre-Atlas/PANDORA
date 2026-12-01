@@ -457,10 +457,6 @@ body {
   text-align: center;
   cursor: pointer;
 }
-.app-humor span {
-  font-size: 1.75rem;
-  line-height: 1;
-}
 .app-humor[aria-pressed="true"] {
   border-color: var(--acao);
   background: var(--superficie-2);
@@ -529,10 +525,6 @@ body {
   border: 1px solid var(--linha);
   border-radius: var(--raio-md);
   text-align: center;
-}
-.app-envelope-desenho {
-  font-size: 2.25rem;
-  line-height: 1;
 }
 
 /* Saldo dia a dia do cheque especial: uma série só, com a área abaixo de zero pintada. */

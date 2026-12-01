@@ -28,8 +28,8 @@ export function CaixaMarca(props: CaixaMarcaProps): React.ReactElement;
 export interface ElpisProps { tamanho?: number; estado?: "normal" | "ouvindo"; rotulo?: string }
 export function Elpis(props: ElpisProps): React.ReactElement;
 
-/** Brasão de etapa da trilha: emblema em figura negra no medalhão de meandro. */
-export interface BrasaoProps { emblema: "templo" | "balanca" | "espiral" | "oliveira" | "elmo" | "anfora"; estado?: "feito" | "atual" | "proximo"; tamanho?: number; rotulo?: string }
+/** Brasão: emblema em figura negra no medalhão de meandro, para a trilha, os envelopes e o diário. */
+export interface BrasaoProps { emblema: "templo" | "balanca" | "espiral" | "oliveira" | "elmo" | "anfora" | "trigo" | "raio" | "tripe" | "coruja" | "roda" | "casa" | "asclepio" | "cesto" | "mascara-1" | "mascara-2" | "mascara-3" | "mascara-4" | "mascara-5"; estado?: "feito" | "atual" | "proximo"; tamanho?: number; rotulo?: string }
 export function Brasao(props: BrasaoProps): React.ReactElement;
 
 /** Ânfora que enche conforme a reserva cresce. */

@@ -93,6 +93,8 @@ As telas medem a própria largura (container `pd-tela`), então a mesma tela fun
 - Os espíritos da caixa usam `traco` com contorno em `tinta`, como figura reservada em vaso.
 - `Elpis` é um medalhão: mulher em figura negra sobre `laranja-vaso`, dentro do anel de meandro. A partir de 72px mostra a figura inteira. Abaixo disso, mostra o busto em anel simples. Não recolora, não recorte e não adicione expressões.
 - `Brasao` leva o mesmo medalhão à trilha, com um emblema por etapa: templo, balança, espiral de onda, ramo de oliveira, elmo e ânfora. Etapas à frente aparecem em contorno, nunca com cadeado.
+- Os envelopes do orçamento usam o mesmo medalhão: `trigo` (comida), `raio` (água e luz), `tripe` (gás), `coruja` (escola), `roda` (transporte), `casa` (moradia), `asclepio` (saúde) e `cesto` (outras contas). O nome do envelope fica sempre ao lado.
+- O diário de humor usa cinco máscaras de teatro, de `mascara-1` (muito mal) a `mascara-5` (muito bem), sempre com o nome do ânimo.
 - `CaixaMarca` é a marca do produto. `Anfora` representa reserva guardada e enche conforme o valor.
 - A cena da abertura é a ilustração do mito do grupo `Cena`. Não redesenhe a figura de Pandora à mão.
 

@@ -11,17 +11,18 @@ import type { Envelope, OrcamentoEmEnvelopes } from "@/lib/api/tipos";
 import { centavosDeTexto, reais, textoDeCentavos } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
-/** Desenhos grandes para reconhecer o envelope sem precisar ler. */
-const DESENHOS: Record<Envelope, string> = {
-  alimentacao: "🍚",
-  agua_e_luz: "💡",
-  gas: "🔥",
-  escola: "📚",
-  transporte: "🚌",
-  moradia: "🏠",
-  saude: "💊",
-  outros: "🧺",
-};
+/** Emblemas em figura negra, grandes, para reconhecer o envelope sem precisar ler. */
+const EMBLEMAS_DOS_ENVELOPES = {
+  alimentacao: "trigo",
+  agua_e_luz: "raio",
+  gas: "tripe",
+  escola: "coruja",
+  transporte: "roda",
+  moradia: "casa",
+  saude: "asclepio",
+  outros: "cesto",
+} as const satisfies Record<Envelope, string>;
+const TAMANHO_DO_EMBLEMA = 64;
 
 /** O texto lido em voz alta: só repete os números da API. */
 export function fraseDosEnvelopes(r: OrcamentoEmEnvelopes): string {
@@ -69,15 +70,13 @@ export function Envelopes({ onMudanca }: { onMudanca: () => void }) {
 }
 
 function Cartela({ orcamento: r, onSalvo }: { orcamento: OrcamentoEmEnvelopes; onSalvo: () => void }) {
-  const { Cartao, SeloCalculado, BlocoCalculado } = usePandora();
+  const { Brasao, Cartao, SeloCalculado, BlocoCalculado } = usePandora();
   return (
     <Cartao sobre="Antes de qualquer dívida" titulo="Envelopes do mês">
       <ul className="app-envelopes">
         {r.envelopes.map((e) => (
           <li key={e.envelope}>
-            <span className="app-envelope-desenho" aria-hidden="true">
-              {DESENHOS[e.envelope]}
-            </span>
+            <Brasao emblema={EMBLEMAS_DOS_ENVELOPES[e.envelope]} estado="atual" tamanho={TAMANHO_DO_EMBLEMA} />
             <span className="pd-lista-texto">{e.nome}</span>
             {e.valor_centavos == null ? (
               <span className="pd-apoio">sem lançamento</span>
@@ -88,9 +87,7 @@ function Cartela({ orcamento: r, onSalvo }: { orcamento: OrcamentoEmEnvelopes; o
         ))}
         {r.nao_distribuido_centavos > 0 ? (
           <li>
-            <span className="app-envelope-desenho" aria-hidden="true">
-              {DESENHOS.outros}
-            </span>
+            <Brasao emblema={EMBLEMAS_DOS_ENVELOPES.outros} estado="atual" tamanho={TAMANHO_DO_EMBLEMA} />
             <span className="pd-lista-texto">Ainda sem envelope</span>
             <strong className="pd-num">{reais(r.nao_distribuido_centavos)}</strong>
           </li>

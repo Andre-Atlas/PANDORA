@@ -24,11 +24,11 @@ import { dataCurta, dataEHora, reais } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const HUMORES = [
-  { nivel: 1, rosto: "😣", nome: "Muito mal" },
-  { nivel: 2, rosto: "🙁", nome: "Mal" },
-  { nivel: 3, rosto: "😐", nome: "Mais ou menos" },
-  { nivel: 4, rosto: "🙂", nome: "Bem" },
-  { nivel: 5, rosto: "😄", nome: "Muito bem" },
+  { nivel: 1, mascara: "mascara-1", nome: "Muito mal" },
+  { nivel: 2, mascara: "mascara-2", nome: "Mal" },
+  { nivel: 3, mascara: "mascara-3", nome: "Mais ou menos" },
+  { nivel: 4, mascara: "mascara-4", nome: "Bem" },
+  { nivel: 5, mascara: "mascara-5", nome: "Muito bem" },
 ] as const;
 
 const CAUSAS: Record<CausaDoHumor, string> = {
@@ -94,7 +94,7 @@ function Autorizar({ onAutorizado }: { onAutorizado: () => void }) {
 }
 
 function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
-  const { Botao, Cartao } = usePandora();
+  const { Botao, Brasao, Cartao } = usePandora();
   const acao = useAcao();
   const { abrirCrise } = useCrise();
   const [humor, setHumor] = useState<number | null>(null);
@@ -149,7 +149,7 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
             className="app-humor"
             onClick={() => escolher(h.nivel)}
           >
-            <span aria-hidden="true">{h.rosto}</span>
+            <Brasao emblema={h.mascara} estado="atual" tamanho={48} />
             {h.nome}
           </button>
         ))}

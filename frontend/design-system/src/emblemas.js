@@ -28,7 +28,90 @@ function espiral() {
   d += `C${n(xf + tx * 34)} ${n(yf + ty * 34)} 124 184 52 180`;
   return [{ tipo: 'traco', d, largura: 11 }, { tipo: 'traco', d: 'M70 196H176', largura: 6 }];
 }
+const circulo = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+// Três espigas amarradas: o trigo de Deméter.
+function trigo() {
+  let graos = '';
+  for (const [x, y, ang] of [[120, 70, -90], [83, 86, -116], [157, 86, -64]]) {
+    const r = ang * Math.PI / 180, dx = Math.cos(r), dy = Math.sin(r);
+    for (const recuo of [34, 17, 0]) {
+      for (const lado of [-1, 1]) graos += folha(x - dx * recuo, y - dy * recuo, ang + lado * 40, 25, 8).d;
+    }
+    graos += folha(x, y, ang, 24, 7).d;
+  }
+  return [
+    { tipo: 'traco', d: 'M114 190C114 150 104 114 83 86M120 192V72M126 190C126 150 136 114 157 86', largura: 6 },
+    { tipo: 'cheio', d: graos },
+    { tipo: 'cheio', d: 'M96 156H144V172H96Z' },
+    { tipo: 'inciso', d: 'M100 164H140' }
+  ];
+}
+// Máscara de teatro: o mesmo rosto, com olhos e boca vazados em cada ânimo.
+function mascara(olhos, boca) {
+  const cabelo = [[76, 82], [84, 66], [99, 55], [120, 51], [141, 55], [156, 66], [164, 82]].map(([x, y]) => circulo(x, y, 12)).join('');
+  return [
+    { tipo: 'cheio', d: cabelo },
+    { tipo: 'cheio', d: 'M72 82C72 56 168 56 168 82V126C168 166 144 192 120 192C96 192 72 166 72 126Z' + olhos + boca, regra: 'evenodd' },
+    { tipo: 'inciso', d: 'M84 74Q120 58 156 74' }
+  ];
+}
+const OLHOS_CAIDOS = 'M85 117C88 103 101 96 113 97C112 109 99 119 85 117ZM155 117C152 103 139 96 127 97C128 109 141 119 155 117Z';
+const OLHOS_ABERTOS = circulo(99, 108, 11) + circulo(141, 108, 11);
+const OLHOS_RISONHOS = 'M85 114C89 93 111 93 115 114L106 114C104 105 96 105 94 114ZM125 114C129 93 151 93 155 114L146 114C144 105 136 105 134 114Z';
 module.exports = {
+  trigo: trigo(),
+  // Gota d'água e o raio de Zeus: água e luz.
+  raio: [
+    { tipo: 'cheio', d: 'M88 66C88 66 54 115 54 142C54 163 69 178 88 178C107 178 122 163 122 142C122 115 88 66 88 66Z' },
+    { tipo: 'cheio', d: 'M162 54L130 124H150L132 188L188 104H164L182 54Z' },
+    { tipo: 'inciso', d: 'M68 142C68 156 75 164 85 166' }
+  ],
+  // Trípode com a chama.
+  tripe: [
+    { tipo: 'cheio', d: 'M62 118H178V129H62ZM70 129H170C166 154 146 166 120 166C94 166 74 154 70 129Z' },
+    { tipo: 'traco', d: 'M86 154L74 192M120 164V192M154 154L166 192', largura: 10 },
+    { tipo: 'cheio', d: 'M122 48C132 68 156 80 150 100C146 112 134 114 120 114C106 114 92 110 90 97C88 83 101 78 100 64C110 70 111 79 115 83C124 72 126 60 122 48ZM120 80C129 90 134 98 129 104C125 109 115 109 111 104C107 97 116 91 120 80Z', regra: 'evenodd' },
+    { tipo: 'inciso', d: 'M82 140Q120 156 158 140' }
+  ],
+  // A coruja de Atena: estudo.
+  coruja: [
+    { tipo: 'cheio', d: 'M76 54L101 70C113 65 127 65 139 70L164 54C170 74 172 92 166 108C176 128 171 158 150 174C132 186 108 186 90 174C69 158 64 128 74 108C68 92 70 74 76 54Z' + circulo(99, 104, 19) + circulo(141, 104, 19) + 'M111 122H129L120 140Z', regra: 'evenodd' },
+    { tipo: 'cheio', d: circulo(99, 104, 8) + circulo(141, 104, 8) },
+    { tipo: 'traco', d: 'M104 178V192M136 178V192M76 194H164', largura: 7 },
+    { tipo: 'inciso', d: 'M96 150Q104 160 112 150Q120 160 128 150Q136 160 144 150M108 163Q114 171 120 163Q126 171 132 163' }
+  ],
+  // Roda de carro de quatro raios: transporte.
+  roda: [
+    { tipo: 'cheio', d: circulo(120, 120, 72) + circulo(120, 120, 52), regra: 'evenodd' },
+    { tipo: 'cheio', d: 'M112 62H128V178H112Z' },
+    { tipo: 'cheio', d: 'M62 112H178V128H62Z' },
+    { tipo: 'cheio', d: circulo(120, 120, 22) },
+    { tipo: 'inciso', d: circulo(120, 120, 62) + circulo(120, 120, 9) }
+  ],
+  // Casa de frontão: moradia.
+  casa: [
+    { tipo: 'cheio', d: 'M120 52L192 110H48Z' + circulo(120, 51, 8) },
+    { tipo: 'cheio', d: 'M64 116H176V186H64ZM104 186V150C104 130 136 130 136 150V186ZM74 130H92V148H74ZM148 130H166V148H148Z', regra: 'evenodd' },
+    { tipo: 'inciso', d: 'M120 70L166 102H74Z' }
+  ],
+  // Bastão de Asclépio: saúde.
+  asclepio: [
+    { tipo: 'traco', d: 'M120 58V188', largura: 12 },
+    { tipo: 'cheio', d: circulo(120, 54, 11) },
+    { tipo: 'traco', d: 'M150 76C138 66 90 70 90 92C90 112 150 104 150 126C150 148 92 138 92 160C92 174 108 178 140 172', largura: 10 },
+    { tipo: 'cheio', d: 'M140 68C150 56 176 62 178 76C174 88 154 88 142 82Z' + circulo(162, 72, 3.5), regra: 'evenodd' }
+  ],
+  // Cesto (kálathos): as outras contas.
+  cesto: [
+    { tipo: 'traco', d: 'M84 94C84 42 156 42 156 94', largura: 10 },
+    { tipo: 'cheio', d: 'M52 92H188V108H52ZM60 108H180L164 180C146 192 94 192 76 180Z' },
+    { tipo: 'inciso', d: 'M52 108H188M68 130H172M74 154H166M88 112L98 130L86 154L96 176M120 112L130 130L118 154L128 178M152 112L162 130L150 154L156 174' }
+  ],
+  'mascara-1': mascara(OLHOS_CAIDOS, 'M93 168C97 133 143 133 147 168C133 154 107 154 93 168Z'),
+  'mascara-2': mascara(OLHOS_CAIDOS, 'M97 160C108 142 132 142 143 160L135 164C127 154 113 154 105 164Z'),
+  'mascara-3': mascara(OLHOS_ABERTOS, 'M97 144H143V155H97Z'),
+  'mascara-4': mascara(OLHOS_ABERTOS, 'M95 140C108 152 132 152 145 140L152 148C136 170 104 170 88 148Z'),
+  'mascara-5': mascara(OLHOS_RISONHOS, 'M88 134H152C150 164 136 176 120 176C104 176 90 164 88 134Z'),
   templo: [
     { tipo: 'cheio', d: 'M120 58L190 98H50ZM58 103H182V113H58ZM62 118H82V158H62ZM94 118H114V158H94ZM126 118H146V158H126ZM158 118H178V158H158ZM52 162H188V172H52ZM44 176H196V188H44Z' },
     { tipo: 'inciso', d: 'M66 124V154M72 124V154M78 124V154M98 124V154M104 124V154M110 124V154M130 124V154M136 124V154M142 124V154M162 124V154M168 124V154M174 124V154M120 76A8 8 0 1 0 120.1 76' }
