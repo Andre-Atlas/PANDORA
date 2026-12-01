@@ -6,7 +6,7 @@ from decimal import Decimal
 import httpx
 import pytest
 
-from pandora_api.adaptadores.bcb.sgs import ESPERA_APOS_FALHA_S, VALIDADE_S, SgsHttp
+from pandora_api.adaptadores.bcb.sgs import ESPERA_APOS_FALHA_S, ESPERA_SEM_DADO_S, VALIDADE_S, SgsHttp
 
 PONTOS = [{"data": "01/09/2026", "valor": "7.10"}, {"data": "01/10/2026", "valor": "7.42"}]
 
@@ -119,3 +119,38 @@ def test_sem_nenhum_dado_a_serie_nao_vem(sgs, bcb):
     assert sgs.ultimas(["25463", "432"]) == {}
     assert sgs.historico("25463", 12) == []
     assert sgs.ultimas([]) == {}
+
+
+def test_falha_de_rede_ganha_uma_segunda_tentativa(tempo):
+    pedidos = []
+
+    def cai_na_primeira(pedido):
+        pedidos.append(pedido)
+        if len(pedidos) == 1:
+            raise httpx.ConnectTimeout("demorou", request=pedido)
+        return httpx.Response(200, json=PONTOS)
+
+    http = httpx.Client(base_url="https://api.bcb.gov.br", transport=httpx.MockTransport(cai_na_primeira))
+    sgs = SgsHttp(http, tempo, hoje=lambda: date(2026, 11, 10))
+
+    assert sgs.ultimas(["25463"])["25463"].valor == Decimal("7.42")
+    assert len(pedidos) == 2
+
+
+def test_sem_dado_guardado_tenta_de_novo_depois_de_pouco_tempo(tempo):
+    pedidos = []
+
+    def sempre_cai(pedido):
+        pedidos.append(pedido)
+        raise httpx.RemoteProtocolError("caiu", request=pedido)
+
+    http = httpx.Client(base_url="https://api.bcb.gov.br", transport=httpx.MockTransport(sempre_cai))
+    sgs = SgsHttp(http, tempo, hoje=lambda: date(2026, 11, 10))
+
+    assert sgs.ultimas(["25463"]) == {}
+    assert sgs.ultimas(["25463"]) == {}
+    assert len(pedidos) == 2, "duas tentativas e depois uma pausa"
+    tempo.segundos = ESPERA_SEM_DADO_S
+    sgs.ultimas(["25463"])
+    assert len(pedidos) == 4
+

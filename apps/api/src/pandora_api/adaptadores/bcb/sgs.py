@@ -34,6 +34,9 @@ CATALOGO: dict[str, tuple[str, str]] = {
 }
 VALIDADE_S = 6 * 60 * 60
 ESPERA_APOS_FALHA_S = 5 * 60
+ESPERA_SEM_DADO_S = 30
+"""Sem nenhum valor guardado, a tela fica sem a comparação: vale tentar de novo mais cedo."""
+TENTATIVAS_DE_REDE = 2
 JANELA = timedelta(days=550)
 TENTATIVAS_APOS_304 = 3
 
@@ -45,7 +48,7 @@ class SgsHttp:
         segundos: Callable[[], float] = time.monotonic,
         hoje: Callable[[], date] = lambda: datetime.now(FUSO_DA_PESSOA).date(),
     ) -> None:
-        self._cliente = cliente or httpx.Client(base_url=URL, timeout=httpx.Timeout(8.0, connect=3.0))
+        self._cliente = cliente or httpx.Client(base_url=URL, timeout=httpx.Timeout(8.0, connect=5.0))
         self._segundos = segundos
         self._hoje = hoje
         self._cache: dict[str, list[Serie]] = {}
@@ -72,7 +75,8 @@ class SgsHttp:
         except (httpx.HTTPError, ValueError, KeyError, TypeError, InvalidOperation) as erro:
             logger.warning("SGS %s indisponível: %s", codigo, type(erro).__name__)
             with self._trava:
-                self._renovar_em[codigo] = self._segundos() + ESPERA_APOS_FALHA_S
+                espera = ESPERA_APOS_FALHA_S if codigo in self._cache else ESPERA_SEM_DADO_S
+                self._renovar_em[codigo] = self._segundos() + espera
                 return self._cache.get(codigo, [])
         with self._trava:
             self._cache[codigo] = pontos
@@ -82,9 +86,9 @@ class SgsHttp:
     def _buscar(self, codigo: str, nome: str, periodo: str) -> list[Serie]:
         hoje = self._hoje()
         for recuo in range(TENTATIVAS_APOS_304):
-            resposta = self._cliente.get(
+            resposta = self._pedir(
                 f"/dados/serie/bcdata.sgs.{codigo}/dados",
-                params={
+                {
                     "formato": "json",
                     "dataInicial": f"{hoje - JANELA + timedelta(days=recuo):%d/%m/%Y}",
                     "dataFinal": f"{hoje:%d/%m/%Y}",
@@ -104,3 +108,13 @@ class SgsHttp:
         if not publicados:
             raise ValueError("série sem pontos no período")
         return publicados
+
+    def _pedir(self, caminho: str, parametros: dict[str, str]) -> httpx.Response:
+        """O servidor do BCB às vezes derruba ou demora a abrir a conexão: uma falha de rede ganha outra chance."""
+        for tentativa in range(1, TENTATIVAS_DE_REDE + 1):
+            try:
+                return self._cliente.get(caminho, params=parametros)
+            except httpx.TransportError:
+                if tentativa == TENTATIVAS_DE_REDE:
+                    raise
+        raise AssertionError("inalcançável")
