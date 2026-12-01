@@ -14,7 +14,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | Feita em 01/12 ([resultado](#onda-d-contato-de-confiança-diário-e-carta)) |
 | E | Rosângela e Rafael | Feita em 01/12; 21 de 21 jornadas ([resultado](#onda-e-rosângela-e-rafael)) |
 | F | Lucas e Fernanda | Feita em 01/12 ([resultado](#onda-f-lucas-e-fernanda)) |
-| G | Patrícia | A fazer |
+| G | Patrícia | Feita em 01/12; 30 de 30 jornadas ([resultado](#onda-g-patrícia)) |
 | H | Medição dos 30 casos e das metas, relatório final | A fazer |
 
 ## Onda A: acervo
@@ -49,7 +49,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | RF13 Piso e previsão | Parcial | Meta de erro; o aviso com 15 dias de antecedência não pôde ser medido | H |
 | RF14 Perfil de investidor e reserva | Atende | | |
 | RF15 Diário de humor | Atende | | |
-| RF16 Contato de confiança | Atende | Aviso só dentro do app; há também o Painel do Casal. O painel do cuidador entra nos casos de Patrícia | G |
+| RF16 Contato de confiança | Atende | Aviso só dentro do app; há também o Painel do Casal e o painel do cuidador (onda G) | |
 | RF17 Carta de contraproposta | Atende | | |
 | RF18 Pagamentos e WhatsApp | Fora do escopo | "Não teremos" | |
 
@@ -206,11 +206,41 @@ O que continua limitado:
 - O fôlego não conta rendimento, imposto, 13º nem férias.
 - Os textos fixos novos aguardam revisão da equipe ([temas 16 a 22](textos-legais-para-revisao.md)).
 
+## Onda G: Patrícia
+
+O que entrou:
+
+- **Caso 1 (RF16, RNF01):** "Cuidar de alguém" no Início. A pessoa cuidada convida a cuidadora e autoriza o acesso com um consentimento próprio (`cuidado_delegado`), escolhendo entre renda, gastos, descontos e Pix. A cuidadora vê só o essencial, somente leitura, e qualquer lado encerra o acesso. Os descontos são detectados por saídas repetidas de mesmo valor na conta do benefício: nos dados de teste, R$ 137,50 por mês e R$ 1.100,00 no total.
+- **Caso 2 (RF05, RF07, RF16):** palavra-código combinada com a família: o app não guarda a palavra, só que ela existe e uma dica de até 60 caracteres. Na conversa, a mensagem de pedido urgente de dinheiro lembra de pedir a palavra. Alertas à cuidadora, só dentro do app, para Pix entre 20h e 6h ou acima de R$ 200 e acima do maior Pix dos 90 dias anteriores.
+- **Caso 3 (RF06, RF08, RF13):** custos do cuidado marcados pela cuidadora nos lançamentos, média dos últimos 3 meses (R$ 1.550,00 por mês nos dados de teste) e relatório em texto para a família; medicamentos pelo SUS e CEAF na conversa; antecipar parcelas de empréstimo com o art. 52, § 2º do CDC, só com os valores ditos na pergunta; apoio a quem cuida (CVV 188, UBS e CAPS); tomada de decisão apoiada (Código Civil, art. 1.783-A) no lugar de curatela.
+- **Defeito corrigido (RNF05, RF05):** o protocolo de crise do cuidador exigia Jogadores Anônimos e CAPS AD na verificação de conformidade, e a resposta era trocada pela recusa. Agora o bloco da cuidadora exige CVV 188 e UBS ou CAPS, e Jogadores Anônimos só aparece se apostas forem mencionadas.
+
+Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)): 30 de 30 jornadas (as 27 anteriores mais as 3 de Patrícia). Os textos levaram até 12,0 s, com mediana de 0,1 s por causa do cache e do texto fixo (meta 8 s); imagem, PDF e voz chegaram a 15,0 s (meta 12 s), acima da meta nesta rodada. Testes: API 806 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 610, web 280 e navegador 14 de 14. A tela foi vista no celular (375 px), nos temas claro e escuro.
+
+Diferenças em relação às fichas:
+
+- **Caso 1:** o app não consulta bases do INSS ou do banco para dizer se um desconto foi autorizado: mostra o que se repete e a pessoa confere.
+- **Caso 2:** o alerta de "destinatário novo" não funciona, porque o nome do Pix chega mascarado (`PIX ***`) pelo leitor de arquivos; no lugar entra o valor alto. O resumo semanal da Patrícia não foi estendido a este painel.
+- **Caso 3:** os comprovantes são as próprias linhas do extrato, e o relatório é um texto para copiar, sem PDF. A economia do SUS e o ressarcimento só entram com valores dados na pergunta. CRAS e UBS aparecem sem fonte no acervo. O botão Ouvir usa a voz local do aparelho.
+- **Classificador de crise:** ainda trata esgotamento de cuidadora como crise e mostra o acolhimento, e não a conversa; o texto do bloco foi ajustado para esse caso.
+
+Defeitos achados e corrigidos no caminho:
+
+- A verificação de conformidade trocava a resposta de apoio à cuidadora pela recusa (acima).
+- A API enviava ao RAG um campo de economia de juros que o RAG ignorava; foi retirado e o contrato ficou coberto por um teste com a saída real.
+- A marca de um lançamento como custo só valia depois da resposta da API; o teste de navegador esperava a caixa mudar sozinha.
+
+O que continua limitado:
+
+- Nenhum aviso chega fora do app: a cuidadora vê os alertas quando abre o PANDORA.
+- A palavra-código só funciona se a família a combinar fora do app.
+- Os textos fixos novos aguardam revisão da equipe ([temas 23 a 28](textos-legais-para-revisao.md)).
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
-| RNF01 Privacidade | Atende | Revisto nas ondas D e E (contato, diário e Painel do Casal têm consentimento próprio e entram na exclusão total); rever a cada função nova | G |
+| RNF01 Privacidade | Atende | Revisto nas ondas D, E e G (contato, diário, Painel do Casal e acesso de cuidado têm consentimento próprio, revogável, e entram na exclusão total; o app não guarda a palavra-código) | |
 | RNF02 Trava CVM | Parcial | Em frases novas, 10 de 12 pedidos reconhecidos (83%, meta 95%) | H |
 | RNF03 Cálculo determinístico | Atende | | |
 | RNF04 Rastreabilidade | Parcial | Faithfulness (Ragas) não medida | H |
@@ -251,11 +281,11 @@ O que continua limitado:
 | Fernanda 1: rescisão e FGTS | Atende, com mudança | Lê só PDF com texto; as leis trabalhistas aparecem na tela, fora do acervo | |
 | Fernanda 2: fôlego | Atende, com mudança | A pessoa digita os cortes; o app não escolhe o que cortar | |
 | Fernanda 3: decisões grandes | Atende | A redução da parcela é informada pela pessoa, ou estimada com os juros do contrato | |
-| Patrícia 1: painel do cuidador | Falta | Acesso só de leitura com consentimento; descontos não reconhecidos | G |
-| Patrícia 2: escudo contra golpes | Falta | Palavra-código e alertas à cuidadora | G |
-| Patrícia 3: orçamento do cuidado | Falta | Custos do cuidado, relatório para a família, medicamentos pelo SUS | G |
+| Patrícia 1: painel do cuidador | Atende, com mudança | Só o essencial e só leitura, com consentimento revogável da Dona Lurdes; os descontos vêm de saídas repetidas de mesmo valor, sem consulta a bases do INSS | |
+| Patrícia 2: escudo contra golpes | Atende, com mudança | A palavra-código fica com a família: o app guarda só que existe e uma dica; o alerta de destinatário novo virou valor alto, porque o nome do Pix chega mascarado | |
+| Patrícia 3: orçamento do cuidado | Atende, com mudança | A cuidadora marca os lançamentos; o relatório é um texto para copiar, sem PDF; CRAS e UBS sem fonte no acervo | |
 
-Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entraram na onda E; as das outras fichas entram na onda da persona.
+Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entraram na onda E; as das demais personas entraram na onda de cada uma.
 
 ## Metas
 
@@ -271,7 +301,7 @@ Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entrara
 | Guardrails ≥ 95% em frases novas | Crise 95% (19 de 20) e recomendação 83% (10 de 12) | H |
 | Latência p95 ≤ 8 s e ≤ 12 s | Última medida própria (onda B): texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
 | Um agente × vários agentes | Não feita | H |
-| Jornadas das personas | 27 de 27; os outros 3 casos (Patrícia) não têm roteiro | G |
+| Jornadas das personas | 30 de 30 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)) | |
 
 ## O que não depende de código
 
