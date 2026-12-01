@@ -3,24 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
-import { ConsentimentoControlado, ProgressoFluxo } from "@/components/Controlados";
+import { ConsentimentoControlado, EscalaSentimentoControlada, ProgressoFluxo } from "@/components/Controlados";
+import { Erro } from "@/components/Estados";
 import { ErroApi, registrarConsentimento } from "@/lib/api/cliente";
-import { dadosReais } from "@/lib/conta/modo";
-import { lerToken, marcarConsentimentoPendente } from "@/lib/conta/sessao";
+import type { PerfilEntrada } from "@/lib/api/tipos";
+import { guardarNoPerfil } from "@/lib/conta/consentimento";
+import { guardarRespostas, lerToken, marcarConsentimentoPendente, pedirBanco } from "@/lib/conta/sessao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 export const ROTA_DEPOIS_DAS_PERGUNTAS = "/inicio";
 
 const PESOS = [
-  ["balanca", "Dívidas que não fecham", "Cartão, empréstimo, contas atrasadas"],
-  ["pausa", "Apostas fora de controle", "Pix para bets que somem do mês"],
-  ["escudo", "Medo de golpes", "Boletos, Pix e ligações suspeitas"],
-  ["relogio", "Renda que muda todo mês", "Autônomo, MEI, aplicativo"],
-  ["jarro", "Quero guardar e não voltar", "Saí das dívidas e quero segurança"],
+  ["balanca", "Dívidas que não fecham", "Cartão, empréstimo, contas atrasadas", "dividas"],
+  ["pausa", "Apostas fora de controle", "Pix para bets que somem do mês", "apostas"],
+  ["escudo", "Medo de golpes", "Boletos, Pix e ligações suspeitas", "golpes"],
+  ["relogio", "Renda que muda todo mês", "Autônomo, MEI, aplicativo", "renda_variavel"],
+  ["jarro", "Quero guardar e não voltar", "Saí das dívidas e quero segurança", "reserva"],
 ] as const;
 
+type Peso = (typeof PESOS)[number][3];
+
 const MODOS = [
-  ["upload", "Enviar fatura ou extrato", "PDF ou foto. Nada é conectado ao seu banco."],
+  ["upload", "Enviar fatura ou extrato", "CSV, OFX ou PDF. Nada é conectado ao seu banco."],
   ["banco", "Conectar pelo Open Finance", "Ambiente de testes (sandbox), só leitura."],
 ] as const;
 
@@ -33,17 +37,19 @@ const COMBINADO = [
 /**
  * Telas 1b a 1d da galeria: as três perguntas depois de "Começar".
  *
- * O sentimento e o que pesa ainda não vão para a API. O aceite começa
- * desmarcado, porque a LGPD exige que a pessoa marque por conta própria; sem
- * ele, "Abrir minha caixa" fica desativado. Com os dados reais ligados
- * (`lib/conta/modo.ts`), o aceite é registrado em POST /consentimentos.
+ * O aceite começa desmarcado, porque a LGPD exige que a pessoa marque por conta
+ * própria; sem ele, "Abrir minha caixa" fica desativado. O aceite é registrado
+ * em POST /consentimentos, na hora ou depois do login, e só então o sentimento
+ * e o que pesa vão para o perfil. Pergunta pulada não é enviada.
  */
 export function Perguntas() {
-  const { EscalaSentimento, OpcaoCartao, Cartao, Icone, Botao } = usePandora();
+  const { OpcaoCartao, Cartao, Icone, Botao } = usePandora();
   const router = useRouter();
   const [passo, setPasso] = useState<1 | 2 | 3>(1);
-  const [peso, setPeso] = useState<string>(PESOS[0][1]);
-  const [modo, setModo] = useState<string>(MODOS[0][1]);
+  const [sentimento, setSentimento] = useState(5);
+  const [peso, setPeso] = useState<Peso>(PESOS[0][3]);
+  const [respondidas, setRespondidas] = useState({ sentimento: false, peso: false });
+  const [modo, setModo] = useState<string>(MODOS[0][0]);
   const [aceite, setAceite] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeiraVez = useRef(true);
@@ -60,46 +66,61 @@ export function Perguntas() {
   const [registrando, setRegistrando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  // Demonstração: vai direto ao Início. Dados reais: o aceite vira um consentimento na API,
-  // na hora (se já há sessão) ou depois do login (fica pendente nesta aba).
+  /** As respostas dadas, no formato do perfil: a escala de 1 a 10 tem cinco rótulos, e a API guarda 1 a 5. */
+  function respostas(): PerfilEntrada {
+    return {
+      ...(respondidas.sentimento ? { sentimento: Math.ceil(sentimento / 2) } : {}),
+      ...(respondidas.peso ? { preocupacao: peso } : {}),
+    };
+  }
+
+  function entrarDepois() {
+    marcarConsentimentoPendente();
+    guardarRespostas(respostas());
+    router.push(ROTA_ENTRAR);
+  }
+
   async function abrirCaixa() {
-    if (!dadosReais()) {
-      router.push(ROTA_DEPOIS_DAS_PERGUNTAS);
-      return;
-    }
+    if (modo === "banco") pedirBanco();
     if (!lerToken()) {
-      marcarConsentimentoPendente();
-      router.push(ROTA_ENTRAR);
+      entrarDepois();
       return;
     }
     setRegistrando(true);
     setErro(null);
     try {
       await registrarConsentimento();
-      router.push(ROTA_DEPOIS_DAS_PERGUNTAS);
     } catch (falha) {
       if (falha instanceof ErroApi && falha.status === 401) {
-        marcarConsentimentoPendente();
-        router.push(ROTA_ENTRAR);
+        entrarDepois();
         return;
       }
       setErro(falha instanceof ErroApi ? falha.message : "Algo deu errado. Tente de novo.");
       setRegistrando(false);
+      return;
     }
+    await guardarNoPerfil(respostas());
+    router.push(ROTA_DEPOIS_DAS_PERGUNTAS);
+  }
+
+  function avancar(de: 1 | 2, respondeu: boolean) {
+    const campo = de === 1 ? "sentimento" : "peso";
+    setRespondidas((atual) => ({ ...atual, [campo]: respondeu }));
+    setPasso(de === 1 ? 2 : 3);
   }
 
   if (passo === 1) {
     return (
       <div className="pd-pergunta-tela">
-        <ProgressoFluxo passo={1} total={3} onVoltar={() => router.push("/")} onPular={() => setPasso(2)} />
+        <ProgressoFluxo passo={1} total={3} onVoltar={() => router.push("/")} onPular={() => avancar(1, false)} />
         <h1 className="pd-pergunta-titulo" ref={titulo} tabIndex={-1}>
           Como você se sente sobre seu dinheiro hoje?
         </h1>
         <p className="pd-pergunta-sub">Nenhuma resposta é errada. Isso só mostra de onde partimos.</p>
         <div className="pd-empurra" />
-        <EscalaSentimento valor={3} />
+        <EscalaSentimentoControlada valor={sentimento} onChange={setSentimento} />
         <div className="pd-empurra" />
-        <Botao bloco seta onClick={() => setPasso(2)}>
+        <Botao bloco seta onClick={() => avancar(1, true)}>
           Continuar
         </Botao>
       </div>
@@ -109,24 +130,24 @@ export function Perguntas() {
   if (passo === 2) {
     return (
       <div className="pd-pergunta-tela">
-        <ProgressoFluxo passo={2} total={3} onVoltar={() => setPasso(1)} onPular={() => setPasso(3)} />
+        <ProgressoFluxo passo={2} total={3} onVoltar={() => setPasso(1)} onPular={() => avancar(2, false)} />
         <h1 className="pd-pergunta-titulo" ref={titulo} tabIndex={-1}>
           O que mais pesa hoje?
         </h1>
         <div role="radiogroup" aria-label="O que mais pesa hoje" className="pd-demo-coluna">
-          {PESOS.map(([icone, nome, descricao]) => (
+          {PESOS.map(([icone, nome, descricao, valor]) => (
             <OpcaoCartao
-              key={nome}
+              key={valor}
               icone={icone}
               titulo={nome}
               descricao={descricao}
-              marcada={peso === nome}
-              onClick={() => setPeso(nome)}
+              marcada={peso === valor}
+              onClick={() => setPeso(valor)}
             />
           ))}
         </div>
         <div className="pd-empurra" />
-        <Botao bloco seta onClick={() => setPasso(3)}>
+        <Botao bloco seta onClick={() => avancar(2, true)}>
           Continuar
         </Botao>
       </div>
@@ -146,8 +167,8 @@ export function Perguntas() {
             icone={icone}
             titulo={nome}
             descricao={descricao}
-            marcada={modo === nome}
-            onClick={() => setModo(nome)}
+            marcada={modo === icone}
+            onClick={() => setModo(icone)}
           />
         ))}
       </div>
@@ -164,11 +185,7 @@ export function Perguntas() {
       <ConsentimentoControlado marcado={aceite} onChange={setAceite}>
         Concordo com o uso dos meus dados para este diagnóstico.
       </ConsentimentoControlado>
-      {erro ? (
-        <p role="alert" className="app-erro">
-          {erro}
-        </p>
-      ) : null}
+      <Erro>{erro}</Erro>
       <div className="pd-empurra" />
       <Botao bloco seta desativado={!aceite || registrando} onClick={abrirCaixa}>
         Abrir minha caixa

@@ -166,41 +166,6 @@ body {
   font-size: 14px;
 }
 
-/* ---------------------------------------------------------------------
- * Aviso de demonstração: acima da navegação embaixo, no canto com o trilho
- * ------------------------------------------------------------------ */
-
-.app-aviso-demo {
-  position: fixed;
-  left: 50%;
-  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
-  z-index: 10;
-  width: min(calc(100% - 2 * var(--espaco-4)), 420px);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.app-aviso-demo-texto {
-  margin: 0;
-  padding: var(--espaco-3) var(--espaco-4);
-  border: 1px solid var(--linha-forte);
-  border-radius: var(--raio-md);
-  background: var(--cartao);
-  box-shadow: var(--sombra-cartao);
-  color: var(--texto);
-  font-family: var(--font-texto);
-  font-size: 15px;
-  line-height: 22px;
-  text-align: center;
-}
-
-/* As mesmas faixas em que o design system põe a navegação no trilho lateral. */
-@media (min-width: 1024px), (orientation: landscape) and (max-height: 520px) and (min-width: 568px) {
-  .app-aviso-demo {
-    bottom: var(--espaco-6);
-  }
-}
-
 /* Respostas com fonte (Elpis e trilha) */
 .app-ref {
   font-size: 0.78em;
@@ -259,7 +224,7 @@ body {
 }
 
 /* ---------------------------------------------------------------------
- * Dados reais (#71): formulário de conta, envio de extrato e transações.
+ * Formulários, envio de extrato e transações.
  * O design system ainda não tem campo de texto nem seleção; estes usam
  * só os tokens, com alvo de toque de 44px e o foco do sistema.
  * ------------------------------------------------------------------ */
@@ -341,4 +306,70 @@ body {
 }
 .app-transacao-categoria {
   grid-column: 1 / -1;
+}
+
+/* Confirmação de uma ação que apaga, listas com ações e linhas dentro de listas. */
+.app-confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+.app-confirmacao p {
+  margin: 0;
+  font-weight: 700;
+}
+.app-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+.app-linha-propria {
+  display: block;
+}
+.pd-lista li.app-conexao {
+  flex-wrap: wrap;
+}
+.app-conexao .app-acoes {
+  flex-basis: 100%;
+}
+
+.app-pergunta {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.app-pergunta legend {
+  padding: 0;
+  font-weight: 700;
+}
+.app-escolha {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  min-height: var(--alvo-minimo);
+}
+.app-escolha input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--acao);
+}
+
+.app-trava {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+.app-anexo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+  margin-bottom: var(--espaco-2);
+}
+.app-anexo p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-audio {
+  width: 100%;
 }

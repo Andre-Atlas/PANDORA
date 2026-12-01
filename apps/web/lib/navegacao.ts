@@ -10,6 +10,9 @@ export const ABAS = [
 /** Metas e previsão (tela 7), aberta pelo Início. */
 export const ROTA_METAS = "/inicio/metas";
 
+/** Conta, autorização e dados da pessoa, aberta pelo Início. */
+export const ROTA_CONTA = "/inicio/conta";
+
 export type IdAba =(typeof ABAS)[number]["id"];
 
 /** Aba ativa para uma rota. Subpáginas (ex.: /inicio/metas) mantêm a aba do pai. */

@@ -47,7 +47,7 @@ describe("cliente da API", () => {
   });
 
   it.each([
-    [503, /não está disponível/],
+    [503, /Tente de novo em instantes/],
     [404, /Não encontrei/],
     [500, /Algo deu errado/],
   ])("traduz o status %i em uma mensagem legível", async (status, mensagem) => {

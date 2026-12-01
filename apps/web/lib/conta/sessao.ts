@@ -1,3 +1,5 @@
+import type { PerfilEntrada } from "@/lib/api/tipos";
+
 /**
  * Sessão da API, guardada neste navegador.
  *
@@ -70,5 +72,48 @@ export function limparConsentimentoPendente(): void {
     sessionStorage.removeItem(CHAVE_CONSENTIMENTO_PENDENTE);
   } catch {
     // Nada guardado.
+  }
+}
+
+/* Respostas das perguntas da abertura, à espera do consentimento para irem ao perfil. */
+
+const CHAVE_RESPOSTAS_PENDENTES = "pandora-respostas-pendentes";
+const CHAVE_PEDIDO_DE_BANCO = "pandora-abrir-banco";
+
+export function guardarRespostas(respostas: PerfilEntrada): void {
+  try {
+    sessionStorage.setItem(CHAVE_RESPOSTAS_PENDENTES, JSON.stringify(respostas));
+  } catch {
+    // Sem armazenamento: a pessoa informa depois, em "Minha conta".
+  }
+}
+
+/** Lê e apaga as respostas guardadas. */
+export function retirarRespostas(): PerfilEntrada | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_RESPOSTAS_PENDENTES);
+    sessionStorage.removeItem(CHAVE_RESPOSTAS_PENDENTES);
+    return bruto ? (JSON.parse(bruto) as PerfilEntrada) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A pessoa escolheu começar pelo Open Finance: o Início mostra esse cartão primeiro. */
+export function pedirBanco(): void {
+  try {
+    sessionStorage.setItem(CHAVE_PEDIDO_DE_BANCO, "1");
+  } catch {
+    // Sem armazenamento: o cartão aparece na posição de sempre.
+  }
+}
+
+export function retirarPedidoDeBanco(): boolean {
+  try {
+    const pedido = sessionStorage.getItem(CHAVE_PEDIDO_DE_BANCO) === "1";
+    sessionStorage.removeItem(CHAVE_PEDIDO_DE_BANCO);
+    return pedido;
+  } catch {
+    return false;
   }
 }

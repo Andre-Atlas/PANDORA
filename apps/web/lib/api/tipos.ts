@@ -26,13 +26,36 @@ export type RaioX = Esquemas["RaioX"];
 export type Extrato = Esquemas["ExtratoSaida"];
 
 export type Divida = Esquemas["DividaSaida"];
+export type DividaEntrada = Esquemas["DividaEntrada"];
+export type Modalidade = Esquemas["Modalidade"];
 export type Score = Esquemas["Score"];
 export type Plano = Esquemas["Plano"];
 export type MetodoPlano = Esquemas["Metodo"];
 export type Previsao = Esquemas["Previsao"];
+export type Horizonte = Esquemas["Horizonte"];
+export type PisoDeRenda = Esquemas["PisoDeRendaSaida"];
+
+export type ConexaoOpenFinance = Esquemas["ConexaoSaida"];
+
+export type Perfil = Esquemas["PerfilSaida"];
+export type PerfilEntrada = Esquemas["PerfilEntrada"];
+export type Meta = Esquemas["MetaSaida"];
+export type MetaEntrada = Esquemas["MetaEntrada"];
+export type Reserva = Esquemas["ReservaSaida"];
+export type Simulacao = Esquemas["SimulacaoSaida"];
+export type PerguntaSuitability = Esquemas["PerguntaSuitability"];
+export type Suitability = Esquemas["SuitabilitySaida"];
+
+export type ResumoApostas = Esquemas["ResumoApostas"];
+export type LancamentoAtipico = Esquemas["LancamentoAtipico"];
+export type Trava = Esquemas["TravaSaida"];
+export type TravaEntrada = Esquemas["TravaEntrada"];
+export type TipoTrava = Esquemas["TipoTrava"];
 
 export type RespostaChat = Esquemas["RespostaChat"];
 export type Citacao = Esquemas["CitacaoSaida"];
+export type Verificacao = Esquemas["VerificacaoSaida"];
+export type Conferencia = Esquemas["ConferenciaSaida"];
 
 export type EtapaTrilha = Esquemas["EtapaTrilha"];
 export type LicaoTrilha = Esquemas["LicaoSaida"];

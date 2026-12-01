@@ -5,7 +5,7 @@ import { ROTA_COMECAR } from "@/components/abertura/Abertura";
 import { ROTA_DEPOIS_DAS_PERGUNTAS } from "@/components/abertura/Perguntas";
 import { CHAVE_CONSENTIMENTO_PENDENTE, lerToken } from "@/lib/conta/sessao";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
-import { CONSENTIMENTO, json, ligarDadosReais, SESSAO, simularApi, USUARIO } from "@/test/apiFalsa";
+import { comSessao, CONSENTIMENTO, json, SESSAO, simularApi, USUARIO } from "@/test/apiFalsa";
 import { Entrar } from "./Entrar";
 import { PortaoConta, ROTA_ENTRAR } from "./PortaoConta";
 
@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   navegacao.replace.mockClear();
   navegacao.push.mockClear();
+  localStorage.clear();
+  sessionStorage.clear();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,23 +31,17 @@ describe("PortaoConta", () => {
       </PortaoConta>,
     );
 
-  it("deixa passar sem conta quando os dados reais estão desligados", () => {
-    tela();
-    expect(screen.getByText("Tela do app")).toBeInTheDocument();
-    expect(navegacao.replace).not.toHaveBeenCalled();
-  });
-
-  it("com dados reais, manda para /entrar quem não tem sessão", () => {
-    ligarDadosReais();
+  it("manda para /entrar quem não tem sessão", () => {
     tela();
     expect(navegacao.replace).toHaveBeenCalledWith(ROTA_ENTRAR);
     expect(screen.queryByText("Tela do app")).not.toBeInTheDocument();
   });
 
-  it("com dados reais e sessão, deixa passar", () => {
-    ligarDadosReais({ comSessao: true });
+  it("com sessão, deixa passar", () => {
+    comSessao();
     tela();
     expect(screen.getByText("Tela do app")).toBeInTheDocument();
+    expect(navegacao.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -64,17 +60,7 @@ describe("Entrar", () => {
     await userEvent.type(screen.getByLabelText("Senha"), senha);
   }
 
-  it("com os dados reais desligados, vai direto ao Início", async () => {
-    render(
-      <PandoraProvider>
-        <Entrar />
-      </PandoraProvider>,
-    );
-    await waitFor(() => expect(navegacao.replace).toHaveBeenCalledWith(ROTA_DEPOIS_DAS_PERGUNTAS));
-  });
-
   it("cria a conta, entra e registra o aceite dado nas perguntas", async () => {
-    ligarDadosReais();
     sessionStorage.setItem(CHAVE_CONSENTIMENTO_PENDENTE, "1");
     const api = simularApi({
       "POST /auth/cadastro": () => json(USUARIO, 201),
@@ -99,7 +85,6 @@ describe("Entrar", () => {
   });
 
   it("quem já tem conta e consentimento vai ao Início sem registrar de novo", async () => {
-    ligarDadosReais();
     const api = simularApi({
       "POST /auth/sessoes": () => json(SESSAO, 201),
       "GET /consentimentos": () => json([CONSENTIMENTO]),
@@ -114,7 +99,6 @@ describe("Entrar", () => {
   });
 
   it("sem consentimento nenhum, volta às perguntas para pedir o aceite", async () => {
-    ligarDadosReais();
     simularApi({
       "POST /auth/sessoes": () => json(SESSAO, 201),
       "GET /consentimentos": () => json([{ ...CONSENTIMENTO, ativo: false }]),
@@ -127,7 +111,6 @@ describe("Entrar", () => {
   });
 
   it("mostra o erro do login sem sair da tela", async () => {
-    ligarDadosReais();
     simularApi({ "POST /auth/sessoes": () => json({ title: "x", status: 401 }, 401) });
     await renderizar();
     await userEvent.click(screen.getByRole("radio", { name: "Já tenho conta" }));

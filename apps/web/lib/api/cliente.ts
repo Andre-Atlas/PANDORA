@@ -1,25 +1,49 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
   Categoria,
+  Conferencia,
+  ConexaoOpenFinance,
   Consentimento,
+  Divida,
+  DividaEntrada,
   EtapaTrilha,
   Extrato,
+  Horizonte,
+  LancamentoAtipico,
   LicaoTrilha,
+  Meta,
+  MetaEntrada,
+  MetodoPlano,
   PaginaTransacoes,
+  Perfil,
+  PerfilEntrada,
+  PerguntaSuitability,
+  PisoDeRenda,
+  Plano,
+  Previsao,
   Problema,
   RaioX,
+  Reserva,
   RespostaChat,
+  ResumoApostas,
   Score,
   Sessao,
+  Simulacao,
+  Suitability,
   Transacao,
+  Trava,
+  TravaEntrada,
   Usuario,
 } from "./tipos";
 
 /** Base da API. Em produção, defina NEXT_PUBLIC_PANDORA_API_URL. */
 export const URL_API = (process.env.NEXT_PUBLIC_PANDORA_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
-/** A Elpis leva de 8 a 15 s; passado este tempo, a pessoa vê o erro em vez de esperar sem fim. */
-const TEMPO_MAXIMO_MS = 75_000;
+/**
+ * A API espera até 120 s pela Elpis (foto e voz num modelo local passam de 15 s). O app espera um
+ * pouco mais, para a pessoa receber o erro da API em vez de um corte no meio.
+ */
+const TEMPO_MAXIMO_MS = 130_000;
 
 export class ErroApi extends Error {
   constructor(
@@ -33,18 +57,28 @@ export class ErroApi extends Error {
 }
 
 function mensagemDoErro(status: number, comSessao: boolean, problema?: Problema): string {
-  if (status === 503) return "A Elpis não está disponível agora. Tente de novo em instantes.";
+  // O `detail` da API é escrito para a pessoa; erros de validação podem vir em outro formato.
+  const detalhe = typeof problema?.detail === "string" ? problema.detail : undefined;
+  if (status === 503) return `${problema?.title ?? "Esse serviço não respondeu agora."} Tente de novo em instantes.`;
+  if (status === 429) return [problema?.title ?? "Muitas tentativas seguidas.", detalhe].filter(Boolean).join(" ");
   if (status === 404) return "Não encontrei isso. Volte e escolha de novo.";
   if (status === 401) return comSessao ? "Sua sessão terminou. Entre de novo." : "Entre na sua conta para continuar.";
   if (status === 403) return problema?.title ?? "Falta a sua autorização para isso.";
-  if (status === 413) return "O arquivo é grande demais. Tente um extrato de um mês só.";
+  if (status === 413) return "O arquivo é grande demais. Envie um menor.";
   if (status === 409 || status === 422) {
-    return problema?.detail ?? problema?.title ?? "Não consegui entender o pedido. Confira e tente de novo.";
+    return detalhe ?? problema?.title ?? "Não consegui entender o pedido. Confira e tente de novo.";
   }
   return "Algo deu errado do nosso lado. Tente de novo em instantes.";
 }
 
-async function pedir<T>(caminho: string, init: RequestInit = {}, sinal?: AbortSignal): Promise<T> {
+const lerJson = <T>(resposta: Response) => resposta.json() as Promise<T>;
+
+async function pedir<T>(
+  caminho: string,
+  init: RequestInit = {},
+  sinal?: AbortSignal,
+  ler: (resposta: Response) => Promise<T> = lerJson,
+): Promise<T> {
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAXIMO_MS);
   const cancelar = () => controle.abort();
@@ -77,7 +111,7 @@ async function pedir<T>(caminho: string, init: RequestInit = {}, sinal?: AbortSi
       throw new ErroApi(mensagemDoErro(resposta.status, Boolean(token), problema), resposta.status, problema);
     }
     if (resposta.status === 204) return undefined as T;
-    return (await resposta.json()) as T;
+    return await ler(resposta);
   } finally {
     clearTimeout(limite);
     sinal?.removeEventListener("abort", cancelar);
@@ -85,6 +119,19 @@ async function pedir<T>(caminho: string, init: RequestInit = {}, sinal?: AbortSi
 }
 
 const post = (corpo: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(corpo) });
+const patch = (corpo: unknown): RequestInit => ({ method: "PATCH", body: JSON.stringify(corpo) });
+const APAGAR: RequestInit = { method: "DELETE" };
+const id = encodeURIComponent;
+
+/** Monta o multipart só com o que a pessoa preencheu. */
+function formulario(campos: Record<string, string | File | boolean | undefined>): RequestInit {
+  const corpo = new FormData();
+  for (const [nome, valor] of Object.entries(campos)) {
+    if (valor === undefined || valor === "") continue;
+    corpo.append(nome, valor instanceof File ? valor : String(valor));
+  }
+  return { method: "POST", body: corpo };
+}
 
 const consulta = (parametros: Record<string, string | number | undefined>) => {
   const busca = new URLSearchParams();
@@ -97,6 +144,29 @@ const consulta = (parametros: Record<string, string | number | undefined>) => {
 
 export const perguntarElpis = (pergunta: string, sinal?: AbortSignal) =>
   pedir<RespostaChat>("/chat", post({ pergunta }), sinal);
+
+export interface PerguntaComArquivo {
+  arquivo: File;
+  pergunta?: string;
+  /** Pede a resposta também em áudio (usado no modo voz). */
+  gerarAudio?: boolean;
+}
+
+export const perguntarComArquivo = ({ arquivo, pergunta, gerarAudio }: PerguntaComArquivo, sinal?: AbortSignal) =>
+  pedir<RespostaChat>("/chat/anexos", formulario({ arquivo, pergunta, gerar_audio: gerarAudio }), sinal);
+
+export interface DocumentoParaConferir {
+  arquivo?: File;
+  linhaDigitavel?: string;
+  qrcodePix?: string;
+}
+
+export const conferirDocumento = ({ arquivo, linhaDigitavel, qrcodePix }: DocumentoParaConferir, sinal?: AbortSignal) =>
+  pedir<Conferencia>(
+    "/verificacoes",
+    formulario({ arquivo, linha_digitavel: linhaDigitavel, qrcode_pix: qrcodePix }),
+    sinal,
+  );
 
 export const listarEtapas = (sinal?: AbortSignal) => pedir<EtapaTrilha[]>("/trilha", {}, sinal);
 
@@ -165,3 +235,96 @@ export const corrigirCategoria = (transacaoId: string, categoria: Categoria) =>
 export const obterRaioX = (mes: string, sinal?: AbortSignal) => pedir<RaioX>(`/raio-x${consulta({ mes })}`, {}, sinal);
 
 export const obterScore = (sinal?: AbortSignal) => pedir<Score>("/score", {}, sinal);
+
+export const revogarConsentimento = (consentimentoId: string) =>
+  pedir<Consentimento>(`/consentimentos/${id(consentimentoId)}/revogacao`, { method: "POST" });
+
+/** Apaga a conta e tudo o que ela guardou (LGPD). Não dá para desfazer. */
+export const apagarMeusDados = () => pedir<void>("/eu/dados", APAGAR);
+
+/* Open Finance (RF01), no ambiente de testes da Pluggy. */
+
+export const criarTokenOpenFinance = (conexaoId?: string) =>
+  pedir<{ token: string }>("/open-finance/token", post({ conexao_id: conexaoId ?? null }));
+
+export const listarConexoes = (sinal?: AbortSignal) =>
+  pedir<ConexaoOpenFinance[]>("/open-finance/conexoes", {}, sinal);
+
+export const registrarConexao = (itemId: string) =>
+  pedir<ConexaoOpenFinance>("/open-finance/conexoes", post({ item_id: itemId }));
+
+export const removerConexao = (conexaoId: string) => pedir<void>(`/open-finance/conexoes/${id(conexaoId)}`, APAGAR);
+
+/* Dívidas, plano e dossiê (RF03, RF06, RF12). */
+
+export const listarDividas = (sinal?: AbortSignal) => pedir<Divida[]>("/dividas", {}, sinal);
+
+export const criarDivida = (dados: DividaEntrada) => pedir<Divida>("/dividas", post(dados));
+
+export const alterarDivida = (dividaId: string, dados: Partial<DividaEntrada>) =>
+  pedir<Divida>(`/dividas/${id(dividaId)}`, patch(dados));
+
+export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
+
+export const calcularPlano = (metodo: MetodoPlano, sinal?: AbortSignal) =>
+  pedir<Plano>("/plano", post({ metodo }), sinal);
+
+export const gerarDossie = () => pedir<Blob>("/dossie", { method: "POST" }, undefined, (r) => r.blob());
+
+/* Previsão, piso de renda, perfil, metas, reserva e suitability (RF13, RF14). */
+
+export const obterPrevisao = (horizonte: Horizonte, sinal?: AbortSignal) =>
+  pedir<Previsao>(`/previsao${consulta({ horizonte })}`, {}, sinal);
+
+export const obterPiso = (sinal?: AbortSignal) => pedir<PisoDeRenda>("/orcamento/piso", {}, sinal);
+
+export const obterPerfil = (sinal?: AbortSignal) => pedir<Perfil>("/perfil", {}, sinal);
+
+export const atualizarPerfil = (mudancas: PerfilEntrada) => pedir<Perfil>("/perfil", patch(mudancas));
+
+export const listarMetas = (sinal?: AbortSignal) => pedir<Meta[]>("/metas", {}, sinal);
+
+export const criarMeta = (dados: MetaEntrada) => pedir<Meta>("/metas", post(dados));
+
+export const alterarMeta = (metaId: string, dados: Partial<MetaEntrada>) =>
+  pedir<Meta>(`/metas/${id(metaId)}`, patch(dados));
+
+export const removerMeta = (metaId: string) => pedir<void>(`/metas/${id(metaId)}`, APAGAR);
+
+export const obterReserva = (aporteMensalCentavos?: number, sinal?: AbortSignal) =>
+  pedir<Reserva>(`/reserva${consulta({ aporte_mensal_centavos: aporteMensalCentavos })}`, {}, sinal);
+
+export const simularReserva = (aporteMensalCentavos: number, meses: number) =>
+  pedir<Simulacao>("/reserva/simulacao", post({ aporte_mensal_centavos: aporteMensalCentavos, meses }));
+
+export const listarPerguntasDePerfil = (sinal?: AbortSignal) =>
+  pedir<PerguntaSuitability[]>("/suitability/perguntas", {}, sinal);
+
+/** `null` quando a pessoa ainda não respondeu ao questionário. */
+export async function obterSuitability(sinal?: AbortSignal): Promise<Suitability | null> {
+  try {
+    return await pedir<Suitability>("/suitability", {}, sinal);
+  } catch (erro) {
+    if (erro instanceof ErroApi && erro.status === 404) return null;
+    throw erro;
+  }
+}
+
+export const responderSuitability = (respostas: Record<string, string>) =>
+  pedir<Suitability>("/suitability", post({ respostas }));
+
+/* Apostas, lançamentos atípicos e travas (RF04, RF11). */
+
+export const obterApostas = (sinal?: AbortSignal) => pedir<ResumoApostas>("/apostas", {}, sinal);
+
+export const listarAtipicos = (sinal?: AbortSignal) => pedir<LancamentoAtipico[]>("/atipicos", {}, sinal);
+
+export const listarTravas = (sinal?: AbortSignal) => pedir<Trava[]>("/travas", {}, sinal);
+
+export const ligarTrava = (dados: TravaEntrada) => pedir<Trava>("/travas", post(dados));
+
+/** Pede para desligar: a trava continua valendo até o fim da espera. */
+export const pedirDesligamento = (travaId: string) =>
+  pedir<Trava>(`/travas/${id(travaId)}/desligamento`, { method: "POST" });
+
+export const manterTrava = (travaId: string) => pedir<Trava>(`/travas/${id(travaId)}/desligamento`, APAGAR);

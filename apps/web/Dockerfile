@@ -15,7 +15,6 @@ COPY apps/web apps/web
 
 # O Next grava as variáveis NEXT_PUBLIC_* no pacote durante o build.
 ARG NEXT_PUBLIC_PANDORA_API_URL=http://localhost:8000
-ARG NEXT_PUBLIC_PANDORA_DADOS_REAIS=1
 RUN npm run build -w @pandora/web && chown -R node:node apps/web/.next
 
 USER node

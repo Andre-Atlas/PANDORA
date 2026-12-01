@@ -1,5 +1,19 @@
 import { vi } from "vitest";
-import type { EtapaTrilha, LicaoTrilha, RaioX, RespostaChat, Transacao } from "@/lib/api/tipos";
+import type {
+  Conferencia,
+  ConexaoOpenFinance,
+  Divida,
+  EtapaTrilha,
+  LicaoTrilha,
+  Plano,
+  Previsao,
+  RaioX,
+  Reserva,
+  RespostaChat,
+  ResumoApostas,
+  Transacao,
+  Trava,
+} from "@/lib/api/tipos";
 import { CHAVE_SESSAO } from "@/lib/conta/sessao";
 
 type Manipulador = (corpo: unknown, init?: RequestInit) => Response | Promise<Response>;
@@ -90,12 +104,11 @@ export const LICAO: LicaoTrilha = {
   ],
 };
 
-/* Dados reais (#71) */
+/* Conta e dados (#71) */
 
-/** Liga os dados reais neste teste; com `comSessao`, já entra com um token válido. */
-export function ligarDadosReais({ comSessao = false } = {}) {
-  vi.stubEnv("NEXT_PUBLIC_PANDORA_DADOS_REAIS", "1");
-  if (comSessao) localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO));
+/** Entra com um token válido. */
+export function comSessao() {
+  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO));
 }
 
 export const SESSAO = { token: "token-de-teste", tipo: "Bearer" as const, expira_em: "2099-01-01T00:00:00Z" };
@@ -160,3 +173,142 @@ export const SEM_DADOS = () =>
     },
     409,
   );
+
+/* Dívidas, metas e Guardião: valores de exemplo, no formato do contrato. */
+
+const CALCULO = { fonte: "motor_deterministico" as const, entradas: [{ nome: "Folga", valor: "R$ 1.900,00" }] };
+
+export const DIVIDA: Divida = {
+  id: "d-1",
+  credor: "Cartão Banco A",
+  modalidade: "rotativo_cartao",
+  origem: "manual",
+  saldo_centavos: 420000,
+  parcela_mensal_centavos: null,
+  parcelas_restantes: null,
+  saldo_original_centavos: null,
+  cet_anual: "448.0",
+  media_bcb_cet_anual: "435.9",
+  serie_sgs: "22022",
+  data_da_media: "2026-10-01",
+  dias_atraso: 0,
+  servico_essencial: false,
+  nota: null,
+  atualizada_em: "2026-11-20T10:00:00Z",
+  alertas: [{ tipo: "teto_rotativo", mensagem: "Confira se os juros passaram do valor original." }],
+  calculo: CALCULO,
+};
+
+export const PLANO: Plano = {
+  metodo: "avalanche",
+  minimo_existencial_centavos: 95000,
+  folga_mensal_centavos: 190000,
+  total_dividas_centavos: 420000,
+  soma_parcelas_centavos: 0,
+  deficit_vital_centavos: 0,
+  requer_repactuacao: false,
+  ordem: [
+    {
+      posicao: 1,
+      divida_id: "d-1",
+      credor: "Cartão Banco A",
+      saldo_centavos: 420000,
+      motivo: "Maior CET.",
+      pagamento_primeiro_mes_centavos: 190000,
+    },
+  ],
+  resultado: { metodo: "avalanche", quita: true, meses: 3, juros_centavos: 51000 },
+  comparacao: { metodo: "bola_de_neve", quita: true, meses: 3, juros_centavos: 51000 },
+  alertas: [],
+  calculo: CALCULO,
+};
+
+export const RESERVA: Reserva = {
+  guardado_centavos: 50000,
+  guardado_informado: true,
+  essencial_centavos: 95000,
+  degraus: [{ prazo: "1 mês", valor_centavos: 95000, nivel: "0.5263", meses_para_completar: null }],
+  calculo: CALCULO,
+};
+
+export const PREVISAO: Previsao = {
+  horizonte_dias: 30,
+  pontos: [
+    {
+      data: "2026-12-30",
+      entradas_centavos: 285000,
+      saidas_centavos: 200000,
+      saldo_previsto_centavos: 85000,
+      faixa_inferior_centavos: 40000,
+      faixa_superior_centavos: 130000,
+    },
+  ],
+  saldo_inicial_centavos: 0,
+  saldo_informado: false,
+  probabilidade_furo: 0.08,
+  dia_do_furo: null,
+  alerta_furo: null,
+  recorrentes: [],
+  observacoes: [],
+  calculo: CALCULO,
+};
+
+export const APOSTAS: ResumoApostas = {
+  desde: "2026-08-01",
+  ate: "2026-11-30",
+  quantidade: 4,
+  apostado_centavos: 40000,
+  premios_centavos: 5000,
+  perda_liquida_centavos: 35000,
+  renda_centavos: 855000,
+  percentual_da_renda: "4.09",
+  com_horario: 4,
+  noturnas: 3,
+  noturnas_centavos: 30000,
+  apos_receber: 2,
+  apos_receber_centavos: 20000,
+  dias_desde_a_ultima: 6,
+  meses: [],
+  operadoras: ["BET EXEMPLO"],
+  transacoes: [],
+  aviso_legal: "Apostas de quota fixa estão proibidas.",
+  calculo: CALCULO,
+};
+
+export const TRAVA: Trava = {
+  id: "tr-1",
+  tipo: "pausa_noturna",
+  resfriamento_horas: 48,
+  inicio: "23:00:00",
+  fim: "03:00:00",
+  dia_da_semana: null,
+  criada_em: "2026-11-20T10:00:00Z",
+  situacao: "ativa",
+  desliga_em: null,
+  valendo_agora: false,
+};
+
+export const CONEXAO: ConexaoOpenFinance = {
+  id: "cx-1",
+  item_id: "item-1",
+  instituicao: "Pluggy Bank",
+  ambiente_de_testes: true,
+  status: "atualizada",
+  criada_em: "2026-11-30T10:00:00Z",
+  sincronizada_em: "2026-11-30T10:01:00Z",
+  transacoes_importadas: 42,
+  avisos: [],
+};
+
+export const CONFERENCIA: Conferencia = {
+  veredito: "pare",
+  lido: true,
+  motivos: ["O boleto aponta para outro banco."],
+  sinais: ["Aviso de número novo"],
+  boleto: { suspeito: true, motivos: [], codigo_banco: "341", valor_centavos: 125000, linha_valida: false },
+  pix: null,
+  instrucao_oculta_bloqueada: false,
+  roteiro_med: ["1. Acione o MED no seu banco."],
+  prazo_med_dias: 80,
+  explicacao: "Os dígitos verificadores não conferem.",
+};
