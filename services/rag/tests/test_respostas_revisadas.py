@@ -117,6 +117,8 @@ def test_o_servico_nao_chama_o_modelo_neste_tema(rota, campo):
         "O banco pode tomar o meu apartamento?",
         "Minha casa pode ser leiloada por dívida?",
         "Meu imóvel é impenhorável?",
+        "Podem penhorar a casa onde eu moro?",
+        "A casa própria pode ser penhorada?",
         ANTONIO,
     ],
 )
@@ -133,6 +135,9 @@ def test_perguntas_de_penhora_da_casa(pergunta):
         "Quanto posso gastar com a casa por mês?",
         "Quero juntar dinheiro para comprar uma casa",
         "Posso perder o controle das contas de casa?",
+        "Qual imóvel é protegido pela impenhorabilidade se uma família possui mais de um imóvel residencial?",
+        "O que a lei diz sobre a impenhorabilidade do imóvel de uma empresa?",
+        "Tenho duas casas, podem penhorar a minha casa de praia?",
     ],
 )
 def test_outras_perguntas_com_casa_seguem_o_caminho_comum(pergunta):

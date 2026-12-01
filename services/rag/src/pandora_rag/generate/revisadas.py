@@ -30,15 +30,22 @@ _RE_OUTRO_ASSUNTO = re.compile(r"\bconsignad\w+|\bprova\s+de\s+vida\b")
 
 _MORADIA = r"(?:casa(?!\s+(?:de|das|loterica)\b)|imovel|apartamento|moradia)"
 _ARTIGOS = r"(?:(?:o|a|meu|minha|nosso|nossa|do|da|ate)\s+){0,3}"
+# Com "penhorar", só a moradia da própria pessoa: perguntas de estudo sobre a lei seguem para a busca.
+_DA_PESSOA = (
+    rf"(?:(?:minha|meu|nossa|nosso)\s+(?:propri[oa]\s+)?{_MORADIA}\b|"
+    rf"\b{_MORADIA}\s+(?:propri[oa]\b|onde\s+(?:\w+\s+)?mor\w+))"
+)
 _RE_PENHORA_DE_CASA = re.compile(
-    rf"\b(?:im)?penhor\w*\b[^.?!]{{0,60}}?\b{_MORADIA}\b|\b{_MORADIA}\b[^.?!]{{0,60}}?\b(?:im)?penhor\w*|"
+    rf"\b(?:im)?penhor\w*\b[^.?!]{{0,60}}?{_DA_PESSOA}|{_DA_PESSOA}[^.?!]{{0,60}}?\b(?:im)?penhor\w*|"
     # "tomar", "perder" e "leiloar" só quando o objeto é a própria moradia (ou ela vem depois da renda)
     r"\b(?:tomar|tomam|toma|tomaram|pegar|pegam|pega|pegaram|perder|perco|leiloar|leiloam|leiloaram)\s+"
     rf"(?:{_ARTIGOS}{_PROTEGIDO}\s+(?:ou|e|nem)\s+)?{_ARTIGOS}{_MORADIA}\b|"
     rf"\b{_MORADIA}\b[^.?!]{{0,40}}?\b(?:tomad[oa]|leiload[oa]|a\s+leilao)\b"
 )
-# Despejo é outra regra: a proteção da Lei 8.009 é contra penhora do imóvel próprio.
-_RE_ALUGUEL = re.compile(r"\balug\w+|\bdespej\w+|\binquilin\w+")
+# Despejo é outra regra, e quem tem mais de um imóvel precisa de outro artigo da lei.
+_RE_OUTRO_CASO_DE_CASA = re.compile(
+    r"\balug\w+|\bdespej\w+|\binquilin\w+|\bmais\s+de\s+uma?\b|\b(?:dois|varios)\s+imoveis\b|\bduas\s+casas\b"
+)
 _FRASES = re.compile(r"[.?!;]+")
 
 _REGRA = (
@@ -95,7 +102,7 @@ def pergunta_sobre_penhora_de_casa(pergunta: str) -> bool:
 
 
 def _pergunta_da_casa(frase: str) -> bool:
-    return bool(_RE_PENHORA_DE_CASA.search(frase)) and not _RE_ALUGUEL.search(frase)
+    return bool(_RE_PENHORA_DE_CASA.search(frase)) and not _RE_OUTRO_CASO_DE_CASA.search(frase)
 
 
 def _achar(registros: Iterable, fonte: str, marca: str):
