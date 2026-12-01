@@ -82,6 +82,30 @@ class Saude(BaseModel):
     classificadores: list[str] | None = None
 
 
+class ResultadoFonte(BaseModel):
+    fonte_id: str
+    resultado: str
+    coleta: str | None = None
+    trechos_entraram: int = 0
+    trechos_mudaram: int = 0
+    trechos_sairam: int = 0
+    erro: str | None = None
+    versao_corpus: str | None = None
+
+
+class ExecucaoFonte(BaseModel):
+    fonte_id: str
+    origem: str
+    resultado: str
+    inicio: str
+    fim: str
+    coleta: str = ""
+    trechos_entraram: int = 0
+    trechos_mudaram: int = 0
+    trechos_sairam: int = 0
+    erro: str = ""
+
+
 class Recarga(BaseModel):
     estado: str
     chunks: int | None = None
@@ -171,8 +195,13 @@ def criar_app(
     vlm: str | None = None,
     ligar_classificadores: Callable[[object], list[str]] | None = None,
     transcrever: Callable[[bytes], str] | None = None,
+    fontes_ops=None,
+    agendador=None,
 ) -> FastAPI:
-    """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
+    """`fontes_ops` (um `agenda.Orquestrador`) liga o webhook que reprocessa uma fonte e `agendador`, a coleta
+    por agenda; o webhook exige `token_admin` e, sem ele, fica desligado.
+
+    `recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina.
 
     No /agente, `llm_agentes` liga o modelo dentro de cada agente (sem ele, os agentes decidem por regras e o
@@ -213,7 +242,11 @@ def criar_app(
     async def ciclo(_: FastAPI):
         # carrega em segundo plano para /saude responder já durante o aquecimento
         threading.Thread(target=carregar, daemon=True).start()
+        if agendador is not None:
+            agendador.start()
         yield
+        if agendador is not None:
+            agendador.shutdown(wait=False)
 
     app = FastAPI(title="PANDORA RAG", version="0.1.0", lifespan=ciclo)
 
@@ -229,14 +262,14 @@ def criar_app(
                      consulta_web=consulta.saude() if consulta is not None and consulta.config.ligada else None,
                      cache=cache.estado() if pronto else None, classificadores=estado.get("classificadores"))
 
-    @app.post("/recarregar", response_model=Recarga, response_model_exclude_none=True)
-    async def recarregar_indice(request: Request) -> Recarga:
-        """Troca o índice em memória pelo da tabela atual, sem reiniciar o serviço nem recarregar modelos."""
+    def _autorizar(request: Request) -> None:
         if token_admin:
             if not hmac.compare_digest(request.headers.get("x-pandora-admin", ""), token_admin):
                 raise HTTPException(403, "token de administração inválido")
         elif (request.client.host if request.client else "") not in LOOPBACK:
             raise HTTPException(403, "recarga só pela própria máquina")
+
+    async def _recarga() -> Recarga:
         if recarregar is None:
             raise HTTPException(501, "recarga não configurada")
         if estado["retriever"] is None:
@@ -255,6 +288,62 @@ def criar_app(
         finally:
             estado["recarregando"] = False
         return Recarga(estado="recarregado", chunks=len(novo.registros), versao_corpus=versao_de(novo))
+
+    @app.post("/recarregar", response_model=Recarga, response_model_exclude_none=True)
+    async def recarregar_indice(request: Request) -> Recarga:
+        """Troca o índice em memória pelo da tabela atual, sem reiniciar o serviço nem recarregar modelos."""
+        _autorizar(request)
+        return await _recarga()
+
+    def _exigir_credencial(request: Request) -> None:
+        """Webhook de fonte: sempre com credencial. Sem token configurado, fica desligado (nunca aberto)."""
+        if fontes_ops is None or not token_admin:
+            raise HTTPException(503, "webhook de fontes desligado: defina PANDORA_RAG_TOKEN_ADMIN")
+        enviado = request.headers.get("x-pandora-admin")
+        if not enviado:
+            raise HTTPException(401, "credencial ausente")
+        if not hmac.compare_digest(enviado, token_admin):
+            raise HTTPException(403, "token de administração inválido")
+
+    async def _executar_na_fonte(fonte_id: str, acao: str) -> ResultadoFonte:
+        from pandora_rag.agenda import registro as reg
+        from pandora_rag.agenda.orquestrador import FonteDesconhecida
+        from pandora_rag.agenda.trava import JaEmExecucao
+
+        try:
+            e = await run_in_threadpool(getattr(fontes_ops, acao), fonte_id, reg.WEBHOOK)
+        except FonteDesconhecida:
+            raise HTTPException(404, "fonte desconhecida") from None
+        except JaEmExecucao:
+            raise HTTPException(409, "essa fonte já está sendo processada") from None
+        if e.resultado == reg.FALHOU:
+            raise HTTPException(502, f"{acao} falhou: {e.erro}")
+        recarga = None
+        if e.resultado in (reg.ATUALIZADA, reg.REVERTIDA) and recarregar is not None and estado["retriever"] is not None:
+            recarga = (await _recarga()).versao_corpus
+        return ResultadoFonte(fonte_id=fonte_id, resultado=e.resultado, coleta=e.coleta or None,
+                              trechos_entraram=e.trechos_entraram, trechos_mudaram=e.trechos_mudaram,
+                              trechos_sairam=e.trechos_sairam, erro=e.erro or None, versao_corpus=recarga)
+
+    @app.post("/fontes/{fonte_id}/reprocessar", response_model=ResultadoFonte, response_model_exclude_none=True)
+    async def reprocessar_fonte(fonte_id: str, request: Request) -> ResultadoFonte:
+        """Recoleta e reindexa só esta fonte; recarrega o índice no ar se algo mudou."""
+        _exigir_credencial(request)
+        return await _executar_na_fonte(fonte_id, "reprocessar")
+
+    @app.post("/fontes/{fonte_id}/voltar", response_model=ResultadoFonte, response_model_exclude_none=True)
+    async def voltar_fonte(fonte_id: str, request: Request) -> ResultadoFonte:
+        """Devolve esta fonte à versão anterior e reindexa só ela."""
+        _exigir_credencial(request)
+        return await _executar_na_fonte(fonte_id, "voltar")
+
+    @app.get("/fontes/execucoes", response_model=list[ExecucaoFonte])
+    def execucoes_das_fontes(request: Request, fonte: str | None = None, limite: int = 50) -> list[ExecucaoFonte]:
+        """Últimas execuções (agenda, webhook e manuais), as mais recentes primeiro."""
+        _exigir_credencial(request)
+        from pandora_rag.agenda import registro as reg
+
+        return [ExecucaoFonte(**e.__dict__) for e in reg.ler(fontes_ops.registro, fonte)[-max(1, min(limite, 500)):][::-1]]
 
     def _chave_do_cache(pergunta: str, contexto: str | None, k: int) -> str | None:
         """Com contexto, a resposta depende de quem pergunta: não entra no cache."""
@@ -499,8 +588,25 @@ def app_padrao() -> FastAPI:
 
     cfg = Config.carregar()
     consulta = ConsultaMonitorada(cfg) if cfg.ligada else None
+    token = os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None
+    fontes_ops = agendador = None
+    if token:  # webhook de fontes só existe com credencial
+        from pandora_rag.agenda import agendador as ag
+        from pandora_rag.agenda.orquestrador import padrao
+        from pandora_rag.coleta.catalogo import carregar_catalogo
+        from pandora_rag.ingest.fontes import carregar_fontes
+        from pandora_rag.ingest.pipeline import pedir_recarga
+
+        fontes_ops = padrao()
+        if os.environ.get("PANDORA_RAG_AGENDA") == "1":
+            agendador = ag.criar_agendador(
+                fontes_ops,
+                lambda: ag.frequencias(carregar_catalogo(), {f.id for f in carregar_fontes()}),
+                hora=int(os.environ.get("PANDORA_RAG_AGENDA_HORA", "3")),
+                ao_atualizar=lambda: pedir_recarga(token=token),
+            )
     return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
-                     token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
+                     token_admin=token, registrar_lacuna=registrar, fontes_ops=fontes_ops, agendador=agendador,
                      consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado,
                      llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
                      vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO,

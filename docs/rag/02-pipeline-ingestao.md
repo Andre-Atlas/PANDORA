@@ -24,6 +24,48 @@ Versão do corpus: hash do conjunto de SHA-256 dos trechos (`versao_do_corpus`).
 
 O manifesto é validado com rigor: chave desconhecida dá erro, e `modalidade_divida`, `nivel_urgencia`, `camada_dominio` e `tipo` só aceitam os valores do catálogo. A data é `AAAA-MM-DD`.
 
+## Coleta agendada e webhook de fontes (`agenda/`)
+
+Fonte oficial não avisa quando muda, então a atualização é por agenda, com um gatilho interno para disparar uma fonte à mão.
+
+**Agenda.** Cada fonte do corpus tem a frequência do item do catálogo a que pertence (`alvos[].fonte_id` em `fontes.yaml`). Fonte fora do catálogo é `eventual`.
+
+| Frequência | Recoleta a cada |
+|---|---|
+| `diaria` | 1 dia |
+| `mensal` | 30 dias |
+| `trimestral` | 91 dias |
+| `semestral` | 182 dias |
+| `anual` | 365 dias |
+| `eventual` | 7 dias (muda por alteração legal: confere toda semana) |
+| `estatica` | nunca pela agenda; só o webhook |
+
+O agendador (APScheduler, `agenda/agendador.py`) acorda todo dia às 3h de Brasília e roda só as fontes devidas, pelo histórico de execuções. Reiniciar o serviço não perde nem repete a agenda. Depois de uma falha, tenta de novo no dia seguinte. Se alguma fonte mudou, o serviço recarrega o índice.
+
+```bash
+# no serviço: PANDORA_RAG_AGENDA=1 (hora em PANDORA_RAG_AGENDA_HORA, padrão 3) e PANDORA_RAG_TOKEN_ADMIN definido
+# ou pelo cron do sistema, sem serviço:
+uv run pandora-rag coleta-agendada
+```
+
+**Webhook interno.** Exige o cabeçalho `x-pandora-admin` com o `PANDORA_RAG_TOKEN_ADMIN`. Sem a credencial: 401 se faltar, 403 se estiver errada. Sem token configurado, o webhook fica desligado (503), nunca aberto.
+
+| Rota | O que faz |
+|---|---|
+| `POST /fontes/{id}/reprocessar` | guarda a versão atual, recoleta, reindexa só essa fonte e recarrega o índice no ar se algo mudou |
+| `POST /fontes/{id}/voltar` | devolve a fonte à versão anterior e reindexa só ela |
+| `GET /fontes/execucoes?fonte=&limite=` | histórico, do mais recente para o mais antigo |
+
+Respostas: 404 fonte desconhecida, 409 a fonte já está sendo processada, 502 a coleta ou o índice falhou (o motivo vem em `detail`).
+
+**Uma execução por fonte.** Uma trava em arquivo (`data/travas/{id}.lock`, criada de forma atômica) vale entre as threads do serviço e o CLI em outro processo. Trava com mais de 2 h é de um processo que morreu e é retomada. Fontes diferentes rodam em paralelo.
+
+**Voltar à versão anterior.** Antes de recoletar, `agenda/versoes.py` guarda o texto extraído, o bruto e a entrada do lock em `data/versoes/{id}/` (as 5 últimas). `voltar` restaura a mais recente e a tira da pilha; chamar duas vezes volta duas versões. Vale até a próxima coleta: se a página oficial ainda estiver na versão nova, ela volta a ser detectada como mudança.
+
+**A reindexação de uma fonte** copia `chunks` para `chunks_candidato` com os vetores, atualiza só aquela fonte e troca as tabelas numa transação (`chunks_anterior` fica para voltar atrás). Ela **não passa pela trava do golden**, que é a da `reindexar` completa: serve para reprocessar o que já está no corpus. Fonte nova entra pela `reindexar`.
+
+**Registro.** Cada execução (agenda, webhook ou manual) vira uma linha em `data/execucoes.jsonl`: fonte, origem, início e fim, situação da coleta, trechos que entraram, mudaram e saíram, e o erro (só o tipo e a mensagem, sem conteúdo de página). `uv run pandora-rag execucoes [--fonte ID]` mostra o histórico. Os comandos `reprocessar FONTE` e `voltar-fonte FONTE` fazem pela linha de comando o mesmo que o webhook.
+
 ## Povoamento contínuo
 
 ```bash

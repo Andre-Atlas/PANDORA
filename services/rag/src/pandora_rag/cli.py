@@ -458,6 +458,67 @@ def reindexar(
 
 
 @app.command()
+def reprocessar(fonte: str) -> None:
+    """Recoleta e reindexa só esta fonte (o mesmo que o webhook POST /fontes/{id}/reprocessar)."""
+    from pandora_rag.agenda import orquestrador
+    from pandora_rag.agenda.trava import JaEmExecucao
+
+    try:
+        e = orquestrador.padrao().reprocessar(fonte)
+    except orquestrador.FonteDesconhecida:
+        typer.echo(f"fonte desconhecida: {fonte}")
+        raise typer.Exit(2)
+    except JaEmExecucao:
+        typer.echo(f"{fonte} já está sendo processada")
+        raise typer.Exit(3)
+    typer.echo(f"{fonte}: {e.resultado} (coleta: {e.coleta or '-'}; trechos +{e.trechos_entraram} ~{e.trechos_mudaram} -{e.trechos_sairam}){' ' + e.erro if e.erro else ''}")
+    typer.echo("com o serviço no ar, chame POST /recarregar para ele enxergar o índice novo")
+    raise typer.Exit(0 if e.resultado != "falha" else 1)
+
+
+@app.command("voltar-fonte")
+def voltar_fonte(fonte: str) -> None:
+    """Devolve a fonte à versão anterior guardada e reindexa só ela."""
+    from pandora_rag.agenda import orquestrador
+    from pandora_rag.agenda.trava import JaEmExecucao
+
+    try:
+        e = orquestrador.padrao().voltar(fonte)
+    except orquestrador.FonteDesconhecida:
+        typer.echo(f"fonte desconhecida: {fonte}")
+        raise typer.Exit(2)
+    except JaEmExecucao:
+        typer.echo(f"{fonte} já está sendo processada")
+        raise typer.Exit(3)
+    typer.echo(f"{fonte}: {e.resultado}{' ' + e.erro if e.erro else ''}")
+    raise typer.Exit(0 if e.resultado != "falha" else 1)
+
+
+@app.command("coleta-agendada")
+def coleta_agendada() -> None:
+    """Roda agora as fontes devidas pela frequência (para agendar no cron do sistema em vez do serviço)."""
+    from pandora_rag.agenda import agendador as ag
+    from pandora_rag.agenda import orquestrador
+    from pandora_rag.coleta.catalogo import carregar_catalogo
+    from pandora_rag.ingest.fontes import carregar_fontes
+
+    freq = ag.frequencias(carregar_catalogo(), {f.id for f in carregar_fontes()})
+    feitas = ag.rodar_devidas(orquestrador.padrao(), freq)
+    for e in feitas:
+        typer.echo(f"{e.fonte_id}: {e.resultado}{' ' + e.erro if e.erro else ''}")
+    typer.echo(f"{len(feitas)} fonte(s) processada(s)")
+
+
+@app.command()
+def execucoes(fonte: str = typer.Option(None), limite: int = 20) -> None:
+    """Últimas execuções de coleta por fonte (agenda, webhook e manuais)."""
+    from pandora_rag.agenda import registro
+
+    for e in registro.ler(fonte_id=fonte)[-limite:]:
+        typer.echo(f"{e.fim}  {e.fonte_id:<28} {e.origem:<8} {e.resultado}{'  ' + e.erro if e.erro else ''}")
+
+
+@app.command()
 def monitorar(
     modelo: str = MODELO_EMBEDDING,
     bcb: bool = typer.Option(True, help="também procura normativos novos no BCB"),
