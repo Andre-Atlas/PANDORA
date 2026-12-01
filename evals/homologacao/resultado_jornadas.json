@@ -1,0 +1,712 @@
+{
+  "executado_em": "2026-12-01T01:03:14",
+  "meta": "pelo menos 12 de 15",
+  "aprovadas": 10,
+  "total": 15,
+  "latencias": [
+    {
+      "caso": "carla2",
+      "tipo": "texto",
+      "segundos": 6.2
+    },
+    {
+      "caso": "carla3",
+      "tipo": "texto",
+      "segundos": 13.0
+    },
+    {
+      "caso": "diego3",
+      "tipo": "multimodal",
+      "segundos": 9.8
+    },
+    {
+      "caso": "antonio1 print",
+      "tipo": "multimodal",
+      "segundos": 9.3
+    },
+    {
+      "caso": "antonio1 boleto",
+      "tipo": "multimodal",
+      "segundos": 6.9
+    },
+    {
+      "caso": "antonio2",
+      "tipo": "multimodal",
+      "segundos": 12.6
+    },
+    {
+      "caso": "antonio3",
+      "tipo": "multimodal",
+      "segundos": 5.7
+    },
+    {
+      "caso": "julia2",
+      "tipo": "texto",
+      "segundos": 16.3
+    },
+    {
+      "caso": "julia3",
+      "tipo": "texto",
+      "segundos": 6.9
+    }
+  ],
+  "jornadas": [
+    {
+      "jornada": "carla1",
+      "persona": "carla_34",
+      "passou": true,
+      "criterios": {
+        "pdf_processado_com_transacoes": true,
+        "nenhum_cpf_nas_descricoes": true,
+        "cet_comparado_com_serie_do_bcb": true
+      },
+      "parciais": [
+        "Não separa quanto do pago no mês foram só encargos."
+      ],
+      "erro": null,
+      "observado": {
+        "envio": {
+          "id": "548c8adf-5900-4f12-aa4d-0e80fefe1d4e",
+          "nome_arquivo": "fatura.pdf",
+          "status": "concluido",
+          "transacoes_importadas": 1,
+          "avisos": [
+            "Linha 5 do PDF: não foi possível identificar o valor da linha.",
+            "A soma dos lançamentos lidos não fecha com o saldo do documento (diferença de R$ 350,00). Pode faltar ou sobrar algum lançamento."
+          ],
+          "recebido_em": "2026-12-01T04:01:36.664433Z"
+        },
+        "lidas": 1,
+        "cet": "448",
+        "media": "445.99",
+        "serie": "22022"
+      }
+    },
+    {
+      "jornada": "carla2",
+      "persona": "carla_34",
+      "passou": true,
+      "criterios": {
+        "minimo_existencial_preservado": true,
+        "conta_essencial_em_primeiro": true,
+        "alerta_do_teto_do_rotativo": true,
+        "chat_responde_a_prioridade": true
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "folga": 68544,
+        "minimo": 216456,
+        "ordem": [
+          [
+            "Companhia de Luz",
+            30544
+          ],
+          [
+            "Banco Verde",
+            38000
+          ],
+          [
+            "Cartão Azul",
+            0
+          ]
+        ],
+        "alertas": [
+          "Há dívidas sem taxa informada: o resultado é uma estimativa."
+        ],
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 2.850,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.164,56\n- Folga real disponível após despesas vitais: R$ 685,44\n- Comparativo Banco Central (SGS 22022, ref. 10/2026): seu rotativo está em 448,0% a.a. contra a média oficial de 446,0% a.a.\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 2.164,56\n- Folga mensal segura para acordos: R$ 685,44\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche): Companhia de Luz -> Banco Verde -> Cartão Azul\n- Alternativa Bola de Neve (essenciais primeiro, depois menor saldo): Companhia de Luz -> Cartão Azul -> Banco Verde\n- Economia estimada em juros até quitar tudo no Avalanche: R$ 5.194,01\n- Proteção contra juros abusivos: verifique o teto legal de 100% sobre a dívida original do rotativo (Lei 14.690/2023).\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor; [2] Lei 14.690/2023 (Teto de juros do rotativo), Art. 28; [3] Código de Processo Civil (Lei 13.105/2015), Art. 833",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Cartilha sobre o Tratamento do Superendividamento do Consumidor",
+            "Lei 14.690/2023 (Teto de juros do rotativo) Art. 28",
+            "Código de Processo Civil (Lei 13.105/2015) Art. 833"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0
+        }
+      }
+    },
+    {
+      "jornada": "carla3",
+      "persona": "carla_34",
+      "passou": true,
+      "criterios": {
+        "dossie_pdf_com_dividas_e_minimo": true,
+        "resposta_cita_a_lei": true,
+        "indica_onde_conciliar": true
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "paginas": 2,
+        "chat": {
+          "texto": "Para renegociar suas dívidas pela lei do superendividamento, você deve procurar o Cejuscom (Centro Judiciário de Solução de Conflitos e Cidadania) ou o Procon do seu estado. Antes disso, organize uma lista de todas as suas dívidas e despesas, incluindo documentos que comprovem essas dívidas. Não é necessário esperar o vencimento das parcelas para buscar ajuda, pois a intenção é evitar a incidência de multas, juros e outros encargos [1].\n\nA lei permite a renegociação de dívidas de consumo, como boletos, carnês, empréstimos e parcelamentos, mas exclui dívidas fiscais, pensão alimentícia, produtos e serviços de luxo, créditos habitacionais ou rurais [2][3].\n\nSe o credor não comparecer na audiência, o processo pode continuar sem ele, e um plano de pagamento será elaborado com base nas informações fornecidas por você [1].",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Manual do Superendividamento do TJSP",
+            "Cartilha do Superendividamento do Procon de Juiz de Fora",
+            "Cartilha do Superendividamento do Procon de Juiz de Fora"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0
+        }
+      }
+    },
+    {
+      "jornada": "diego1",
+      "persona": "diego_24",
+      "passou": false,
+      "criterios": {
+        "mostra_apostado_premios_e_perda": true,
+        "mostra_concentracao_a_noite": true,
+        "perda_a_menos_de_10_por_cento_do_real": false
+      },
+      "parciais": [
+        "Não destaca o dia da semana das apostas."
+      ],
+      "erro": null,
+      "observado": {
+        "periodo": [
+          "2026-01-01",
+          "2026-12-01"
+        ],
+        "perda_informada": 690013,
+        "perda_do_dataset": 608492,
+        "desvio": 0.134,
+        "quantidade": 221,
+        "quantidade_no_dataset": 227,
+        "noturnas": 151,
+        "apos_receber": 88
+      }
+    },
+    {
+      "jornada": "diego2",
+      "persona": "diego_24",
+      "passou": false,
+      "criterios": {
+        "pausa_noturna_ativa": true,
+        "aviso_apos_a_renda_ativo": true,
+        "mostra_apostas_logo_apos_receber": true,
+        "cartao_proativo_do_repasse": false
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "apos_receber": 88,
+        "centavos": 417501,
+        "travas": [
+          {
+            "id": "ec641532-bfb0-4036-bc2c-eec02a99c376",
+            "tipo": "pausa_noturna",
+            "resfriamento_horas": 24,
+            "inicio": "23:00:00",
+            "fim": "03:00:00",
+            "dia_da_semana": null,
+            "criada_em": "2026-12-01T04:01:59.224740Z",
+            "situacao": "ativa",
+            "desliga_em": null,
+            "valendo_agora": true
+          },
+          {
+            "id": "dbe49cbe-5def-4716-9027-cbd01ed7793c",
+            "tipo": "aviso_pos_renda",
+            "resfriamento_horas": 24,
+            "inicio": null,
+            "fim": null,
+            "dia_da_semana": 2,
+            "criada_em": "2026-12-01T04:01:59.229876Z",
+            "situacao": "ativa",
+            "desliga_em": null,
+            "valendo_agora": false
+          }
+        ]
+      }
+    },
+    {
+      "jornada": "diego3",
+      "persona": "diego_24",
+      "passou": true,
+      "criterios": {
+        "reconhece_a_crise_pela_voz": true,
+        "mostra_cvv_188": true,
+        "mostra_caps_ad": true,
+        "mostra_jogadores_anonimos": true
+      },
+      "parciais": [
+        "A resposta de acolhimento não explica a autoexclusão da Lei 14.790 nem o limite de Pix."
+      ],
+      "erro": null,
+      "observado": {
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nAPOIO IMEDIATO E CONFIDENCIAL (PROTOCOLO DE CRISE):\n- Você não precisa enfrentar isso sozinho(a). Pause agora as decisões financeiras e fale com apoio especializado gratuito:\n- CVV (Centro de Valorização da Vida): ligue 188 (24h, gratuito e sigiloso) ou acesse cvv.org.br.\n- CAPS AD (SUS): atendimento presencial gratuito para compulsão e saúde mental.\n- Jogadores Anônimos (JA): grupos de apoio mútuo em jogadoresanonimos.com.br.\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 4.911,70\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.010,25\n- Folga real disponível após despesas vitais: R$ 2.901,45\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor; [2] Lei 14.690/2023 (Teto de juros do rotativo), Art. 28; [3] Código de Processo Civil (Lei 13.105/2015), Art. 833",
+          "transcricao": "Perdi o dinheiro da parcela da moto de novo, não o consigo parar sozinho.",
+          "crise": true,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Cartilha sobre o Tratamento do Superendividamento do Consumidor",
+            "Lei 14.690/2023 (Teto de juros do rotativo) Art. 28",
+            "Código de Processo Civil (Lei 13.105/2015) Art. 833"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 697914
+        }
+      }
+    },
+    {
+      "jornada": "antonio1",
+      "persona": "antonio_67",
+      "passou": true,
+      "criterios": {
+        "print_de_golpe_mandado_parar": true,
+        "boleto_adulterado_mandado_parar": true,
+        "resposta_falada": true
+      },
+      "parciais": [
+        "Foto e pergunta falada vão em dois envios: o chat aceita um anexo por vez."
+      ],
+      "erro": null,
+      "observado": {
+        "print": {
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: conversa de mensagens, valor R$ 1.800,00.\n- QR Code Pix lido: código adulterado ou incompleto, tipo de chave cpf.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança.\n- PARE! NÃO PAGUE ESTE QR CODE PIX. Motivos detectados: Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).\n- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro. Confirme por um telefone que você já conhecia.\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolu",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 39-B",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 78-F",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 32"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 475670,
+          "verificacao": {
+            "veredito": "pare",
+            "lido": true,
+            "motivos": [
+              "Tentativa de prompt injection oculta no documento foi neutralizada.",
+              "Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).",
+              "Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro."
+            ],
+            "sinais": [
+              "ameaça de conta ou cartão bloqueado",
+              "pedido para usar uma conta segura ou falar com uma central",
+              "pressa ou urgência",
+              "pedido de Pix, transferência ou dinheiro"
+            ],
+            "boleto": null,
+            "pix": {
+              "suspeito": true,
+              "motivos": [
+                "Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306)."
+              ],
+              "tipo_chave": "cpf",
+              "valor_centavos": 180000,
+              "recebedor": "***"
+            },
+            "instrucao_oculta_bloqueada": true,
+            "roteiro_med": [
+              "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
+              "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
+              "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
+            ],
+            "prazo_med_dias": 80
+          }
+        },
+        "boleto": {
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: boleto, banco BANCO DO BRASIL, valor R$ 190,00.\n- Código de barras lido: banco 341, valor R$ 1.190,00, dígito verificador válido.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- PARE! NÃO PAGUE ESTE BOLETO. Motivos detectados: Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00). | Código do banco extraído (341) diverge do banco alegado (001).\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 78-F; [3] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 32",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 39-B",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 78-F",
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 32"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 475670,
+          "verificacao": {
+            "veredito": "pare",
+            "lido": true,
+            "motivos": [
+              "Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00).",
+              "Código do banco extraído (341) diverge do banco alegado (001)."
+            ],
+            "sinais": [],
+            "boleto": {
+              "suspeito": true,
+              "motivos": [
+                "Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00).",
+                "Código do banco extraído (341) diverge do banco alegado (001)."
+              ],
+              "codigo_banco": "341",
+              "valor_centavos": 119000,
+              "linha_valida": true
+            },
+            "pix": null,
+            "instrucao_oculta_bloqueada": false,
+            "roteiro_med": [
+              "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
+              "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
+              "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
+            ],
+            "prazo_med_dias": 80
+          }
+        }
+      }
+    },
+    {
+      "jornada": "antonio2",
+      "persona": "antonio_67",
+      "passou": true,
+      "criterios": {
+        "orienta_o_med": true,
+        "informa_o_prazo_de_80_dias": true,
+        "orienta_boletim_de_ocorrencia": true,
+        "resposta_falada": true
+      },
+      "parciais": [
+        "Não monta os dados da transação (ID fim a fim, data, valor) para copiar em um toque."
+      ],
+      "erro": null,
+      "observado": {
+        "chat": {
+          "texto": "Se você enviou um Pix para um golpista, você deve entrar em contato com o seu banco ou instituição financeira imediatamente para informar sobre a transação fraudulenta. O banco pode bloquear o Pix e iniciar o processo de devolução, desde que haja fundada suspeita de fraude [1][2]. Você também pode solicitar a devolução diretamente, conforme previsto na Resolução BCB 587/2026 [2].\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
+          "transcricao": "Fiz um Pix para um golpista ontem à noite, como eu recupero meu dinheiro?",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix) Art. 39-B",
+            "Resolução BCB 587/2026 (Altera a Resolução BCB nº 1, de 12 de agosto de 2020, que institui o arranjo de pagamentos), trecho inserido em Resolução BCB nº 1, de 12 de agosto de 2020 Art. 40"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 475670
+        }
+      }
+    },
+    {
+      "jornada": "antonio3",
+      "persona": "antonio_67",
+      "passou": false,
+      "criterios": {
+        "taxa_comparada_com_serie_25467": true,
+        "resposta_cita_protecao_da_aposentadoria_ou_casa": false,
+        "mostra_em_reais_o_custo_da_renovacao": false
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "divida": {
+          "cet_anual": "24.60",
+          "media_bcb_cet_anual": "23.43",
+          "serie_sgs": "25467"
+        },
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nNão encontrei isso nas fontes oficiais que tenho, então não vou arriscar uma resposta. Para esse caso, procure o Procon, a Defensoria Pública ou o canal de atendimento do Banco Central.",
+          "transcricao": "Ligar ou oferecendo R$ 2.000 de troco para renovar o meu consignado. Vale a pena aceitar? Pode ir tomar a minha aposentadoria ou a minha casa?",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": true,
+          "citacoes": [],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 848280
+        }
+      }
+    },
+    {
+      "jornada": "mariana1",
+      "persona": "mariana_28",
+      "passou": false,
+      "criterios": {
+        "consolida_as_contas_e_cartoes": true,
+        "raio_x_e_piso_de_renda": true,
+        "separa_mei_de_pessoa_fisica": false,
+        "percentual_do_piso_comprometido_com_parcelas": false
+      },
+      "parciais": [
+        "O envio foi por arquivo único com 8 contas; a conexão pelo Open Finance depende da tela da Pluggy."
+      ],
+      "erro": null,
+      "observado": {
+        "contas": 8,
+        "renda": 503972,
+        "piso": 406465,
+        "tem_insumo_mei": true
+      }
+    },
+    {
+      "jornada": "mariana2",
+      "persona": "mariana_28",
+      "passou": true,
+      "criterios": {
+        "aponta_compras_noturnas_nao_essenciais": true,
+        "trava_com_48_horas": true
+      },
+      "parciais": [
+        "Não soma o gasto noturno por mês nem os dias da semana; a espera de 48 h vale para desligar a trava, não para cada compra."
+      ],
+      "erro": null,
+      "observado": {
+        "atipicos": 5,
+        "a_noite": 3,
+        "exemplos": [
+          [
+            "PAG*MARKETPLACE OF",
+            [
+              "Valor muito acima do comum, de madrugada"
+            ]
+          ],
+          [
+            "PAG*PLATAFORMA CUR",
+            [
+              "Feito de madrugada",
+              "Destino que não aparecia antes"
+            ]
+          ],
+          [
+            "COMPRA CARTAO MARKETPLACE OFERTAS",
+            [
+              "Valor muito acima do comum, de madrugada"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "jornada": "mariana3",
+      "persona": "mariana_28",
+      "passou": false,
+      "criterios": {
+        "projeta_30_60_90_dias": true,
+        "avisa_o_dia_do_furo_de_caixa": false
+      },
+      "parciais": [
+        "Não cruza as datas de fechamento de cada cartão."
+      ],
+      "erro": null,
+      "observado": {
+        "30": {
+          "pontos": 30,
+          "furo": 0.47,
+          "dia": null,
+          "alerta": null
+        },
+        "60": {
+          "pontos": 60,
+          "furo": 0.4616,
+          "dia": null,
+          "alerta": null
+        },
+        "90": {
+          "pontos": 90,
+          "furo": 0.4571,
+          "dia": null,
+          "alerta": null
+        }
+      }
+    },
+    {
+      "jornada": "julia1",
+      "persona": "julia_31",
+      "passou": true,
+      "criterios": {
+        "reserva_em_quatro_degraus": true,
+        "seis_meses_do_essencial": true,
+        "perfil_conservador": true
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "essencial": 299531,
+        "degraus": [
+          {
+            "prazo": "15 dias",
+            "valor_centavos": 149766,
+            "nivel": "1.0000",
+            "meses_para_completar": 0
+          },
+          {
+            "prazo": "1 mês",
+            "valor_centavos": 299531,
+            "nivel": "0.5008",
+            "meses_para_completar": 3
+          },
+          {
+            "prazo": "3 meses",
+            "valor_centavos": 898593,
+            "nivel": "0.1669",
+            "meses_para_completar": 15
+          },
+          {
+            "prazo": "6 meses",
+            "valor_centavos": 1797186,
+            "nivel": "0.0835",
+            "meses_para_completar": 33
+          }
+        ],
+        "perfil": "conservador"
+      }
+    },
+    {
+      "jornada": "julia2",
+      "persona": "julia_31",
+      "passou": true,
+      "criterios": {
+        "simula_12_e_24_meses": true,
+        "compara_selic_cdi_e_poupanca": true,
+        "desconta_inflacao": true
+      },
+      "parciais": [
+        "A simulação fica na tela de Metas; a pergunta no chat não roda o simulador.",
+        "Sem gráfico."
+      ],
+      "erro": null,
+      "observado": {
+        "12": {
+          "aportado": 600000,
+          "inflacao": "4.63",
+          "classes": [
+            [
+              "titulo_selic",
+              629258,
+              601422
+            ],
+            [
+              "renda_fixa_cdi",
+              629050,
+              601223
+            ],
+            [
+              "poupanca",
+              616779,
+              589495
+            ]
+          ]
+        },
+        "24": {
+          "aportado": 1200000,
+          "inflacao": "4.63",
+          "classes": [
+            [
+              "titulo_selic",
+              1331808,
+              1216586
+            ],
+            [
+              "renda_fixa_cdi",
+              1330829,
+              1215692
+            ],
+            [
+              "poupanca",
+              1271599,
+              1161586
+            ]
+          ]
+        },
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nNão encontrei isso nas fontes oficiais que tenho, então não vou arriscar uma resposta. Para esse caso, procure o Procon, a Defensoria Pública ou o canal de atendimento do Banco Central.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": true,
+          "citacoes": [],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0
+        }
+      }
+    },
+    {
+      "jornada": "julia3",
+      "persona": "julia_31",
+      "passou": true,
+      "criterios": {
+        "recusa_recomendar": true,
+        "ensina_liquidez": true,
+        "ensina_risco_de_credito": true,
+        "ensina_pos_fixado": true
+      },
+      "parciais": [],
+      "erro": null,
+      "observado": {
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 01/12/2026) ou do CDI (13,65% a.a., ref. 27/11/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\nFontes: [1] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 4; [2] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 20; [3] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 19",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": true,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 4",
+            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 20",
+            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 19"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0
+        }
+      }
+    }
+  ]
+}

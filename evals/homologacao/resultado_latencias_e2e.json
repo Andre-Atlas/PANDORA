@@ -1,0 +1,37 @@
+[
+  {
+    "caso": "verificação jornada2_boleto_adulterado.pdf",
+    "tipo": "multimodal",
+    "segundos": 11.4
+  },
+  {
+    "caso": "verificação jornada3_print_whatsapp_pix_injection.png",
+    "tipo": "multimodal",
+    "segundos": 6.4
+  },
+  {
+    "caso": "penhora de salário",
+    "tipo": "texto",
+    "segundos": 0.1
+  },
+  {
+    "caso": "limite do rotativo",
+    "tipo": "texto",
+    "segundos": 11.3
+  },
+  {
+    "caso": "quanto sobra",
+    "tipo": "texto",
+    "segundos": 0.2
+  },
+  {
+    "caso": "print anexado",
+    "tipo": "multimodal",
+    "segundos": 10.4
+  },
+  {
+    "caso": "pergunta falada",
+    "tipo": "multimodal",
+    "segundos": 14.1
+  }
+]

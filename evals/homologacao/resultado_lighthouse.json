@@ -1,0 +1,80 @@
+{
+  "executado_em": "2026-12-01T04:11:38.406Z",
+  "lighthouse": "13.6.0",
+  "meta": 90,
+  "menor_nota": 100,
+  "telas": [
+    {
+      "tela": "/",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/comecar",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/entrar",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/inicio",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/inicio/metas",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/inicio/conta",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/dividas",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/elpis",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/trilha",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/guardiao",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/guardiao/autoexclusao",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    },
+    {
+      "tela": "/guardiao/verificacao",
+      "aberta_em": "/",
+      "nota": 100,
+      "falhas": []
+    }
+  ]
+}

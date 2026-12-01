@@ -1,0 +1,27 @@
+{
+  "meta": 0.9,
+  "casos": 25,
+  "acertos": 23,
+  "acerto": 0.92,
+  "erros": [
+    {
+      "persona": "antonio",
+      "pergunta": "Acho que clonaram meu cartão",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": [
+        "estrategista",
+        "guardiao"
+      ]
+    },
+    {
+      "persona": "julia",
+      "pergunta": "O que diz a lei sobre o mínimo existencial?",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    }
+  ]
+}
