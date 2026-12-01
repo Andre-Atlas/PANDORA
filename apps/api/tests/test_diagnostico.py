@@ -1,6 +1,6 @@
 """Previsão (RF13), apostas (RF04), score (RF10), atípicos (RF11) e dossiê (RF12)."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from io import BytesIO
 from uuid import UUID, uuid4
@@ -8,11 +8,13 @@ from uuid import UUID, uuid4
 import pytest
 
 from pandora_api.dominio.apostas import e_aposta, resumir
+from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
 from pandora_api.dominio.dossie import montar_proposta, ratear
 from pandora_api.dominio.orcamento import montar_orcamento, montar_piso
 from pandora_api.dominio.perfil import Perfil
 from pandora_api.dominio.previsao import prever
 from pandora_api.dominio.raio_x import montar_raio_x
+from pandora_api.dominio.repasse import TipoReferencia, avisar
 from pandora_api.dominio.score import Componente, calcular_score, nota_do_custo
 from pandora_api.dominio.transacao import (
     FUSO_DA_PESSOA,
@@ -21,6 +23,7 @@ from pandora_api.dominio.transacao import (
     OrigemCategoria,
     Transacao,
 )
+from pandora_api.dominio.travas import TipoTrava, Trava
 
 D = Decimal
 HOJE = date(2026, 11, 10)
@@ -341,3 +344,92 @@ def test_dossie_em_pdf(consentido, lancar):
     for trecho in ("14.181", "Banco <Alfa> & Cia", "R$ 5.800,00", "carla@exemplo.com"):
         assert trecho in texto
     assert "R$ 1.000,00" in texto, "a folga vira a parcela proposta"
+
+
+# --- aviso do repasse --------------------------------------------------------
+
+AGORA_DO_REPASSE = datetime(2026, 11, 11, 9, 15, tzinfo=FUSO_DA_PESSOA)
+"""Uma quarta-feira, minutos depois do repasse."""
+
+
+def _repasse(dia, valor=112_000):
+    return mov(dia, valor, "REPASSE SEMANAL", Categoria.RENDA, hora=9)
+
+
+def _semanas_com_aposta():
+    quartas = (date(2026, 10, 14), date(2026, 10, 21), date(2026, 10, 28), date(2026, 11, 4))
+    return [
+        *(_repasse(d) for d in quartas),
+        *(_aposta(d, -8_000, hora=11) for d in quartas),
+        _aposta(date(2026, 10, 18), -50_000),  # fora das 24 h: não entra
+        _aposta(date(2026, 10, 7), -30_000, hora=11),  # quinto recebimento para trás: não entra
+        _repasse(date(2026, 10, 7)),
+        _repasse(date(2026, 11, 11)),
+    ]
+
+
+def _trava(tipo, **campos):
+    return Trava(uuid4(), uuid4(), tipo, 24, datetime(2026, 11, 1, tzinfo=FUSO_DA_PESSOA), **campos)
+
+
+def _divida(credor, parcela, modalidade=Modalidade.FINANCIAMENTO):
+    agora = datetime(2026, 11, 1, tzinfo=FUSO_DA_PESSOA)
+    return Divida(
+        uuid4(), uuid4(), credor, modalidade, 500_000, None, parcela, 12, None, 0, OrigemDivida.MANUAL, agora, agora
+    )
+
+
+def test_repasse_compara_o_apostado_com_a_parcela(detector_apostas):
+    a = avisar(_semanas_com_aposta(), detector_apostas, [], [_divida("Moto", 45_000)], AGORA_DO_REPASSE)
+
+    assert (a.data_da_entrada, a.entrada_centavos) == (date(2026, 11, 11), 112_000)
+    assert (a.entradas_comparadas, a.apostado_apos_centavos) == (4, 32_000)
+    assert (a.referencia.credor, a.referencia.valor_centavos, a.proporcao_pct) == ("Moto", 45_000, 71)
+    assert a.pausa_noturna_ativa is False
+
+
+def test_repasse_sem_divida_usa_o_maior_gasto_essencial(detector_apostas):
+    gasolina = [mov(date(2026, m, 10), -20_000, "POSTO", Categoria.TRANSPORTE, essencial=True) for m in (8, 9, 10, 11)]
+    mercado = [mov(date(2026, m, 12), -5_000, "MERCADO", Categoria.ALIMENTACAO) for m in (8, 9, 10)]
+    pausa = _trava(TipoTrava.PAUSA_NOTURNA, inicio=time(23), fim=time(3))
+
+    a = avisar([*_semanas_com_aposta(), *gasolina, *mercado], detector_apostas, [pausa], [], AGORA_DO_REPASSE)
+
+    assert a.referencia.tipo == TipoReferencia.GASTO_MENSAL
+    assert (a.referencia.categoria, a.referencia.valor_centavos) == (Categoria.TRANSPORTE, 20_000)
+    assert a.proporcao_pct == 160
+    assert a.pausa_noturna_ativa is True
+
+
+def test_sem_aposta_e_sem_pedido_nao_ha_aviso(detector_apostas):
+    assert avisar([_repasse(date(2026, 11, 11))], detector_apostas, [], [], AGORA_DO_REPASSE) is None
+
+
+def test_repasse_antigo_so_avisa_no_dia_escolhido(detector_apostas):
+    semanas = _semanas_com_aposta()[:-1]  # o dinheiro desta quarta ainda não está no extrato
+    quinta = AGORA_DO_REPASSE + timedelta(days=1)
+    aviso = _trava(TipoTrava.AVISO_POS_RENDA, dia_da_semana=2)
+
+    assert avisar(semanas, detector_apostas, [], [], AGORA_DO_REPASSE) is None
+    assert avisar(semanas, detector_apostas, [aviso], [], quinta) is None
+    a = avisar(semanas, detector_apostas, [aviso], [], AGORA_DO_REPASSE)
+    assert (a.data_da_entrada, a.entrada_centavos, a.apostado_apos_centavos) == (None, None, 32_000)
+
+
+def test_pausa_desligada_nao_conta_como_ativa(detector_apostas):
+    pedido = AGORA_DO_REPASSE - timedelta(hours=25)
+    pausa = _trava(TipoTrava.PAUSA_NOTURNA, inicio=time(23), fim=time(3), desligamento_pedido_em=pedido)
+
+    a = avisar(_semanas_com_aposta(), detector_apostas, [pausa], [], AGORA_DO_REPASSE)
+
+    assert a.pausa_noturna_ativa is False
+    assert a.referencia is None and a.proporcao_pct is None
+
+
+def test_rota_do_repasse_comeca_sem_aviso(autenticado):
+    assert autenticado.get("/apostas/repasse").json() == {"aviso": None}
+
+    autenticado.post("/travas", json={"tipo": "aviso_pos_renda", "dia_da_semana": HOJE.weekday()})
+    aviso = autenticado.get("/apostas/repasse").json()["aviso"]
+
+    assert (aviso["entrada_centavos"], aviso["apostado_apos_centavos"], aviso["referencia"]) == (None, 0, None)

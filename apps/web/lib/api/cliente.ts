@@ -1,8 +1,8 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
   Categoria,
-  Conferencia,
   ConexaoOpenFinance,
+  Conferencia,
   Consentimento,
   Divida,
   DividaEntrada,
@@ -29,6 +29,7 @@ import type {
   Score,
   Sessao,
   Simulacao,
+  SituacaoDoRepasse,
   Suitability,
   Transacao,
   Trava,
@@ -316,6 +317,9 @@ export const responderSuitability = (respostas: Record<string, string>) =>
 /* Apostas, lançamentos atípicos e travas (RF04, RF11). */
 
 export const obterApostas = (sinal?: AbortSignal) => pedir<ResumoApostas>("/apostas", {}, sinal);
+
+export const obterAvisoDoRepasse = (sinal?: AbortSignal) =>
+  pedir<SituacaoDoRepasse>("/apostas/repasse", {}, sinal);
 
 export const listarAtipicos = (sinal?: AbortSignal) => pedir<LancamentoAtipico[]>("/atipicos", {}, sinal);
 

@@ -469,6 +469,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/apostas/repasse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aviso de quando o dinheiro entra: o que separar antes (RF11)
+         * @description Há aviso quando entrou dinheiro hoje ou ontem e a pessoa costuma apostar logo depois de receber, ou quando ela pediu o aviso. A comparação usa só os números dela.
+         */
+        get: operations["obter_aviso_do_repasse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/atipicos": {
         parameters: {
             query?: never;
@@ -804,6 +824,32 @@ export interface components {
             event: string;
             /** Itemid */
             itemId?: string | null;
+        };
+        /** AvisoDoRepasseSaida */
+        AvisoDoRepasseSaida: {
+            /**
+             * Data Da Entrada
+             * @description Nulo no dia escolhido pela pessoa sem o valor no extrato.
+             */
+            data_da_entrada: string | null;
+            /** Entrada Centavos */
+            entrada_centavos: number | null;
+            /** Entradas Comparadas */
+            entradas_comparadas: number;
+            /**
+             * Apostado Apos Centavos
+             * @description Até 24 h depois dos últimos recebimentos comparados.
+             */
+            apostado_apos_centavos: number;
+            referencia: components["schemas"]["ReferenciaDoRepasse"] | null;
+            /**
+             * Proporcao Pct
+             * @description Apostado como percentual do valor de referência.
+             */
+            proporcao_pct: number | null;
+            /** Pausa Noturna Ativa */
+            pausa_noturna_ativa: boolean;
+            calculo: components["schemas"]["Calculo"];
         };
         /** AvisoRecebido */
         AvisoRecebido: {
@@ -1752,6 +1798,19 @@ export interface components {
             gastos: components["schemas"]["GastoPorCategoria"][];
             calculo: components["schemas"]["Calculo"];
         };
+        /** ReferenciaDoRepasse */
+        ReferenciaDoRepasse: {
+            tipo: components["schemas"]["TipoReferencia"];
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Credor
+             * @description Quando a comparação é com a parcela de uma dívida.
+             */
+            credor: string | null;
+            /** @description Quando é com o gasto mensal em uma categoria essencial. */
+            categoria: components["schemas"]["Categoria"] | null;
+        };
         /** ReservaSaida */
         ReservaSaida: {
             /** Guardado Centavos */
@@ -1965,6 +2024,11 @@ export interface components {
             avisos: string[];
             calculo: components["schemas"]["Calculo"];
         };
+        /** SituacaoDoRepasse */
+        SituacaoDoRepasse: {
+            /** @description Nulo quando não há o que avisar agora. */
+            aviso: components["schemas"]["AvisoDoRepasseSaida"] | null;
+        };
         /**
          * SituacaoTrava
          * @enum {string}
@@ -2012,6 +2076,11 @@ export interface components {
          * @enum {string}
          */
         TipoAlerta: "risco_corte" | "teto_rotativo" | "teto_cheque_especial" | "acima_media_bcb" | "taxa_estimada" | "taxa_nao_informada";
+        /**
+         * TipoReferencia
+         * @enum {string}
+         */
+        TipoReferencia: "parcela" | "gasto_mensal";
         /**
          * TipoRenda
          * @enum {string}
@@ -3541,6 +3610,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_aviso_do_repasse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoRepasse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };

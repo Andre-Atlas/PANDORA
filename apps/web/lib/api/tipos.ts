@@ -47,6 +47,8 @@ export type PerguntaSuitability = Esquemas["PerguntaSuitability"];
 export type Suitability = Esquemas["SuitabilitySaida"];
 
 export type ResumoApostas = Esquemas["ResumoApostas"];
+export type AvisoDoRepasse = Esquemas["AvisoDoRepasseSaida"];
+export type SituacaoDoRepasse = Esquemas["SituacaoDoRepasse"];
 export type LancamentoAtipico = Esquemas["LancamentoAtipico"];
 export type Trava = Esquemas["TravaSaida"];
 export type TravaEntrada = Esquemas["TravaEntrada"];

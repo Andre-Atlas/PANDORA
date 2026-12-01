@@ -17,6 +17,7 @@ from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
+from pandora_api.dominio.repasse import TipoReferencia
 from pandora_api.dominio.reserva import Classe
 from pandora_api.dominio.score import Componente
 from pandora_api.dominio.suitability import PerfilDeInvestidor
@@ -416,6 +417,28 @@ class LancamentoAtipico(Esquema):
 
 
 # --- Travas voluntárias ----------------------------------------------------
+
+
+class ReferenciaDoRepasse(Esquema):
+    tipo: TipoReferencia
+    valor_centavos: int
+    credor: str | None = Field(description="Quando a comparação é com a parcela de uma dívida.")
+    categoria: Categoria | None = Field(description="Quando é com o gasto mensal em uma categoria essencial.")
+
+
+class AvisoDoRepasseSaida(Esquema):
+    data_da_entrada: date | None = Field(description="Nulo no dia escolhido pela pessoa sem o valor no extrato.")
+    entrada_centavos: int | None
+    entradas_comparadas: int
+    apostado_apos_centavos: int = Field(description="Até 24 h depois dos últimos recebimentos comparados.")
+    referencia: ReferenciaDoRepasse | None
+    proporcao_pct: int | None = Field(description="Apostado como percentual do valor de referência.")
+    pausa_noturna_ativa: bool
+    calculo: Calculo
+
+
+class SituacaoDoRepasse(Esquema):
+    aviso: AvisoDoRepasseSaida | None = Field(description="Nulo quando não há o que avisar agora.")
 
 
 class TravaEntrada(Esquema):

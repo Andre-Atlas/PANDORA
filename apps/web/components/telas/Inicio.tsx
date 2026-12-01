@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
+import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
 import { CATEGORIAS, NOME_DA_CATEGORIA } from "@/lib/api/categorias";
@@ -12,6 +13,7 @@ import {
   enviarExtrato,
   listarTransacoes,
   listarTravas,
+  obterAvisoDoRepasse,
   obterRaioX,
   obterScore,
   situacaoExtrato,
@@ -94,7 +96,7 @@ export function Inicio() {
       </CabecalhoMito>
 
       <div className="pd-corpo">
-        <TravaValendo />
+        <Lembretes key={`lembretes-${dados}`} />
 
         {carga.tipo === "carregando" ? <Carregando texto="Carregando o seu mês…" /> : null}
         {carga.tipo === "erro" ? (
@@ -115,7 +117,7 @@ export function Inicio() {
             <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
           </>
         ) : null}
-        {mes ? <CartaoScore key={dados} /> : null}
+        {mes ? <CartaoScore key={`score-${dados}`} /> : null}
 
         <LinkCartao
           icone="alvo"
@@ -134,19 +136,39 @@ export function Inicio() {
   );
 }
 
-/** O lembrete de uma trava voluntária que está valendo neste momento (RF11). */
-function TravaValendo() {
+/** Lembretes do momento: a trava que está valendo e o aviso de quando o dinheiro entra (RF11). */
+function Lembretes() {
   const { Cartao } = usePandora();
-  const { carga } = useCarregar(listarTravas);
+  const travas = useCarregar(listarTravas);
+  const repasse = useCarregar(obterAvisoDoRepasse);
+
   // Sem resposta, o lembrete não aparece: a tela do Guardião mostra o erro.
-  if (carga.tipo !== "pronto" || !carga.dados.some((t) => t.valendo_agora)) return null;
-  const noturna = carga.dados.some((t) => t.valendo_agora && t.tipo === "pausa_noturna");
+  const valendo = travas.carga.tipo === "pronto" ? travas.carga.dados.filter((t) => t.valendo_agora) : [];
+  const noturna = valendo.some((t) => t.tipo === "pausa_noturna");
+  const aviso = repasse.carga.tipo === "pronto" ? repasse.carga.dados.aviso : null;
+  // Se o aviso detalhado falhar, o lembrete do dia escolhido continua aparecendo.
+  const soODia = repasse.carga.tipo === "erro" && valendo.some((t) => t.tipo === "aviso_pos_renda");
+
   return (
-    <Cartao tom="alerta" titulo={noturna ? "Sua pausa noturna está valendo" : "Hoje é dia de entrar dinheiro"}>
-      <p>
-        Você pediu este lembrete. Se for decidir algo sobre dinheiro agora, dá para esperar e olhar de novo com calma.
-      </p>
-    </Cartao>
+    <>
+      {noturna || soODia ? (
+        <Cartao tom="alerta" titulo={noturna ? "Sua pausa noturna está valendo" : "Hoje é dia de entrar dinheiro"}>
+          <p>
+            Você pediu este lembrete. Se for decidir algo sobre dinheiro agora, dá para esperar e olhar de novo com
+            calma.
+          </p>
+        </Cartao>
+      ) : null}
+      {aviso ? (
+        <CartaoDoRepasse
+          aviso={aviso}
+          onPausaLigada={() => {
+            travas.recarregar();
+            repasse.recarregar();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

@@ -1807,6 +1807,44 @@
         }
       }
     },
+    "/apostas/repasse": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Aviso de quando o dinheiro entra: o que separar antes (RF11)",
+        "description": "Há aviso quando entrou dinheiro hoje ou ontem e a pessoa costuma apostar logo depois de receber, ou quando ela pediu o aviso. A comparação usa só os números dela.",
+        "operationId": "obter_aviso_do_repasse",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoRepasse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/atipicos": {
       "get": {
         "tags": [
@@ -3348,6 +3386,84 @@
         ],
         "title": "AvisoDoAgregador",
         "description": "O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados."
+      },
+      "AvisoDoRepasseSaida": {
+        "properties": {
+          "data_da_entrada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Da Entrada",
+            "description": "Nulo no dia escolhido pela pessoa sem o valor no extrato."
+          },
+          "entrada_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entrada Centavos"
+          },
+          "entradas_comparadas": {
+            "type": "integer",
+            "title": "Entradas Comparadas"
+          },
+          "apostado_apos_centavos": {
+            "type": "integer",
+            "title": "Apostado Apos Centavos",
+            "description": "Até 24 h depois dos últimos recebimentos comparados."
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaDoRepasse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proporcao_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proporcao Pct",
+            "description": "Apostado como percentual do valor de referência."
+          },
+          "pausa_noturna_ativa": {
+            "type": "boolean",
+            "title": "Pausa Noturna Ativa"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_da_entrada",
+          "entrada_centavos",
+          "entradas_comparadas",
+          "apostado_apos_centavos",
+          "referencia",
+          "proporcao_pct",
+          "pausa_noturna_ativa",
+          "calculo"
+        ],
+        "title": "AvisoDoRepasseSaida"
       },
       "AvisoRecebido": {
         "properties": {
@@ -5833,6 +5949,48 @@
         ],
         "title": "RaioX"
       },
+      "ReferenciaDoRepasse": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoReferencia"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "credor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credor",
+            "description": "Quando a comparação é com a parcela de uma dívida."
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Categoria"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando é com o gasto mensal em uma categoria essencial."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "valor_centavos",
+          "credor",
+          "categoria"
+        ],
+        "title": "ReferenciaDoRepasse"
+      },
       "ReservaSaida": {
         "properties": {
           "guardado_centavos": {
@@ -6317,6 +6475,26 @@
         ],
         "title": "SimulacaoSaida"
       },
+      "SituacaoDoRepasse": {
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvisoDoRepasseSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo quando não há o que avisar agora."
+          }
+        },
+        "type": "object",
+        "required": [
+          "aviso"
+        ],
+        "title": "SituacaoDoRepasse"
+      },
       "SituacaoTrava": {
         "type": "string",
         "enum": [
@@ -6416,6 +6594,14 @@
           "taxa_nao_informada"
         ],
         "title": "TipoAlerta"
+      },
+      "TipoReferencia": {
+        "type": "string",
+        "enum": [
+          "parcela",
+          "gasto_mensal"
+        ],
+        "title": "TipoReferencia"
       },
       "TipoRenda": {
         "type": "string",

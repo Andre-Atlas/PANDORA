@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
+    AvisoDoRepasseSaida,
     Horizonte,
     LancamentoAtipico,
     LancamentoRecorrente,
@@ -16,7 +17,9 @@ from pandora_api.adaptadores.http.esquemas import (
     PisoDeRendaSaida,
     PontoPrevisao,
     Previsao,
+    ReferenciaDoRepasse,
     ResumoApostas,
+    SituacaoDoRepasse,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
@@ -124,6 +127,36 @@ def obter_apostas(
         transacoes=[transacao(t) for t in r.transacoes[:TRANSACOES_NA_RESPOSTA]],
         aviso_legal=AVISO_PROIBICAO,
         calculo=calculo(r.entradas),
+    )
+
+
+@protecao.get(
+    "/apostas/repasse",
+    summary="Aviso de quando o dinheiro entra: o que separar antes (RF11)",
+    description=(
+        "Há aviso quando entrou dinheiro hoje ou ontem e a pessoa costuma apostar logo depois de receber, "
+        "ou quando ela pediu o aviso. A comparação usa só os números dela."
+    ),
+)
+def obter_aviso_do_repasse(usuario: UsuarioDep, c: ConteinerDep) -> SituacaoDoRepasse:
+    a = c.diagnostico.aviso_do_repasse(usuario.id, c.travas.listar(usuario.id))
+    if a is None:
+        return SituacaoDoRepasse(aviso=None)
+    ref = a.referencia
+    return SituacaoDoRepasse(
+        aviso=AvisoDoRepasseSaida(
+            data_da_entrada=a.data_da_entrada,
+            entrada_centavos=a.entrada_centavos,
+            entradas_comparadas=a.entradas_comparadas,
+            apostado_apos_centavos=a.apostado_apos_centavos,
+            referencia=ref
+            and ReferenciaDoRepasse(
+                tipo=ref.tipo, valor_centavos=ref.valor_centavos, credor=ref.credor, categoria=ref.categoria
+            ),
+            proporcao_pct=a.proporcao_pct,
+            pausa_noturna_ativa=a.pausa_noturna_ativa,
+            calculo=calculo(a.entradas),
+        )
     )
 
 
