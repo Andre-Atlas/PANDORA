@@ -535,6 +535,119 @@ body {
   line-height: 1;
 }
 
+/* Saldo dia a dia do cheque especial: uma série só, com a área abaixo de zero pintada. */
+.app-saldo {
+  display: grid;
+  gap: var(--espaco-2);
+  margin: 0;
+}
+.app-saldo figcaption {
+  font-weight: 700;
+}
+.app-saldo p {
+  margin: 0;
+}
+/* O eixo fica numa coluna própria, para os valores não cobrirem o desenho. */
+.app-saldo-quadro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--espaco-2);
+}
+.app-saldo-eixo {
+  position: relative;
+  width: 4.25rem;
+  height: 180px;
+  margin: var(--espaco-2) 0;
+  color: var(--texto-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.app-saldo-eixo span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.app-saldo-area {
+  position: relative;
+  height: 180px;
+  margin: var(--espaco-2) 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.app-saldo-area svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.app-saldo-area path,
+.app-saldo-area line {
+  vector-effect: non-scaling-stroke;
+}
+.app-saldo-vermelho {
+  fill: color-mix(in srgb, var(--alerta) 35%, var(--cartao));
+}
+.app-saldo-linha {
+  fill: none;
+  stroke: var(--texto-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.app-saldo-denso .app-saldo-linha {
+  stroke-width: 1.25;
+}
+.app-saldo-zero {
+  stroke: var(--linha-forte);
+  stroke-width: 1;
+}
+.app-saldo-cursor {
+  stroke: var(--texto);
+  stroke-width: 1;
+}
+.app-saldo-ponto {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cartao);
+  border-radius: 50%;
+  background: var(--texto);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.app-saldo-datas {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+.app-saldo-legenda {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+.app-saldo-amostra {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--alerta) 35%, var(--cartao));
+  border: 1px solid var(--alerta);
+}
+
+.app-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.app-tabela th,
+.app-tabela td {
+  padding: var(--espaco-2) var(--espaco-1);
+  border-bottom: 1px solid var(--linha);
+  text-align: right;
+}
+.app-tabela tr > :first-child {
+  text-align: left;
+}
+
 .app-pergunta-apostas {
   display: grid;
   gap: var(--espaco-2);

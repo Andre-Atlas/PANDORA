@@ -7,7 +7,14 @@ from dataclasses import replace
 from uuid import UUID, uuid4
 
 from pandora_api.dominio.consentimento import Finalidade
-from pandora_api.dominio.divida import SERIES_DA_MODALIDADE, Divida, DividaAnalisada, OrigemDivida, analisar
+from pandora_api.dominio.divida import (
+    SERIES_DA_MODALIDADE,
+    Divida,
+    DividaAnalisada,
+    OrigemDivida,
+    Serie,
+    analisar,
+)
 from pandora_api.dominio.erros import DividaNaoEncontrada, RespostaInvalida
 from pandora_api.dominio.juros_pagos import JurosPagos, juros_pagos
 from pandora_api.dominio.renovacao import Proposta, Renovacao, simular
@@ -34,6 +41,9 @@ class Dividas:
         """Da maior para a menor, sem as que a pessoa mandou ignorar."""
         visiveis = [d for d in self._repo.do_usuario(usuario_id) if not d.ignorada]
         return self._analisar(sorted(visiveis, key=lambda d: (-d.saldo_centavos, d.credor, str(d.id))))
+
+    def serie_do_bcb(self, codigo: str) -> Serie | None:
+        return self._taxas.ultimas([codigo]).get(codigo)
 
     def criar(self, usuario_id: UUID, dados: Mapping[str, object]) -> DividaAnalisada:
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)

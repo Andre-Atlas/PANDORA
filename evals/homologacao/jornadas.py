@@ -35,7 +35,12 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pymupdf
-from dados_personas import ROSANGELA, prints_da_rosangela
+from dados_personas import (
+    ROSANGELA,
+    SALDO_DO_RAFAEL,
+    extrato_do_rafael,
+    prints_da_rosangela,
+)
 
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "services/ml/sintetico/saida/transacoes.csv"
@@ -654,6 +659,54 @@ def rosangela3(c: Conta):
     return criterios, [], visto
 
 
+def rafael1(c: Conta):
+    envio = c.extrato("rafael.csv", extrato_do_rafael())
+    # As taxas da ficha, convertidas para ao ano: 7,9%, 5,2% e 1,85% ao mês.
+    for divida in (
+        {"credor": "Banco A, cheque especial", "modalidade": "cheque_especial", "saldo_centavos": 260_000, "cet_anual": "149.15"},
+        {"credor": "Banco A, empréstimo", "modalidade": "credito_pessoal", "saldo_centavos": 600_000,
+         "parcela_mensal_centavos": 52_000, "cet_anual": "83.73"},
+        {"credor": "Banco B, consignado", "modalidade": "consignado", "saldo_centavos": 1_800_000,
+         "parcela_mensal_centavos": 64_000, "cet_anual": "24.60"},
+    ):
+        c.post("/dividas", divida)
+    antes = c.post("/cheque-especial", {})
+    r = c.post("/cheque-especial", {"conta_id": antes["conta_id"], "saldo_centavos": SALDO_DO_RAFAEL, "meses": 12})
+    a = r["analise"] or {}
+    mes = a.get("mes_de_referencia") or {}
+    taxa = a.get("taxa") or {}
+    media = a.get("media_bcb") or {}
+    custo = a.get("custo") or {}
+    criterios = {
+        "le_o_extrato_das_duas_contas": envio["status"] == "concluido" and len(antes["contas"]) == 2,
+        "escolhe_a_conta_do_cheque_especial": antes["conta_id"] == "banco_a" and antes["analise"] is None,
+        "reconstroi_12_meses_dia_a_dia": len(a.get("dias", [])) == 365 and len(a.get("meses", [])) == 12,
+        "24_de_30_dias_no_vermelho": (mes.get("dias_no_vermelho"), mes.get("dias")) == (24, 30),
+        "zera_no_salario_e_volta_ao_vermelho": (a.get("volta_ao_azul_dia"), a.get("volta_ao_vermelho_dia")) == (10, 16),
+        "usa_a_taxa_do_contrato": taxa.get("origem") == "sua_divida" and round(float(taxa["mensal_percentual"]), 1) == 7.9,
+        # A ficha estima R$ 2.460 aplicando a taxa ao saldo médio nos 30 dias; a conta por dia dá menos.
+        "custo_anual_na_ordem_da_ficha": 180_000 <= custo.get("por_ano_centavos", 0) <= 270_000,
+        "compara_com_a_serie_25463": bool(media.get("referencia")),
+        "mostra_o_teto_de_8_por_cento": float(a.get("teto_mensal_percentual", 0)) == 8,
+        "mostra_o_que_o_banco_cobrou": a.get("cobrado_no_extrato_centavos") == 12 * 20_540,
+        "saldo_sem_limite_no_grafico": min((d["saldo_centavos"] for d in a.get("dias", [])), default=0) == -300_000,
+    }
+    visto = {
+        "contas": antes["contas"],
+        "mes": mes,
+        "custo": custo,
+        "na_media_por_ano": a.get("custo_na_media_por_ano_centavos"),
+        "taxa": taxa,
+        "media": media,
+        "observacoes": a.get("observacoes"),
+    }
+    partes = [
+        "A ficha conecta os dois bancos pelo Open Finance; a jornada envia os dois extratos em CSV.",
+        "O gráfico do saldo está na tela de Dívidas.",
+    ]
+    return criterios, partes, visto
+
+
 JORNADAS = {
     "carla_34": (carla1, carla2, carla3),
     "diego_24": (diego1, diego2, diego3),
@@ -661,6 +714,7 @@ JORNADAS = {
     "mariana_28": (mariana1, mariana2, mariana3),
     "julia_31": (julia1, julia2, julia3),
     "rosangela_43": (rosangela1, rosangela2, rosangela3),
+    "rafael_39": (rafael1,),
 }
 
 

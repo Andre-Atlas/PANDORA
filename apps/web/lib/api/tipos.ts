@@ -65,6 +65,10 @@ export type EnvelopeCalculado = Esquemas["EnvelopeSaida"];
 export type Envelope = Esquemas["Envelope"];
 export type JurosPagos = Esquemas["JurosPagosSaida"];
 export type ResumoSemanal = Esquemas["ResumoSemanalSaida"];
+export type ChequeEspecial = Esquemas["ChequeEspecialSaida"];
+export type PedidoDoCheque = Partial<Esquemas["ChequeEspecialEntrada"]>;
+export type RaioXDoCheque = Esquemas["RaioXDoChequeSaida"];
+export type SaldoDoDia = Esquemas["SaldoDoDiaSaida"];
 
 export type Contatos = Esquemas["ContatosSaida"];
 export type Contato = Esquemas["ContatoSaida"];

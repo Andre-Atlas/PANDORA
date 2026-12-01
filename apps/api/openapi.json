@@ -2195,6 +2195,75 @@
         }
       }
     },
+    "/cheque-especial": {
+      "post": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Raio-X do cheque especial: o saldo de cada dia sem o limite e quanto o vermelho custa (RF02, RF10)",
+        "description": "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado e com uma conta só, vale o saldo do perfil; senão, a resposta traz as contas e `analise` nula.",
+        "operationId": "analisar_cheque_especial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChequeEspecialEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChequeEspecialSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/orcamento/piso": {
       "get": {
         "tags": [
@@ -5711,6 +5780,88 @@
         ],
         "title": "CausaDoHumor"
       },
+      "ChequeEspecialEntrada": {
+        "properties": {
+          "conta_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta Id",
+            "description": "Padrão: a conta que tem cobrança de cheque especial."
+          },
+          "saldo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": -100000000000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Centavos",
+            "description": "Saldo da conta hoje, sem somar o limite: negativo se está no cheque especial."
+          },
+          "meses": {
+            "type": "integer",
+            "enum": [
+              3,
+              12
+            ],
+            "title": "Meses",
+            "default": 12
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChequeEspecialEntrada"
+      },
+      "ChequeEspecialSaida": {
+        "properties": {
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaDoExtratoSaida"
+            },
+            "type": "array",
+            "title": "Contas"
+          },
+          "conta_id": {
+            "type": "string",
+            "title": "Conta Id"
+          },
+          "saldo_do_perfil": {
+            "type": "boolean",
+            "title": "Saldo Do Perfil",
+            "description": "O saldo usado foi o guardado no perfil."
+          },
+          "analise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RaioXDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo enquanto falta o saldo da conta."
+          }
+        },
+        "type": "object",
+        "required": [
+          "contas",
+          "conta_id",
+          "saldo_do_perfil",
+          "analise"
+        ],
+        "title": "ChequeEspecialSaida"
+      },
       "CitacaoSaida": {
         "properties": {
           "n": {
@@ -6529,6 +6680,41 @@
         ],
         "title": "ConsentimentoSaida"
       },
+      "ContaDoExtratoSaida": {
+        "properties": {
+          "conta_id": {
+            "type": "string",
+            "title": "Conta Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "lancamentos": {
+            "type": "integer",
+            "title": "Lancamentos"
+          },
+          "ultimo": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultimo"
+          },
+          "cobrancas_do_cheque": {
+            "type": "integer",
+            "title": "Cobrancas Do Cheque",
+            "description": "Lançamentos de juros, IOF ou tarifa do cheque especial."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conta_id",
+          "nome",
+          "lancamentos",
+          "ultimo",
+          "cobrancas_do_cheque"
+        ],
+        "title": "ContaDoExtratoSaida"
+      },
       "ContaQuePesaSaida": {
         "properties": {
           "descricao": {
@@ -6921,6 +7107,34 @@
           "calculo"
         ],
         "title": "CreditoDeBeneficioSaida"
+      },
+      "CustoDoVermelhoSaida": {
+        "properties": {
+          "no_periodo_centavos": {
+            "type": "integer",
+            "title": "No Periodo Centavos"
+          },
+          "por_mes_centavos": {
+            "type": "integer",
+            "title": "Por Mes Centavos"
+          },
+          "por_ano_centavos": {
+            "type": "integer",
+            "title": "Por Ano Centavos"
+          },
+          "por_dia_no_vermelho_centavos": {
+            "type": "integer",
+            "title": "Por Dia No Vermelho Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "no_periodo_centavos",
+          "por_mes_centavos",
+          "por_ano_centavos",
+          "por_dia_no_vermelho_centavos"
+        ],
+        "title": "CustoDoVermelhoSaida"
       },
       "Decisao": {
         "type": "string",
@@ -8166,6 +8380,52 @@
           "perda_centavos"
         ],
         "title": "MesDeApostasSaida"
+      },
+      "MesNoVermelhoSaida": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "dias": {
+            "type": "integer",
+            "title": "Dias"
+          },
+          "dias_no_vermelho": {
+            "type": "integer",
+            "title": "Dias No Vermelho"
+          },
+          "pior_saldo_centavos": {
+            "type": "integer",
+            "title": "Pior Saldo Centavos"
+          },
+          "juros_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Centavos"
+          },
+          "completo": {
+            "type": "boolean",
+            "title": "Completo",
+            "description": "O extrato cobre o mês inteiro."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "dias",
+          "dias_no_vermelho",
+          "pior_saldo_centavos",
+          "juros_centavos",
+          "completo"
+        ],
+        "title": "MesNoVermelhoSaida"
       },
       "MetaAlteracao": {
         "properties": {
@@ -9476,6 +9736,159 @@
         ],
         "title": "RaioX"
       },
+      "RaioXDoChequeSaida": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Ate"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/SaldoDoDiaSaida"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesNoVermelhoSaida"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "mes_de_referencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MesNoVermelhoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O último mês que o extrato cobre inteiro."
+          },
+          "dias_no_vermelho": {
+            "type": "integer",
+            "title": "Dias No Vermelho"
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxaDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "media_bcb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxaDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "custo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustoDoVermelhoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estimativa dos juros, sem o IOF."
+          },
+          "custo_na_media_por_ano_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custo Na Media Por Ano Centavos"
+          },
+          "teto_mensal_percentual": {
+            "type": "string",
+            "title": "Teto Mensal Percentual",
+            "description": "Resolução CMN 4.765/2019."
+          },
+          "acima_do_teto": {
+            "type": "boolean",
+            "title": "Acima Do Teto"
+          },
+          "cobrado_no_extrato_centavos": {
+            "type": "integer",
+            "title": "Cobrado No Extrato Centavos",
+            "description": "Juros, IOF e tarifas do cheque especial que aparecem nos lançamentos do período."
+          },
+          "volta_ao_azul_dia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Azul Dia",
+            "description": "Dia do mês em que a conta costuma voltar ao positivo."
+          },
+          "volta_ao_vermelho_dia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Vermelho Dia"
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "ate",
+          "dias",
+          "meses",
+          "mes_de_referencia",
+          "dias_no_vermelho",
+          "taxa",
+          "media_bcb",
+          "custo",
+          "custo_na_media_por_ano_centavos",
+          "teto_mensal_percentual",
+          "acima_do_teto",
+          "cobrado_no_extrato_centavos",
+          "volta_ao_azul_dia",
+          "volta_ao_vermelho_dia",
+          "observacoes",
+          "calculo"
+        ],
+        "title": "RaioXDoChequeSaida"
+      },
       "ReferenciaDoRepasse": {
         "properties": {
           "tipo": {
@@ -10048,6 +10461,26 @@
         ],
         "title": "SaidaVigiadaSaida"
       },
+      "SaldoDoDiaSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos",
+            "description": "No fim do dia, sem o limite."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "saldo_centavos"
+        ],
+        "title": "SaldoDoDiaSaida"
+      },
       "Saude": {
         "properties": {
           "status": {
@@ -10560,6 +10993,42 @@
           "respondido_em"
         ],
         "title": "SuitabilitySaida"
+      },
+      "TaxaDoChequeSaida": {
+        "properties": {
+          "mensal_percentual": {
+            "type": "string",
+            "title": "Mensal Percentual"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "sua_divida",
+              "media_bcb"
+            ],
+            "title": "Origem"
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencia",
+            "description": "Data do dado do Banco Central (SGS 25463)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensal_percentual",
+          "origem",
+          "referencia"
+        ],
+        "title": "TaxaDoChequeSaida"
       },
       "TipoAlerta": {
         "type": "string",

@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { BotaoConfirmado } from "@/components/Campos";
 import { CartaAoCredor } from "@/components/dividas/CartaAoCredor";
 import { Envelopes } from "@/components/dividas/Envelopes";
+import { RaioXDoChequeEspecial } from "@/components/dividas/RaioXDoChequeEspecial";
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
 import { JurosPagos } from "@/components/dividas/JurosPagos";
 import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
@@ -73,6 +74,10 @@ export function Dividas() {
         ) : null}
 
         {lista ? <Envelopes key={versao} onMudanca={plano.recarregar} /> : null}
+
+        {lista ? (
+          <RaioXDoChequeEspecial temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
+        ) : null}
 
         {lista && lista.length > 0 ? (
           <>

@@ -10,6 +10,7 @@ import type {
   Consentimento,
   Contato,
   Contatos,
+  ChequeEspecial,
   Contraproposta,
   ConviteCriado,
   ConvitePrevia,
@@ -31,6 +32,7 @@ import type {
   MetodoPlano,
   OrcamentoEmEnvelopes,
   PaginaTransacoes,
+  PedidoDoCheque,
   PedidoDeAjuda,
   Perfil,
   PerfilEntrada,
@@ -375,6 +377,9 @@ export const obterParcelas = (sinal?: AbortSignal) => pedir<Comprometido>("/orca
 /** O que separar para viver antes das dívidas. */
 export const obterEnvelopes = (sinal?: AbortSignal) =>
   pedir<OrcamentoEmEnvelopes>("/orcamento/envelopes", {}, sinal);
+
+export const analisarChequeEspecial = (pedido: PedidoDoCheque, sinal?: AbortSignal) =>
+  pedir<ChequeEspecial>("/cheque-especial", post(pedido), sinal);
 
 export const obterResumoSemanal = (sinal?: AbortSignal) => pedir<ResumoSemanal>("/resumo-semanal", {}, sinal);
 

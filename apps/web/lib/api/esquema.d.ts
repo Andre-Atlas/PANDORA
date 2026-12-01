@@ -552,6 +552,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cheque-especial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raio-X do cheque especial: o saldo de cada dia sem o limite e quanto o vermelho custa (RF02, RF10)
+         * @description Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado e com uma conta só, vale o saldo do perfil; senão, a resposta traz as contas e `analise` nula.
+         */
+        post: operations["analisar_cheque_especial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orcamento/piso": {
         parameters: {
             query?: never;
@@ -1458,6 +1478,39 @@ export interface components {
          * @enum {string}
          */
         CausaDoHumor: "trabalho" | "dinheiro" | "familia" | "saude" | "outro";
+        /** ChequeEspecialEntrada */
+        ChequeEspecialEntrada: {
+            /**
+             * Conta Id
+             * @description Padrão: a conta que tem cobrança de cheque especial.
+             */
+            conta_id?: string | null;
+            /**
+             * Saldo Centavos
+             * @description Saldo da conta hoje, sem somar o limite: negativo se está no cheque especial.
+             */
+            saldo_centavos?: number | null;
+            /**
+             * Meses
+             * @default 12
+             * @enum {integer}
+             */
+            meses: 3 | 12;
+        };
+        /** ChequeEspecialSaida */
+        ChequeEspecialSaida: {
+            /** Contas */
+            contas: components["schemas"]["ContaDoExtratoSaida"][];
+            /** Conta Id */
+            conta_id: string;
+            /**
+             * Saldo Do Perfil
+             * @description O saldo usado foi o guardado no perfil.
+             */
+            saldo_do_perfil: boolean;
+            /** @description Nulo enquanto falta o saldo da conta. */
+            analise: components["schemas"]["RaioXDoChequeSaida"] | null;
+        };
         /**
          * CitacaoSaida
          * @description Mesmo formato da `Citacao` do RAG (services/rag, generate/answer.py).
@@ -1808,6 +1861,25 @@ export interface components {
             /** Ativo */
             ativo: boolean;
         };
+        /** ContaDoExtratoSaida */
+        ContaDoExtratoSaida: {
+            /** Conta Id */
+            conta_id: string;
+            /** Nome */
+            nome: string;
+            /** Lancamentos */
+            lancamentos: number;
+            /**
+             * Ultimo
+             * Format: date
+             */
+            ultimo: string;
+            /**
+             * Cobrancas Do Cheque
+             * @description Lançamentos de juros, IOF ou tarifa do cheque especial.
+             */
+            cobrancas_do_cheque: number;
+        };
         /** ContaQuePesaSaida */
         ContaQuePesaSaida: {
             /** Descricao */
@@ -1984,6 +2056,17 @@ export interface components {
             /** Saidas */
             saidas: components["schemas"]["SaidaVigiadaSaida"][];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** CustoDoVermelhoSaida */
+        CustoDoVermelhoSaida: {
+            /** No Periodo Centavos */
+            no_periodo_centavos: number;
+            /** Por Mes Centavos */
+            por_mes_centavos: number;
+            /** Por Ano Centavos */
+            por_ano_centavos: number;
+            /** Por Dia No Vermelho Centavos */
+            por_dia_no_vermelho_centavos: number;
         };
         /**
          * Decisao
@@ -2473,6 +2556,24 @@ export interface components {
             premios_centavos: number;
             /** Perda Centavos */
             perda_centavos: number;
+        };
+        /** MesNoVermelhoSaida */
+        MesNoVermelhoSaida: {
+            /** Mes */
+            mes: string;
+            /** Dias */
+            dias: number;
+            /** Dias No Vermelho */
+            dias_no_vermelho: number;
+            /** Pior Saldo Centavos */
+            pior_saldo_centavos: number;
+            /** Juros Centavos */
+            juros_centavos: number | null;
+            /**
+             * Completo
+             * @description O extrato cobre o mês inteiro.
+             */
+            completo: boolean;
         };
         /** MetaAlteracao */
         MetaAlteracao: {
@@ -2976,6 +3077,55 @@ export interface components {
             gastos: components["schemas"]["GastoPorCategoria"][];
             calculo: components["schemas"]["Calculo"];
         };
+        /** RaioXDoChequeSaida */
+        RaioXDoChequeSaida: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            /** Dias */
+            dias: components["schemas"]["SaldoDoDiaSaida"][];
+            /** Meses */
+            meses: components["schemas"]["MesNoVermelhoSaida"][];
+            /** @description O último mês que o extrato cobre inteiro. */
+            mes_de_referencia: components["schemas"]["MesNoVermelhoSaida"] | null;
+            /** Dias No Vermelho */
+            dias_no_vermelho: number;
+            taxa: components["schemas"]["TaxaDoChequeSaida"] | null;
+            media_bcb: components["schemas"]["TaxaDoChequeSaida"] | null;
+            /** @description Estimativa dos juros, sem o IOF. */
+            custo: components["schemas"]["CustoDoVermelhoSaida"] | null;
+            /** Custo Na Media Por Ano Centavos */
+            custo_na_media_por_ano_centavos: number | null;
+            /**
+             * Teto Mensal Percentual
+             * @description Resolução CMN 4.765/2019.
+             */
+            teto_mensal_percentual: string;
+            /** Acima Do Teto */
+            acima_do_teto: boolean;
+            /**
+             * Cobrado No Extrato Centavos
+             * @description Juros, IOF e tarifas do cheque especial que aparecem nos lançamentos do período.
+             */
+            cobrado_no_extrato_centavos: number;
+            /**
+             * Volta Ao Azul Dia
+             * @description Dia do mês em que a conta costuma voltar ao positivo.
+             */
+            volta_ao_azul_dia: number | null;
+            /** Volta Ao Vermelho Dia */
+            volta_ao_vermelho_dia: number | null;
+            /** Observacoes */
+            observacoes: string[];
+            calculo: components["schemas"]["Calculo"];
+        };
         /** ReferenciaDoRepasse */
         ReferenciaDoRepasse: {
             tipo: components["schemas"]["TipoReferencia"];
@@ -3232,6 +3382,19 @@ export interface components {
             /** Aposta */
             aposta: boolean;
         };
+        /** SaldoDoDiaSaida */
+        SaldoDoDiaSaida: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Saldo Centavos
+             * @description No fim do dia, sem o limite.
+             */
+            saldo_centavos: number;
+        };
         /** Saude */
         Saude: {
             /**
@@ -3456,6 +3619,21 @@ export interface components {
              * Format: date-time
              */
             respondido_em: string;
+        };
+        /** TaxaDoChequeSaida */
+        TaxaDoChequeSaida: {
+            /** Mensal Percentual */
+            mensal_percentual: string;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "sua_divida" | "media_bcb";
+            /**
+             * Referencia
+             * @description Data do dado do Banco Central (SGS 25463).
+             */
+            referencia: string | null;
         };
         /**
          * TipoAlerta
@@ -5245,6 +5423,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResumoSemanalSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analisar_cheque_especial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChequeEspecialEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChequeEspecialSaida"];
                 };
             };
             /** @description Unauthorized */

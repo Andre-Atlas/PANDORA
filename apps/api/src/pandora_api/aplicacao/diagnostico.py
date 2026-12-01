@@ -11,12 +11,20 @@ from uuid import UUID
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
+from pandora_api.dominio.cheque_especial import (
+    CODIGO_SGS,
+    SituacaoDoCheque,
+    TaxaDoCheque,
+    analisar_cheque,
+    contas_do_extrato,
+)
 from pandora_api.dominio.cofre import CreditoDeBeneficio, vigiar
 from pandora_api.dominio.contraproposta import Contraproposta, montar_contraproposta
-from pandora_api.dominio.divida import Modalidade
+from pandora_api.dominio.divida import CEM, Modalidade
 from pandora_api.dominio.dossie import montar_dossie
 from pandora_api.dominio.envelopes import OrcamentoEmEnvelopes, ajustar, montar_envelopes
 from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada
+from pandora_api.dominio.financeiro import anual_para_mensal
 from pandora_api.dominio.impulso import Impulso, analisar
 from pandora_api.dominio.orcamento import (
     MESES_NA_MEDIA,
@@ -92,6 +100,40 @@ class Diagnostico:
 
     def resumo_semanal(self, usuario_id: UUID, ate: date | None) -> ResumoSemanal:
         return resumir_semana(self._historico(usuario_id), self._detector_apostas, ate or self.hoje())
+
+    def cheque_especial(
+        self, usuario_id: UUID, conta_id: str | None, saldo_centavos: int | None, meses: int
+    ) -> SituacaoDoCheque:
+        """O saldo de cada dia de uma conta e quanto custa o que fica negativo."""
+        historico = self._historico(usuario_id)
+        hoje = self.hoje()
+        contas = contas_do_extrato(historico, hoje)
+        if not contas:
+            raise DadosInsuficientes("Envie um extrato ou conecte o banco para ver o raio-x do cheque especial.")
+        conta = conta_id or contas[0].conta_id
+        do_perfil = False
+        if saldo_centavos is None and len(contas) == 1:
+            # O perfil guarda um saldo só: com mais de uma conta não dá para saber de qual ele é.
+            perfil = self._perfis.do_usuario(usuario_id)
+            saldo_centavos = perfil.saldo_atual_centavos if perfil else None
+            do_perfil = saldo_centavos is not None
+        if saldo_centavos is None:
+            return SituacaoDoCheque(contas, conta, False, None)
+        serie = self._dividas.serie_do_bcb(CODIGO_SGS)
+        media = TaxaDoCheque(serie.valor, "media_bcb", serie.data) if serie else None
+        informada = next(
+            (
+                a.divida.cet_anual
+                for a in self._dividas.mapa(usuario_id)
+                if a.divida.modalidade == Modalidade.CHEQUE_ESPECIAL and a.divida.cet_anual is not None
+            ),
+            None,
+        )
+        taxa = media
+        if informada is not None:
+            taxa = TaxaDoCheque(anual_para_mensal(informada / CEM) * CEM, "sua_divida")
+        analise = analisar_cheque(historico, conta, saldo_centavos, meses, hoje, taxa, media)
+        return SituacaoDoCheque(contas, conta, do_perfil, analise)
 
     def piso_de_renda(self, usuario_id: UUID) -> PisoDeRenda:
         piso = montar_piso(self._raios_x(self._historico(usuario_id)), f"{self.hoje():%Y-%m}")

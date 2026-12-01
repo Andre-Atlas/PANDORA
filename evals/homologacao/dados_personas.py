@@ -6,6 +6,8 @@ As datas ficam nos três meses que o app olha por padrão.
 
 from __future__ import annotations
 
+import calendar
+import csv
 import io
 from datetime import date
 
@@ -41,6 +43,47 @@ ROSANGELA: tuple[Linha, ...] = (
 
 # Cada print repete a última linha do anterior, como quem rola a tela.
 CORTES_DOS_PRINTS = ((0, 8), (7, 15), (14, len(ROSANGELA)))
+
+_MES_DO_RAFAEL = (
+    (1, "JUROS + IOF CHEQUE ESPECIAL", -20_540, "OUTRA"),
+    (5, "PIX ENVIADO PADARIA", -9_460, "PIX"),
+    (10, "CREDITO SALARIO", 520_000, "TED"),
+    (10, "PARCELA EMPRESTIMO CONSIGNADO", -64_000, "DEBITO_AUTOMATICO"),
+    (12, "PAGAMENTO ALUGUEL", -90_000, "PIX"),
+    (15, "PARCELA EMPRESTIMO PESSOAL", -52_000, "DEBITO_AUTOMATICO"),
+    (16, "PAGAMENTO FATURA CARTAO", -180_000, "BOLETO"),
+    (17, "SUPERMERCADO", -60_000, "CARTAO_DEBITO"),
+    (20, "MENSALIDADE ESCOLA", -38_000, "BOLETO"),
+    (30, "CONTA DE ENERGIA", -6_000, "DEBITO_AUTOMATICO"),
+)
+"""Conta do salário: entra e sai o mesmo valor no mês, que começa e termina R$ 2.700,00 no vermelho."""
+SALDO_DO_RAFAEL = -270_000
+"""Saldo no fim de 30/11/2026, sem o limite: o que a pessoa informa para o raio-x."""
+_MES_DA_SEGUNDA_CONTA = (
+    (2, "PIX RECEBIDO CAMILA", 90_000, "PIX"),
+    (3, "SUPERMERCADO", -45_000, "CARTAO_DEBITO"),
+    (23, "PIX RECEBIDO CAMILA", 90_000, "PIX"),
+    (24, "CONTA DE INTERNET", -45_000, "BOLETO"),
+)
+
+
+def extrato_do_rafael() -> bytes:
+    """Doze meses (12/2025 a 11/2026) das duas contas da ficha 07.
+
+    A ficha pede 24 de 30 dias no vermelho com o salário no dia 10; isso só fecha se a conta voltar ao
+    vermelho no dia 16 (a ficha cita o dia 18, que daria 22 dias).
+    """
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["data", "descricao", "valor", "forma_pagamento", "conta"])
+    for ano, mes in [(2025, 12), *((2026, m) for m in range(1, 12))]:
+        ultimo = calendar.monthrange(ano, mes)[1]
+        for conta, linhas in (("banco_a", _MES_DO_RAFAEL), ("banco_b", _MES_DA_SEGUNDA_CONTA)):
+            for dia, descricao, centavos, forma in linhas:
+                data = date(ano, mes, min(dia, ultimo))
+                escritor.writerow([f"{data}T12:00:00", descricao, f"{centavos / 100:.2f}", forma, conta])
+    return saida.getvalue().encode()
+
 
 _MESES = (
     "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()

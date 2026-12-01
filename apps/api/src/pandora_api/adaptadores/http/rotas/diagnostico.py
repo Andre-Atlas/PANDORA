@@ -10,13 +10,17 @@ from fastapi import APIRouter, Query
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
     AvisoDoRepasseSaida,
+    ChequeEspecialEntrada,
+    ChequeEspecialSaida,
     CofreDoBeneficioSaida,
     ComprasANoiteSaida,
     ComprometidoSaida,
     CompromissoSaida,
+    ContaDoExtratoSaida,
     ContaQuePesaSaida,
     ContestacaoDePixSaida,
     CreditoDeBeneficioSaida,
+    CustoDoVermelhoSaida,
     DiaDaSemanaSaida,
     DividaForaDoPlano,
     DividaNaSobra,
@@ -27,23 +31,28 @@ from pandora_api.adaptadores.http.esquemas import (
     LancamentoAtipico,
     LancamentoRecorrente,
     MesDeApostasSaida,
+    MesNoVermelhoSaida,
     OrcamentoEmEnvelopesSaida,
     PisoDeRendaSaida,
     PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
+    RaioXDoChequeSaida,
     ReferenciaDoRepasse,
     ResumoApostas,
     ResumoSemanalSaida,
     SaidaVigiadaSaida,
+    SaldoDoDiaSaida,
     SemanaDeComprasSaida,
     SituacaoDoRepasse,
+    TaxaDoChequeSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
+from pandora_api.dominio.cheque_especial import RaioXDoCheque
 from pandora_api.dominio.cofre import HORAS_DE_VIGIA, LIMITE_CENTAVOS
-from pandora_api.dominio.divida import ORIENTACAO_INFORMAL, Modalidade
+from pandora_api.dominio.divida import ORIENTACAO_INFORMAL, TETO_MENSAL_CHEQUE_ESPECIAL, Modalidade
 from pandora_api.dominio.envelopes import NOMES_DOS_ENVELOPES
 from pandora_api.dominio.med import PRAZO_DO_MED_DIAS
 from pandora_api.dominio.travas import SituacaoTrava, TipoTrava
@@ -218,6 +227,48 @@ def obter_resumo_semanal(
         ultimo_lancamento=r.ultimo_lancamento,
         texto=r.texto,
         calculo=calculo(r.entradas),
+    )
+
+
+@previsao.post(
+    "/cheque-especial",
+    summary="Raio-X do cheque especial: o saldo de cada dia sem o limite e quanto o vermelho custa (RF02, RF10)",
+    description=(
+        "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado e "
+        "com uma conta só, vale o saldo do perfil; senão, a resposta traz as contas e `analise` nula."
+    ),
+)
+def analisar_cheque_especial(
+    pedido: ChequeEspecialEntrada, usuario: UsuarioDep, c: ConteinerDep
+) -> ChequeEspecialSaida:
+    r = c.diagnostico.cheque_especial(usuario.id, pedido.conta_id, pedido.saldo_centavos, pedido.meses)
+    return ChequeEspecialSaida(
+        contas=[ContaDoExtratoSaida.model_validate(x) for x in r.contas],
+        conta_id=r.conta_id,
+        saldo_do_perfil=r.saldo_do_perfil,
+        analise=r.analise and _raio_x_do_cheque(r.analise),
+    )
+
+
+def _raio_x_do_cheque(a: RaioXDoCheque) -> RaioXDoChequeSaida:
+    return RaioXDoChequeSaida(
+        desde=a.desde,
+        ate=a.ate,
+        dias=[SaldoDoDiaSaida.model_validate(d) for d in a.dias],
+        meses=[MesNoVermelhoSaida.model_validate(m) for m in a.meses],
+        mes_de_referencia=a.mes_de_referencia and MesNoVermelhoSaida.model_validate(a.mes_de_referencia),
+        dias_no_vermelho=a.dias_no_vermelho,
+        taxa=a.taxa and TaxaDoChequeSaida.model_validate(a.taxa),
+        media_bcb=a.media_bcb and TaxaDoChequeSaida.model_validate(a.media_bcb),
+        custo=a.custo and CustoDoVermelhoSaida.model_validate(a.custo),
+        custo_na_media_por_ano_centavos=a.custo_na_media_por_ano_centavos,
+        teto_mensal_percentual=TETO_MENSAL_CHEQUE_ESPECIAL,
+        acima_do_teto=a.acima_do_teto,
+        cobrado_no_extrato_centavos=a.cobrado_no_extrato_centavos,
+        volta_ao_azul_dia=a.volta_ao_azul_dia,
+        volta_ao_vermelho_dia=a.volta_ao_vermelho_dia,
+        observacoes=list(a.observacoes),
+        calculo=calculo(a.entradas),
     )
 
 

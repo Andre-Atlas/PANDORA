@@ -447,6 +447,85 @@ class ResumoSemanalSaida(Esquema):
     calculo: Calculo
 
 
+class ChequeEspecialEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    conta_id: str | None = Field(
+        None, max_length=200, description="Padrão: a conta que tem cobrança de cheque especial."
+    )
+    saldo_centavos: int | None = Field(
+        None,
+        ge=-100_000_000_000,
+        le=100_000_000_000,
+        description="Saldo da conta hoje, sem somar o limite: negativo se está no cheque especial.",
+    )
+    meses: Literal[3, 12] = 12
+
+
+class ContaDoExtratoSaida(Esquema):
+    conta_id: str
+    nome: str
+    lancamentos: int
+    ultimo: date
+    cobrancas_do_cheque: int = Field(description="Lançamentos de juros, IOF ou tarifa do cheque especial.")
+
+
+class SaldoDoDiaSaida(Esquema):
+    data: date
+    saldo_centavos: int = Field(description="No fim do dia, sem o limite.")
+
+
+class MesNoVermelhoSaida(Esquema):
+    mes: str
+    dias: int
+    dias_no_vermelho: int
+    pior_saldo_centavos: int
+    juros_centavos: int | None
+    completo: bool = Field(description="O extrato cobre o mês inteiro.")
+
+
+class TaxaDoChequeSaida(Esquema):
+    mensal_percentual: Decimal
+    origem: Literal["sua_divida", "media_bcb"]
+    referencia: date | None = Field(description="Data do dado do Banco Central (SGS 25463).")
+
+
+class CustoDoVermelhoSaida(Esquema):
+    no_periodo_centavos: int
+    por_mes_centavos: int
+    por_ano_centavos: int
+    por_dia_no_vermelho_centavos: int
+
+
+class RaioXDoChequeSaida(Esquema):
+    desde: date
+    ate: date
+    dias: list[SaldoDoDiaSaida]
+    meses: list[MesNoVermelhoSaida]
+    mes_de_referencia: MesNoVermelhoSaida | None = Field(description="O último mês que o extrato cobre inteiro.")
+    dias_no_vermelho: int
+    taxa: TaxaDoChequeSaida | None
+    media_bcb: TaxaDoChequeSaida | None
+    custo: CustoDoVermelhoSaida | None = Field(description="Estimativa dos juros, sem o IOF.")
+    custo_na_media_por_ano_centavos: int | None
+    teto_mensal_percentual: Decimal = Field(description="Resolução CMN 4.765/2019.")
+    acima_do_teto: bool
+    cobrado_no_extrato_centavos: int = Field(
+        description="Juros, IOF e tarifas do cheque especial que aparecem nos lançamentos do período."
+    )
+    volta_ao_azul_dia: int | None = Field(description="Dia do mês em que a conta costuma voltar ao positivo.")
+    volta_ao_vermelho_dia: int | None
+    observacoes: list[str]
+    calculo: Calculo
+
+
+class ChequeEspecialSaida(Esquema):
+    contas: list[ContaDoExtratoSaida]
+    conta_id: str
+    saldo_do_perfil: bool = Field(description="O saldo usado foi o guardado no perfil.")
+    analise: RaioXDoChequeSaida | None = Field(description="Nulo enquanto falta o saldo da conta.")
+
+
 class Horizonte(IntEnum):
     DIAS_30 = 30
     DIAS_60 = 60
