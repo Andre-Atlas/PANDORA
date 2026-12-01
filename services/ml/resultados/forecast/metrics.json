@@ -1,0 +1,1580 @@
+{
+  "config": {
+    "final": false,
+    "passo": 7,
+    "treino_min": 90,
+    "piso_mape": 100.0,
+    "horizontes": [
+      30,
+      60,
+      90
+    ],
+    "limite": "2026-07-31",
+    "corte_teste": "2026-08-01"
+  },
+  "ambiente": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "statsmodels": "0.15.0"
+  },
+  "melhor_baseline_por_horizonte_wape": {
+    "30": "ets",
+    "60": "ets",
+    "90": "ets"
+  },
+  "geral": [
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "wape": 0.5825,
+      "mape": 1.2417,
+      "mae": 898.8785,
+      "dias_fora_do_mape": 0.0408,
+      "origens": 220.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "wape": 0.7629,
+      "mape": 1.7541,
+      "mae": 1158.0268,
+      "dias_fora_do_mape": 0.0412,
+      "origens": 180.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "wape": 0.8601,
+      "mape": 1.9032,
+      "mae": 1300.5649,
+      "dias_fora_do_mape": 0.0423,
+      "origens": 140.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "wape": 0.7098,
+      "mape": 1.505,
+      "mae": 1095.4353,
+      "dias_fora_do_mape": 0.0408,
+      "origens": 220.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "wape": 0.9087,
+      "mape": 1.9105,
+      "mae": 1379.4306,
+      "dias_fora_do_mape": 0.0412,
+      "origens": 180.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "wape": 1.0168,
+      "mape": 2.0367,
+      "mae": 1537.5335,
+      "dias_fora_do_mape": 0.0423,
+      "origens": 140.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "wape": 0.7632,
+      "mape": 1.6713,
+      "mae": 1177.8292,
+      "dias_fora_do_mape": 0.0408,
+      "origens": 220.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "wape": 0.9666,
+      "mape": 2.0266,
+      "mae": 1467.2992,
+      "dias_fora_do_mape": 0.0412,
+      "origens": 180.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "wape": 1.0771,
+      "mape": 2.2546,
+      "mae": 1628.7433,
+      "dias_fora_do_mape": 0.0423,
+      "origens": 140.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "wape": 0.671,
+      "mape": 1.5941,
+      "mae": 1035.5969,
+      "dias_fora_do_mape": 0.0408,
+      "origens": 220.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "wape": 1.1236,
+      "mape": 2.5969,
+      "mae": 1705.6633,
+      "dias_fora_do_mape": 0.0412,
+      "origens": 180.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "wape": 1.4459,
+      "mape": 3.3984,
+      "mae": 2186.4053,
+      "dias_fora_do_mape": 0.0423,
+      "origens": 140.0
+    }
+  ],
+  "por_tipo_de_renda": [
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "tipo_renda": "fixa",
+      "wape": 0.5101,
+      "mape": 1.2051,
+      "mae": 874.9137,
+      "dias_fora_do_mape": 0.0418,
+      "origens": 154.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "tipo_renda": "variavel",
+      "wape": 0.8362,
+      "mape": 1.3268,
+      "mae": 954.7961,
+      "dias_fora_do_mape": 0.0384,
+      "origens": 66.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "tipo_renda": "fixa",
+      "wape": 0.6866,
+      "mape": 1.7253,
+      "mae": 1163.7391,
+      "dias_fora_do_mape": 0.0419,
+      "origens": 126.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "tipo_renda": "variavel",
+      "wape": 1.036,
+      "mape": 1.8213,
+      "mae": 1144.6981,
+      "dias_fora_do_mape": 0.0395,
+      "origens": 54.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "tipo_renda": "fixa",
+      "wape": 0.8218,
+      "mape": 1.9592,
+      "mae": 1391.7075,
+      "dias_fora_do_mape": 0.043,
+      "origens": 98.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "tipo_renda": "variavel",
+      "wape": 0.9989,
+      "mape": 1.7729,
+      "mae": 1087.899,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 42.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "tipo_renda": "fixa",
+      "wape": 0.6884,
+      "mape": 1.6734,
+      "mae": 1180.7458,
+      "dias_fora_do_mape": 0.0418,
+      "origens": 154.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "tipo_renda": "variavel",
+      "wape": 0.7851,
+      "mape": 1.1134,
+      "mae": 896.3774,
+      "dias_fora_do_mape": 0.0384,
+      "origens": 66.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "tipo_renda": "fixa",
+      "wape": 0.899,
+      "mape": 2.0742,
+      "mae": 1523.8608,
+      "dias_fora_do_mape": 0.0419,
+      "origens": 126.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "tipo_renda": "variavel",
+      "wape": 0.9435,
+      "mape": 1.5296,
+      "mae": 1042.4268,
+      "dias_fora_do_mape": 0.0395,
+      "origens": 54.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "tipo_renda": "fixa",
+      "wape": 1.0364,
+      "mape": 2.2372,
+      "mae": 1755.1035,
+      "dias_fora_do_mape": 0.043,
+      "origens": 98.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "tipo_renda": "variavel",
+      "wape": 0.9456,
+      "mape": 1.57,
+      "mae": 1029.87,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 42.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "tipo_renda": "fixa",
+      "wape": 0.7003,
+      "mape": 1.7063,
+      "mae": 1201.2344,
+      "dias_fora_do_mape": 0.0418,
+      "origens": 154.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "tipo_renda": "variavel",
+      "wape": 0.9837,
+      "mape": 1.5901,
+      "mae": 1123.217,
+      "dias_fora_do_mape": 0.0384,
+      "origens": 66.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "tipo_renda": "fixa",
+      "wape": 0.9161,
+      "mape": 2.0414,
+      "mae": 1552.7679,
+      "dias_fora_do_mape": 0.0419,
+      "origens": 126.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "tipo_renda": "variavel",
+      "wape": 1.1475,
+      "mape": 1.992,
+      "mae": 1267.872,
+      "dias_fora_do_mape": 0.0395,
+      "origens": 54.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "tipo_renda": "fixa",
+      "wape": 1.0616,
+      "mape": 2.295,
+      "mae": 1797.8109,
+      "dias_fora_do_mape": 0.043,
+      "origens": 98.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "tipo_renda": "variavel",
+      "wape": 1.1332,
+      "mape": 2.1604,
+      "mae": 1234.2521,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 42.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "tipo_renda": "fixa",
+      "wape": 0.5242,
+      "mape": 1.4126,
+      "mae": 899.1964,
+      "dias_fora_do_mape": 0.0418,
+      "origens": 154.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "tipo_renda": "variavel",
+      "wape": 1.1857,
+      "mape": 2.016,
+      "mae": 1353.8648,
+      "dias_fora_do_mape": 0.0384,
+      "origens": 66.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "tipo_renda": "fixa",
+      "wape": 0.8993,
+      "mape": 2.2108,
+      "mae": 1524.2771,
+      "dias_fora_do_mape": 0.0419,
+      "origens": 126.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "tipo_renda": "variavel",
+      "wape": 1.9268,
+      "mape": 3.4955,
+      "mae": 2128.8978,
+      "dias_fora_do_mape": 0.0395,
+      "origens": 54.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "tipo_renda": "fixa",
+      "wape": 1.224,
+      "mape": 2.9608,
+      "mae": 2072.8177,
+      "dias_fora_do_mape": 0.043,
+      "origens": 98.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "tipo_renda": "variavel",
+      "wape": 2.2508,
+      "mape": 4.4171,
+      "mae": 2451.443,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 42.0
+    }
+  ],
+  "por_persona": [
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "antonio_67",
+      "wape": 0.5882,
+      "mape": 0.7654,
+      "mae": 426.7828,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "carla_34",
+      "wape": 0.685,
+      "mape": 2.0213,
+      "mae": 993.1276,
+      "dias_fora_do_mape": 0.047,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "diego_24",
+      "wape": 1.5822,
+      "mape": 2.1132,
+      "mae": 789.9223,
+      "dias_fora_do_mape": 0.0818,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "fernanda_46",
+      "wape": 0.405,
+      "mape": 1.0792,
+      "mae": 1433.0341,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "julia_31",
+      "wape": 0.6467,
+      "mape": 1.2028,
+      "mae": 955.9285,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "lucas_19",
+      "wape": 0.799,
+      "mape": 1.4966,
+      "mae": 598.8074,
+      "dias_fora_do_mape": 0.0485,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "mariana_28",
+      "wape": 0.8085,
+      "mape": 1.3811,
+      "mae": 1820.2615,
+      "dias_fora_do_mape": 0.0,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "patricia_53",
+      "wape": 0.2899,
+      "mape": 0.5897,
+      "mae": 812.128,
+      "dias_fora_do_mape": 0.0288,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "rafael_39",
+      "wape": 0.7154,
+      "mape": 1.3011,
+      "mae": 904.5878,
+      "dias_fora_do_mape": 0.0561,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 30,
+      "persona": "rosangela_43",
+      "wape": 0.3768,
+      "mape": 0.5237,
+      "mae": 254.2046,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "antonio_67",
+      "wape": 1.0497,
+      "mape": 1.438,
+      "mae": 718.899,
+      "dias_fora_do_mape": 0.037,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "carla_34",
+      "wape": 1.1367,
+      "mape": 3.3116,
+      "mae": 1714.3417,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "diego_24",
+      "wape": 2.2246,
+      "mape": 3.1582,
+      "mae": 1109.512,
+      "dias_fora_do_mape": 0.0796,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "fernanda_46",
+      "wape": 0.5481,
+      "mape": 1.9249,
+      "mae": 1783.3302,
+      "dias_fora_do_mape": 0.0481,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "julia_31",
+      "wape": 0.8777,
+      "mape": 1.8042,
+      "mae": 1298.6862,
+      "dias_fora_do_mape": 0.0352,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "lucas_19",
+      "wape": 1.0846,
+      "mape": 1.8668,
+      "mae": 796.0709,
+      "dias_fora_do_mape": 0.0546,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "mariana_28",
+      "wape": 0.8937,
+      "mape": 1.5185,
+      "mae": 1948.0378,
+      "dias_fora_do_mape": 0.0,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "patricia_53",
+      "wape": 0.332,
+      "mape": 0.4857,
+      "mae": 970.0766,
+      "dias_fora_do_mape": 0.0194,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "rafael_39",
+      "wape": 0.6738,
+      "mape": 1.2692,
+      "mae": 864.7688,
+      "dias_fora_do_mape": 0.0583,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 60,
+      "persona": "rosangela_43",
+      "wape": 0.5918,
+      "mape": 0.8561,
+      "mae": 376.5444,
+      "dias_fora_do_mape": 0.0389,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "antonio_67",
+      "wape": 1.2542,
+      "mape": 1.6904,
+      "mae": 859.9933,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "carla_34",
+      "wape": 1.1883,
+      "mape": 2.847,
+      "mae": 1868.4551,
+      "dias_fora_do_mape": 0.0349,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "diego_24",
+      "wape": 2.1543,
+      "mape": 2.9854,
+      "mae": 1093.7622,
+      "dias_fora_do_mape": 0.0762,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "fernanda_46",
+      "wape": 0.7748,
+      "mape": 2.9493,
+      "mae": 2412.4839,
+      "dias_fora_do_mape": 0.0619,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "julia_31",
+      "wape": 1.1213,
+      "mape": 2.4519,
+      "mae": 1664.2805,
+      "dias_fora_do_mape": 0.0302,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "lucas_19",
+      "wape": 1.239,
+      "mape": 2.0602,
+      "mae": 853.5999,
+      "dias_fora_do_mape": 0.0675,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "mariana_28",
+      "wape": 0.8089,
+      "mape": 1.3448,
+      "mae": 1738.7066,
+      "dias_fora_do_mape": 0.0,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "patricia_53",
+      "wape": 0.418,
+      "mape": 0.5393,
+      "mae": 1248.0491,
+      "dias_fora_do_mape": 0.0167,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "rafael_39",
+      "wape": 0.6307,
+      "mape": 1.2157,
+      "mae": 835.0905,
+      "dias_fora_do_mape": 0.0563,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ets",
+      "horizonte": 90,
+      "persona": "rosangela_43",
+      "wape": 0.7065,
+      "mape": 1.0474,
+      "mae": 431.228,
+      "dias_fora_do_mape": 0.046,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "antonio_67",
+      "wape": 0.9706,
+      "mape": 1.3589,
+      "mae": 704.2315,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "carla_34",
+      "wape": 0.824,
+      "mape": 2.1145,
+      "mae": 1194.7404,
+      "dias_fora_do_mape": 0.047,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "diego_24",
+      "wape": 1.2547,
+      "mape": 1.4374,
+      "mae": 626.4388,
+      "dias_fora_do_mape": 0.0818,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "fernanda_46",
+      "wape": 0.5661,
+      "mape": 1.9238,
+      "mae": 2003.1167,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "julia_31",
+      "wape": 0.8029,
+      "mape": 1.6467,
+      "mae": 1186.928,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "lucas_19",
+      "wape": 0.9942,
+      "mape": 1.9064,
+      "mae": 745.0566,
+      "dias_fora_do_mape": 0.0485,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "mariana_28",
+      "wape": 0.7798,
+      "mape": 1.3105,
+      "mae": 1755.6977,
+      "dias_fora_do_mape": 0.0,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "patricia_53",
+      "wape": 0.4061,
+      "mape": 0.9608,
+      "mae": 1137.807,
+      "dias_fora_do_mape": 0.0288,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "rafael_39",
+      "wape": 1.0228,
+      "mape": 1.8208,
+      "mae": 1293.3403,
+      "dias_fora_do_mape": 0.0561,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 30,
+      "persona": "rosangela_43",
+      "wape": 0.4551,
+      "mape": 0.6019,
+      "mae": 306.9955,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "antonio_67",
+      "wape": 1.2456,
+      "mape": 1.7534,
+      "mae": 853.0443,
+      "dias_fora_do_mape": 0.037,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "carla_34",
+      "wape": 1.1965,
+      "mape": 3.1886,
+      "mae": 1804.4831,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "diego_24",
+      "wape": 1.6875,
+      "mape": 2.2855,
+      "mae": 841.6264,
+      "dias_fora_do_mape": 0.0796,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "fernanda_46",
+      "wape": 0.9879,
+      "mape": 3.2248,
+      "mae": 3214.1857,
+      "dias_fora_do_mape": 0.0481,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "julia_31",
+      "wape": 0.9589,
+      "mape": 1.9435,
+      "mae": 1418.822,
+      "dias_fora_do_mape": 0.0352,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "lucas_19",
+      "wape": 1.2547,
+      "mape": 2.0682,
+      "mae": 920.9027,
+      "dias_fora_do_mape": 0.0546,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "mariana_28",
+      "wape": 0.856,
+      "mape": 1.3967,
+      "mae": 1865.7663,
+      "dias_fora_do_mape": 0.0,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "patricia_53",
+      "wape": 0.4466,
+      "mape": 0.8528,
+      "mae": 1304.9069,
+      "dias_fora_do_mape": 0.0194,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "rafael_39",
+      "wape": 0.8966,
+      "mape": 1.5157,
+      "mae": 1150.6811,
+      "dias_fora_do_mape": 0.0583,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 60,
+      "persona": "rosangela_43",
+      "wape": 0.66,
+      "mape": 0.9438,
+      "mae": 419.8875,
+      "dias_fora_do_mape": 0.0389,
+      "origens": 18.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "antonio_67",
+      "wape": 1.5353,
+      "mape": 2.0705,
+      "mae": 1052.7792,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "carla_34",
+      "wape": 1.0361,
+      "mape": 2.4005,
+      "mae": 1629.2715,
+      "dias_fora_do_mape": 0.0349,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "diego_24",
+      "wape": 1.7997,
+      "mape": 2.3161,
+      "mae": 913.7394,
+      "dias_fora_do_mape": 0.0762,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "fernanda_46",
+      "wape": 1.4305,
+      "mape": 4.8022,
+      "mae": 4454.1049,
+      "dias_fora_do_mape": 0.0619,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "julia_31",
+      "wape": 1.0198,
+      "mape": 2.1669,
+      "mae": 1513.5605,
+      "dias_fora_do_mape": 0.0302,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "lucas_19",
+      "wape": 1.3955,
+      "mape": 2.0583,
+      "mae": 961.4363,
+      "dias_fora_do_mape": 0.0675,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "mariana_28",
+      "wape": 0.7877,
+      "mape": 1.2651,
+      "mae": 1693.0436,
+      "dias_fora_do_mape": 0.0,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "patricia_53",
+      "wape": 0.5288,
+      "mape": 0.7922,
+      "mae": 1578.5987,
+      "dias_fora_do_mape": 0.0167,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "rafael_39",
+      "wape": 0.8278,
+      "mape": 1.446,
+      "mae": 1095.9736,
+      "dias_fora_do_mape": 0.0563,
+      "origens": 14.0
+    },
+    {
+      "modelo": "ingenuo",
+      "horizonte": 90,
+      "persona": "rosangela_43",
+      "wape": 0.7911,
+      "mape": 1.1671,
+      "mae": 482.827,
+      "dias_fora_do_mape": 0.046,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "antonio_67",
+      "wape": 1.0251,
+      "mape": 1.3616,
+      "mae": 743.8205,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "carla_34",
+      "wape": 1.1086,
+      "mape": 3.0863,
+      "mae": 1607.3067,
+      "dias_fora_do_mape": 0.047,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "diego_24",
+      "wape": 2.2844,
+      "mape": 2.8846,
+      "mae": 1140.5234,
+      "dias_fora_do_mape": 0.0818,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "fernanda_46",
+      "wape": 0.7445,
+      "mape": 2.2915,
+      "mae": 2634.2744,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "julia_31",
+      "wape": 0.5345,
+      "mape": 1.2392,
+      "mae": 790.1832,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "lucas_19",
+      "wape": 1.036,
+      "mape": 2.0743,
+      "mae": 776.3933,
+      "dias_fora_do_mape": 0.0485,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "mariana_28",
+      "wape": 0.841,
+      "mape": 1.2436,
+      "mae": 1893.4145,
+      "dias_fora_do_mape": 0.0,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "patricia_53",
+      "wape": 0.3323,
+      "mape": 0.4595,
+      "mae": 930.9535,
+      "dias_fora_do_mape": 0.0288,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "rafael_39",
+      "wape": 0.7321,
+      "mape": 1.4576,
+      "mae": 925.7088,
+      "dias_fora_do_mape": 0.0561,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 30,
+      "persona": "rosangela_43",
+      "wape": 0.4976,
+      "mape": 0.7189,
+      "mae": 335.7131,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "antonio_67",
+      "wape": 1.3414,
+      "mape": 1.9116,
+      "mae": 918.6236,
+      "dias_fora_do_mape": 0.037,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "carla_34",
+      "wape": 1.1238,
+      "mape": 2.8567,
+      "mae": 1694.933,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "diego_24",
+      "wape": 2.6663,
+      "mape": 3.563,
+      "mae": 1329.8141,
+      "dias_fora_do_mape": 0.0796,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "fernanda_46",
+      "wape": 1.2715,
+      "mape": 3.8438,
+      "mae": 4137.0345,
+      "dias_fora_do_mape": 0.0481,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "julia_31",
+      "wape": 0.6661,
+      "mape": 1.4503,
+      "mae": 985.5586,
+      "dias_fora_do_mape": 0.0352,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "lucas_19",
+      "wape": 1.2631,
+      "mape": 2.2101,
+      "mae": 927.0794,
+      "dias_fora_do_mape": 0.0546,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "mariana_28",
+      "wape": 0.9371,
+      "mape": 1.4753,
+      "mae": 2042.6282,
+      "dias_fora_do_mape": 0.0,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "patricia_53",
+      "wape": 0.4158,
+      "mape": 0.571,
+      "mae": 1214.7893,
+      "dias_fora_do_mape": 0.0194,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "rafael_39",
+      "wape": 0.7724,
+      "mape": 1.4892,
+      "mae": 991.3572,
+      "dias_fora_do_mape": 0.0583,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 60,
+      "persona": "rosangela_43",
+      "wape": 0.6777,
+      "mape": 1.0251,
+      "mae": 431.1737,
+      "dias_fora_do_mape": 0.0389,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "antonio_67",
+      "wape": 1.696,
+      "mape": 2.377,
+      "mae": 1162.9152,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "carla_34",
+      "wape": 0.8819,
+      "mape": 2.0611,
+      "mae": 1386.7382,
+      "dias_fora_do_mape": 0.0349,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "diego_24",
+      "wape": 3.0637,
+      "mape": 4.1019,
+      "mae": 1555.4757,
+      "dias_fora_do_mape": 0.0762,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "fernanda_46",
+      "wape": 1.8368,
+      "mape": 6.2162,
+      "mae": 5719.301,
+      "dias_fora_do_mape": 0.0619,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "julia_31",
+      "wape": 0.7471,
+      "mape": 1.6148,
+      "mae": 1108.7826,
+      "dias_fora_do_mape": 0.0302,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "lucas_19",
+      "wape": 1.2765,
+      "mape": 2.1537,
+      "mae": 879.4245,
+      "dias_fora_do_mape": 0.0675,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "mariana_28",
+      "wape": 0.7778,
+      "mape": 1.255,
+      "mae": 1671.7595,
+      "dias_fora_do_mape": 0.0,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "patricia_53",
+      "wape": 0.4717,
+      "mape": 0.6061,
+      "mae": 1408.2813,
+      "dias_fora_do_mape": 0.0167,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "rafael_39",
+      "wape": 0.6943,
+      "mape": 1.1511,
+      "mae": 919.2338,
+      "dias_fora_do_mape": 0.0563,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_30",
+      "horizonte": 90,
+      "persona": "rosangela_43",
+      "wape": 0.7791,
+      "mape": 1.2295,
+      "mae": 475.5211,
+      "dias_fora_do_mape": 0.046,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "antonio_67",
+      "wape": 0.8544,
+      "mape": 1.0477,
+      "mae": 619.9657,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "carla_34",
+      "wape": 1.1307,
+      "mape": 3.4054,
+      "mae": 1639.3681,
+      "dias_fora_do_mape": 0.047,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "diego_24",
+      "wape": 2.5646,
+      "mape": 3.5859,
+      "mae": 1280.452,
+      "dias_fora_do_mape": 0.0818,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "fernanda_46",
+      "wape": 0.2231,
+      "mape": 0.5301,
+      "mae": 789.4266,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "julia_31",
+      "wape": 0.2592,
+      "mape": 0.4872,
+      "mae": 383.1922,
+      "dias_fora_do_mape": 0.0394,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "lucas_19",
+      "wape": 1.0556,
+      "mape": 2.2926,
+      "mae": 791.0538,
+      "dias_fora_do_mape": 0.0485,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "mariana_28",
+      "wape": 1.095,
+      "mape": 1.9332,
+      "mae": 2465.4268,
+      "dias_fora_do_mape": 0.0,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "patricia_53",
+      "wape": 0.3316,
+      "mape": 0.4657,
+      "mae": 929.0592,
+      "dias_fora_do_mape": 0.0288,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "rafael_39",
+      "wape": 0.9034,
+      "mape": 1.7012,
+      "mae": 1142.3094,
+      "dias_fora_do_mape": 0.0561,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 30,
+      "persona": "rosangela_43",
+      "wape": 0.468,
+      "mape": 0.6106,
+      "mae": 315.7157,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 22.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "antonio_67",
+      "wape": 2.0162,
+      "mape": 2.6842,
+      "mae": 1380.7871,
+      "dias_fora_do_mape": 0.037,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "carla_34",
+      "wape": 1.8215,
+      "mape": 4.866,
+      "mae": 2747.1923,
+      "dias_fora_do_mape": 0.0407,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "diego_24",
+      "wape": 4.7612,
+      "mape": 6.7797,
+      "mae": 2374.6047,
+      "dias_fora_do_mape": 0.0796,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "fernanda_46",
+      "wape": 0.4721,
+      "mape": 1.1726,
+      "mae": 1536.0627,
+      "dias_fora_do_mape": 0.0481,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "julia_31",
+      "wape": 0.4967,
+      "mape": 0.8398,
+      "mae": 734.9264,
+      "dias_fora_do_mape": 0.0352,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "lucas_19",
+      "wape": 1.7036,
+      "mape": 3.2973,
+      "mae": 1250.4222,
+      "dias_fora_do_mape": 0.0546,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "mariana_28",
+      "wape": 1.5998,
+      "mape": 2.7505,
+      "mae": 3486.9498,
+      "dias_fora_do_mape": 0.0,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "patricia_53",
+      "wape": 0.5563,
+      "mape": 0.7728,
+      "mae": 1625.3136,
+      "dias_fora_do_mape": 0.0194,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "rafael_39",
+      "wape": 1.0871,
+      "mape": 1.883,
+      "mae": 1395.2351,
+      "dias_fora_do_mape": 0.0583,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 60,
+      "persona": "rosangela_43",
+      "wape": 0.8254,
+      "mape": 1.1257,
+      "mae": 525.139,
+      "dias_fora_do_mape": 0.0389,
+      "origens": 18.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "antonio_67",
+      "wape": 3.0893,
+      "mape": 4.2058,
+      "mae": 2118.3119,
+      "dias_fora_do_mape": 0.0333,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "carla_34",
+      "wape": 2.3669,
+      "mape": 5.7178,
+      "mae": 3721.7581,
+      "dias_fora_do_mape": 0.0349,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "diego_24",
+      "wape": 6.9033,
+      "mape": 9.6267,
+      "mae": 3504.8406,
+      "dias_fora_do_mape": 0.0762,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "fernanda_46",
+      "wape": 0.5489,
+      "mape": 1.801,
+      "mae": 1709.2061,
+      "dias_fora_do_mape": 0.0619,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "julia_31",
+      "wape": 0.7302,
+      "mape": 1.2208,
+      "mae": 1083.8182,
+      "dias_fora_do_mape": 0.0302,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "lucas_19",
+      "wape": 2.9387,
+      "mape": 4.8351,
+      "mae": 2024.6127,
+      "dias_fora_do_mape": 0.0675,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "mariana_28",
+      "wape": 1.4829,
+      "mape": 2.5162,
+      "mae": 3187.3466,
+      "dias_fora_do_mape": 0.0,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "patricia_53",
+      "wape": 0.7851,
+      "mape": 0.9624,
+      "mae": 2343.7313,
+      "dias_fora_do_mape": 0.0167,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "rafael_39",
+      "wape": 1.1392,
+      "mape": 2.0372,
+      "mae": 1508.2859,
+      "dias_fora_do_mape": 0.0563,
+      "origens": 14.0
+    },
+    {
+      "modelo": "sazonal_mensal",
+      "horizonte": 90,
+      "persona": "rosangela_43",
+      "wape": 1.0849,
+      "mape": 1.3649,
+      "mae": 662.1419,
+      "dias_fora_do_mape": 0.046,
+      "origens": 14.0
+    }
+  ]
+}
