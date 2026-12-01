@@ -58,6 +58,8 @@ Por padrão (`PANDORA_LLM_AGENTES` vazio), os agentes escolhem as ferramentas po
 
 Crise, pedido de recomendação de investimento (recusa educativa, CVM) e análise de documento têm resposta determinística. Uma resposta do modelo sem citação válida não é entregue: vira abstenção.
 
+Pergunta que a conta da própria pessoa responde sozinha ("quanto sobra no meu mês?", "quanto eu gastei?", "como estou?") recebe só os números calculados pela API, sem consultar o acervo. Se a pergunta também pedir uma regra ou um caminho ("como pago?", "o que diz a lei?"), o acervo volta a ser consultado.
+
 Perguntas sobre bloqueio ou penhora de salário e aposentadoria recebem um texto revisado (`generate/revisadas.py`), em `/agente` e em `/responder`. Na homologação, o modelo de 14B concluiu errado sobre o tema mesmo com o art. 833 do CPC entre as fontes. O texto cita a regra, as duas exceções do § 2º e uma decisão julgada sob o código anterior; sem os trechos da lei no acervo, o serviço se abstém.
 
 ## Privacidade

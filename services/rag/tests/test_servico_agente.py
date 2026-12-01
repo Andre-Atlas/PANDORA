@@ -148,6 +148,33 @@ def test_pergunta_sobre_a_propria_situacao_mostra_os_numeros(servico, pergunta):
     assert "R$ 3.000,00" in texto  # o plano por credor só entra quando a pergunta é de dívida
 
 
+@pytest.mark.parametrize(
+    "pergunta", ["Quanto sobra no meu mês?", "Quanto eu gastei este mês?", "Quero ver o meu raio-x", "Como estou?"]
+)
+def test_conta_da_propria_pessoa_responde_sem_trecho_do_acervo(servico, pergunta):
+    c, _, gw = servico
+    d = perguntar(c, mensagem=pergunta, contexto=CONTEXTO)
+    assert "R$ 900,00" in d["texto"]
+    assert d["citacoes"] == [] and "[1]" not in d["texto"]
+    assert not d["abstencao"]
+    assert gw.usuarios == []  # nenhum modelo de texto foi chamado
+
+
+@pytest.mark.parametrize(
+    "pergunta", ["Quanto sobra no mês e como pago minhas dívidas?", "Quanto tenho de direito a proteger pela lei?"]
+)
+def test_quando_pede_um_caminho_ou_uma_regra_o_acervo_continua_sendo_consultado(servico, pergunta):
+    c, _, gw = servico
+    perguntar(c, mensagem=pergunta, contexto=CONTEXTO)
+    assert len(gw.usuarios) == 1
+
+
+def test_sem_numeros_da_pessoa_a_pergunta_vai_ao_acervo(servico):
+    c, _, gw = servico
+    perguntar(c, mensagem="Quanto sobra no meu mês?")
+    assert len(gw.usuarios) == 1
+
+
 def test_assunto_fora_do_acervo_fica_so_com_a_abstencao(servico):
     c, _, gw = servico
     gw.texto = SEM_RESPOSTA

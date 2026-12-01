@@ -70,6 +70,18 @@ _RE_PERGUNTA_PESSOAL = re.compile(
     r"\b(?:analise|analisa|analisar|veja|olhe)\b[^.?!]{0,30}?\b(?:extrato|gastos|orcamento|dados|situacao)\b"
 )
 
+# Perguntas que a conta da própria pessoa responde sozinha...
+_RE_SO_OS_NUMEROS = re.compile(
+    r"\bquanto\s+(?:(?:me|ainda|esta|vai)\s+)?sobr\w*|"
+    r"\bquanto\s+(?:eu\s+)?(?:ganho|ganhei|gasto|gastei|perdi|apostei|tenho)\b|"
+    r"\braio.?x\b|\bcomo\s+estou\b"
+)
+# ...a menos que ela também peça uma regra ou um caminho.
+_RE_PEDE_ORIENTACAO = re.compile(
+    r"\b(?:lei|leis|direitos?|decreto|regras?|normas?|resolucao|pode[mr]?|posso|devo)\b|"
+    r"\bcomo\s+(?:eu\s+)?(?:\w+r|pago|quito|negocio|saio|faco)\b"
+)
+
 _ATIVOS_CVM = (
     r"(?:cdb|lci|lca|coe|cri|cra|debenture|tesouro(?:\s+(?:selic|ipca|prefixado|direto))?|"
     r"acao|acoes|fundo(?:\s+di)?|fiis?|etf|bdr|corretora|"
@@ -286,6 +298,17 @@ def _pede_os_proprios_numeros(estado: EstadoMultiagente) -> bool:
     if _documento_para_conferir(estado):
         return False
     return not consulta.strip() or bool(_RE_PERGUNTA_PESSOAL.search(_normalizar_texto(consulta)))
+
+
+def _basta_responder_com_os_numeros(estado: EstadoMultiagente, consulta: str) -> bool:
+    """Em "quanto sobra no meu mês?", um trecho de pesquisa antes da conta da pessoa só distrai."""
+    norm = _normalizar_texto(consulta)
+    return bool(
+        estado.diagnostico is not None
+        and _RE_SO_OS_NUMEROS.search(norm)
+        and not _RE_PEDE_ORIENTACAO.search(norm)
+        and _pede_os_proprios_numeros(estado)
+    )
 
 
 def _texto_seguro_para_exibir(texto: str) -> bool:
@@ -1422,6 +1445,16 @@ class EducadorAgent:
             return estado
 
         if redator is not None and self._deve_redigir(estado, consulta_limpa):
+            if _basta_responder_com_os_numeros(estado, consulta_limpa):
+                estado.evidencias = EvidenciaNormativa()
+                estado.registrar_mensagem(
+                    origem="educador",
+                    destino="orquestrador",
+                    tipo="evidencia",
+                    resumo="A pergunta é sobre os números da própria pessoa; o acervo não foi consultado.",
+                    dados_chave={"queries": [], "normas": [], "abstencao": False, "llm_modelo": "offline", "tool_calls": []},
+                )
+                return estado
             if self._redigir(estado, redator, consulta_limpa):
                 return estado
             if not _tem_conteudo_de_especialista(estado):

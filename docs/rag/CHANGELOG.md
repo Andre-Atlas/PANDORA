@@ -4,6 +4,7 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Conta da própria pessoa sem trecho do acervo:** perguntas como "quanto sobra no meu mês?" respondem só com os números calculados pela API. Antes, vinham precedidas de estatísticas de uma pesquisa.
 - **Resposta revisada sobre penhora de salário** (`generate/revisadas.py`): texto fixo com o art. 833 do CPC, as exceções do § 2º e uma decisão do acervo, no lugar da resposta do modelo, que concluía errado sobre o tema.
 - **Consulta monitorada em fontes oficiais.** Ver [02](02-pipeline-ingestao.md#consulta-monitorada-em-fontes-oficiais-ingestconsulta_webpy-ingestbuscas_oficiaispy).
   - Faixas de adequação no estilo CRAG (τ− 0,02, τ+ 0,94).
