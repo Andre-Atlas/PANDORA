@@ -1,0 +1,74 @@
+{
+  "meta": 0.9,
+  "casos": 25,
+  "acertos": 17,
+  "acerto": 0.68,
+  "erros": [
+    {
+      "persona": "carla",
+      "pergunta": "O cheque especial está me engolindo todo mês",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "carla",
+      "pergunta": "Atrasei a prestação do carro, o que acontece?",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "diego",
+      "pergunta": "Depois que o dinheiro cai eu jogo tudo",
+      "esperado": [
+        "coach"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Um rapaz disse que era da central do banco e pediu o código que chegou no celular",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Esse link de resgate de dinheiro esquecido é de verdade?",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Acho que clonaram meu cartão",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": [
+        "estrategista"
+      ]
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Transferi dinheiro para um golpista, tem volta?",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "julia",
+      "pergunta": "O que diz a lei sobre o mínimo existencial?",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    }
+  ]
+}

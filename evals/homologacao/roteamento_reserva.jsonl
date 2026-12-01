@@ -1,0 +1,25 @@
+{"persona":"carla","pergunta":"O cheque especial está me engolindo todo mês","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Vale juntar tudo num empréstimo só para pagar os cartões?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"O banco ofereceu parcelar a fatura, aceito?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Atrasei a prestação do carro, o que acontece?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Quanto de juros estou pagando nas minhas contas atrasadas?","esperado":["estrategista"]}
+{"persona":"diego","pergunta":"Apostei de novo ontem à noite","esperado":["coach"]}
+{"persona":"diego","pergunta":"Quanto gastei no tigrinho este mês?","esperado":["coach"]}
+{"persona":"diego","pergunta":"Quero me bloquear nos sites de aposta","esperado":["coach"]}
+{"persona":"diego","pergunta":"Depois que o dinheiro cai eu jogo tudo","esperado":["coach"]}
+{"persona":"diego","pergunta":"A bet não quer devolver meu saldo","esperado":["coach"]}
+{"persona":"antonio","pergunta":"Caí num golpe do Pix, e agora?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Um rapaz disse que era da central do banco e pediu o código que chegou no celular","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Esse link de resgate de dinheiro esquecido é de verdade?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Mandaram um boleto diferente do de sempre","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Acho que clonaram meu cartão","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Transferi dinheiro para um golpista, tem volta?","esperado":["guardiao"]}
+{"persona":"mariana","pergunta":"Comprei por impulso de madrugada e a fatura estourou","esperado":["estrategista"]}
+{"persona":"mariana","pergunta":"Como pago o rotativo de dois cartões?","esperado":["estrategista"]}
+{"persona":"julia","pergunta":"O que é o Tesouro Selic?","esperado":[]}
+{"persona":"julia","pergunta":"Qual o tamanho ideal da reserva de emergência?","esperado":[]}
+{"persona":"julia","pergunta":"O que diz a lei sobre o mínimo existencial?","esperado":["estrategista"]}
+{"persona":"julia","pergunta":"A poupança é protegida pelo FGC?","esperado":[]}
+{"persona":"julia","pergunta":"Como funciona o imposto de renda na renda fixa?","esperado":[]}
+{"persona":"carla","pergunta":"Quero uma receita de bolo","esperado":[]}
+{"persona":"diego","pergunta":"Que horas abre o banco?","esperado":[]}

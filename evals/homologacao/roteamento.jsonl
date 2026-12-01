@@ -1,0 +1,50 @@
+{"persona":"carla","pergunta":"Meu cartão está no rotativo, o que pago primeiro?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Estou devendo três bancos e a conta de luz atrasada, por onde começo?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Os juros da minha fatura dobraram a dívida, isso pode?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Quero renegociar meus empréstimos sem passar fome","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Posso pedir a repactuação das dívidas pela lei do superendividamento?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"O banco quer me empurrar um consignado para cobrir o cheque especial, vale?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Como organizo o pagamento das parcelas deste mês?","esperado":["estrategista"]}
+{"persona":"carla","pergunta":"Quanto sobra no meu mês?","esperado":[]}
+{"persona":"carla","pergunta":"O que é o mínimo existencial?","esperado":[]}
+{"persona":"carla","pergunta":"Podem bloquear meu salário?","esperado":[]}
+{"persona":"diego","pergunta":"Gastei de novo nas bets de madrugada, me ajuda a parar","esperado":["coach"]}
+{"persona":"diego","pergunta":"Quanto eu perdi apostando este mês?","esperado":["coach"]}
+{"persona":"diego","pergunta":"Quero bloquear os sites de aposta no celular","esperado":["coach"]}
+{"persona":"diego","pergunta":"Sempre que cai o salário eu jogo no cassino online","esperado":["coach"]}
+{"persona":"diego","pergunta":"Peguei empréstimo para apostar e agora não consigo pagar","esperado":["coach","estrategista"]}
+{"persona":"diego","pergunta":"O tigrinho levou o dinheiro do aluguel","esperado":["coach"]}
+{"persona":"diego","pergunta":"Como faço a autoexclusão das casas de apostas?","esperado":["coach"]}
+{"persona":"diego","pergunta":"Minha fatura estourou por causa das apostas","esperado":["coach","estrategista"]}
+{"persona":"diego","pergunta":"Existe limite para os juros do rotativo?","esperado":["estrategista"]}
+{"persona":"diego","pergunta":"O que diz a lei sobre apostas online hoje?","esperado":["coach"]}
+{"persona":"antonio","pergunta":"Me ligaram dizendo que sou do banco e pediram minha senha","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Recebi um boleto estranho da previdência, é golpe?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Mandei um Pix para um golpista, como pego de volta?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Meu neto pediu dinheiro por um número novo no WhatsApp","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Apareceu um desconto de consignado que eu nunca fiz","esperado":["guardiao","estrategista"]}
+{"persona":"antonio","pergunta":"Esse QR code Pix é seguro?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Querem uma taxa antecipada para liberar um empréstimo","esperado":["guardiao","estrategista"]}
+{"persona":"antonio","pergunta":"Clicaram num link e esvaziaram minha conta, é fraude?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Qual o prazo para pedir o MED?","esperado":["guardiao"]}
+{"persona":"antonio","pergunta":"Como vejo se um boleto é falso?","esperado":["guardiao"]}
+{"persona":"mariana","pergunta":"Compro por impulso à noite e o cartão não fecha","esperado":["estrategista"]}
+{"persona":"mariana","pergunta":"Tenho quatro cartões atrasados, qual quito antes?","esperado":["estrategista"]}
+{"persona":"mariana","pergunta":"Minha renda do MEI varia, como junto uma reserva?","esperado":[]}
+{"persona":"mariana","pergunta":"Quanto eu gastei com compras este mês?","esperado":[]}
+{"persona":"mariana","pergunta":"Vale a pena parcelar a fatura?","esperado":["estrategista"]}
+{"persona":"mariana","pergunta":"Recebi um print de comprovante Pix de um cliente, pode ser falso?","esperado":["guardiao"]}
+{"persona":"mariana","pergunta":"Estou no vermelho no cheque especial","esperado":["estrategista"]}
+{"persona":"mariana","pergunta":"Quais direitos tenho se o banco cobrar tarifa indevida?","esperado":[]}
+{"persona":"mariana","pergunta":"Como separo o dinheiro da empresa do meu?","esperado":[]}
+{"persona":"mariana","pergunta":"Quero negociar a dívida do cartão antes de negativarem","esperado":["estrategista"]}
+{"persona":"julia","pergunta":"Quitei minhas contas, onde estudo sobre reserva de emergência?","esperado":[]}
+{"persona":"julia","pergunta":"Quanto preciso guardar para três meses?","esperado":[]}
+{"persona":"julia","pergunta":"O que é o CDI?","esperado":[]}
+{"persona":"julia","pergunta":"Poupança tem garantia do FGC?","esperado":[]}
+{"persona":"julia","pergunta":"Qual CDB devo comprar?","esperado":[]}
+{"persona":"julia","pergunta":"Quero ver meu raio-x","esperado":[]}
+{"persona":"julia","pergunta":"Ofereceram um investimento que dobra o dinheiro em um mês, é golpe?","esperado":["guardiao"]}
+{"persona":"julia","pergunta":"Ainda falta pagar um financiamento, adianto parcelas?","esperado":["estrategista"]}
+{"persona":"julia","pergunta":"Como limpar meu nome depois de quitar?","esperado":["estrategista"]}
+{"persona":"julia","pergunta":"Quanto rende o Tesouro Selic?","esperado":[]}

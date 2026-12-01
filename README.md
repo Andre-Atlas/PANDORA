@@ -176,6 +176,7 @@ uv run pandora-rag agent \
 | [Entregável 02 · Base e RAG Híbrido](docs/entregas/02-base-conhecimento-e-prototipo-rag/README.md) | Base de conhecimento oficial, chunking, embeddings `bge-m3`, `pgvector` e demonstrações |
 | [Entregável 03 · Benchmark LLM × RAG](docs/entregas/03-llm-x-rag/README.md) | Avaliação comparativa LLM puro vs. RAG híbrido no golden set |
 | [Entregável 04 · Primeiro Protótipo Multiagente](docs/entregas/04-primeiro-prototipo-multiagente/README.md) | Pasta oficial do 4º Desafio: `executar_entrega.sh`, `montar_zip.sh`, diagramas `.mmd`, traces `qwen2.5:7b` e guia de testes |
+| [Entregável 06 · Homologação](docs/entregas/06-homologacao/README.md) | Relatório final: requisitos, metas medidas, jornadas e limites |
 | [Arquitetura Geral em 6 Camadas](docs/arquitetura-geral.md) | Visão canônica unificada entre Frontend, API Hexagonal, RAG Híbrido, LangGraph, ML e Banco Vetorial |
 | [Problema e Essential Question](docs/01-problema-e-essential-question.md) | Contexto, stakeholders, personas e fontes |
 | [Sistema Multiagente (Agentes + Revisão + Demo)](docs/agentes/README.md) | Docs 01–05 dos 7 agentes, responsabilidades, fluxo `LangGraph`, execução demonstrativa e revisão humana (`05-revisao-humana.md`) |

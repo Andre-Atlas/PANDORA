@@ -37,6 +37,7 @@ from pandora_rag.agents.tools import (
     _normalizar_texto,
     analisar_compulsao_bets,
     analise_de_resumo,
+    aplicar_relato_de_golpe,
     calcular_raio_x,
     detectar_inducao_cvm,
     detectar_sinais_crise,
@@ -68,6 +69,18 @@ _RE_PERGUNTA_PESSOAL = re.compile(
     r"\bajuda\s+com\s+(?:as\s+)?(?:minhas\s+)?dividas?\b|"
     r"\b(?:quero|preciso)\s+(?:juntar|poupar|guardar|economizar|quitar|parar|sair\s+d)|"
     r"\b(?:analise|analisa|analisar|veja|olhe)\b[^.?!]{0,30}?\b(?:extrato|gastos|orcamento|dados|situacao)\b"
+)
+
+# Perguntas que a conta da própria pessoa responde sozinha...
+_RE_SO_OS_NUMEROS = re.compile(
+    r"\bquanto\s+(?:(?:me|ainda|esta|vai)\s+)?sobr\w*|"
+    r"\bquanto\s+(?:eu\s+)?(?:ganho|ganhei|gasto|gastei|perdi|apostei|tenho)\b|"
+    r"\braio.?x\b|\bcomo\s+estou\b"
+)
+# ...a menos que ela também peça uma regra ou um caminho.
+_RE_PEDE_ORIENTACAO = re.compile(
+    r"\b(?:lei|leis|direitos?|decreto|regras?|normas?|resolucao|pode[mr]?|posso|devo)\b|"
+    r"\bcomo\s+(?:eu\s+)?(?:\w+r|pago|quito|negocio|saio|faco)\b"
 )
 
 _ATIVOS_CVM = (
@@ -288,6 +301,17 @@ def _pede_os_proprios_numeros(estado: EstadoMultiagente) -> bool:
     return not consulta.strip() or bool(_RE_PERGUNTA_PESSOAL.search(_normalizar_texto(consulta)))
 
 
+def _basta_responder_com_os_numeros(estado: EstadoMultiagente, consulta: str) -> bool:
+    """Em "quanto sobra no meu mês?", um trecho de pesquisa antes da conta da pessoa só distrai."""
+    norm = _normalizar_texto(consulta)
+    return bool(
+        estado.diagnostico is not None
+        and _RE_SO_OS_NUMEROS.search(norm)
+        and not _RE_PEDE_ORIENTACAO.search(norm)
+        and _pede_os_proprios_numeros(estado)
+    )
+
+
 def _texto_seguro_para_exibir(texto: str) -> bool:
     norm = _normalizar_texto(texto)
     return not (_RE_RECOMENDACAO_DIRETA_CVM.search(norm) or _RE_JULGAMENTO_MORAL.search(norm))
@@ -318,7 +342,9 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     if tem_dividas_extrato or re.search(
         r"\b(?:dividas?|rotativo|cart(?:ao|oes)|faturas?|emprestimos?|consignados?|atrasad[oa]s?|"
         r"superendividamento|superendividad[oa]|priorizar|pagar\s+primeiro|juros|luz\s+atrasada|"
-        r"conta\s+de\s+luz)\b",
+        r"conta\s+de\s+luz|cheque\s+especial|prestac(?:ao|oes)|parcelas?|parcelar|parcelad[oa]s?|"
+        r"financiamentos?|atrasei|devendo|quitar|renegocia\w*|repactua\w*|negativad[oa]s?|nome\s+sujo|"
+        r"limpar\s+(?:o\s+)?(?:meu\s+)?nome|no\s+vermelho)\b",
         norm,
     ):
         intencoes.append("dividas")
@@ -326,7 +352,8 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     tem_bets_extrato = any(t.is_bet for t in anexadas)
     tem_termo_aposta = tem_bets_extrato or bool(
         re.search(
-            r"\b(?:apostas?|apostar|apostei|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br)\b",
+            r"\b(?:apost(?:a|as|ar|ei|ou|ando|ado|ador(?:es)?)|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br|"
+            r"(?:jogo|joguei|jogando)\s+(?:tudo|dinheiro))\b",
             norm,
         )
     )
@@ -357,7 +384,10 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
         or estado.linha_digitavel
         or tem_fraude_multimodal
         or re.search(
-            r"\b(?:golpes?|fraudes?|boletos?|falsa\s+central|med|pix)\b",
+            r"\b(?:golpes?|golpistas?|fraudes?|boletos?|falsa\s+central|med|pix|clonaram|clonad[oa]s?|clonagem|"
+            r"central\s+do\s+banco|sou\s+do\s+banco|era\s+do\s+banco|numero\s+novo|taxa\s+antecipada|"
+            r"dinheiro\s+esquecido|(?:pediram|pediu|pedindo|pedem)\s+(?:a\s+)?(?:minha\s+)?(?:senha|codigo)|"
+            r"(?:que\s+)?(?:eu\s+)?nunca\s+(?:fiz|contratei|pedi))\b",
             norm,
         )
     ):
@@ -1349,6 +1379,7 @@ class GuardiaoAgent:
                 percepcao=estado.percepcao,
             )
 
+        inspecao = aplicar_relato_de_golpe(inspecao, estado.consulta_mascarada or mascarar(estado.consulta_usuario)[0])
         estado.inspecao_fraude = inspecao
         estado.total_tool_calls += len(tool_calls_log)
 
@@ -1422,6 +1453,16 @@ class EducadorAgent:
             return estado
 
         if redator is not None and self._deve_redigir(estado, consulta_limpa):
+            if _basta_responder_com_os_numeros(estado, consulta_limpa):
+                estado.evidencias = EvidenciaNormativa()
+                estado.registrar_mensagem(
+                    origem="educador",
+                    destino="orquestrador",
+                    tipo="evidencia",
+                    resumo="A pergunta é sobre os números da própria pessoa; o acervo não foi consultado.",
+                    dados_chave={"queries": [], "normas": [], "abstencao": False, "llm_modelo": "offline", "tool_calls": []},
+                )
+                return estado
             if self._redigir(estado, redator, consulta_limpa):
                 return estado
             if not _tem_conteudo_de_especialista(estado):

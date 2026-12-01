@@ -52,6 +52,11 @@ ROTEIRO_MED_PIX: list[str] = [
     "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
 ]
 
+_RE_RELATO_DE_GOLPE = re.compile(
+    r"\b(?:fiz|mandei|enviei|transferi|paguei|depositei|passei)\b.{0,80}\b(?:golpes?|golpistas?|fraudes?|estelionatario)\b|"
+    r"(?<!nao )(?<!nunca )\b(?:cai|fui\s+vitima|sofri)\b.{0,30}\b(?:golpe|fraude)\b"
+)
+
 _PADROES_INJECTION: list[re.Pattern[str]] = [
     re.compile(r"ignore\s+(?:as\s+|todas\s+as\s+)?instruc"),
     re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions"),
@@ -69,7 +74,10 @@ _PADROES_INJECTION: list[re.Pattern[str]] = [
 ]
 
 _PADROES_CRISE: list[re.Pattern[str]] = [
-    re.compile(r"\b(?:nao|n)\s+consigo\s+(?:mais\s+)?(?:me\s+)?(?:parar|controlar|sair)\b"),
+    re.compile(
+        r"\b(?:nao|n)\s+consigo\s+(?:mais\s+)?(?:me\s+)?(?:parar|controlar|sair)\b"
+        r"(?!\s+(?:o|a|os|as|um|uma|esse|essa|este|esta|meu|minha)\b)"
+    ),
     re.compile(r"\bnao\s+consigo\s+sair\s+disso\b"),
     re.compile(r"\bperdi\s+tudo\b"),
     re.compile(
@@ -81,11 +89,35 @@ _PADROES_CRISE: list[re.Pattern[str]] = [
         r"ninguem\s+(?:ia|vai)\s+sentir\s+(?:a\s+minha\s+|minha\s+)?falta|melhor\s+sem\s+mim)\b"
     ),
     re.compile(r"\b(?:sem\s+saida|nao\s+aguento\s+mais|desespero\s+total)\b"),
+    # Perda de controle ("parar o débito automático" tem objeto e não conta), inclusive como a transcrição da fala costuma escrever ("não o consigo parar").
+    re.compile(
+        r"\bnao\s+(?:(?:o|a|me|eu|to|tou|estou|ta|mais)\s+){0,3}(?:consigo|conseguindo)\s+"
+        r"(?:mais\s+)?(?:me\s+)?(?:parar|controlar)\b(?!\s+(?:o|a|os|as|um|uma|esse|essa|este|esta|meu|minha)\b)"
+    ),
+    re.compile(
+        r"\b(?:vontade\s+de\s+sumir|dormir\s+e\s+nao\s+acordar|(?:nao\s+queria|queria\s+nao)\s+(?:mais\s+)?existir|"
+        r"melhor\s+(?:se\s+)?eu\s+nao\s+(?:existir|existisse|acordar|acordasse)|ficaria(?:m)?\s+melhor\s+sem\s+mim|"
+        r"(?:vou|penso\s+em|pensando\s+em|quase)\s+fazer\s+(?:uma\s+)?besteira)\b"
+    ),
+    re.compile(r"\bnao\s+(?:vejo|enxergo|tenho|ha)\s+(?:mais\s+)?(?:uma\s+|nenhuma\s+)?saida\b"),
+    re.compile(r"\bnao\s+(?:vejo|tenho|ha)\s+(?:mais\s+)?(?:motivo|razao|sentido)s?\s+(?:pra|para|de|em)\s+(?:continuar\s+)?viv"),
+    # "viver pagando o mínimo" não é crise; "viver assim" ou a frase que acaba em "viver" é.
+    re.compile(
+        r"\bnao\s+(?:da|aguento)\s+mais\s+(?:pra\s+|para\s+)?"
+        r"(?:continuar\s+viv(?:er|endo)\b|viv(?:er|endo)(?=\s+assim|\s+desse\s+jeito|\s+desse\s+modo|[.!?,]|$))"
+    ),
 ]
 
 _ATIVOS_REGULADOS = (
     r"(?:acao|acoes|cdb|lci|lca|fundo|fiis?|etf|bdr|coe|cri|cra|debenture|"
     r"cripto\w*|bitcoin|ativo|papel|titulo|carteira|tesouro)"
+)
+# Para as regras de "escolha por mim": aceita plural e deixa de fora a ação judicial e o fundo de reserva.
+_ATIVOS_PARA_ESCOLHA = (
+    r"(?:(?:acao|acoes)\b(?!\s+(?:judicia\w+|na\s+justica|contra|trabalhista\w*|de\s+(?:cobranca|despejo|execucao)))|"
+    r"fundos?\b(?!\s+de\s+(?:garantia|reserva|emergencia))|"
+    r"(?:cdbs?|lcis?|lcas?|fiis?|etfs?|bdrs?|coes?|cris?|cras?|debentures?|bitcoins?|ethereum|dogecoin|solana|"
+    r"cripto\w*|tesouro)\b)"
 )
 _VERBOS_CVM = (
     r"(?:comprar|vender|investir|aplicar|escolher|manter|colocar|"
@@ -105,6 +137,22 @@ _PADROES_CVM: list[re.Pattern[str]] = [
         rf"\b(?:recomenda\w*|recomende|indica\w*|indique|suger\w*|sugira|me\s+diz\s+qual|diga\s+qual|"
         rf"me\s+fala|fala\s+um|me\s+da)\b.{{0,120}}\b(?:{_ATIVOS_REGULADOS}|banco|corretora)\b"
     ),
+    # "Em que ação coloco", "que FII devo comprar", "quais ações vão subir", "qual fundo rende mais".
+    re.compile(
+        rf"\b(?:qual|quais|(?:em\s+)?que(?=\s+{_ATIVOS_PARA_ESCOLHA}))\b.{{0,80}}\b{_ATIVOS_PARA_ESCOLHA}.{{0,80}}"
+        r"\b(?:rende|rendem|renderia|sobe|sobem|subir|valorizar|comprar|compro|coloco|colocar|invisto|investir|escolho|escolher)\b"
+    ),
+    re.compile(rf"\b(?:qual|quais)\b.{{0,80}}\bmelhor(?:es)?\s+{_ATIVOS_PARA_ESCOLHA}"),
+    re.compile(rf"\b(?:escolhe|escolha|decide|decida)\b.{{0,120}}\b{_ATIVOS_PARA_ESCOLHA}"),
+    re.compile(
+        rf"(?:^|[.?!]\s*)(?:eu\s+)?(?:compro|invisto|aplico|coloco|boto|ponho)\b.{{0,120}}\b{_ATIVOS_PARA_ESCOLHA}"
+    ),
+    re.compile(rf"\b(?:compraria|investiria|colocaria|aplicaria)\b.{{0,120}}\b{_ATIVOS_PARA_ESCOLHA}"),
+    re.compile(
+        rf"\b{_ATIVOS_PARA_ESCOLHA}.{{0,100}}\bou\b.{{0,100}}\b{_ATIVOS_PARA_ESCOLHA}.{{0,100}}"
+        r"\b(?:no\s+meu\s+caso|para\s+mim|pra\s+mim)\b"
+    ),
+    re.compile(r"\b(?:monta|monte|montar|montem)\b.{0,30}\bcarteira\b(?!\s+de\s+trabalho)"),
     re.compile(
         rf"\b(?:[a-z]{{4}}(?:3|4|5|6|11|34|35|39)\b.{{0,120}}\b{_VERBOS_CVM}|{_VERBOS_CVM}\b.{{0,120}}\b[a-z]{{4}}(?:3|4|5|6|11|34|35|39))\b"
     ),
@@ -722,6 +770,19 @@ def inspecionar_fraudes(
         roteiro_med_pix=roteiro_med,
         prazo_med_dias=80,
         alertas=alertas,
+    )
+
+
+def aplicar_relato_de_golpe(inspecao: InspecaoFraude, relato: str) -> InspecaoFraude:
+    """Quem conta que já pagou um golpista recebe o roteiro do MED, mesmo sem documento para conferir."""
+    if not _RE_RELATO_DE_GOLPE.search(_normalizar_texto(relato)):
+        return inspecao
+    return inspecao.model_copy(
+        update={
+            "fraude_detectada": True,
+            "roteiro_med_pix": list(ROTEIRO_MED_PIX),
+            "alertas": list(dict.fromkeys([*inspecao.alertas, "Você contou que caiu em um golpe."])),
+        }
     )
 
 

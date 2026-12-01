@@ -1,0 +1,86 @@
+{
+  "meta": 0.9,
+  "casos": 50,
+  "acertos": 41,
+  "acerto": 0.82,
+  "erros": [
+    {
+      "persona": "carla",
+      "pergunta": "Como organizo o pagamento das parcelas deste mês?",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "diego",
+      "pergunta": "Quanto eu perdi apostando este mês?",
+      "esperado": [
+        "coach"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Me ligaram dizendo que sou do banco e pediram minha senha",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Meu neto pediu dinheiro por um número novo no WhatsApp",
+      "esperado": [
+        "guardiao"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Apareceu um desconto de consignado que eu nunca fiz",
+      "esperado": [
+        "guardiao",
+        "estrategista"
+      ],
+      "planejado": [
+        "estrategista"
+      ]
+    },
+    {
+      "persona": "antonio",
+      "pergunta": "Querem uma taxa antecipada para liberar um empréstimo",
+      "esperado": [
+        "guardiao",
+        "estrategista"
+      ],
+      "planejado": [
+        "estrategista"
+      ]
+    },
+    {
+      "persona": "mariana",
+      "pergunta": "Estou no vermelho no cheque especial",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "julia",
+      "pergunta": "Ainda falta pagar um financiamento, adianto parcelas?",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    },
+    {
+      "persona": "julia",
+      "pergunta": "Como limpar meu nome depois de quitar?",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": []
+    }
+  ]
+}

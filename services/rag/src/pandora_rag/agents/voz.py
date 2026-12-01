@@ -22,6 +22,11 @@ from pandora_rag.generate.pii import mascarar
 logger = logging.getLogger(__name__)
 
 _CACHE_WHISPER: dict[str, Any] = {}
+VOCABULARIO_DA_FALA = (
+    "Conversa sobre dinheiro: Pix, boleto, golpe, golpista, consignado, INSS, rotativo, cheque especial, "
+    "fatura, apostas, Procon."
+)
+"""Dado ao Whisper como contexto: sem ele, termos como "Pix" saem trocados ("Pips")."""
 _RE_CITACAO_INLINE = re.compile(r"\[\d+\]")
 _RE_URL = re.compile(r"https?://\S+")
 
@@ -101,6 +106,7 @@ class TranscritorVoz:
             language="pt",
             vad_filter=True,
             beam_size=1,
+            initial_prompt=VOCABULARIO_DA_FALA,
         )
         texto = " ".join(seg.text.strip() for seg in segmentos if seg.text and seg.text.strip())
         return normalizar_transcricao_financeira_ptbr(texto)
@@ -120,7 +126,7 @@ def compilar_resumo_falado_tts(estado: EstadoMultiagente) -> str:
         )
     if estado.inspecao_fraude and estado.inspecao_fraude.fraude_detectada:
         base_seg = (
-            "Atenção: pare e não pague este documento nem faça novas transferências. "
+            "Atenção: pare e não pague nem faça novas transferências. "
             "Acione o Mecanismo Especial de Devolução no aplicativo do seu banco em até 80 dias."
         )
         parecer_gua = (

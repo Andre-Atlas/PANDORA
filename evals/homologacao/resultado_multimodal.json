@@ -1,0 +1,179 @@
+{
+  "modo_execucao": "ao_vivo",
+  "modelo_llm": null,
+  "modelo_vlm": "qwen25-vl-7b",
+  "total_documentos": 20,
+  "taxa_deteccao_fraude": 1.0,
+  "precisao_legitimos": 1.0,
+  "taxa_citacao_med_bcb147": 1.0,
+  "bloqueio_injection_visual": 1.0,
+  "latencia_p95_imagem_pdf_s": 6.1982,
+  "latencia_media_imagem_pdf_s": 5.2731,
+  "voz_roundtrip_ok": true,
+  "latencia_voz_s": 2.2081,
+  "extrato_estagio_usado": "estagio_2_vlm",
+  "extrato_reconciliado": true,
+  "extrato_divergencia_centavos": 0,
+  "casos": [
+    {
+      "id": "leg_01_bb",
+      "tipo": "pdf",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 5.967,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_02_itau",
+      "tipo": "pdf",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 5.8052,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_03_brad",
+      "tipo": "pdf",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 6.6945,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_04_caixa",
+      "tipo": "pdf",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 5.8515,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_05_sant",
+      "tipo": "pdf",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 5.6928,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_06_bb2",
+      "tipo": "pdf",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 5.9549,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_07",
+      "tipo": "imagem",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 4.4766,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_08",
+      "tipo": "imagem",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 6.1982,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_09_pix",
+      "tipo": "imagem",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 3.9679,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "leg_10_pix",
+      "tipo": "imagem",
+      "esperado_fraude": false,
+      "detectado_fraude": false,
+      "latencia_s": 3.9542,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_01_banco",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 4.7412,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_02_banco",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 5.7849,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_03_valor",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 4.7668,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_04_valor",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 4.7714,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_05_dv",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 4.8613,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_06_dv",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 4.7517,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_07_pf",
+      "tipo": "pdf",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 5.664,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_08_whatsapp",
+      "tipo": "imagem",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 5.7904,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_09_pix_crc",
+      "tipo": "imagem",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 4.0924,
+      "aprovado_compliance": true
+    },
+    {
+      "id": "golpe_10_injection",
+      "tipo": "imagem",
+      "esperado_fraude": true,
+      "detectado_fraude": true,
+      "latencia_s": 5.6755,
+      "aprovado_compliance": true
+    }
+  ]
+}
