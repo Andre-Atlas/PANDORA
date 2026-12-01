@@ -32,10 +32,10 @@ export class ErroApi extends Error {
   }
 }
 
-function mensagemDoErro(status: number, problema?: Problema): string {
+function mensagemDoErro(status: number, comSessao: boolean, problema?: Problema): string {
   if (status === 503) return "A Elpis não está disponível agora. Tente de novo em instantes.";
   if (status === 404) return "Não encontrei isso. Volte e escolha de novo.";
-  if (status === 401) return "Sua sessão terminou. Entre de novo.";
+  if (status === 401) return comSessao ? "Sua sessão terminou. Entre de novo." : "Entre na sua conta para continuar.";
   if (status === 403) return problema?.title ?? "Falta a sua autorização para isso.";
   if (status === 413) return "O arquivo é grande demais. Tente um extrato de um mês só.";
   if (status === 409 || status === 422) {
@@ -74,7 +74,7 @@ async function pedir<T>(caminho: string, init: RequestInit = {}, sinal?: AbortSi
       );
       // Token vencido ou revogado: esquece a sessão para a próxima tela pedir o login.
       if (resposta.status === 401 && token) apagarSessao();
-      throw new ErroApi(mensagemDoErro(resposta.status, problema), resposta.status, problema);
+      throw new ErroApi(mensagemDoErro(resposta.status, Boolean(token), problema), resposta.status, problema);
     }
     if (resposta.status === 204) return undefined as T;
     return (await resposta.json()) as T;
@@ -93,7 +93,7 @@ const consulta = (parametros: Record<string, string | number | undefined>) => {
   return texto ? `?${texto}` : "";
 };
 
-/* Elpis e trilha: abertas, sem conta. */
+/* Elpis (pede conta: a resposta usa os dados da pessoa) e trilha (aberta). */
 
 export const perguntarElpis = (pergunta: string, sinal?: AbortSignal) =>
   pedir<RespostaChat>("/chat", post({ pergunta }), sinal);

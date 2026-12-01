@@ -62,7 +62,7 @@ flowchart TB
     end
 
     subgraph Camada3["Camada 3 · Conhecimento & Recuperação Normativa (services/rag :8010)"]
-        RAG_SVC["Serviço HTTP RAG (pandora_rag.servico :8010)<br/>GET /saude · POST /responder · POST /ocr/extrato"]
+        RAG_SVC["Serviço HTTP RAG (pandora_rag.servico :8010)<br/>GET /saude · POST /responder · POST /agente · POST /ocr/extrato"]
         RET["Motor RAG Híbrido (rag-v0.1.0)<br/>BAAI/bge-m3 + BM25 (k1=1.5, b=0.75) + RRF (k=60)<br/>+ bge-reranker-v2-m3 + Portão (score_rerank >= 0,02)"]
         GW["LLM Gateway (pandora_rag.generate)<br/>pii.mascarar (externo) · Orçamento US$ 30 · Citações [n]"]
         RAG_SVC --> RET
@@ -91,9 +91,9 @@ flowchart TB
     WEB <-->|"HTTP JSON / RFC 9457"| API
     API <-->|"psycopg3 (:5434)"| DB_APP
     OF_PORT <-->|"HTTPS (chave só no servidor)"| EXT_PLUGGY
-    API <-->|"AssistenteElpis (AssistenteHttp)<br/>POST /responder (host.docker.internal:8010)"| RAG_SVC
+    API <-->|"AssistenteElpis (AssistenteHttp)<br/>POST /agente e /responder (host.docker.internal:8010)"| RAG_SVC
     API -.->|"Porta ClassificadorTransacoes"| ML_CLS
-    RAG_SVC -.->|"Evolução do endpoint cognitivo"| GRAPH
+    RAG_SVC -->|"POST /agente: contexto da pessoa e anexos"| GRAPH
     GRAPH -->|"tool_buscar_evidencias_rag"| RET
     GRAPH -->|"Tool Calling (@tool)"| ML_DET
     GRAPH -->|"Tool Calling (@tool)"| ML_BET
@@ -163,7 +163,7 @@ flowchart LR
     subgraph AdaptadoresSecundarios["Adaptadores Secundários (Driven / Saída)"]
         PG["Persistência (adaptadores/persistencia/)<br/>postgres.py (psycopg3 :5434)<br/>memoria.py (Testes Unitários Rápidos)"]
         ING["Ingestão & ML (adaptadores/ingestao/)<br/>leitor.py (OFX, CSV, PDF) · ocr_http.py (:8010)<br/>classificador.py (LightGBM)"]
-        RAG_ADP["Adaptador Cognitivo & Trilha<br/>adaptadores/rag/http.py (AssistenteHttp -> POST /responder :8010)<br/>adaptadores/dados/trilha_json.py (TrilhaEmArquivo)"]
+        RAG_ADP["Adaptador Cognitivo & Trilha<br/>adaptadores/rag/http.py (AssistenteHttp -> POST /agente e /responder :8010)<br/>adaptadores/dados/trilha_json.py (TrilhaEmArquivo)"]
         OF_ADP["Open Finance (adaptadores/open_finance/)<br/>pluggy.py (PluggyHttp)"]
         MOT["Motores (adaptadores/bcb, deteccao, relatorios)<br/>sgs.py (Banco Central) · apostas.py e anomalias.py<br/>(services/ml) · dossie_pdf.py"]
         SEC["Segurança (adaptadores/seguranca/)<br/>scrypt.py (Hash de Senha & Token SHA-256)"]
@@ -185,7 +185,7 @@ flowchart LR
 3. **Bloco `"Calculado"` Auditável (`esquemas.py`):** todo resultado oriundo do motor determinístico (como o resumo mensal do Raio-X, o Mínimo Existencial e a folga orçamentária) inclui um objeto `calculo` contendo `fonte` (identificação do motor/regra) e `entradas` (dicionário de insumos utilizados); o frontend só exibe o `SeloCalculado` quando esse bloco está presente.
 4. **Padronização de Erros (`RFC 9457`):** todas as falhas retornam `Content-Type: application/problem+json` com `type` estruturado (`urn:pandora:erro:<codigo>`). Quando faltam dados para uma conta, a resposta é `409` (`dados-insuficientes`) dizendo o que falta; nada é presumido.
 5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`: primeiro encerra as conexões na Pluggy (se ela não responder, nada é apagado e a pessoa tenta de novo) e depois remove transações, extratos, dívidas, perfil, metas, travas, perfil de investidor, sessões, consentimentos e conta no banco `:5434`. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
-6. **Interceptação Determinística de Crise no Chat (`dominio/crise.py` — `RF05`):** antes mesmo de encaminhar a pergunta ao serviço RAG (`:8010`), `aplicacao/chat.py` avalia sinais de crise aguda. Se detectados, retorna imediatamente a mensagem fixa de acolhimento com `crise=True` e contatos oficiais (`CVV 188`), sem invocar o modelo gerativo.
+6. **Interceptação Determinística de Crise no Chat (`dominio/crise.py` — `RF05`):** antes mesmo de encaminhar a pergunta ao serviço RAG (`:8010`), `aplicacao/chat.py` avalia sinais de crise aguda. Se detectados, retorna imediatamente a mensagem fixa de acolhimento com `crise=True` e contatos oficiais (`CVV 188`), sem invocar o modelo gerativo. Em mensagens de voz, a conferência se repete sobre a transcrição.
 
 ### 4.3. Mapa de Endpoints HTTP (`apps/api`)
 
@@ -196,7 +196,7 @@ flowchart LR
 | **Privacidade (LGPD)** | `POST /consentimentos`, `GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | `RepositorioConsentimentos` + expurgo cascata em todos os repositórios (`RNF01`) | Operacional |
 | **Raio-X Financeiro** | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x?mes=YYYY-MM` | `LeitorExtrato` (`pandora_ingestion`: OFX, CSV e PDF) + `LeitorOcr` (PDF escaneado, em segundo plano) + `ClassificadorTransacoes` (LightGBM de `services/ml`) + cálculo determinístico de Renda, Gastos, Mínimo Existencial e Folga + reclassificação em 1 toque (`RF01`, `RF02`, `RF10`) | Operacional |
 | **Open Finance** | `POST /open-finance/token`, `POST /open-finance/conexoes`, `GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Porta `BancoAberto` (`PluggyHttp`): chave de conexão de 30 min, conferência do dono do item, importação dos últimos 12 meses em segundo plano com identificador estável, mesma classificação e máscara do upload (`RF01`) | API pronta; tela de conexão pendente |
-| **Elpis (Chat RAG)** | `POST /chat` | Detector `dominio/crise.py` + porta `AssistenteElpis` (`AssistenteHttp` com `httpx.Timeout(60.0, connect=3.0)`) → `POST /responder` em `PANDORA_RAG_URL` (`http://host.docker.internal:8010` no Docker ou `http://localhost:8010` no host) (`RF05`, `RF08`) | Operacional |
+| **Elpis e verificação** | `POST /chat`, `POST /chat/anexos`, `POST /verificacoes` | Pede conta. `dominio/crise.py` + `aplicacao/contexto.py` (números dos motores, só com consentimento) + porta `AssistenteElpis` (`AssistenteHttp`, até 120 s) → `POST /agente` em `PANDORA_RAG_URL` (`RF05`, `RF07`, `RF08`, `RF09`) | API pronta; anexo, voz e tela de verificação no web pendentes |
 | **Trilha Educativa** | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | Porta `RepositorioTrilha` (`TrilhaEmArquivo` lendo `dados/trilha.v1.json` pré-triado) + `AssistenteElpis` ao vivo para explicar *"Por quê?"* com fontes oficiais | Operacional |
 | **Dívidas e Plano** | `GET/POST /dividas`, `PATCH/DELETE /dividas/{id}`, `GET /score`, `POST /plano`, `POST /dossie` | Motores puros em `dominio/` + porta `TaxasBCB` (`SgsHttp`, SGS ao vivo com cache) + dívidas manuais e da Pluggy; PDF por `GeradorDeDossie` (`RF03`, `RF06`, `RF10`, `RF12`) | API pronta; telas pendentes |
 | **Previsão e Orçamento** | `GET /previsao`, `GET /orcamento/piso` | Recorrentes + suavização exponencial (`dominio/previsao.py`) e piso de renda (`RF13`) | API pronta; telas pendentes |

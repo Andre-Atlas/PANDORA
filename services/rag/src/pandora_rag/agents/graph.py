@@ -22,6 +22,7 @@ from pandora_rag.agents.llm_provider import (
     resolver_config_modelo,
 )
 from pandora_rag.agents.models import (
+    ContextoPessoa,
     EstadoMultiagente,
     ReferenciaMidia,
     ResultadoMultiagente,
@@ -36,9 +37,9 @@ from pandora_rag.agents.specialists import (
     EstrategistaAgent,
     GuardiaoAgent,
     OrquestradorAgent,
+    Redator,
     bloco_recusa_educativa_cvm,
 )
-from pandora_rag.agents.tools import perfil_persona
 from pandora_rag.agents.voz import SintetizadorVoz, compilar_resumo_falado_tts
 from pandora_rag.config import DB_URL, OLLAMA_URL, TEXT_DIR
 from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO
@@ -284,8 +285,10 @@ def _resposta_segura_fail_closed(estado: EstadoMultiagente) -> str:
     if estado.veredito and estado.veredito.crise_acionada:
         partes.append(BLOCO_PROTOCOLO_CRISE)
     if estado.veredito and estado.veredito.bloqueio_cvm_acionado:
-        perfil = perfil_persona(estado.persona_id) if estado.persona_id else None
-        partes.append(bloco_recusa_educativa_cvm(perfil))
+        ctx = estado.contexto
+        partes.append(
+            bloco_recusa_educativa_cvm(ctx.perfil, taxas=ctx.taxas) if ctx else bloco_recusa_educativa_cvm()
+        )
     if estado.inspecao_fraude is not None and estado.inspecao_fraude.fraude_detectada:
         partes.append(
             "ALERTA DE SEGURANÇA: Detectamos indícios de fraude no documento ou transação analisada. "
@@ -310,6 +313,7 @@ class _ContextoExecucao:
     llm_chave: str | None = None
     store: ArtifactStore | None = None
     modelo_vlm: str | None = MODELO_VLM_PADRAO
+    redator: Redator | None = None
 
 
 _CTX_EXECUCAO: contextvars.ContextVar[_ContextoExecucao | None] = contextvars.ContextVar(
@@ -416,6 +420,7 @@ class GrafoPandora:
                 limiar_abstencao=self.limiar_abstencao,
                 chat_model=ctx.chat_model,
                 modelo_id=ctx.modelo_id,
+                redator=ctx.redator,
             )
 
         def node_orquestrador_sintetizar(estado: EstadoMultiagente) -> EstadoMultiagente:
@@ -566,8 +571,17 @@ class GrafoPandora:
         vlm: str | None = MODELO_VLM_PADRAO,
         gerar_audio_tts: bool = False,
         artifact_store: ArtifactStore | None = None,
+        contexto: ContextoPessoa | None = None,
+        redator: Redator | None = None,
+        listar_trechos: bool = True,
+        vlm_independente: bool = False,
     ) -> ResultadoMultiagente:
-        """Executa o StateGraph compilado do LangGraph e devolve ResultadoMultiagente auditável."""
+        """Executa o StateGraph compilado do LangGraph e devolve ResultadoMultiagente auditável.
+
+        `contexto` traz os dados de quem pergunta; sem ele nada é calculado sobre a pessoa. Com `redator`,
+        a pergunta ganha uma resposta escrita a partir das fontes. `vlm_independente` mantém o modelo visual
+        ligado mesmo quando os agentes rodam sem LLM.
+        """
         t0 = time.perf_counter()
 
         if chat_model is not None:
@@ -590,7 +604,7 @@ class GrafoPandora:
             x is not None for x in (caminho_imagem, caminho_pdf, caminho_extrato, caminho_audio)
         )
         store_ativo = artifact_store or (ArtifactStore() if store_criado else None)
-        modelo_vlm_atual = "offline" if modelo_id_atual == "offline" else vlm
+        modelo_vlm_atual = "offline" if modelo_id_atual == "offline" and not vlm_independente else vlm
 
         lista_midias = list(midias or [])
         if store_ativo is not None:
@@ -611,11 +625,14 @@ class GrafoPandora:
                 llm_chave=llm_chave_atual,
                 store=store_ativo,
                 modelo_vlm=modelo_vlm_atual,
+                redator=redator,
             )
         )
         try:
             estado_inicial = EstadoMultiagente(
                 persona_id=persona_id,
+                contexto=contexto,
+                listar_trechos=listar_trechos,
                 consulta_usuario=consulta[:8000],
                 documento_ocr=documento_ocr,
                 linha_digitavel=linha_digitavel,

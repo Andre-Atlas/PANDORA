@@ -682,9 +682,49 @@ export interface paths {
         put?: never;
         /**
          * Perguntar à Elpis (RF09)
-         * @description Responde só com base nas fontes oficiais, sempre com citação. Sem fonte suficiente, devolve `abstencao`. Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o modelo. Pública, sem token: o app ainda não tem login. Leva de 8 a 15 s.
+         * @description A pergunta passa pelos agentes. A parte sobre leis e regras vem só das fontes oficiais, com citação; os números são os dos cálculos do PANDORA, e só com consentimento para `diagnostico_financeiro`. Sem fonte suficiente, devolve `abstencao`. Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o modelo. Pode levar mais de 10 s.
          */
         post: operations["perguntar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/anexos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Perguntar à Elpis com foto, PDF ou áudio
+         * @description Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.
+         */
+        post: operations["perguntar_com_anexo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/verificacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir um boleto, print ou código Pix (RF08)
+         * @description Envie ao menos um: `arquivo` (foto, print ou PDF, até 5 MB), `linha_digitavel` ou `qrcode_pix`. Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. Nada é guardado.
+         */
+        post: operations["conferir_documento"];
         delete?: never;
         options?: never;
         head?: never;
@@ -736,7 +776,7 @@ export interface paths {
         put?: never;
         /**
          * Por quê? A Elpis explica a resposta de uma questão, com fontes
-         * @description Leva de 8 a 15 s, como o chat.
+         * @description Leva de 8 a 15 s.
          */
         post: operations["explicar_resposta"];
         delete?: never;
@@ -774,10 +814,50 @@ export interface components {
              */
             recebido: true;
         };
+        /** Body_conferir_documento */
+        Body_conferir_documento: {
+            /** Arquivo */
+            arquivo?: string | null;
+            /** Linha Digitavel */
+            linha_digitavel?: string | null;
+            /** Qrcode Pix */
+            qrcode_pix?: string | null;
+        };
         /** Body_enviar_extrato */
         Body_enviar_extrato: {
             /** Arquivo */
             arquivo: string;
+        };
+        /** Body_perguntar_com_anexo */
+        Body_perguntar_com_anexo: {
+            /** Arquivo */
+            arquivo: string;
+            /**
+             * Pergunta
+             * @default
+             */
+            pergunta: string;
+            /**
+             * Gerar Audio
+             * @default false
+             */
+            gerar_audio: boolean;
+        };
+        /** BoletoConferidoSaida */
+        BoletoConferidoSaida: {
+            /** Suspeito */
+            suspeito: boolean;
+            /** Motivos */
+            motivos: string[];
+            /** Codigo Banco */
+            codigo_banco?: string | null;
+            /** Valor Centavos */
+            valor_centavos?: number | null;
+            /**
+             * Linha Valida
+             * @description Tamanho e dígitos verificadores da linha digitável conferem.
+             */
+            linha_valida: boolean;
         };
         /** Cadastro */
         Cadastro: {
@@ -935,6 +1015,40 @@ export interface components {
             transacoes_importadas: number | null;
             /** Avisos */
             avisos?: string[];
+        };
+        /** ConferenciaSaida */
+        ConferenciaSaida: {
+            /** @description `pare`: há sinal de golpe. `sem_indicios`: foi lido e nada conhecido apareceu, o que não garante que é verdadeiro. `nao_lido`: não deu para ler, então nada foi conferido. */
+            veredito: components["schemas"]["Veredito"];
+            /** Lido */
+            lido: boolean;
+            /** Motivos */
+            motivos: string[];
+            /**
+             * Sinais
+             * @description Sinais de pressão ou engenharia social achados no conteúdo.
+             */
+            sinais: string[];
+            boleto?: components["schemas"]["BoletoConferidoSaida"] | null;
+            pix?: components["schemas"]["PixConferidoSaida"] | null;
+            /**
+             * Instrucao Oculta Bloqueada
+             * @description O arquivo trazia um comando escondido para a IA, que foi ignorado.
+             * @default false
+             */
+            instrucao_oculta_bloqueada: boolean;
+            /**
+             * Roteiro Med
+             * @description Passo a passo para pedir a devolução de um Pix (MED).
+             */
+            roteiro_med: string[];
+            /** Prazo Med Dias */
+            prazo_med_dias: number;
+            /**
+             * Explicacao
+             * @description O mesmo resultado em texto corrido.
+             */
+            explicacao: string;
         };
         /** ConsentimentoEntrada */
         ConsentimentoEntrada: {
@@ -1425,6 +1539,12 @@ export interface components {
             pergunta: string;
             /** Conversa Id */
             conversa_id?: string | null;
+            /**
+             * Gerar Audio
+             * @description Pedir também a resposta falada, quando o servidor souber falar.
+             * @default false
+             */
+            gerar_audio: boolean;
         };
         /** PerguntaSuitability */
         PerguntaSuitability: {
@@ -1471,6 +1591,22 @@ export interface components {
             /** Sobra Dos Meses Bons Centavos */
             sobra_dos_meses_bons_centavos: number;
             calculo: components["schemas"]["Calculo"];
+        };
+        /** PixConferidoSaida */
+        PixConferidoSaida: {
+            /** Suspeito */
+            suspeito: boolean;
+            /** Motivos */
+            motivos: string[];
+            /** Tipo Chave */
+            tipo_chave?: string | null;
+            /** Valor Centavos */
+            valor_centavos?: number | null;
+            /**
+             * Recebedor
+             * @description Nome de quem recebe, mascarado.
+             */
+            recebedor?: string | null;
         };
         /** Plano */
         Plano: {
@@ -1659,6 +1795,35 @@ export interface components {
              * @description Texto que o front mostra acima das citações quando parte da resposta vem de consulta na web.
              */
             aviso?: string | null;
+            /**
+             * Bloqueio Cvm
+             * @description Pediram recomendação de investimento: a resposta é a recusa educativa.
+             * @default false
+             */
+            bloqueio_cvm: boolean;
+            /**
+             * Agentes
+             * @description Agentes que participaram da resposta.
+             */
+            agentes?: string[];
+            /**
+             * Transcricao
+             * @description O que foi entendido do áudio, sem dado pessoal.
+             */
+            transcricao?: string | null;
+            /**
+             * Resumo Falado
+             * @description Versão curta da resposta, para ser lida em voz alta.
+             * @default
+             */
+            resumo_falado: string;
+            /**
+             * Audio Wav Base64
+             * @description A resposta falada (WAV), quando pedida e disponível.
+             */
+            audio_wav_base64?: string | null;
+            /** @description Conferência do documento enviado, se houve um. */
+            verificacao?: components["schemas"]["VerificacaoSaida"] | null;
         };
         /** ResultadoDoMetodo */
         ResultadoDoMetodo: {
@@ -1999,6 +2164,40 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Veredito
+         * @enum {string}
+         */
+        Veredito: "pare" | "sem_indicios" | "nao_lido";
+        /** VerificacaoSaida */
+        VerificacaoSaida: {
+            /** @description `pare`: há sinal de golpe. `sem_indicios`: foi lido e nada conhecido apareceu, o que não garante que é verdadeiro. `nao_lido`: não deu para ler, então nada foi conferido. */
+            veredito: components["schemas"]["Veredito"];
+            /** Lido */
+            lido: boolean;
+            /** Motivos */
+            motivos: string[];
+            /**
+             * Sinais
+             * @description Sinais de pressão ou engenharia social achados no conteúdo.
+             */
+            sinais: string[];
+            boleto?: components["schemas"]["BoletoConferidoSaida"] | null;
+            pix?: components["schemas"]["PixConferidoSaida"] | null;
+            /**
+             * Instrucao Oculta Bloqueada
+             * @description O arquivo trazia um comando escondido para a IA, que foi ignorado.
+             * @default false
+             */
+            instrucao_oculta_bloqueada: boolean;
+            /**
+             * Roteiro Med
+             * @description Passo a passo para pedir a devolução de um Pix (MED).
+             */
+            roteiro_med: string[];
+            /** Prazo Med Dias */
+            prazo_med_dias: number;
         };
     };
     responses: never;
@@ -4165,6 +4364,16 @@ export interface operations {
                     "application/json": components["schemas"]["RespostaChat"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4172,6 +4381,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    perguntar_com_anexo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_perguntar_com_anexo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaChat"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    conferir_documento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_conferir_documento"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenciaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
             /** @description Too Many Requests */

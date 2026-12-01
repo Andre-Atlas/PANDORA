@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import base64
+
 import httpx
 
+from pandora_api.adaptadores.rag.contexto import contexto_para_o_rag
 from pandora_api.dominio.citacao import Citacao
-from pandora_api.dominio.erros import AssistenteIndisponivel
-from pandora_api.portas.assistente import RespostaElpis
+from pandora_api.dominio.conversa import BoletoConferido, PixConferido, Verificacao
+from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida
+from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 
 # O modelo local leva de 8 a 15 s; o teto cobre uma pergunta lenta sem deixar o front pendurado.
 TEMPO_MAXIMO = httpx.Timeout(60.0, connect=3.0)
+# A conversa ainda pode ler imagem (modelo de visão) ou áudio antes de responder.
+TEMPO_MAXIMO_DA_CONVERSA = httpx.Timeout(120.0, connect=3.0)
 
 
 class AssistenteHttp:
@@ -21,36 +27,123 @@ class AssistenteHttp:
         corpo: dict = {"pergunta": pergunta, "k": self._k}
         if contexto:
             corpo["contexto"] = contexto
+        d = self._pedir("/responder", corpo, TEMPO_MAXIMO)
         try:
-            r = self._cliente.post("/responder", json=corpo)
+            return _resposta(d)
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+
+    def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
+        d = self._pedir("/agente", pedido_para_o_rag(pedido, self._k), TEMPO_MAXIMO_DA_CONVERSA)
+        try:
+            audio = d.get("audio_wav_base64")
+            conferido = d.get("verificacao")
+            return _resposta(
+                d,
+                crise=bool(d["crise"]),
+                bloqueio_cvm=bool(d["bloqueio_cvm"]),
+                agentes=tuple(d["agentes"]),
+                transcricao=d.get("transcricao") or None,
+                resumo_falado=d.get("resumo_falado") or "",
+                audio_wav=base64.b64decode(audio, validate=True) if audio else None,
+                verificacao=_verificacao(conferido) if conferido else None,
+            )
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+
+    def _pedir(self, caminho: str, corpo: dict, tempo: httpx.Timeout) -> dict:
+        try:
+            r = self._cliente.post(caminho, json=corpo, timeout=tempo)
         except httpx.HTTPError as exc:
             raise AssistenteIndisponivel(f"sem resposta do RAG ({type(exc).__name__})") from exc
+        if caminho == "/agente" and r.status_code == 422 and "anexos" in corpo:
+            raise RespostaInvalida("Não consegui abrir este arquivo. Tente outra foto, PDF ou áudio.")
         if r.status_code != 200:
             raise AssistenteIndisponivel(f"o RAG respondeu {r.status_code}")
         try:
             d = r.json()
-            citacoes = tuple(
-                Citacao(
-                    c["n"],
-                    c["norma"],
-                    c.get("artigo"),
-                    c["link"],
-                    c["trecho"],
-                    c.get("pagina"),
-                    c.get("ressalva"),
-                    origem="web" if c.get("origem") == "web" else "corpus",
-                    consultado_em=c.get("consultado_em"),
-                )
-                for c in d["citacoes"]
-            )
-            origem = d.get("origem_resposta")
-            return RespostaElpis(
-                d["texto"],
-                bool(d["abstencao"]),
-                d["modelo"],
-                citacoes,
-                origem_resposta=origem if origem in ("web", "misto") else "corpus",
-                aviso=d.get("aviso") or None,
-            )
-        except (ValueError, KeyError, TypeError) as exc:
+        except ValueError as exc:
             raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+        if not isinstance(d, dict):
+            raise AssistenteIndisponivel("resposta inesperada do RAG")
+        return d
+
+
+def pedido_para_o_rag(pedido: PedidoDeConversa, k: int) -> dict:
+    """O corpo de `POST /agente` (services/rag, `servico/agente.py`)."""
+    corpo: dict = {"mensagem": pedido.mensagem, "k": k, "gerar_audio": pedido.gerar_audio}
+    if pedido.contexto is not None:
+        corpo["contexto"] = contexto_para_o_rag(pedido.contexto)
+    if pedido.anexo is not None:
+        a = pedido.anexo
+        corpo["anexos"] = [
+            {
+                "tipo": a.tipo.value,
+                "nome": a.nome,
+                "mime_type": a.mime_type,
+                "conteudo_base64": base64.b64encode(a.conteudo).decode("ascii"),
+            }
+        ]
+    if pedido.linha_digitavel:
+        corpo["linha_digitavel"] = pedido.linha_digitavel
+    if pedido.qrcode_pix:
+        corpo["qrcode_pix"] = pedido.qrcode_pix
+    return corpo
+
+
+def _resposta(d: dict, **extras) -> RespostaElpis:
+    citacoes = tuple(
+        Citacao(
+            c["n"],
+            c["norma"],
+            c.get("artigo"),
+            c["link"],
+            c["trecho"],
+            c.get("pagina"),
+            c.get("ressalva"),
+            origem="web" if c.get("origem") == "web" else "corpus",
+            consultado_em=c.get("consultado_em"),
+        )
+        for c in d["citacoes"]
+    )
+    origem = d.get("origem_resposta")
+    return RespostaElpis(
+        d["texto"],
+        bool(d["abstencao"]),
+        d["modelo"],
+        citacoes,
+        origem_resposta=origem if origem in ("web", "misto") else "corpus",
+        aviso=d.get("aviso") or None,
+        **extras,
+    )
+
+
+def _verificacao(v: dict) -> Verificacao:
+    boleto, pix = v.get("boleto"), v.get("pix")
+    return Verificacao(
+        lido=bool(v["lido"]),
+        fraude=bool(v["fraude"]),
+        motivos=tuple(v["motivos"]),
+        sinais=tuple(v["sinais"]),
+        boleto=BoletoConferido(
+            bool(boleto["suspeito"]),
+            tuple(boleto["motivos"]),
+            boleto.get("codigo_banco"),
+            boleto.get("valor_centavos"),
+            bool(boleto["linha_valida"]),
+        )
+        if boleto
+        else None,
+        pix=PixConferido(
+            bool(pix["suspeito"]),
+            tuple(pix["motivos"]),
+            pix.get("tipo_chave"),
+            pix.get("valor_centavos"),
+            pix.get("recebedor"),
+        )
+        if pix
+        else None,
+        instrucao_oculta_bloqueada=bool(v.get("instrucao_oculta_bloqueada")),
+        roteiro_med=tuple(v["roteiro_med"]),
+        prazo_med_dias=int(v["prazo_med_dias"]),
+    )

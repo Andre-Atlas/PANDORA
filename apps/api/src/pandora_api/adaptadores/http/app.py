@@ -27,8 +27,7 @@ API do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.
 - **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.
 - **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco
   `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.
-- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso
-  da Pluggy em `/webhooks/pluggy`.
+- **Sem token**: `/trilha*`, que não guarda dado pessoal, e o aviso da Pluggy em `/webhooks/pluggy`.
 - **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.
 - **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).
 - **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.
@@ -42,10 +41,10 @@ TAGS = [
     {"name": "open-finance", "description": "Conexão com bancos pelo agregador (Pluggy, ambiente de testes)."},
     {"name": "dividas", "description": "Mapa de dívidas, score, plano e dossiê (#65, #71, #72)."},
     {"name": "previsao", "description": "Previsão de caixa e orçamento pelo piso de renda (#84)."},
-    {"name": "protecao", "description": "Apostas, lançamentos atípicos e travas voluntárias."},
+    {"name": "protecao", "description": "Apostas, lançamentos atípicos, travas e conferência de documentos."},
     {"name": "perfil", "description": "Respostas da abertura e metas."},
     {"name": "reserva", "description": "Reserva de emergência e perfil de investidor, educativos."},
-    {"name": "chat", "description": "Elpis, com RAG (#85). Pública: o app ainda não tem login."},
+    {"name": "chat", "description": "Elpis: agentes e RAG, com anexos e voz. Pede conta."},
     {"name": "trilha", "description": "Trilha de educação financeira, com fontes. Pública."},
 ]
 

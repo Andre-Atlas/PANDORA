@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 TipoMidia = Literal[
     "imagem_documento",
@@ -112,6 +112,8 @@ class PlanoReestruturacao(BaseModel):
     bola_de_neve: EstrategiaDivida
     estrategia_recomendada: Literal["avalanche", "bola_de_neve"] = "avalanche"
     economia_estimada_juros: float = Field(default=0.0, ge=0.0)
+    horizonte_economia: str = "em 12 meses"
+    """Período a que se referem os juros estimados e a economia."""
     alerta_teto_rotativo_lei_14690: bool = False
     requer_repactuacao_lei_14181: bool = False
     alertas: list[str] = Field(default_factory=list)
@@ -131,6 +133,75 @@ class AnaliseCompulsao(BaseModel):
     sugestao_cooling_off_horas: int = Field(default=48, ge=0)
     risco_compulsao: Literal["baixo", "moderado", "alto", "critico"] = "baixo"
     alertas: list[str] = Field(default_factory=list)
+
+
+class TaxaReferencia(BaseModel):
+    """Valor publicado de uma série do SGS/BCB, com a data a que se refere."""
+
+    codigo: str = Field(max_length=8)
+    nome: str = Field(max_length=200)
+    valor: float
+    unidade: str = Field(max_length=16)
+    referencia: str = Field(max_length=32)
+
+
+class PerfilFinanceiro(BaseModel):
+    """O que se sabe da pessoa além das transações. Tudo é opcional: nada é presumido."""
+
+    nome: str = Field(default="", max_length=64)
+    """O app não envia nome. Só os cenários sintéticos de avaliação usam."""
+    tom_comunicacao: str = Field(default="acolhedor_simples", max_length=32)
+    renda_mensal: float = Field(default=0.0, ge=0.0)
+    minimo_existencial: float = Field(default=0.0, ge=0.0)
+    parcela_referencia: float | None = Field(default=None, ge=0.0)
+    capacidade_poupanca: float = Field(default=0.0, ge=0.0)
+    meta_reserva_6_meses: float = Field(default=0.0, ge=0.0)
+    dividas: list[DividaItem] = Field(default_factory=list, max_length=100)
+
+
+class ResumoApostasContexto(BaseModel):
+    """Números de apostas já apurados por quem tem as transações (a API)."""
+
+    total_apostado: float = Field(default=0.0, ge=0.0)
+    premios_recebidos: float = Field(default=0.0, ge=0.0)
+    renda_no_periodo: float = Field(default=0.0, ge=0.0)
+    apostas_de_madrugada: int = Field(default=0, ge=0)
+    apostas_apos_receber: int = Field(default=0, ge=0)
+    valor_em_horario_de_risco: float = Field(default=0.0, ge=0.0)
+    """Enviado de madrugada ou nas 24 h depois de receber, sem contar duas vezes."""
+
+
+class ContextoPessoa(BaseModel):
+    """Dados reais de quem pergunta, enviados por quem chama o grafo. O grafo não busca dados por conta própria.
+
+    Os campos `diagnostico`, `plano` e `apostas` chegam calculados por motores determinísticos (RNF03):
+    quando presentes, os agentes usam esses números em vez de refazer a conta.
+    """
+
+    perfil: PerfilFinanceiro = Field(default_factory=PerfilFinanceiro)
+    transacoes: list[TransacaoPersona] = Field(default_factory=list, max_length=5000)
+    taxas: dict[str, TaxaReferencia] = Field(default_factory=dict)
+    diagnostico: DiagnosticoFinanceiro | None = None
+    plano: PlanoReestruturacao | None = None
+    apostas: ResumoApostasContexto | None = None
+
+    @property
+    def tem_dados(self) -> bool:
+        p = self.perfil
+        return bool(
+            self.transacoes
+            or self.diagnostico
+            or self.apostas
+            or p.dividas
+            or p.renda_mensal
+            or p.minimo_existencial
+        )
+
+    @property
+    def dividas(self) -> list[DividaItem]:
+        if self.diagnostico is not None and self.diagnostico.dividas_identificadas:
+            return self.diagnostico.dividas_identificadas
+        return self.perfil.dividas
 
 
 class ReferenciaMidia(BaseModel):
@@ -206,6 +277,8 @@ class ResultadoPercepcaoMultimodal(BaseModel):
     valor_barras_centavos: int | None = Field(default=None, ge=0)
     dv_geral_mod11_valido: bool | None = None
     pix_brcode: DadosPixBRCode | None = None
+    cnpj_invalido: bool = False
+    """O documento traz um CNPJ cujo dígito verificador não confere."""
     visual: ExtracaoVisualQuarantinada | None = None
     extrato_lido_qtd: int = Field(default=0, ge=0)
     extrato_reconciliado: bool | None = None
@@ -240,6 +313,7 @@ class InspecaoFraude(BaseModel):
     pix_brcode: DadosPixBRCode | None = None
     sinais_engenharia_social: list[str] = Field(default_factory=list)
     transacoes_suspeitas: list[TransacaoPersona] = Field(default_factory=list)
+    cnpj_invalido: bool = False
     fraude_detectada: bool = False
     roteiro_med_pix: list[str] = Field(default_factory=list)
     prazo_med_dias: int = 80
@@ -257,6 +331,8 @@ class CitacaoAgente(BaseModel):
     pagina: int | None = None
     ressalva: str | None = None
     score: float | None = None
+    origem: Literal["corpus", "web"] = "corpus"
+    consultado_em: str | None = None
 
 
 class EvidenciaNormativa(BaseModel):
@@ -286,6 +362,8 @@ class EstadoMultiagente(BaseModel):
     """Estado tipado compartilhado ao longo de toda a execução do GrafoPandora."""
 
     persona_id: str | None = Field(default=None, max_length=64)
+    """Rótulo do caso no trace (cenários de avaliação). Não dá acesso a dado nenhum."""
+    contexto: ContextoPessoa | None = None
     consulta_usuario: str = Field(max_length=8000)
     documento_ocr: str | None = Field(default=None, max_length=20000)
     linha_digitavel: str | None = Field(default=None, max_length=256)
@@ -309,6 +387,15 @@ class EstadoMultiagente(BaseModel):
     queries_normativas: list[str] = Field(default_factory=list)
     evidencias: EvidenciaNormativa | None = None
     rascunho_resposta: str = ""
+    listar_trechos: bool = True
+    """Falso quando quem exibe a resposta mostra as fontes à parte: o texto leva só as referências [n]."""
+    resposta_fundamentada: str = ""
+    """Resposta à pergunta, redigida a partir das fontes recuperadas, com citações [n]."""
+    modelo_resposta: str | None = None
+    origem_resposta: Literal["corpus", "web", "misto"] = "corpus"
+    aviso_resposta: str | None = None
+    mostrou_raio_x: bool = False
+    ocultou_numeros: bool = False
     veredito: VereditoCompliance | None = None
     resposta_final: str = ""
     revisoes_realizadas: int = Field(default=0, ge=0)
@@ -317,6 +404,13 @@ class EstadoMultiagente(BaseModel):
     modelo_llm: str | None = None
     pareceres_agentes: dict[str, str] = Field(default_factory=dict)
     total_tool_calls: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _transacoes_do_contexto(self) -> EstadoMultiagente:
+        """As transações enviadas no contexto são as do estado, até um extrato anexado substituí-las."""
+        if self.contexto is not None and not self.transacoes:
+            self.transacoes = list(self.contexto.transacoes)
+        return self
 
     def registrar_mensagem(
         self,
@@ -361,6 +455,9 @@ class ResultadoMultiagente(BaseModel):
     resumo_falado_tts: str = ""
     audio_saida: ReferenciaMidia | None = None
     resposta_final: str = ""
+    modelo_resposta: str | None = None
+    origem_resposta: Literal["corpus", "web", "misto"] = "corpus"
+    aviso_resposta: str | None = None
     trace: list[MensagemAgente] = Field(default_factory=list)
 
     @classmethod
@@ -396,5 +493,8 @@ class ResultadoMultiagente(BaseModel):
             resumo_falado_tts=estado.resumo_falado_tts,
             audio_saida=estado.audio_saida,
             resposta_final=estado.resposta_final,
+            modelo_resposta=estado.modelo_resposta,
+            origem_resposta=estado.origem_resposta,
+            aviso_resposta=estado.aviso_resposta,
             trace=list(estado.trace),
         )

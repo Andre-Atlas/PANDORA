@@ -13,15 +13,16 @@ from pandora_rag.agents.models import (
     DividaItem,
     EvidenciaNormativa,
     InspecaoFraude,
+    PerfilFinanceiro,
     PlanoReestruturacao,
     ResultadoPercepcaoMultimodal,
+    TaxaReferencia,
     TransacaoPersona,
 )
 from pandora_rag.agents.tools import (
     _normalizar_texto,
     analisar_compulsao_bets,
     calcular_raio_x,
-    carregar_transacoes_persona,
     detectar_inducao_cvm,
     detectar_sinais_crise,
     inspecionar_fraudes,
@@ -194,8 +195,11 @@ def tool_classificar_roteamento(
 def criar_tool_analista(
     persona_id: str,
     transacoes: list[TransacaoPersona],
+    perfil: PerfilFinanceiro | None = None,
+    taxas: dict[str, TaxaReferencia] | None = None,
+    diagnostico_pronto: DiagnosticoFinanceiro | None = None,
 ) -> BaseTool:
-    """Cria a @tool vinculada ao contexto de transações da persona para o AnalistaAgent."""
+    """Cria a @tool vinculada ao contexto de quem pergunta para o AnalistaAgent."""
 
     @tool
     def tool_calcular_raio_x_financeiro(
@@ -208,16 +212,9 @@ def criar_tool_analista(
             foco_analise: Foco principal identificado pelo Analista (ex.: 'superendividamento', 'reserva_emergencia', 'apostas', 'protecao_patrimonial').
             query_normativa_sugerida: Consulta jurídica ou regulatória sugerida pelo Analista para o Educador pesquisar no RAG.
         """
-        txs = list(transacoes)
-        if persona_id and persona_id != "visitante" and not txs:
-            try:
-                txs = carregar_transacoes_persona(persona_id)
-            except FileNotFoundError:
-                txs = []
-        diag: DiagnosticoFinanceiro = calcular_raio_x(persona_id or "visitante", txs)
+        diag = diagnostico_pronto or calcular_raio_x(persona_id, list(transacoes), perfil, taxas)
         return {
             "diagnostico": diag,
-            "transacoes": txs,
             "foco_analise": foco_analise,
             "query_normativa_sugerida": query_normativa_sugerida.strip(),
         }
@@ -228,6 +225,7 @@ def criar_tool_analista(
 def criar_tool_estrategista(
     diagnostico: DiagnosticoFinanceiro,
     dividas: list[DividaItem],
+    plano_pronto: PlanoReestruturacao | None = None,
 ) -> BaseTool:
     """Cria a @tool vinculada ao diagnóstico financeiro para o EstrategistaAgent."""
 
@@ -242,7 +240,7 @@ def criar_tool_estrategista(
             queries_normativas: Lista de queries jurídicas que o Estrategista solicita ao Educador (ex.: Lei 14.181/2021, Lei 14.690/2023, CPC art. 833).
             recomendacao_abertura: Parecer prático do Estrategista explicando por que priorizar serviços essenciais e qual método economiza mais juros.
         """
-        plano: PlanoReestruturacao = simular_estrategias_divida(diagnostico, dividas)
+        plano = plano_pronto or simular_estrategias_divida(diagnostico, dividas)
         queries_limpas = [mascarar(q.strip())[0] for q in queries_normativas if q and q.strip()]
         return {
             "plano": plano,
@@ -256,9 +254,10 @@ def criar_tool_estrategista(
 def criar_tool_coach(
     transacoes: list[TransacaoPersona],
     renda_mensal: float,
-    parcela_referencia: float | None = 450.0,
+    parcela_referencia: float | None = None,
+    analise_pronta: AnaliseCompulsao | None = None,
 ) -> BaseTool:
-    """Cria a @tool vinculada às transações da persona para o CoachAgent."""
+    """Cria a @tool vinculada às apostas de quem pergunta para o CoachAgent."""
 
     @tool
     def tool_analisar_compulsao_apostas(
@@ -271,7 +270,7 @@ def criar_tool_coach(
             queries_normativas: Queries regulatórias sobre apostas de quota fixa, jogo responsável e bloqueios de proteção.
             mensagem_acolhimento_sem_julgamento: Orientação empática e sem julgamento moral propondo pausa noturna e pausa de 48h.
         """
-        analise: AnaliseCompulsao = analisar_compulsao_bets(
+        analise = analise_pronta or analisar_compulsao_bets(
             transacoes,
             renda_mensal=renda_mensal,
             parcela_referencia=parcela_referencia,

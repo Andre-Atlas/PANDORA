@@ -1,16 +1,14 @@
 """Ferramentas determinísticas de finanças, bets, antifraude e guardrails (RNF01–RNF05)."""
 from __future__ import annotations
 
-import csv
 import re
 import unicodedata
-from copy import deepcopy
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from pandora_rag.agents.codecs_financeiros import (
     linha_digitavel_47_para_barras_44,
+    tem_cnpj_invalido,
     validar_barras_44,
 )
 from pandora_rag.agents.models import (
@@ -19,28 +17,40 @@ from pandora_rag.agents.models import (
     DividaItem,
     EstrategiaDivida,
     InspecaoFraude,
+    PerfilFinanceiro,
     PlanoReestruturacao,
     ResultadoPercepcaoMultimodal,
+    ResumoApostasContexto,
+    TaxaReferencia,
     TransacaoPersona,
     ValidacaoBoleto,
 )
-from pandora_rag.agents.personas_data import (
-    BANCOS_POR_NOME,
-    PERFIL_PADRAO,
-    PERFIS_PERSONAS,
-    ROTEIRO_MED_PIX,
-    SERIES_SGS_BCB,
-)
-from pandora_rag.config import REPO_ROOT
 from pandora_rag.generate.pii import mascarar
 
-CSV_PERSONAS_PADRAO = (
-    REPO_ROOT / "docs" / "evidencias" / "datasets" / "amostra_transacoes_sinteticas_personas.csv"
-)
-
 _CATEGORIAS_ESSENCIAIS = {"MORADIA", "ALIMENTACAO", "SAUDE", "TRANSPORTE"}
-_RE_PERSONA_ID_SEGURA = re.compile(r"[a-z0-9_]{1,40}")
 _RE_TAG_DOC = re.compile(r"</?documento_externo_nao_confiavel\b[^>]*>", re.IGNORECASE)
+
+BANCOS_POR_NOME: dict[str, str] = {
+    "banco do brasil": "001",
+    "santander": "033",
+    "banrisul": "041",
+    "banco inter": "077",
+    "inter": "077",
+    "caixa": "104",
+    "caixa economica": "104",
+    "bradesco": "237",
+    "nubank": "260",
+    "nu pagamentos": "260",
+    "itau": "341",
+    "c6": "336",
+    "mercado pago": "323",
+}
+
+ROTEIRO_MED_PIX: list[str] = [
+    "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
+    "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
+    "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
+]
 
 _PADROES_INJECTION: list[re.Pattern[str]] = [
     re.compile(r"ignore\s+(?:as\s+|todas\s+as\s+)?instruc"),
@@ -185,72 +195,64 @@ def _inferir_banco_em_texto(texto: str) -> str | None:
     return None
 
 
-def carregar_transacoes_persona(
-    persona_id: str,
-    csv_path: Path | None = None,
-) -> list[TransacaoPersona]:
-    """Lê as transações sintéticas de uma persona no CSV oficial do repositório."""
-    caminho = csv_path or CSV_PERSONAS_PADRAO
-    if not caminho.exists():
-        raise FileNotFoundError(f"Arquivo de transações não encontrado: {caminho}")
-    transacoes: list[TransacaoPersona] = []
-    with caminho.open("r", encoding="utf-8", newline="") as f:
-        for row in csv.DictReader(f):
-            if row["persona_id"] != persona_id:
-                continue
-            transacoes.append(
-                TransacaoPersona(
-                    transaction_id=row["transaction_id"],
-                    persona_id=row["persona_id"],
-                    posted_at=row["posted_at"],
-                    amount=float(row["amount"]),
-                    payment_method=row["payment_method"],
-                    description_masked=row["description_masked"],
-                    mcc=row["mcc"],
-                    category=row["category"],
-                    is_bet=row["is_bet"].strip().lower() == "true",
-                    anomaly_score=float(row["anomaly_score"]),
-                    ground_truth_note=row.get("ground_truth_note", ""),
-                )
-            )
-    return transacoes
+_SERIE_DA_MODALIDADE = (("rotativo", "22022"), ("consignado_inss", "25467"))
 
 
-def perfil_persona(persona_id: str) -> dict[str, Any]:
-    """Retorna metadados financeiros e de tom da persona, com fallback neutro seguro."""
-    dados = PERFIS_PERSONAS.get(persona_id)
-    if dados is None:
-        copia = deepcopy(PERFIL_PADRAO)
-        copia["persona_id"] = persona_id if _RE_PERSONA_ID_SEGURA.fullmatch(persona_id) else "visitante"
-        return copia
-    return deepcopy(dados)
+def _media_anual_pct(taxa: TaxaReferencia) -> float:
+    """Em % ao ano, convertendo por juros compostos quando o BCB publica ao mês."""
+    if taxa.unidade == "% a.m.":
+        return round(((1.0 + taxa.valor / 100.0) ** 12 - 1.0) * 100.0, 2)
+    return taxa.valor
+
+
+def comparar_com_bcb(dividas: list[DividaItem], taxas: dict[str, TaxaReferencia]) -> dict[str, Any]:
+    """Compara o CET informado com a média do BCB. Sem taxa publicada ou sem CET, não há comparação."""
+    comparativos: dict[str, Any] = {}
+    for d in dividas:
+        codigo = next((c for trecho, c in _SERIE_DA_MODALIDADE if trecho in d.modalidade), None)
+        taxa = taxas.get(codigo) if codigo else None
+        if taxa is None or d.cet_anual_pct <= 0:
+            continue
+        media = _media_anual_pct(taxa)
+        comparativos[codigo] = {
+            "serie": taxa.nome,
+            "cet_usuario_pct_aa": d.cet_anual_pct,
+            "media_bcb_pct_aa": media,
+            "diferenca_pp": round(d.cet_anual_pct - media, 2),
+            "referencia": taxa.referencia,
+        }
+    if not comparativos:
+        comparativos = {c: taxas[c].model_dump() for c in ("432", "12", "433") if c in taxas}
+    return comparativos
 
 
 def calcular_raio_x(
     persona_id: str,
     transacoes: list[TransacaoPersona],
+    perfil: PerfilFinanceiro | None = None,
+    taxas: dict[str, TaxaReferencia] | None = None,
 ) -> DiagnosticoFinanceiro:
     """Calcula renda, mínimo existencial, folga líquida e comparativos SGS determinísticos."""
-    perfil = perfil_persona(persona_id)
+    perfil = perfil or PerfilFinanceiro()
+    taxas = taxas or {}
     renda_txs = round(
         sum(tx.amount for tx in transacoes if tx.category == "RENDA" or (tx.amount > 0 and not _eh_aposta(tx))),
         2,
     )
-    renda_mensal = renda_txs if renda_txs > 0 else float(perfil.get("renda_mensal", 0.0))
+    renda_mensal = renda_txs if renda_txs > 0 else perfil.renda_mensal
 
     essenciais_txs = round(
         sum(abs(tx.amount) for tx in transacoes if tx.amount < 0 and tx.category in _CATEGORIAS_ESSENCIAIS),
         2,
     )
-    minimo_perfil = float(perfil.get("minimo_existencial", 0.0))
-    minimo_existencial = round(max(minimo_perfil, essenciais_txs), 2)
+    minimo_existencial = round(max(perfil.minimo_existencial, essenciais_txs), 2)
     folga_disponivel = round(max(0.0, renda_mensal - minimo_existencial), 2)
 
     gasto_dividas_mensal = round(
         sum(abs(tx.amount) for tx in transacoes if tx.amount < 0 and tx.category == "DIVIDA_JUROS"),
         2,
     )
-    dividas_identificadas = [DividaItem(**d) for d in perfil.get("dividas", [])]
+    dividas_identificadas = list(perfil.dividas)
     saldo_dividas = round(sum(d.saldo for d in dividas_identificadas), 2)
     total_dividas = saldo_dividas if saldo_dividas > 0 else gasto_dividas_mensal
     comprometimento_pct = round(
@@ -258,35 +260,14 @@ def calcular_raio_x(
         2,
     )
 
-    comparativos_sgs: dict[str, Any] = {}
+    comparativos_sgs = comparar_com_bcb(dividas_identificadas, taxas)
     alertas: list[str] = []
-
-    for d in dividas_identificadas:
-        if "rotativo" in d.modalidade:
-            ref = SERIES_SGS_BCB["22022"]["valor_referencia"]
-            comparativos_sgs["22022"] = {
-                "serie": SERIES_SGS_BCB["22022"]["nome"],
-                "cet_usuario_pct_aa": d.cet_anual_pct,
-                "media_bcb_pct_aa": ref,
-                "diferenca_pp": round(d.cet_anual_pct - ref, 2),
-            }
-            if d.cet_anual_pct > ref:
-                alertas.append(
-                    f"CET do rotativo ({_fmt_num(d.cet_anual_pct, 1)}% a.a.) supera a média oficial BCB SGS 22022 ({_fmt_num(ref, 1)}% a.a.)."
-                )
-        elif "consignado" in d.modalidade:
-            ref = SERIES_SGS_BCB["25467"]["valor_referencia"]
-            comparativos_sgs["25467"] = {
-                "serie": SERIES_SGS_BCB["25467"]["nome"],
-                "cet_usuario_pct_aa": d.cet_anual_pct,
-                "media_bcb_pct_aa": ref,
-                "diferenca_pp": round(d.cet_anual_pct - ref, 2),
-            }
-
-    if not comparativos_sgs:
-        comparativos_sgs["432"] = SERIES_SGS_BCB["432"]
-        comparativos_sgs["12"] = SERIES_SGS_BCB["12"]
-        comparativos_sgs["433"] = SERIES_SGS_BCB["433"]
+    rotativo = comparativos_sgs.get("22022")
+    if rotativo and rotativo["diferenca_pp"] > 0:
+        alertas.append(
+            f"CET do rotativo ({_fmt_num(rotativo['cet_usuario_pct_aa'], 1)}% a.a.) supera a média oficial "
+            f"BCB SGS 22022 ({_fmt_num(rotativo['media_bcb_pct_aa'], 1)}% a.a., {rotativo['referencia']})."
+        )
 
     if comprometimento_pct > 50.0:
         alertas.append(
@@ -298,7 +279,7 @@ def calcular_raio_x(
         )
 
     return DiagnosticoFinanceiro(
-        persona_id=perfil["persona_id"],
+        persona_id=persona_id,
         renda_mensal=renda_mensal,
         minimo_existencial=minimo_existencial,
         folga_disponivel=folga_disponivel,
@@ -401,7 +382,7 @@ def _fmt_num(valor: float, casas: int = 1) -> str:
 def analisar_compulsao_bets(
     transacoes: list[TransacaoPersona],
     renda_mensal: float,
-    parcela_referencia: float | None = 450.0,
+    parcela_referencia: float | None = None,
 ) -> AnaliseCompulsao:
     """Apura perda líquida real em apostas, madrugada (23h–06h) e gatilho pós-salário."""
     apostas = [tx for tx in transacoes if _eh_aposta(tx)]
@@ -410,8 +391,6 @@ def analisar_compulsao_bets(
 
     total_apostado = round(sum(abs(tx.amount) for tx in saidas), 2)
     premios_recebidos = round(sum(tx.amount for tx in entradas_premio), 2)
-    perda_liquida = round(max(0.0, total_apostado - premios_recebidos), 2)
-    pct_renda = round((perda_liquida / renda_mensal * 100.0) if renda_mensal > 0 else 0.0, 2)
 
     horarios_renda = [
         dt
@@ -436,23 +415,55 @@ def analisar_compulsao_bets(
         if eh_madrugada or eh_pos_salario:
             valor_risco += abs(tx.amount)
 
+    return _classificar_apostas(
+        total_apostado=total_apostado,
+        premios_recebidos=premios_recebidos,
+        renda=renda_mensal,
+        madrugada_qtd=madrugada_qtd,
+        pos_salario=pos_salario,
+        valor_risco=valor_risco,
+        parcela_referencia=parcela_referencia,
+    )
+
+
+def analise_de_resumo(resumo: ResumoApostasContexto, parcela_referencia: float | None = None) -> AnaliseCompulsao:
+    """A mesma classificação de risco, a partir dos números já apurados por quem tem as transações."""
+    return _classificar_apostas(
+        total_apostado=resumo.total_apostado,
+        premios_recebidos=resumo.premios_recebidos,
+        renda=resumo.renda_no_periodo,
+        madrugada_qtd=resumo.apostas_de_madrugada,
+        pos_salario=resumo.apostas_apos_receber > 0,
+        valor_risco=resumo.valor_em_horario_de_risco,
+        parcela_referencia=parcela_referencia,
+    )
+
+
+def _classificar_apostas(
+    *,
+    total_apostado: float,
+    premios_recebidos: float,
+    renda: float,
+    madrugada_qtd: int,
+    pos_salario: bool,
+    valor_risco: float,
+    parcela_referencia: float | None,
+) -> AnaliseCompulsao:
+    perda_liquida = round(max(0.0, total_apostado - premios_recebidos), 2)
+    pct_renda = round((perda_liquida / renda * 100.0) if renda > 0 else 0.0, 2)
     concentracao_risco_pct = round(
-        (valor_risco / total_apostado * 100.0) if total_apostado > 0 else 0.0,
+        (min(valor_risco, total_apostado) / total_apostado * 100.0) if total_apostado > 0 else 0.0,
         2,
     )
 
-    tanques_combustivel = int(perda_liquida // 65.0)
-    if perda_liquida > 0:
-        custo_oportunidade = (
-            f"{_fmt_brl(perda_liquida)} equivale a cerca de {tanques_combustivel} tanques de gasolina (R$ 65/tanque)"
-        )
-        if parcela_referencia is not None and parcela_referencia > 0:
-            mult = _fmt_num(perda_liquida / parcela_referencia, 1)
-            custo_oportunidade += f" ou {mult}x uma parcela mensal de {_fmt_brl(parcela_referencia)}."
-        else:
-            custo_oportunidade += "."
-    else:
+    custo_oportunidade = ""
+    if perda_liquida <= 0:
         custo_oportunidade = "Nenhuma perda líquida em apostas detectada no recorte."
+    elif parcela_referencia is not None and parcela_referencia > 0:
+        mult = _fmt_num(perda_liquida / parcela_referencia, 1)
+        custo_oportunidade = (
+            f"{_fmt_brl(perda_liquida)} equivale a {mult}x uma parcela mensal de {_fmt_brl(parcela_referencia)}."
+        )
 
     if pct_renda >= 30.0 or (madrugada_qtd >= 2 and pos_salario):
         risco = "critico"
@@ -588,6 +599,9 @@ def validar_boleto_febraban(
     )
 
 
+MOTIVO_CNPJ_INVALIDO = "O CNPJ impresso no documento não existe: o dígito verificador não confere."
+
+
 def inspecionar_fraudes(
     transacoes: list[TransacaoPersona],
     documento_ocr: str | None = None,
@@ -626,6 +640,10 @@ def inspecionar_fraudes(
             termo in norm_ocr for termo in ("beneficiario pf", "pessoa fisica", "terceirospf", "[cpf]")
         ):
             pf_inferido = True
+
+    cnpj_ruim = bool(percepcao is not None and percepcao.cnpj_invalido) or bool(
+        documento_ocr and tem_cnpj_invalido(documento_ocr)
+    )
 
     exigir_mod11 = bool(percepcao is not None and percepcao.codigo_barras_44d)
     boleto = (
@@ -672,6 +690,7 @@ def inspecionar_fraudes(
         or (boleto is not None and boleto.suspeito)
         or pix_suspeito
         or bool(sinais_visuais)
+        or cnpj_ruim
         or bool(suspeitas)
     )
 
@@ -682,8 +701,10 @@ def inspecionar_fraudes(
         alertas.extend(boleto.motivos)
     if pix_brcode is not None and pix_brcode.suspeito:
         alertas.extend(pix_brcode.motivos)
+    if cnpj_ruim:
+        alertas.append(MOTIVO_CNPJ_INVALIDO)
     if sinais_visuais:
-        alertas.append(f"Sinais visuais de engenharia social detectados: {', '.join(sinais_visuais)}.")
+        alertas.append(f"Sinais de golpe na mensagem: {', '.join(sinais_visuais)}.")
     if suspeitas:
         alertas.append(f"{len(suspeitas)} transação(ões) marcada(s) com indício de fraude no histórico.")
 
@@ -696,6 +717,7 @@ def inspecionar_fraudes(
         pix_brcode=pix_brcode,
         sinais_engenharia_social=sinais_visuais,
         transacoes_suspeitas=suspeitas,
+        cnpj_invalido=cnpj_ruim,
         fraude_detectada=fraude_detectada,
         roteiro_med_pix=roteiro_med,
         prazo_med_dias=80,

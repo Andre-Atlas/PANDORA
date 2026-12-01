@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from pandora_api.dominio.consentimento import Finalidade
+from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.open_finance import StatusConexao
@@ -571,6 +572,7 @@ class SuitabilitySaida(Esquema):
 class PerguntaChat(Esquema):
     pergunta: str = Field(min_length=1, max_length=2000)
     conversa_id: UUID | None = None
+    gerar_audio: bool = Field(False, description="Pedir também a resposta falada, quando o servidor souber falar.")
 
 
 class CitacaoSaida(Esquema):
@@ -595,6 +597,45 @@ class CitacaoSaida(Esquema):
     )
 
 
+class BoletoConferidoSaida(Esquema):
+    suspeito: bool
+    motivos: list[str]
+    codigo_banco: str | None = None
+    valor_centavos: int | None = None
+    linha_valida: bool = Field(description="Tamanho e dígitos verificadores da linha digitável conferem.")
+
+
+class PixConferidoSaida(Esquema):
+    suspeito: bool
+    motivos: list[str]
+    tipo_chave: str | None = None
+    valor_centavos: int | None = None
+    recebedor: str | None = Field(None, description="Nome de quem recebe, mascarado.")
+
+
+class VerificacaoSaida(Esquema):
+    veredito: Veredito = Field(
+        description=(
+            "`pare`: há sinal de golpe. `sem_indicios`: foi lido e nada conhecido apareceu, o que não garante que é "
+            "verdadeiro. `nao_lido`: não deu para ler, então nada foi conferido."
+        )
+    )
+    lido: bool
+    motivos: list[str]
+    sinais: list[str] = Field(description="Sinais de pressão ou engenharia social achados no conteúdo.")
+    boleto: BoletoConferidoSaida | None = None
+    pix: PixConferidoSaida | None = None
+    instrucao_oculta_bloqueada: bool = Field(
+        False, description="O arquivo trazia um comando escondido para a IA, que foi ignorado."
+    )
+    roteiro_med: list[str] = Field(description="Passo a passo para pedir a devolução de um Pix (MED).")
+    prazo_med_dias: int
+
+
+class ConferenciaSaida(VerificacaoSaida):
+    explicacao: str = Field(description="O mesmo resultado em texto corrido.")
+
+
 class RespostaChat(Esquema):
     texto: str
     abstencao: bool = Field(description="True quando não há fonte suficiente: o front mostra 'Sem fonte suficiente'.")
@@ -612,6 +653,14 @@ class RespostaChat(Esquema):
         None,
         description="Texto que o front mostra acima das citações quando parte da resposta vem de consulta na web.",
     )
+    bloqueio_cvm: bool = Field(
+        False, description="Pediram recomendação de investimento: a resposta é a recusa educativa."
+    )
+    agentes: list[str] = Field(default_factory=list, description="Agentes que participaram da resposta.")
+    transcricao: str | None = Field(None, description="O que foi entendido do áudio, sem dado pessoal.")
+    resumo_falado: str = Field("", description="Versão curta da resposta, para ser lida em voz alta.")
+    audio_wav_base64: str | None = Field(None, description="A resposta falada (WAV), quando pedida e disponível.")
+    verificacao: VerificacaoSaida | None = Field(None, description="Conferência do documento enviado, se houve um.")
 
 
 # --- Trilha ----------------------------------------------------------------

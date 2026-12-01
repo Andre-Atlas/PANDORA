@@ -1,16 +1,37 @@
-"""Elpis: pergunta com resposta fundamentada em fontes oficiais.
+"""Elpis: conversa pelos agentes (com os números de quem pergunta, anexos e voz) e conferência de documentos.
 
-Rota pública: o app ainda não tem login e nada aqui guarda dado pessoal.
+Pede conta: a resposta usa dados pessoais. Nada da conversa nem dos arquivos é guardado.
 """
 
-from fastapi import APIRouter, Depends
+import base64
+from typing import Annotated
 
-from pandora_api.adaptadores.http.dependencias import ConteinerDep, limite_de_chat
-from pandora_api.adaptadores.http.esquemas import CitacaoSaida, PerguntaChat, RespostaChat
+from fastapi import APIRouter, Depends, File, Form, UploadFile
+
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_chat
+from pandora_api.adaptadores.http.esquemas import (
+    BoletoConferidoSaida,
+    CitacaoSaida,
+    ConferenciaSaida,
+    PerguntaChat,
+    PixConferidoSaida,
+    RespostaChat,
+    VerificacaoSaida,
+)
 from pandora_api.adaptadores.http.problemas import respostas
+from pandora_api.dominio.conversa import (
+    TAMANHO_MAXIMO_DO_ANEXO,
+    Anexo,
+    TipoDeAnexo,
+    Verificacao,
+    identificar_anexo,
+)
+from pandora_api.dominio.erros import RespostaInvalida
 from pandora_api.portas.assistente import RespostaElpis
 
-router = APIRouter(tags=["chat"], responses=respostas(503))
+router = APIRouter(tags=["chat"], responses=respostas(401, 429, 503), dependencies=[Depends(limite_de_chat)])
+
+_LIMITE_MB = TAMANHO_MAXIMO_DO_ANEXO // (1024 * 1024)
 
 
 def saida_do_chat(r: RespostaElpis) -> RespostaChat:
@@ -22,19 +43,86 @@ def saida_do_chat(r: RespostaElpis) -> RespostaChat:
         modelo=r.modelo,
         origem_resposta=r.origem_resposta,
         aviso=r.aviso,
+        bloqueio_cvm=r.bloqueio_cvm,
+        agentes=list(r.agentes),
+        transcricao=r.transcricao,
+        resumo_falado=r.resumo_falado,
+        audio_wav_base64=base64.b64encode(r.audio_wav).decode("ascii") if r.audio_wav else None,
+        verificacao=VerificacaoSaida(**_campos_da_verificacao(r.verificacao)) if r.verificacao else None,
     )
+
+
+def _campos_da_verificacao(v: Verificacao) -> dict:
+    return {
+        "veredito": v.veredito,
+        "lido": v.lido,
+        "motivos": list(v.motivos),
+        "sinais": list(v.sinais),
+        "boleto": BoletoConferidoSaida.model_validate(v.boleto) if v.boleto else None,
+        "pix": PixConferidoSaida.model_validate(v.pix) if v.pix else None,
+        "instrucao_oculta_bloqueada": v.instrucao_oculta_bloqueada,
+        "roteiro_med": list(v.roteiro_med),
+        "prazo_med_dias": v.prazo_med_dias,
+    }
+
+
+def _anexo(arquivo: UploadFile) -> Anexo:
+    # Um byte além do limite basta para saber se passou, sem carregar um arquivo enorme na memória.
+    return identificar_anexo(arquivo.filename or "arquivo", arquivo.file.read(TAMANHO_MAXIMO_DO_ANEXO + 1))
 
 
 @router.post(
     "/chat",
     summary="Perguntar à Elpis (RF09)",
     description=(
-        "Responde só com base nas fontes oficiais, sempre com citação. Sem fonte suficiente, devolve `abstencao`. "
-        "Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o modelo. "
-        "Pública, sem token: o app ainda não tem login. Leva de 8 a 15 s."
+        "A pergunta passa pelos agentes. A parte sobre leis e regras vem só das fontes oficiais, com citação; os "
+        "números são os dos cálculos do PANDORA, e só com consentimento para `diagnostico_financeiro`. Sem fonte "
+        "suficiente, devolve `abstencao`. Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o "
+        "modelo. Pode levar mais de 10 s."
     ),
-    responses=respostas(429),
-    dependencies=[Depends(limite_de_chat)],
 )
-def perguntar(dados: PerguntaChat, c: ConteinerDep) -> RespostaChat:
-    return saida_do_chat(c.chat.perguntar(dados.pergunta))
+def perguntar(dados: PerguntaChat, usuario: UsuarioDep, c: ConteinerDep) -> RespostaChat:
+    return saida_do_chat(c.chat.conversar(usuario.id, dados.pergunta, gerar_audio=dados.gerar_audio))
+
+
+@router.post(
+    "/chat/anexos",
+    summary="Perguntar à Elpis com foto, PDF ou áudio",
+    description=(
+        f"Um arquivo de até {_LIMITE_MB} MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. "
+        "O conteúdo é tratado só como dado e não é guardado."
+    ),
+    responses=respostas(413, 422),
+)
+def perguntar_com_anexo(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    arquivo: Annotated[UploadFile, File()],
+    pergunta: Annotated[str, Form(max_length=2000)] = "",
+    gerar_audio: Annotated[bool, Form()] = False,
+) -> RespostaChat:
+    return saida_do_chat(c.chat.conversar(usuario.id, pergunta, _anexo(arquivo), gerar_audio))
+
+
+@router.post(
+    "/verificacoes",
+    tags=["protecao"],
+    summary="Conferir um boleto, print ou código Pix (RF08)",
+    description=(
+        f"Envie ao menos um: `arquivo` (foto, print ou PDF, até {_LIMITE_MB} MB), `linha_digitavel` ou `qrcode_pix`. "
+        "Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. Nada é guardado."
+    ),
+    responses=respostas(413, 422),
+)
+def conferir_documento(
+    usuario: UsuarioDep,
+    c: ConteinerDep,
+    arquivo: Annotated[UploadFile | None, File()] = None,
+    linha_digitavel: Annotated[str | None, Form(max_length=256)] = None,
+    qrcode_pix: Annotated[str | None, Form(max_length=4096)] = None,
+) -> ConferenciaSaida:
+    anexo = _anexo(arquivo) if arquivo is not None else None
+    if anexo is not None and anexo.tipo == TipoDeAnexo.AUDIO:
+        raise RespostaInvalida("Para conferir um documento, envie uma foto, um print ou um PDF.")
+    resposta = c.chat.verificar(anexo, linha_digitavel, qrcode_pix)
+    return ConferenciaSaida(**_campos_da_verificacao(resposta.verificacao), explicacao=resposta.texto)

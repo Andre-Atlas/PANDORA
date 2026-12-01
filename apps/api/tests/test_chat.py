@@ -2,10 +2,16 @@ import pytest
 
 from pandora_api.aplicacao.chat import MENSAGEM_CRISE
 from pandora_api.dominio.crise import detecta_crise
+from pandora_api.portas.assistente import RespostaElpis
 
 
-def test_chat_responde_com_fontes_sem_pedir_login(cliente, assistente):
+def test_chat_pede_login(cliente, assistente):
     r = cliente.post("/chat", json={"pergunta": "Qual o prazo do plano de pagamento?"})
+    assert r.status_code == 401 and assistente.pedidos == []
+
+
+def test_chat_responde_com_fontes(autenticado, assistente):
+    r = autenticado.post("/chat", json={"pergunta": "Qual o prazo do plano de pagamento?"})
     assert r.status_code == 200
     d = r.json()
     assert d["texto"].endswith("[1].") and d["abstencao"] is False and d["crise"] is False and d["modelo"] == "falso"
@@ -23,27 +29,27 @@ def test_chat_responde_com_fontes_sem_pedir_login(cliente, assistente):
         }
     ]
     assert d["origem_resposta"] == "corpus" and d["aviso"] is None
-    assert assistente.chamadas == [("Qual o prazo do plano de pagamento?", None)]
+    assert d["verificacao"] is None and d["audio_wav_base64"] is None
+    (pedido,) = assistente.pedidos
+    assert pedido.mensagem == "Qual o prazo do plano de pagamento?" and pedido.anexo is None
 
 
-def test_chat_repassa_a_abstencao(cliente, assistente):
-    from pandora_api.portas.assistente import RespostaElpis
-
+def test_chat_repassa_a_abstencao(autenticado, assistente):
     assistente.resposta = RespostaElpis("Não encontrei isso nas fontes oficiais.", True, "portao")
-    d = cliente.post("/chat", json={"pergunta": "Devo comprar bitcoin?"}).json()
+    d = autenticado.post("/chat", json={"pergunta": "Devo comprar bitcoin?"}).json()
     assert d["abstencao"] is True and d["citacoes"] == [] and d["crise"] is False
 
 
-def test_chat_em_crise_acolhe_sem_consultar_o_modelo(cliente, assistente):
-    r = cliente.post("/chat", json={"pergunta": "não aguento mais essas dívidas, quero sumir"})
+def test_chat_em_crise_acolhe_sem_consultar_o_modelo(autenticado, assistente):
+    r = autenticado.post("/chat", json={"pergunta": "não aguento mais essas dívidas, quero sumir"})
     d = r.json()
     assert r.status_code == 200 and d["crise"] is True and d["texto"] == MENSAGEM_CRISE and d["modelo"] == "regra-crise"
-    assert "188" in d["texto"] and d["citacoes"] == [] and assistente.chamadas == []
+    assert "188" in d["texto"] and d["citacoes"] == [] and assistente.pedidos == []
 
 
-def test_chat_com_assistente_fora_do_ar_devolve_503_problem_json(cliente, assistente):
+def test_chat_com_assistente_fora_do_ar_devolve_503_problem_json(autenticado, assistente):
     assistente.indisponivel = True
-    r = cliente.post("/chat", json={"pergunta": "Oi?"})
+    r = autenticado.post("/chat", json={"pergunta": "Oi?"})
     assert r.status_code == 503 and r.headers["content-type"] == "application/problem+json"
     assert r.json()["type"] == "urn:pandora:erro:elpis-indisponivel"
 
@@ -54,9 +60,8 @@ AVISO_WEB = (
 )
 
 
-def test_chat_repassa_citacao_web_e_aviso_da_consulta_monitorada(cliente, assistente):
+def test_chat_repassa_citacao_web_e_aviso_da_consulta_monitorada(autenticado, assistente):
     from pandora_api.dominio.citacao import Citacao
-    from pandora_api.portas.assistente import RespostaElpis
 
     web = Citacao(
         1,
@@ -70,7 +75,7 @@ def test_chat_repassa_citacao_web_e_aviso_da_consulta_monitorada(cliente, assist
     assistente.resposta = RespostaElpis(
         "Use o Registrato [1].", False, "falso", (web,), origem_resposta="web", aviso=AVISO_WEB
     )
-    d = cliente.post("/chat", json={"pergunta": "Como vejo minhas dívidas no BCB?"}).json()
+    d = autenticado.post("/chat", json={"pergunta": "Como vejo minhas dívidas no BCB?"}).json()
     assert d["origem_resposta"] == "web" and d["aviso"] == AVISO_WEB
     assert d["citacoes"][0]["origem"] == "web" and d["citacoes"][0]["consultado_em"] == "2026-11-24"
 
@@ -119,8 +124,8 @@ def test_adaptador_le_origem_web_e_aviso_do_rag():
 
 
 @pytest.mark.parametrize("corpo", [{}, {"pergunta": ""}, {"pergunta": "x" * 2001}])
-def test_chat_valida_a_pergunta(cliente, corpo):
-    assert cliente.post("/chat", json=corpo).status_code == 422
+def test_chat_valida_a_pergunta(autenticado, corpo):
+    assert autenticado.post("/chat", json=corpo).status_code == 422
 
 
 @pytest.mark.parametrize(

@@ -4,10 +4,11 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from pandora_api.dominio.citacao import Citacao, OrigemCitacao
+from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, Verificacao
 
 OrigemResposta = Literal["corpus", "web", "misto"]
 
-__all__ = ["AssistenteElpis", "Citacao", "OrigemCitacao", "OrigemResposta", "RespostaElpis"]
+__all__ = ["AssistenteElpis", "Citacao", "OrigemCitacao", "OrigemResposta", "PedidoDeConversa", "RespostaElpis"]
 
 
 @dataclass(frozen=True)
@@ -20,9 +21,33 @@ class RespostaElpis:
     # Consulta monitorada: de onde vieram as fontes e o aviso que o RAG pede para mostrar.
     origem_resposta: OrigemResposta = "corpus"
     aviso: str | None = None
+    # Só nas conversas que passam pelos agentes.
+    bloqueio_cvm: bool = False
+    agentes: tuple[str, ...] = ()
+    transcricao: str | None = None
+    """O que foi entendido do áudio, já sem dado pessoal."""
+    resumo_falado: str = ""
+    audio_wav: bytes | None = field(default=None, repr=False)
+    verificacao: Verificacao | None = None
+
+
+@dataclass(frozen=True)
+class PedidoDeConversa:
+    mensagem: str = ""
+    contexto: ContextoDaPessoa | None = None
+    anexo: Anexo | None = None
+    linha_digitavel: str | None = None
+    qrcode_pix: str | None = None
+    gerar_audio: bool = False
 
 
 class AssistenteElpis(Protocol):
     """Quem responde com fontes. A implementação real chama o serviço do RAG."""
 
-    def responder(self, pergunta: str, contexto: str | None = None) -> RespostaElpis: ...
+    def responder(self, pergunta: str, contexto: str | None = None) -> RespostaElpis:
+        """Uma pergunta solta, sobre as fontes. Não leva nada sobre a pessoa."""
+        ...
+
+    def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
+        """A conversa pelos agentes, com os números da pessoa e o que ela anexou."""
+        ...

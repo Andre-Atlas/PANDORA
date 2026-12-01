@@ -10,6 +10,7 @@ import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
 import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
 import { AVISO_WEB, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
 import { Dividas } from "./Dividas";
+import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { Elpis } from "./Elpis";
 import { Guardiao, ROTA_VERIFICACAO } from "./Guardiao";
 import { Inicio, ROTA_METAS } from "./Inicio";
@@ -129,6 +130,15 @@ describe("Elpis", () => {
     expect(await screen.findByText(/O plano pode durar até cinco anos/)).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(screen.queryByText(/Consultado agora/)).not.toBeInTheDocument();
+  });
+
+  it("pede para entrar na conta quando não há sessão", async () => {
+    simularApi({ "POST /chat": () => json({ title: "Entre de novo para continuar.", status: 401 }, 401) });
+    await renderizar(<Elpis />);
+    await perguntar("Qual o prazo do plano?");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Entre na sua conta para continuar.");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    expect(navegacao.push).toHaveBeenCalledWith(ROTA_ENTRAR);
   });
 
   it("mostra 'Sem fonte suficiente' quando a Elpis se abstém", async () => {

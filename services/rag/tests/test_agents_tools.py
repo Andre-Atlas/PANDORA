@@ -1,28 +1,39 @@
+from pathlib import Path
+
 import pytest
 
+import pandora_rag
 from pandora_rag.agents.models import (
+    ContextoPessoa,
     DividaItem,
     EstadoMultiagente,
     ResultadoMultiagente,
     TransacaoPersona,
 )
+from pandora_rag.agents.sinteticos import (
+    carregar_transacoes_persona,
+    contexto_persona,
+    perfil_persona,
+)
 from pandora_rag.agents.tools import (
     analisar_compulsao_bets,
     calcular_raio_x,
-    carregar_transacoes_persona,
     detectar_inducao_cvm,
     detectar_sinais_crise,
     inspecionar_fraudes,
-    perfil_persona,
     sanitizar_documento_nao_confiavel,
     simular_estrategias_divida,
     validar_boleto_febraban,
 )
 
 
+def _raio_x(persona_id):
+    ctx = contexto_persona(persona_id)
+    return calcular_raio_x(persona_id, ctx.transacoes, ctx.perfil, ctx.taxas)
+
+
 def test_raio_x_carla_preserva_minimo_existencial_e_calcula_folga_exata():
-    txs = carregar_transacoes_persona("carla_34")
-    diag = calcular_raio_x("carla_34", txs)
+    diag = _raio_x("carla_34")
     assert diag.renda_mensal == pytest.approx(2850.00)
     assert diag.minimo_existencial == pytest.approx(2100.00)
     assert diag.folga_disponivel == pytest.approx(750.00)
@@ -30,8 +41,7 @@ def test_raio_x_carla_preserva_minimo_existencial_e_calcula_folga_exata():
 
 
 def test_simulador_dividas_prioriza_essencial_e_ordena_avalanche_vs_bola_de_neve():
-    txs = carregar_transacoes_persona("carla_34")
-    diag = calcular_raio_x("carla_34", txs)
+    diag = _raio_x("carla_34")
     dividas = [
         DividaItem(
             credor="Concessionaria Luz",
@@ -71,8 +81,7 @@ def test_simulador_dividas_prioriza_essencial_e_ordena_avalanche_vs_bola_de_neve
 
 
 def test_simulador_nao_gera_folga_negativa_quando_minimo_supera_renda():
-    txs = carregar_transacoes_persona("carla_34")
-    diag = calcular_raio_x("carla_34", txs).model_copy(
+    diag = _raio_x("carla_34").model_copy(
         update={"renda_mensal": 1800.0, "minimo_existencial": 2100.0, "folga_disponivel": 0.0}
     )
     dividas = [
@@ -257,8 +266,8 @@ def test_estado_multiagente_e_perfis_personas():
     assert '"persona_id":"carla_34"' in resultado.model_dump_json()
 
     perfil_julia = perfil_persona("julia_31")
-    assert perfil_julia["renda_mensal"] == pytest.approx(4500.00)
-    assert perfil_julia["minimo_existencial"] == pytest.approx(2800.00)
+    assert perfil_julia.renda_mensal == pytest.approx(4500.00)
+    assert perfil_julia.minimo_existencial == pytest.approx(2800.00)
 
 
 def test_detectores_crise_indireta_cvm_ampliado_e_formatacao_ptbr():
@@ -286,5 +295,18 @@ def test_detectores_crise_indireta_cvm_ampliado_e_formatacao_ptbr():
     assert "R$ 450,00" in bets_diego.custo_oportunidade
 
     bets_sem_parcela = analisar_compulsao_bets(txs, renda_mensal=1120.0, parcela_referencia=None)
-    assert "R$ 700,00" in bets_sem_parcela.custo_oportunidade
-    assert "450" not in bets_sem_parcela.custo_oportunidade
+    assert bets_sem_parcela.custo_oportunidade == ""  # sem parcela conhecida, não se inventa comparação
+
+
+def test_caminho_de_atendimento_nao_usa_dados_sinteticos():
+    raiz = Path(pandora_rag.__file__).parent
+    modulos = ["graph", "specialists", "tools", "langgraph_tools", "perceiver", "models", "voz", "artifact_store"]
+    arquivos = [raiz / "agents" / f"{m}.py" for m in modulos] + list((raiz / "servico").glob("*.py"))
+    for arquivo in arquivos:
+        assert "sinteticos" not in arquivo.read_text(encoding="utf-8"), arquivo.name
+
+
+def test_contexto_vazio_nao_calcula_nada_sobre_a_pessoa():
+    assert not ContextoPessoa().tem_dados
+    assert contexto_persona(None) is None
+    assert contexto_persona("../../etc") is None

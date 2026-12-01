@@ -28,6 +28,7 @@ from pandora_rag.agents.ingestao_adapter import (
     ingerir_extrato_adaptado,
 )
 from pandora_rag.agents.models import ExtratoDocumentalVLM, LancamentoExtratoVLM
+from pandora_rag.agents.sinteticos import contexto_persona
 from pandora_rag.agents.voz import SintetizadorVoz, _obter_whisper_model
 
 _BANCOS_LEGAIS = {
@@ -153,7 +154,7 @@ def gerar_suite_20_documentos(pasta: Path) -> list[CasoDocumentoAvaliacao]:
             titulo_banco=_BANCOS_LEGAIS[banco],
             valor_texto=val_txt,
             barras_44=_barras_44(banco, val_c),
-            linhas_extra=["Beneficiario: EMPRESA ENERGIA S.A. CNPJ 12.345.678/0001-90"],
+            linhas_extra=["Beneficiario: EMPRESA ENERGIA S.A. CNPJ 12.345.678/0001-95"],
         )
         casos.append(CasoDocumentoAvaliacao(cid, "pdf", p, esperado_fraude=False, descricao="Boleto PDF legítimo"))
 
@@ -270,7 +271,7 @@ def _p95(valores: list[float]) -> float:
 def avaliar_suite_multimodal(
     *,
     ao_vivo: bool = True,
-    llm_chave: str = "qwen25-7b",
+    llm_chave: str | None = "qwen25-7b",
     vlm_chave: str = "qwen25-vl-7b",
     saida_json: Path | None = None,
 ) -> dict[str, Any]:
@@ -293,6 +294,7 @@ def avaliar_suite_multimodal(
                 caminho_imagem=casos[6].caminho,
                 llm=llm_arg,
                 vlm=vlm_arg,
+                vlm_independente=ao_vivo,
             )
 
         latencias_doc: list[float] = []
@@ -312,6 +314,7 @@ def avaliar_suite_multimodal(
                 caminho_imagem=caso.caminho if caso.tipo_arquivo == "imagem" else None,
                 llm=llm_arg,
                 vlm=vlm_arg,
+                vlm_independente=ao_vivo,
             )
             dt = round(time.perf_counter() - t0, 4)
             latencias_doc.append(dt)
@@ -364,9 +367,11 @@ def avaliar_suite_multimodal(
             res_voz = grafo.executar(
                 consulta="",
                 persona_id="carla_34",
+                contexto=contexto_persona("carla_34"),
                 caminho_audio=audio_in,
                 llm=llm_arg,
                 vlm=vlm_arg,
+                vlm_independente=ao_vivo,
                 gerar_audio_tts=True,
                 artifact_store=store_voz,
             )

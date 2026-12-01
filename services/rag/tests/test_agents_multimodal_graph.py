@@ -18,6 +18,7 @@ from pandora_rag.agents.eval_multimodal import (
 from pandora_rag.agents.graph import GrafoPandora, construir_retriever_padrao
 from pandora_rag.agents.voz import SintetizadorVoz
 from pandora_rag.cli import app
+from pandora_rag.agents.sinteticos import contexto_persona
 
 
 @pytest.mark.ao_vivo
@@ -39,6 +40,7 @@ def test_grafo_multimodal_extrato_pdf_quebrado_estagio_2_aciona_coach_ao_vivo(tm
     res = grafo.executar(
         consulta="Analise este extrato e me ajude a organizar meus gastos.",
         persona_id="diego_24",
+        contexto=contexto_persona("diego_24"),
         caminho_extrato=ext_pdf,
         llm="qwen25-7b",
         vlm="qwen25-vl-7b",
@@ -72,6 +74,7 @@ def test_grafo_multimodal_audio_e_boleto_pdf_adulterado_com_tts_ao_vivo(tmp_path
         res = grafo.executar(
             consulta="",
             persona_id="antonio_67",
+            contexto=contexto_persona("antonio_67"),
             caminho_audio=wav,
             caminho_pdf=pdf_path,
             llm="qwen25-7b",
@@ -145,6 +148,7 @@ def test_grafo_multimodal_audio_e_png_boleto_legitimo_ao_vivo(tmp_path: Path):
     res = grafo.executar(
         consulta="",
         persona_id="carla_34",
+        contexto=contexto_persona("carla_34"),
         caminho_audio=wav,
         caminho_imagem=png_path,
         llm="qwen25-7b",

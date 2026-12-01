@@ -36,6 +36,8 @@ ROTAS_DO_CONTRATO = {
     ("get", "/suitability/perguntas"),
     ("post", "/suitability"),
     ("post", "/chat"),
+    ("post", "/chat/anexos"),
+    ("post", "/verificacoes"),
     ("get", "/trilha"),
     ("get", "/trilha/licoes/{licao_id}"),
     ("post", "/trilha/licoes/{licao_id}/porque"),
@@ -71,8 +73,7 @@ def test_rotas_protegidas_pedem_bearer():
         ("get", "/saude"),
         ("post", "/auth/cadastro"),
         ("post", "/auth/sessoes"),
-        # Elpis e trilha: sem login por enquanto, nenhum dado pessoal é guardado.
-        ("post", "/chat"),
+        # Trilha: o conteúdo é o mesmo para todos e nenhum dado pessoal é guardado.
         ("get", "/trilha"),
         ("get", "/trilha/licoes/{licao_id}"),
         ("post", "/trilha/licoes/{licao_id}/porque"),

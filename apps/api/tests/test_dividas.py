@@ -182,6 +182,19 @@ def test_parcelas_acima_da_folga_pedem_repactuacao(carla):
     assert "parcelas" in plano.alertas[0]
 
 
+def test_rotativo_que_ja_bateu_no_teto_nao_passa_na_frente_no_avalanche():
+    no_teto = analisada(
+        credor="Teto", modalidade=Modalidade.ROTATIVO_CARTAO, saldo=420_000, cet="500", saldo_original_centavos=180_000
+    )
+    que_cresce = analisada(credor="Cresce", saldo=250_000, cet="90")
+
+    plano = montar_plano([no_teto, que_cresce], orcamento(renda=300_000), Metodo.AVALANCHE)
+
+    assert [i.divida_id for i in plano.ordem] == [que_cresce.divida.id, no_teto.divida.id]
+    assert "14.690" in plano.ordem[1].motivo
+    assert plano.simulacao.juros_centavos <= plano.outra_simulacao.juros_centavos
+
+
 # --- API --------------------------------------------------------------------
 
 NOVA = {"credor": "Banco Alfa", "modalidade": "rotativo_cartao", "saldo_centavos": 420_000, "cet_anual": "448"}

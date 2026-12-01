@@ -63,6 +63,8 @@ export const RESPOSTA: RespostaChat = {
   crise: false,
   modelo: "qwen2.5:14b",
   origem_resposta: "corpus",
+  bloqueio_cvm: false,
+  resumo_falado: "",
 };
 
 export const ETAPAS: EtapaTrilha[] = [
