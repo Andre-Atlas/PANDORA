@@ -33,6 +33,9 @@ from pandora_api.portas.servicos import Relogio
 
 MESES_DE_HISTORICO = 13
 SEM_RENDA = "Envie um extrato, conecte o banco ou informe sua renda no perfil."
+DIVIDA_SEM_CADASTRO = (
+    "O extrato tem parcelas ou juros, mas nenhuma dívida está cadastrada. Cadastre as suas dívidas para ver o score."
+)
 
 
 class Diagnostico:
@@ -113,19 +116,22 @@ class Diagnostico:
         hoje = self.hoje()
         desde = date.fromisoformat(f"{_meses_ate(hoje, 6)[0]}-01")
         apostas = resumir(historico, self._detector_apostas, desde, hoje) if historico else None
+        orcamento = self._orcamento(usuario_id, self._raios_x(historico))
+        dividas = self._dividas.mapa(usuario_id)
         recentes = set(_meses_ate(hoje, MESES_NA_MEDIA + 1))
         paga_dividas = any(
             t.categoria == Categoria.DIVIDA_JUROS and t.valor_centavos < 0 and t.mes in recentes for t in historico
         )
         score = calcular_score(
-            self._orcamento(usuario_id, self._raios_x(historico)),
-            self._dividas.mapa(usuario_id),
+            orcamento,
+            dividas,
             self._perfis.do_usuario(usuario_id),
             apostas,
             paga_dividas,
         )
         if score is None:
-            raise DadosInsuficientes(SEM_RENDA)
+            falta_so_o_cadastro = orcamento is not None and paga_dividas and not dividas
+            raise DadosInsuficientes(DIVIDA_SEM_CADASTRO if falta_so_o_cadastro else SEM_RENDA)
         return score
 
     def plano(self, usuario_id: UUID, metodo: Metodo) -> PlanoCalculado:

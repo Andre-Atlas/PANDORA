@@ -259,6 +259,16 @@ def test_score_pela_api_percebe_a_parcela_no_extrato(consentido, lancar):
     assert any("nenhuma está cadastrada" in a for a in score["ausentes"])
 
 
+def test_so_falta_cadastrar_a_divida_e_o_aviso_diz_isso(consentido, lancar):
+    lancar(mes_a_mes(meses=(8, 9, 10)))
+    lancar([mov(date(2026, 10, 12), -40_000, "PARCELA EMPRESTIMO", Categoria.DIVIDA_JUROS)])
+
+    resposta = consentido.get("/score")
+
+    assert resposta.status_code == 409, resposta.text
+    assert "nenhuma dívida está cadastrada" in resposta.json()["detail"]
+
+
 def test_sem_renda_e_sem_divida_nao_ha_score():
     assert calcular_score(None, [], None, None) is None
 
