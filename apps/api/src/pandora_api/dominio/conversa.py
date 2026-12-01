@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from pandora_api.dominio.apostas import ResumoDeApostas
+from pandora_api.dominio.cartao import SimulacaoDoMinimo
 from pandora_api.dominio.divida import DividaAnalisada, Serie
 from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
 from pandora_api.dominio.orcamento import Orcamento
@@ -89,6 +90,10 @@ class ContextoDaPessoa:
     """Feita com os valores da própria mensagem: não usa dado guardado, vai mesmo sem consentimento."""
     troca: Troca | None = None
     """A conta de trocar as dívidas caras por um empréstimo, quando a mensagem pergunta isso."""
+    minimo: SimulacaoDoMinimo | None = None
+    """O que acontece pagando só o mínimo, com os valores que a própria mensagem traz."""
+    minimo_sem_valor: bool = False
+    """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
 
     @property
     def parcelas_centavos(self) -> int:

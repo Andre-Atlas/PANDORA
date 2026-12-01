@@ -12,6 +12,8 @@ O tema 15 é a troca de dívida: a seção da conversa (`secoes_fixas.py`) e a t
 
 Os temas 16 e 17 são sobre loja falsa: a resposta fixa da conversa (`revisadas.py`) e os textos da tela “Conferir loja” (`apps/api/src/pandora_api/dominio/loja.py`).
 
+O tema 18 reúne o que se diz depois de um golpe (seções de `secoes_fixas.py` e o roteiro de devolução em `agents/tools.py`). O tema 19 é o pagamento mínimo da fatura: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/MinhaFatura.tsx`).
+
 O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
 
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
@@ -755,6 +757,61 @@ Sem sinal nenhum:
 
 > Não achar sinais não prova que a loja é confiável. Pesquise reclamações e, na dúvida, prefira o cartão de crédito, que permite contestar a compra.
 
+## 18. Depois do golpe (conversa)
+
+- **Quando aparece:** A pessoa conta que pagou uma loja, perfil ou vendedor que sumiu, ou fala em pagar uma taxa para começar a ganhar com tarefas. Em crise, nenhuma das duas seções entra.
+- **Revisão:** pendente
+
+### Textos
+
+Loja falsa:
+
+> - O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [1]. Num golpe não há para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.
+> - Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede onde apareceram.
+> - Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.
+
+Tarefa paga:
+
+> - Pagar para começar a ganhar é golpe.
+> - Mostram um saldo que só sai depois de uma taxa. Paga a primeira, pedem outra, e o saldo nunca é seu.
+> - Não pague mais nada, mesmo que prometam devolver tudo. Se pagou por Pix, peça a devolução no app do banco e registre boletim de ocorrência.
+
+Terceiro passo do roteiro de devolução do Pix:
+
+> Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.
+
+### Trechos citados
+
+**[1] Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 49**: o mesmo trecho do tema 16.
+
+## 19. Pagamento mínimo da fatura (conversa e tela)
+
+- **Quando aparece:** Na conversa, quando a pergunta fala em pagar o mínimo e traz o valor da fatura. Na tela “Minha fatura”, depois que a pessoa informa o valor. A conta é da API, com a taxa média do rotativo no Banco Central (série 22022).
+- **Pergunta usada:** Minha fatura veio 480 reais, posso pagar só o mínimo?
+- **Revisão:** pendente
+
+### Texto
+
+> - Pagando R$ 72,00 de uma fatura de R$ 480,00, R$ 408,00 vão para o rotativo, o crédito mais caro do cartão.
+> - Usei 15% da fatura como mínimo: confira o valor escrito na sua.
+> - A taxa média do rotativo no Banco Central (mês de referência) é de (taxa) ao ano. Em um mês, os juros sobre essa parte seriam de cerca de (juros): ela viraria (total), sem contar compras novas.
+> - Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, § 1º) [1]: R$ 408,00 podem virar no máximo R$ 816,00. Sem pagar nada, esse limite chega em cerca de (prazo).
+> - Pagando a fatura inteira até o vencimento, nada vai para o rotativo. A conta não inclui IOF nem multa.
+
+Sem o valor da fatura na pergunta:
+
+> - O que não for pago vai para o rotativo, o crédito mais caro do cartão. Pagando a fatura inteira até o vencimento, nada vai para ele.
+> - Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, § 1º) [1]: ainda assim ela pode dobrar.
+> - Para ver os seus números, pergunte com o valor (“e se eu pagar o mínimo de uma fatura de 600 reais?”) ou abra Dívidas e depois Minha fatura.
+
+### Trechos citados
+
+**[1] Lei 14.690/2023, art. 28, § 1º** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14690.htm))
+
+```text
+§ 1º Se os limites referidos no caput deste artigo não forem aprovados no prazo máximo de 90 (noventa) dias, contado da data da publicação desta Lei, o total cobrado em cada caso a título de juros e encargos financeiros não poderá exceder o valor original da dívida.
+```
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -769,4 +826,6 @@ Sem sinal nenhum:
 - **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.
 - **Teto do rotativo (tema 10).** O app compara o saldo com o valor original informado, sem olhar a data da dívida. O limite do art. 28 da Lei 14.690 depende do § 1º e vale para dívidas contratadas a partir de janeiro de 2024 (conferir na Resolução CMN 5.112/2023). Decidir se o app deve pedir a data.
 - **Loja falsa (temas 16 e 17).** Confirmar a afirmação de que o cartão permite contestar a compra (não há trecho do acervo para ela). O Decreto 7.962/2013, que obriga a loja a mostrar o CNPJ, ficou fora do acervo: a trava do golden barrou a reindexação (artigo_top3 caiu de 0,815 para 0,804).
+- **Pagamento mínimo (tema 19).** O mínimo de 15% é um padrão do app quando a pessoa não informa o da fatura. A frase do teto supõe que o Conselho Monetário Nacional não aprovou limites próprios no prazo do § 1º, e trata a parte não paga como o valor original da dívida. Confirmar as duas leituras.
+- **Depois do golpe (tema 18).** As orientações de denúncia, boletim de ocorrência e golpe de tarefa paga não têm trecho do acervo.
 - **Troca de dívida (tema 15).** A conta usa só os juros informados, sem IOF, seguro ou tarifas. A condição de reduzir o limite do cheque especial, com R$ 500,00 de padrão, vem da ficha do Rafael. Confirmar a conduta.

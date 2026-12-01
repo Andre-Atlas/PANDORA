@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
     AntecipacaoSaida,
+    AssinaturaSaida,
     AvisoDoRepasseSaida,
     CalendarioEntrada,
     CalendarioSaida,
@@ -28,14 +29,18 @@ from pandora_api.adaptadores.http.esquemas import (
     DiaDoCalendarioSaida,
     DividaForaDoPlano,
     DividaNaSobra,
+    DivisaoSaida,
     EnvelopeSaida,
     FuroDeCaixaSaida,
     Horizonte,
     ImpulsoSaida,
     LancamentoAtipico,
     LancamentoRecorrente,
+    MesDaLinhaSaida,
     MesDeApostasSaida,
     MesNoVermelhoSaida,
+    MinimoEntrada,
+    MinimoSaida,
     MovimentoSaida,
     MudancaDeDataSaida,
     OrcamentoEmEnvelopesSaida,
@@ -43,6 +48,7 @@ from pandora_api.adaptadores.http.esquemas import (
     PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
+    PrimeiraFaturaSaida,
     ProximoVermelhoSaida,
     RaioXDoChequeSaida,
     ReferenciaDoRepasse,
@@ -158,6 +164,30 @@ def obter_parcelas(
         itens=[CompromissoSaida.model_validate(i) for i in r.itens],
         calculo=calculo(r.entradas),
     )
+
+
+@previsao.get("/orcamento/fatura", summary="Assinaturas, parcelas à frente e divisão da renda (RF06, RF13)")
+def obter_primeira_fatura(usuario: UsuarioDep, c: ConteinerDep) -> PrimeiraFaturaSaida:
+    f = c.diagnostico.primeira_fatura(usuario.id)
+    return PrimeiraFaturaSaida(
+        renda_centavos=f.renda_centavos,
+        assinaturas=[AssinaturaSaida.model_validate(a) for a in f.assinaturas],
+        linha=[MesDaLinhaSaida.model_validate(m) for m in f.linha],
+        divisao=f.divisao and DivisaoSaida.model_validate(f.divisao),
+        calculo=calculo(f.entradas),
+    )
+
+
+@previsao.post(
+    "/cartao/minimo",
+    summary="O que acontece pagando só o mínimo da fatura (RF06)",
+    description="Usa a taxa média do rotativo no Banco Central. Nada é guardado. IOF e multa ficam de fora.",
+    responses=respostas(422, 503),
+)
+def simular_pagamento_minimo(entrada: MinimoEntrada, usuario: UsuarioDep, c: ConteinerDep) -> MinimoSaida:
+    s = c.diagnostico.pagando_o_minimo(entrada.fatura_centavos, entrada.minimo_centavos)
+    campos = {nome: getattr(s, nome) for nome in MinimoSaida.model_fields if nome != "calculo"}
+    return MinimoSaida(**campos, calculo=calculo(s.entradas))
 
 
 @previsao.get(

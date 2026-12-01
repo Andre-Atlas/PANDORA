@@ -777,6 +777,63 @@ class ComprometidoSaida(Esquema):
     calculo: Calculo
 
 
+class AssinaturaSaida(Esquema):
+    descricao: str
+    valor_centavos: int = Field(description="A cobrança mais recente.")
+    meses_vistos: int = Field(description="Em quantos meses do extrato ela apareceu.")
+    ultima: date
+
+
+class MesDaLinhaSaida(Esquema):
+    mes: str
+    total_centavos: int
+    quantas: int
+    percentual_da_renda: Decimal | None
+    terminam: list[str] = Field(description="Compras cuja última parcela cai neste mês.")
+
+
+class DivisaoSaida(Esquema):
+    renda_centavos: int
+    essencial_centavos: int
+    desejos_centavos: int
+    guardar_centavos: int
+    essencial_medido_centavos: int = Field(description="O Mínimo Existencial medido ou informado, para comparar.")
+
+
+class PrimeiraFaturaSaida(Esquema):
+    renda_centavos: int | None
+    assinaturas: list[AssinaturaSaida] = Field(description="Da mais cara para a mais barata.")
+    linha: list[MesDaLinhaSaida] = Field(
+        description="Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança."
+    )
+    divisao: DivisaoSaida | None = Field(description="50/30/20 sobre a renda: um ponto de partida.")
+    calculo: Calculo
+
+
+class MinimoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    fatura_centavos: int = Field(gt=0, le=100_000_000_00)
+    minimo_centavos: int | None = Field(
+        None, gt=0, le=100_000_000_00, description="O pagamento mínimo escrito na fatura. Padrão: 15%."
+    )
+
+
+class MinimoSaida(Esquema):
+    fatura_centavos: int
+    minimo_centavos: int
+    minimo_informado: bool
+    taxa_anual_pct: Decimal
+    referencia: date = Field(description="Mês da taxa média do rotativo no Banco Central.")
+    no_rotativo_centavos: int
+    juros_do_mes_centavos: int
+    proxima_centavos: int = Field(description="A parte não paga um mês depois, sem compras novas, IOF ou multa.")
+    teto_dos_juros_centavos: int = Field(description="Lei 14.690/2023: juros não passam do valor no rotativo.")
+    maximo_total_centavos: int
+    meses_ate_o_teto: int | None
+    calculo: Calculo
+
+
 class ComprasANoiteSaida(Esquema):
     meses: list[str]
     quantidade: int

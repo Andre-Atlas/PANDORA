@@ -10,6 +10,9 @@ export const ABAS = [
 /** Mapa de dívidas e plano. */
 export const ROTA_DIVIDAS = "/dividas";
 
+/** Pagamento mínimo, assinaturas e parcelas da fatura, aberta pela aba Dívidas (RF06, RF13). */
+export const ROTA_MINHA_FATURA = "/dividas/fatura";
+
 /** Metas e previsão (tela 7), aberta pelo Início. */
 export const ROTA_METAS = "/inicio/metas";
 

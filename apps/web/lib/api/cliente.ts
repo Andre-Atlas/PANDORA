@@ -40,7 +40,9 @@ import type {
   PaginaTransacoes,
   PainelDoCasal,
   PedidoDeAjuda,
+  PagamentoMinimo,
   PedidoDeTroca,
+  PrimeiraFatura,
   PedidoDoCalendario,
   PedidoDoCheque,
   Perfil,
@@ -445,6 +447,11 @@ export const montarCalendario = (pedido: PedidoDoCalendario, sinal?: AbortSignal
   pedir<SituacaoDoCalendario>("/cheque-especial/calendario", post(pedido), sinal);
 
 export const simularTroca = (pedido: PedidoDeTroca) => pedir<Troca>("/dividas/troca", post(pedido));
+
+export const obterPrimeiraFatura = (sinal?: AbortSignal) => pedir<PrimeiraFatura>("/orcamento/fatura", {}, sinal);
+
+export const simularMinimo = (fatura_centavos: number, minimo_centavos?: number) =>
+  pedir<PagamentoMinimo>("/cartao/minimo", post({ fatura_centavos, minimo_centavos }));
 
 export const obterResumoSemanal = (sinal?: AbortSignal) => pedir<ResumoSemanal>("/resumo-semanal", {}, sinal);
 

@@ -2136,6 +2136,135 @@
         }
       }
     },
+    "/orcamento/fatura": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Assinaturas, parcelas à frente e divisão da renda (RF06, RF13)",
+        "operationId": "obter_primeira_fatura",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrimeiraFaturaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cartao/minimo": {
+      "post": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "O que acontece pagando só o mínimo da fatura (RF06)",
+        "description": "Usa a taxa média do rotativo no Banco Central. Nada é guardado. IOF e multa ficam de fora.",
+        "operationId": "simular_pagamento_minimo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinimoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/orcamento/envelopes": {
       "get": {
         "tags": [
@@ -6003,6 +6132,37 @@
         "title": "ApoioSaida",
         "description": "Alguém que escolheu você como contato de confiança."
       },
+      "AssinaturaSaida": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos",
+            "description": "A cobrança mais recente."
+          },
+          "meses_vistos": {
+            "type": "integer",
+            "title": "Meses Vistos",
+            "description": "Em quantos meses do extrato ela apareceu."
+          },
+          "ultima": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultima"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos",
+          "meses_vistos",
+          "ultima"
+        ],
+        "title": "AssinaturaSaida"
+      },
       "AvisoDoAgregador": {
         "properties": {
           "event": {
@@ -9023,6 +9183,40 @@
         ],
         "title": "DividasNoPrazo"
       },
+      "DivisaoSaida": {
+        "properties": {
+          "renda_centavos": {
+            "type": "integer",
+            "title": "Renda Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "title": "Essencial Centavos"
+          },
+          "desejos_centavos": {
+            "type": "integer",
+            "title": "Desejos Centavos"
+          },
+          "guardar_centavos": {
+            "type": "integer",
+            "title": "Guardar Centavos"
+          },
+          "essencial_medido_centavos": {
+            "type": "integer",
+            "title": "Essencial Medido Centavos",
+            "description": "O Mínimo Existencial medido ou informado, para comparar."
+          }
+        },
+        "type": "object",
+        "required": [
+          "renda_centavos",
+          "essencial_centavos",
+          "desejos_centavos",
+          "guardar_centavos",
+          "essencial_medido_centavos"
+        ],
+        "title": "DivisaoSaida"
+      },
       "EmprestimoNovoSaida": {
         "properties": {
           "valor_centavos": {
@@ -9734,6 +9928,50 @@
         ],
         "title": "LicaoSaida"
       },
+      "MesDaLinhaSaida": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "quantas": {
+            "type": "integer",
+            "title": "Quantas"
+          },
+          "percentual_da_renda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentual Da Renda"
+          },
+          "terminam": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terminam",
+            "description": "Compras cuja última parcela cai neste mês."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "total_centavos",
+          "quantas",
+          "percentual_da_renda",
+          "terminam"
+        ],
+        "title": "MesDaLinhaSaida"
+      },
       "MesDeApostasSaida": {
         "properties": {
           "mes": {
@@ -10095,6 +10333,114 @@
           "compartilhada"
         ],
         "title": "MinhaMetaNoPainel"
+      },
+      "MinimoEntrada": {
+        "properties": {
+          "fatura_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Fatura Centavos"
+          },
+          "minimo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo Centavos",
+            "description": "O pagamento mínimo escrito na fatura. Padrão: 15%."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fatura_centavos"
+        ],
+        "title": "MinimoEntrada"
+      },
+      "MinimoSaida": {
+        "properties": {
+          "fatura_centavos": {
+            "type": "integer",
+            "title": "Fatura Centavos"
+          },
+          "minimo_centavos": {
+            "type": "integer",
+            "title": "Minimo Centavos"
+          },
+          "minimo_informado": {
+            "type": "boolean",
+            "title": "Minimo Informado"
+          },
+          "taxa_anual_pct": {
+            "type": "string",
+            "title": "Taxa Anual Pct"
+          },
+          "referencia": {
+            "type": "string",
+            "format": "date",
+            "title": "Referencia",
+            "description": "Mês da taxa média do rotativo no Banco Central."
+          },
+          "no_rotativo_centavos": {
+            "type": "integer",
+            "title": "No Rotativo Centavos"
+          },
+          "juros_do_mes_centavos": {
+            "type": "integer",
+            "title": "Juros Do Mes Centavos"
+          },
+          "proxima_centavos": {
+            "type": "integer",
+            "title": "Proxima Centavos",
+            "description": "A parte não paga um mês depois, sem compras novas, IOF ou multa."
+          },
+          "teto_dos_juros_centavos": {
+            "type": "integer",
+            "title": "Teto Dos Juros Centavos",
+            "description": "Lei 14.690/2023: juros não passam do valor no rotativo."
+          },
+          "maximo_total_centavos": {
+            "type": "integer",
+            "title": "Maximo Total Centavos"
+          },
+          "meses_ate_o_teto": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses Ate O Teto"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fatura_centavos",
+          "minimo_centavos",
+          "minimo_informado",
+          "taxa_anual_pct",
+          "referencia",
+          "no_rotativo_centavos",
+          "juros_do_mes_centavos",
+          "proxima_centavos",
+          "teto_dos_juros_centavos",
+          "maximo_total_centavos",
+          "meses_ate_o_teto",
+          "calculo"
+        ],
+        "title": "MinimoSaida"
       },
       "Modalidade": {
         "type": "string",
@@ -11367,6 +11713,60 @@
           "calculo"
         ],
         "title": "Previsao"
+      },
+      "PrimeiraFaturaSaida": {
+        "properties": {
+          "renda_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renda Centavos"
+          },
+          "assinaturas": {
+            "items": {
+              "$ref": "#/components/schemas/AssinaturaSaida"
+            },
+            "type": "array",
+            "title": "Assinaturas",
+            "description": "Da mais cara para a mais barata."
+          },
+          "linha": {
+            "items": {
+              "$ref": "#/components/schemas/MesDaLinhaSaida"
+            },
+            "type": "array",
+            "title": "Linha",
+            "description": "Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança."
+          },
+          "divisao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DivisaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "50/30/20 sobre a renda: um ponto de partida."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renda_centavos",
+          "assinaturas",
+          "linha",
+          "divisao",
+          "calculo"
+        ],
+        "title": "PrimeiraFaturaSaida"
       },
       "Problema": {
         "properties": {

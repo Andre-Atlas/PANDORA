@@ -8,6 +8,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from pandora_api.dominio.apostas import ResumoDeApostas
+from pandora_api.dominio.cartao import SimulacaoDoMinimo
 from pandora_api.dominio.conversa import ContextoDaPessoa, SimulacaoPedida
 from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
 from pandora_api.dominio.plano import PlanoCalculado
@@ -54,7 +55,27 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
         corpo["simulacao"] = _simulacao(contexto.simulacao)
     if contexto.troca is not None:
         corpo["troca"] = _troca(contexto.troca)
+    if contexto.minimo is not None:
+        corpo["minimo"] = _minimo(contexto.minimo)
+    if contexto.minimo_sem_valor:
+        corpo["minimo_sem_valor"] = True
     return corpo
+
+
+def _minimo(m: SimulacaoDoMinimo) -> dict:
+    return {
+        "fatura": _reais(m.fatura_centavos),
+        "minimo": _reais(m.minimo_centavos),
+        "minimo_informado": m.minimo_informado,
+        "taxa_anual_pct": float(m.taxa_anual_pct),
+        "referencia": f"{m.referencia:%m/%Y}",
+        "no_rotativo": _reais(m.no_rotativo_centavos),
+        "juros_do_mes": _reais(m.juros_do_mes_centavos),
+        "proxima": _reais(m.proxima_centavos),
+        "teto_juros": _reais(m.teto_dos_juros_centavos),
+        "maximo_total": _reais(m.maximo_total_centavos),
+        "meses_ate_teto": m.meses_ate_o_teto,
+    }
 
 
 def _troca(t: Troca) -> dict:

@@ -12,6 +12,15 @@ from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
 from pandora_api.dominio.calendario import SituacaoDoCalendario, montar_calendario
+from pandora_api.dominio.cartao import (
+    SERIE_DO_ROTATIVO,
+    PrimeiraFatura,
+    SimulacaoDoMinimo,
+    assinaturas,
+    dividir_renda,
+    linha_do_tempo,
+    simular_minimo,
+)
 from pandora_api.dominio.cheque_especial import (
     CODIGO_SGS,
     SituacaoDoCheque,
@@ -24,7 +33,7 @@ from pandora_api.dominio.contraproposta import Contraproposta, montar_contraprop
 from pandora_api.dominio.divida import CEM, Modalidade
 from pandora_api.dominio.dossie import montar_dossie
 from pandora_api.dominio.envelopes import OrcamentoEmEnvelopes, ajustar, montar_envelopes
-from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada
+from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada, TaxasIndisponiveis
 from pandora_api.dominio.financeiro import anual_para_mensal
 from pandora_api.dominio.impulso import Impulso, analisar
 from pandora_api.dominio.orcamento import (
@@ -178,6 +187,26 @@ class Diagnostico:
         piso = montar_piso(self._raios_x(historico), mes)
         dividas = [a.divida for a in self._dividas.mapa(usuario_id)]
         return comprometido(historico, dividas, mes, piso.piso_centavos if piso else None)
+
+    def primeira_fatura(self, usuario_id: UUID) -> PrimeiraFatura:
+        """Assinaturas, parcelas dos próximos meses e um ponto de partida para dividir a renda."""
+        historico = self._historico(usuario_id)
+        dividas = [a.divida for a in self._dividas.mapa(usuario_id)]
+        if not historico and not dividas:
+            raise DadosInsuficientes("Envie um extrato ou a fatura do cartão, ou cadastre a compra parcelada.")
+        hoje = self.hoje()
+        orcamento = self._orcamento(usuario_id, historico)
+        renda = orcamento.renda_centavos if orcamento else None
+        divisao = dividir_renda(renda, orcamento.minimo_existencial_centavos) if renda else None
+        return PrimeiraFatura(
+            renda, assinaturas(historico, hoje), linha_do_tempo(historico, dividas, hoje, renda), divisao
+        )
+
+    def pagando_o_minimo(self, fatura_centavos: int, minimo_centavos: int | None) -> SimulacaoDoMinimo:
+        serie = self._dividas.serie_do_bcb(SERIE_DO_ROTATIVO)
+        if serie is None:
+            raise TaxasIndisponiveis("Sem a taxa do Banco Central agora. Tente de novo em alguns minutos.")
+        return simular_minimo(fatura_centavos, serie.valor, serie.data, minimo_centavos)
 
     def impulso(self, usuario_id: UUID) -> Impulso:
         return analisar(self._historico(usuario_id), self.hoje())

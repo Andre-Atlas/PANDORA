@@ -7,6 +7,7 @@ import { Envelopes } from "@/components/dividas/Envelopes";
 import { RaioXDoChequeEspecial } from "@/components/dividas/RaioXDoChequeEspecial";
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
 import { JurosPagos } from "@/components/dividas/JurosPagos";
+import { LinkMinhaFatura } from "@/components/dividas/LinkMinhaFatura";
 import { PlanoDoVermelho } from "@/components/dividas/PlanoDoVermelho";
 import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
 import { TrocaDeDivida } from "@/components/dividas/TrocaDeDivida";
@@ -74,6 +75,8 @@ export function Dividas() {
             </p>
           </Cartao>
         ) : null}
+
+        {lista ? <LinkMinhaFatura /> : null}
 
         {lista ? <Envelopes key={versao} onMudanca={plano.recarregar} /> : null}
 

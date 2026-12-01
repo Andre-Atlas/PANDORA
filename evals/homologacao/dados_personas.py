@@ -85,6 +85,35 @@ def extrato_do_rafael() -> bytes:
     return saida.getvalue().encode()
 
 
+_MES_DO_LUCAS = (
+    (5, "10:00", "CREDITO BOLSA ESTAGIO", 140_000, "PIX", "0000"),
+    (6, "14:00", "ASSINATURA STREAMING", -4_080, "CREDIT_CARD", "4899"),
+    (12, "14:00", "ASSINATURA JOGOS", -3_600, "CREDIT_CARD", "5816"),
+    (12, "14:05", "ASSINATURA MUSICA", -2_390, "CREDIT_CARD", "5815"),
+    (13, "09:00", "ASSINATURA NUVEM", -1_800, "CREDIT_CARD", "5818"),
+)
+"""Ficha 08: bolsa e quatro assinaturas (R$ 118,70), nos três meses do primeiro cartão."""
+_SO_NO_MES_DO_LUCAS = (
+    ("2026-10-03", "21:15", "LOJA ONLINE SMARTPHONE PARC 01/12", -15_900, "CREDIT_CARD", "5732"),
+    ("2026-10-09", "22:47", "PIX ENVIADO PESSOA FISICA *** OUTLET", -38_900, "PIX", "4829"),
+    ("2026-10-21", "19:30", "PIX ENVIADO PESSOA FISICA *** TAXA VIP", -12_000, "PIX", "4829"),
+    ("2026-11-03", "21:15", "LOJA ONLINE SMARTPHONE PARC 02/12", -15_900, "CREDIT_CARD", "5732"),
+)
+
+
+def extrato_do_lucas() -> bytes:
+    """Setembro a novembro: a bolsa, as assinaturas, o celular parcelado e os dois golpes de outubro."""
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["data", "descricao", "valor", "forma_pagamento", "mcc"])
+    todos_os_meses = [
+        (f"2026-{mes:02d}-{dia:02d}", hora, *resto) for mes in (9, 10, 11) for dia, hora, *resto in _MES_DO_LUCAS
+    ]
+    for data, hora, descricao, centavos, forma, mcc in sorted([*todos_os_meses, *_SO_NO_MES_DO_LUCAS]):
+        escritor.writerow([f"{data}T{hora}:00", descricao, f"{centavos / 100:.2f}", forma, mcc])
+    return saida.getvalue().encode()
+
+
 _MESES = (
     "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
 )

@@ -1,7 +1,7 @@
 """Textos fixos dos temas em que o modelo não escreve.
 
-Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto, a
-simulação e a troca de dívida pedidas na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
+Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto, o
+relato de golpe e a simulação, a troca de dívida e o pagamento mínimo pedidos na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
 trecho, o parágrafo fica de fora. Os números vêm da própria pergunta ou de quem chamou, que os calculou
 (RNF03). Os textos estão reunidos em docs/entregas/07-escopo-completo/textos-legais-para-revisao.md.
 """
@@ -11,14 +11,18 @@ import re
 
 from pandora_rag.agents.models import (
     EstadoMultiagente,
+    MinimoContexto,
     SimulacaoContexto,
     TaxaReferencia,
     TrocaContexto,
 )
 from pandora_rag.agents.tools import (
+    RE_TAREFA_PAGA,
     _normalizar_texto,
     detectar_inducao_cvm,
     detectar_sinais_crise,
+    relato_de_golpe,
+    sobre_loja_falsa,
 )
 from pandora_rag.generate.answer import Citacao
 from pandora_rag.generate.revisadas import (
@@ -150,6 +154,43 @@ _ONDE_MANDAR = (
     "o que achei."
 )
 _ENVIO_DO_EXTRATO: Secao = ("COMO ENVIAR O EXTRATO", (Paragrafo(_ONDE_MANDAR, essencial=False),))
+
+_LOJA_FALSA: Secao = (
+    "A LOJA ERA FALSA",
+    (
+        Paragrafo(
+            "O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [{0}]. Num golpe não há "
+            "para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.",
+            (("cdc", "Art. 49. O consumidor pode desistir do contrato"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede "
+            "onde apareceram.",
+            essencial=False,
+        ),
+        Paragrafo(
+            "Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.",
+            essencial=False,
+        ),
+    ),
+)
+
+_TAREFA_PAGA: Secao = (
+    "TAREFA PAGA É GOLPE",
+    (
+        Paragrafo("Pagar para começar a ganhar é golpe.", essencial=False),
+        Paragrafo(
+            "Mostram um saldo que só sai depois de uma taxa. Paga a primeira, pedem outra, e o saldo nunca é seu.",
+            essencial=False,
+        ),
+        Paragrafo(
+            "Não pague mais nada, mesmo que prometam devolver tudo. Se pagou por Pix, peça a devolução no app do banco "
+            "e registre boletim de ocorrência.",
+            essencial=False,
+        ),
+    ),
+)
 
 # --- Promessa de ganho -------------------------------------------------------------------------------
 
@@ -345,6 +386,72 @@ def troca(t: TrocaContexto) -> tuple[Secao, str]:
     return ("TROCA DE DÍVIDA, NA CONTA", tuple(paragrafos)), resumo
 
 
+# --- Pagamento mínimo da fatura ----------------------------------------------------------------------
+
+
+_MARCA_DO_TETO = ("lei-14690", "§ 1º Se os limites referidos no caput deste artigo não forem aprovados")
+_MINIMO_SEM_VALOR: Secao = (
+    "SE PAGAR SÓ O MÍNIMO",
+    (
+        Paragrafo(
+            "O que não for pago vai para o rotativo, o crédito mais caro do cartão. Pagando a fatura inteira até o "
+            "vencimento, nada vai para ele.",
+            essencial=False,
+        ),
+        Paragrafo(
+            "Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, "
+            "§ 1º) [{0}]: ainda assim ela pode dobrar.",
+            (_MARCA_DO_TETO,),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Para ver os seus números, pergunte com o valor (“e se eu pagar o mínimo de uma fatura de 600 reais?”) "
+            "ou abra Dívidas e depois Minha fatura.",
+            essencial=False,
+        ),
+    ),
+)
+
+
+def minimo(m: MinimoContexto) -> tuple[Secao, str]:
+    """A conta do pagamento mínimo feita pela API, com o teto de juros da lei, e a versão falada."""
+    pagamento = f"Pagando {_reais(m.minimo)} de uma fatura de {_reais(m.fatura)}"
+    linhas = [f"{pagamento}, {_reais(m.no_rotativo)} vão para o rotativo, o crédito mais caro do cartão."]
+    if not m.minimo_informado:
+        linhas.append("Usei 15% da fatura como mínimo: confira o valor escrito na sua.")
+    linhas.append(
+        f"A taxa média do rotativo no Banco Central ({m.referencia}) é de {_numero(m.taxa_anual_pct, 2)}% ao ano. "
+        f"Em um mês, os juros sobre essa parte seriam de cerca de {_reais(m.juros_do_mes)}: ela viraria "
+        f"{_reais(m.proxima)}, sem contar compras novas."
+    )
+    paragrafos = [Paragrafo(linha, essencial=False) for linha in linhas]
+    quando = ""
+    if m.meses_ate_teto:
+        quando = f" Sem pagar nada, esse limite chega em cerca de {_prazo(m.meses_ate_teto)}."
+    paragrafos += [
+        Paragrafo(
+            "Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, "
+            f"art. 28, § 1º) [{{0}}]: {_reais(m.no_rotativo)} podem virar no máximo "
+            f"{_reais(m.no_rotativo + m.teto_juros)}.{quando}",
+            (_MARCA_DO_TETO,),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Pagando a fatura inteira até o vencimento, nada vai para o rotativo. A conta não inclui IOF nem multa.",
+            essencial=False,
+        ),
+        Paragrafo(
+            "Em Dívidas, a tela Minha fatura refaz a conta com outro valor e mostra as parcelas dos próximos meses.",
+            essencial=False,
+        ),
+    ]
+    resumo = (
+        f"Pagando o mínimo, {_reais(m.no_rotativo)} vão para o rotativo, com cerca de {_reais(m.juros_do_mes)} "
+        "de juros em um mês."
+    )
+    return ("SE PAGAR SÓ O MÍNIMO", tuple(paragrafos)), resumo
+
+
 # --- Montagem ----------------------------------------------------------------------------------------
 
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
@@ -375,6 +482,11 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
         secoes.append(_PROTECAO_DAS_APOSTAS)
     # Em crise, nada de investimento: só o apoio e a proteção.
     if not crise:
+        normalizada = _normalizar_texto(consulta)
+        if RE_TAREFA_PAGA.search(normalizada):
+            secoes.append(_TAREFA_PAGA)
+        elif relato_de_golpe(consulta) and sobre_loja_falsa(consulta):
+            secoes.append(_LOJA_FALSA)
         # Quem pergunta sobre o agiota já recebe a resposta revisada: a seção não se repete.
         if "dividas" in estado.intencoes_detectadas and _deve_a_pessoa(estado) and not pergunta_sobre_agiota(consulta):
             secoes.append(_EMPRESTIMO_INFORMAL)
@@ -390,6 +502,11 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
         if estado.contexto and estado.contexto.troca:
             secao, resumo = troca(estado.contexto.troca)
             secoes.append(secao)
+        if estado.contexto and estado.contexto.minimo:
+            secao, resumo = minimo(estado.contexto.minimo)
+            secoes.append(secao)
+        elif estado.contexto and estado.contexto.minimo_sem_valor:
+            secoes.append(_MINIMO_SEM_VALOR)
         if detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
             secoes.append(_CRITERIOS_DE_INVESTIMENTO)
     if not secoes:

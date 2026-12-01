@@ -7,6 +7,13 @@ from uuid import UUID
 from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.pessoa import Reserva
+from pandora_api.dominio.cartao import (
+    SERIE_DO_ROTATIVO,
+    PedidoDeMinimo,
+    SimulacaoDoMinimo,
+    pedido_de_minimo,
+    simular_minimo,
+)
 from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, SimulacaoPedida, TipoDeAnexo
 from pandora_api.dominio.crise import detecta_crise
 from pandora_api.dominio.erros import (
@@ -41,6 +48,14 @@ def _trocar(contexto: ContextoDaPessoa) -> Troca | None:
         return simular_troca(contexto.dividas, PedidoDeTroca())
     except DadosInsuficientes:
         return None
+
+
+def _pagando_o_minimo(contexto: ContextoDaPessoa, pedido: PedidoDeMinimo | None) -> SimulacaoDoMinimo | None:
+    """Só com o valor da fatura que a própria mensagem traz, e com a taxa média do Banco Central."""
+    taxa = next((s for s in contexto.taxas if s.codigo == SERIE_DO_ROTATIVO), None)
+    if pedido is None or pedido.fatura_centavos is None or taxa is None:
+        return None
+    return simular_minimo(pedido.fatura_centavos, taxa.valor, taxa.data, pedido.minimo_centavos)
 
 
 class Chat:
@@ -99,10 +114,13 @@ class Chat:
 
     def _com_contas(self, contexto: ContextoDaPessoa, texto: str) -> ContextoDaPessoa:
         """O que a mensagem pede para calcular. A conta é dos motores: o modelo só repete os números."""
+        minimo = pedido_de_minimo(texto)
         return replace(
             contexto,
             simulacao=self._simular(pedido_de_simulacao(texto)),
             troca=_trocar(contexto) if pede_troca(texto) else None,
+            minimo=_pagando_o_minimo(contexto, minimo),
+            minimo_sem_valor=minimo is not None and minimo.fatura_centavos is None,
         )
 
     def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:

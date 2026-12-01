@@ -228,6 +228,22 @@ class TrocaContexto(BaseModel):
     divida_se_voltar: float | None = Field(default=None, ge=0)
 
 
+class MinimoContexto(BaseModel):
+    """Pagar só o mínimo da fatura, calculado pela API com a taxa média do Banco Central (RNF03)."""
+
+    fatura: float = Field(gt=0)
+    minimo: float = Field(gt=0)
+    minimo_informado: bool = False
+    taxa_anual_pct: float = Field(ge=0)
+    referencia: str = Field(max_length=20)
+    no_rotativo: float = Field(gt=0)
+    juros_do_mes: float = Field(ge=0)
+    proxima: float = Field(ge=0)
+    teto_juros: float = Field(ge=0)
+    maximo_total: float = Field(ge=0)
+    meses_ate_teto: int | None = Field(default=None, ge=1)
+
+
 class ContextoPessoa(BaseModel):
     """Dados reais de quem pergunta, enviados por quem chama o grafo. O grafo não busca dados por conta própria.
 
@@ -243,6 +259,9 @@ class ContextoPessoa(BaseModel):
     apostas: ResumoApostasContexto | None = None
     simulacao: SimulacaoContexto | None = None
     troca: TrocaContexto | None = None
+    minimo: MinimoContexto | None = None
+    minimo_sem_valor: bool = False
+    """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
 
     @property
     def tem_dados(self) -> bool:

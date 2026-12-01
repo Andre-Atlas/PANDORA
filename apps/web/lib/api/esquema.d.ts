@@ -532,6 +532,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orcamento/fatura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assinaturas, parcelas à frente e divisão da renda (RF06, RF13) */
+        get: operations["obter_primeira_fatura"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cartao/minimo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * O que acontece pagando só o mínimo da fatura (RF06)
+         * @description Usa a taxa média do rotativo no Banco Central. Nada é guardado. IOF e multa ficam de fora.
+         */
+        post: operations["simular_pagamento_minimo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orcamento/envelopes": {
         parameters: {
             query?: never;
@@ -1460,6 +1497,26 @@ export interface components {
              * Format: date-time
              */
             aceito_em: string;
+        };
+        /** AssinaturaSaida */
+        AssinaturaSaida: {
+            /** Descricao */
+            descricao: string;
+            /**
+             * Valor Centavos
+             * @description A cobrança mais recente.
+             */
+            valor_centavos: number;
+            /**
+             * Meses Vistos
+             * @description Em quantos meses do extrato ela apareceu.
+             */
+            meses_vistos: number;
+            /**
+             * Ultima
+             * Format: date
+             */
+            ultima: string;
         };
         /**
          * AvisoDoAgregador
@@ -2668,6 +2725,22 @@ export interface components {
             /** Ainda Deve Centavos */
             ainda_deve_centavos: number;
         };
+        /** DivisaoSaida */
+        DivisaoSaida: {
+            /** Renda Centavos */
+            renda_centavos: number;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /** Desejos Centavos */
+            desejos_centavos: number;
+            /** Guardar Centavos */
+            guardar_centavos: number;
+            /**
+             * Essencial Medido Centavos
+             * @description O Mínimo Existencial medido ou informado, para comparar.
+             */
+            essencial_medido_centavos: number;
+        };
         /** EmprestimoNovoSaida */
         EmprestimoNovoSaida: {
             /** Valor Centavos */
@@ -2976,6 +3049,22 @@ export interface components {
             /** Perguntas */
             perguntas: components["schemas"]["PerguntaTrilha"][];
         };
+        /** MesDaLinhaSaida */
+        MesDaLinhaSaida: {
+            /** Mes */
+            mes: string;
+            /** Total Centavos */
+            total_centavos: number;
+            /** Quantas */
+            quantas: number;
+            /** Percentual Da Renda */
+            percentual_da_renda: string | null;
+            /**
+             * Terminam
+             * @description Compras cuja última parcela cai neste mês.
+             */
+            terminam: string[];
+        };
         /** MesDeApostasSaida */
         MesDeApostasSaida: {
             /** Mes */
@@ -3109,6 +3198,52 @@ export interface components {
             nome: string;
             /** Compartilhada */
             compartilhada: boolean;
+        };
+        /** MinimoEntrada */
+        MinimoEntrada: {
+            /** Fatura Centavos */
+            fatura_centavos: number;
+            /**
+             * Minimo Centavos
+             * @description O pagamento mínimo escrito na fatura. Padrão: 15%.
+             */
+            minimo_centavos?: number | null;
+        };
+        /** MinimoSaida */
+        MinimoSaida: {
+            /** Fatura Centavos */
+            fatura_centavos: number;
+            /** Minimo Centavos */
+            minimo_centavos: number;
+            /** Minimo Informado */
+            minimo_informado: boolean;
+            /** Taxa Anual Pct */
+            taxa_anual_pct: string;
+            /**
+             * Referencia
+             * Format: date
+             * @description Mês da taxa média do rotativo no Banco Central.
+             */
+            referencia: string;
+            /** No Rotativo Centavos */
+            no_rotativo_centavos: number;
+            /** Juros Do Mes Centavos */
+            juros_do_mes_centavos: number;
+            /**
+             * Proxima Centavos
+             * @description A parte não paga um mês depois, sem compras novas, IOF ou multa.
+             */
+            proxima_centavos: number;
+            /**
+             * Teto Dos Juros Centavos
+             * @description Lei 14.690/2023: juros não passam do valor no rotativo.
+             */
+            teto_dos_juros_centavos: number;
+            /** Maximo Total Centavos */
+            maximo_total_centavos: number;
+            /** Meses Ate O Teto */
+            meses_ate_o_teto: number | null;
+            calculo: components["schemas"]["Calculo"];
         };
         /**
          * Modalidade
@@ -3597,6 +3732,24 @@ export interface components {
             recorrentes: components["schemas"]["LancamentoRecorrente"][];
             /** Observacoes */
             observacoes: string[];
+            calculo: components["schemas"]["Calculo"];
+        };
+        /** PrimeiraFaturaSaida */
+        PrimeiraFaturaSaida: {
+            /** Renda Centavos */
+            renda_centavos: number | null;
+            /**
+             * Assinaturas
+             * @description Da mais cara para a mais barata.
+             */
+            assinaturas: components["schemas"]["AssinaturaSaida"][];
+            /**
+             * Linha
+             * @description Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança.
+             */
+            linha: components["schemas"]["MesDaLinhaSaida"][];
+            /** @description 50/30/20 sobre a renda: um ponto de partida. */
+            divisao: components["schemas"]["DivisaoSaida"] | null;
             calculo: components["schemas"]["Calculo"];
         };
         /** Problema */
@@ -6170,6 +6323,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_primeira_fatura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrimeiraFaturaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    simular_pagamento_minimo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MinimoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinimoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };
