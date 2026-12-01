@@ -58,6 +58,27 @@ Quem calcula é a API: o app só formata e mostra (RNF03). Quando faltam dados, 
 
 **Anexos.** Até 5 MB, em imagem, PDF ou áudio. A gravação de voz usa o `MediaRecorder` do navegador, tem limite de 60 segundos e pede o microfone só no toque. Cancelar descarta o áudio.
 
+## Teste de ponta a ponta
+
+Percorre o app inteiro com uma conta nova (cadastro, extrato, dívidas, plano, dossiê, metas, Guardião, verificação, Elpis por texto, anexo e voz, crise, trilha e exclusão da conta) contra o ambiente local, com banco, API, RAG e modelos de verdade. Por isso não roda no CI.
+
+```bash
+scripts/homolog.sh subir
+```
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run e2e -w @pandora/web
+```
+
+- Os dados são sintéticos (`e2e/dados.ts`) e a conta criada é apagada no último teste.
+- O "microfone" toca um arquivo de voz do repositório pelo Web Audio (`e2e/microfone.ts`); gravação, envio e transcrição são os reais.
+- A tela da Pluggy só é aberta: aceitar os termos e entrar no banco de teste é com a pessoa.
+- Resultados e tempos de resposta ficam em `apps/web/e2e-resultados/` (fora do git).
+
 ## Como está organizado
 
 ```

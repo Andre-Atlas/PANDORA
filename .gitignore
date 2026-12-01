@@ -3,6 +3,7 @@
 
 # Node (apps/web)
 node_modules/
+e2e-resultados/
 
 # Python (apps/api, services/rag)
 .venv/
