@@ -57,6 +57,7 @@ Esta página é o índice da documentação do projeto. A branch `docs` guarda s
 | 04 · Primeiro protótipo multiagente | [documento](docs/entregas/04-primeiro-prototipo-multiagente/README.md) |
 | 05 · Agentes multimodais | [documento](docs/entregas/05-agentes-multimodais/README.md) |
 | 06 · Homologação | [relatório](docs/entregas/06-homologacao/README.md) |
+| 07 · Escopo completo | [cobertura](docs/entregas/07-escopo-completo/README.md) · [textos legais](docs/entregas/07-escopo-completo/textos-legais-para-revisao.md) |
 
 ## Telas
 

@@ -46,7 +46,7 @@ Abertura → perguntas → aceite de "O combinado" → `/entrar` (criar conta ou
 | Início | Envio de extrato (CSV, OFX ou PDF), Open Finance, Raio-X do mês, correção de categoria, score, aviso de trava valendo e de quando o dinheiro entra | `/extratos`, `/open-finance/*`, `/raio-x`, `/transacoes`, `/score`, `/travas`, `/apostas/repasse` |
 | Dívidas | Mapa com CET comparado à média do Banco Central, plano Avalanche ou Bola de Neve, cadastro manual, simulação de renovação com troco, dossiê em PDF | `/dividas`, `/plano`, `/dossie` |
 | Metas e previsão | Reserva, previsão de 30/60/90 dias, piso de renda, metas, simulação e perfil de investidor | `/reserva*`, `/previsao`, `/orcamento/piso`, `/metas`, `/suitability*` |
-| Elpis | Pergunta escrita, com anexo ou falada; resposta com fontes, veredito e áudio | `/chat`, `/chat/anexos` |
+| Elpis | Pergunta escrita, com anexo ou falada; resposta com fontes, veredito e áudio | `/chat`, `/chat/anexos`, `/chat/preparar` |
 | Trilha | Lições geradas pelo RAG, com fontes; o progresso fica no navegador | `/trilha*` |
 | Guardião | Guia do MED, retrato das apostas, lançamentos fora do padrão, travas voluntárias, autoexclusão | `/apostas`, `/atipicos`, `/travas` |
 | Conferir boleto ou Pix | Foto, PDF, linha digitável ou Pix copia e cola; veredito e roteiro do MED | `/verificacoes` |

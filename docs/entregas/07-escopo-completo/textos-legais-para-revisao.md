@@ -1,0 +1,457 @@
+# Textos legais fixos para revisão
+
+Respostas que o app escreve sem o modelo de linguagem, porque ele errava ou podia errar mesmo com a fonte certa. Cada uma só aparece quando os trechos citados estão no acervo; sem eles, há recusa. O código está em `services/rag/src/pandora_rag/generate/revisadas.py`.
+
+Os temas 5 a 8 acompanham outras respostas (crise, recusa de recomendação, simulação). Neles, o parágrafo sem o trecho citado fica de fora, e a seção some quando falta o trecho essencial. O código está em `services/rag/src/pandora_rag/agents/secoes_fixas.py`. O tema 9 é uma orientação da tela, sem citação.
+
+Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4) e com o código sobre o acervo coletado (temas 5 a 8). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
+
+## 1. Apostas: é permitido apostar?
+
+- **Quando responde:** A pergunta fala de aposta e de permissão ou proibição na mesma frase.
+- **Pergunta usada:** As apostas on-line são permitidas no Brasil?
+- **Revisão:** pendente
+
+### Texto
+
+> Não. Desde 25 de setembro de 2026 é proibido explorar, oferecer, intermediar e anunciar apostas de quota fixa no Brasil, tanto as esportivas quanto os jogos on-line, mesmo quando o site é de fora do país (Medida Provisória 1.394/2026, art. 1º) [1]. As outras loterias autorizadas por lei continuam.
+>
+> Bancos e instituições de pagamento não podem processar transações destinadas a essas apostas, salvo para encerrar as operações e devolver dinheiro a quem apostou (art. 14) [2].
+>
+> A medida vale desde a publicação, mas ainda depende de votação no Congresso. Se um site continuar pedindo dinheiro, não envie Pix, TED nem boleto.
+>
+> Se parar está difícil, o SUS atende de graça nas unidades básicas de saúde, nos CAPS e por teleatendimento no aplicativo Meu SUS Digital [3].
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa), Art. 1** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm))
+
+Ressalva: Medida provisória em vigor desde 25/09/2026. Depende de votação no Congresso, com prazo até 04/03/2027.
+
+```text
+Art. 1º Ficam proibidas, no território nacional, a exploração, a oferta, a intermediação e a publicidade de loterias de aposta de quota fixa, em meio físico ou virtual, inclusive quando realizadas por agente sediado no exterior que as ofereça a pessoa localizada no território nacional.
+§ 1º A proibição de que trata o caput abrange as apostas sobre eventos reais de temática esportiva e sobre evento
+```
+
+**[2] Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa), Art. 14** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm))
+
+Ressalva: Medida provisória em vigor desde 25/09/2026. Depende de votação no Congresso, com prazo até 04/03/2027.
+
+```text
+Art. 14. Ressalvadas as transações necessárias ao encerramento das operações e à restituição de valores aos apostadores, é vedado às instituições financeiras, às instituições de pagamento e aos instituidores e aos demais participantes de arranjos de pagamento, inclusive de pagamento instantâneo, processar, liquidar ou viabilizar transações destinadas a loterias de aposta de quota fixa, conforme re
+```
+
+**[3] Ministério da Saúde: riscos das apostas on-line e atendimento no SUS** ([fonte](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus))
+
+```text
+Na rede presencial, a UBS é uma das portas de entrada para acolhimento e avaliação inicial. Quando necessário, o usuário pode ser encaminhado a um Centro de Atenção Psicossocial (CAPS) ou a outros serviços da RAPS.
+Orientações para prevenção
+A campanha também recomenda medidas para reduzir a exposição a conteúdos relacionados às apostas, como deixar de seguir perfis que os divulgam, evitar clicar
+```
+
+## 2. Saque-aniversário e demissão
+
+- **Quando responde:** A pergunta fala de saque-aniversário e de demissão. Não vale para justa causa.
+- **Pergunta usada:** Fui demitida sem justa causa e optei pelo saque-aniversário. Posso sacar o saldo do FGTS?
+- **Revisão:** pendente
+
+### Texto
+
+> Quem está no saque-aniversário e é demitido sem justa causa não saca o saldo da conta do FGTS por causa da demissão (Lei 8.036/1990, art. 20-A, § 2º, que deixa de fora o inciso I do art. 20) [1] [2].
+>
+> O que a demissão libera é a multa rescisória depositada pelo empregador (art. 20-D, § 7º) [3], que é de 40% dos depósitos feitos durante o contrato (art. 18, § 1º) [4].
+>
+> Dá para pedir a volta ao saque-rescisão, mas a mudança só vale a partir do primeiro dia do 25º mês depois do pedido, e desde que não exista antecipação do saque-aniversário contratada (art. 20-C, § 1º) [5].
+>
+> Confira no extrato do FGTS quanto do seu saldo está comprometido com antecipação.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019), Art. 20-A** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm))
+
+```text
+II - para a sistemática de saque-aniversário, as previstas no art. 20 desta Lei, à exceção das estabelecidas nos incisos I, I-A, II, IX e X do caput do referido artigo.
+```
+
+**[2] Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019), Art. 20** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm))
+
+```text
+I - despedida sem justa causa, inclusive a indireta, de culpa recíproca e de força maior;
+I-A - extinção do contrato de trabalho prevista no art. 484-A da Consolidação das Leis do Trabalho (CLT), aprovada pelo Decreto- Lei n o 5.452, de 1 o de maio de 1943 ;
+II - extinção total da empresa, fechamento de quaisquer de seus estabelecimentos, filiais ou agências, supressão de parte de suas atividades,
+```
+
+**[3] Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019), Art. 20-D** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm))
+
+```text
+§ 7º Na hipótese de despedida sem justa causa, o trabalhador que optar pela sistemática saque-aniversário também fará jus à movimentação da multa rescisória de que tratam os §§ 1º e 2º do art. 18 desta Lei.
+```
+
+**[4] Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019), Art. 18** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm))
+
+```text
+§ 1º Na hipótese de despedida pelo empregador sem justa causa, depositará este, na conta vinculada do trabalhador no FGTS, importância igual a quarenta por cento do montante de todos os depósitos realizados na conta vinculada durante a vigência do contrato de trabalho, atualizados monetariamente e acrescidos dos respectivos juros.
+§ 2º Quando ocorrer despedida por culpa recíproca ou força maior, r
+```
+
+**[5] Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019), Art. 20-C** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm))
+
+```text
+§ 1º Caso o titular solicite novas alterações de sistemática será observado o seguinte:
+I - a alteração será efetivada no primeiro dia do vigésimo quinto mês subsequente ao da solicitação, desde que não haja cessão ou alienação de direitos futuros aos saques anuais de que trata o § 3º do art. 20-D desta Lei;
+II - a solicitação poderá ser cancelada pelo titular antes da sua efetivação; e
+III - na h
+```
+
+## 3. Penhora de salário
+
+- **Quando responde:** A pergunta fala de penhora ou bloqueio de salário, aposentadoria ou pensão.
+- **Pergunta usada:** Podem penhorar meu salário por dívida?
+- **Revisão:** pendente
+
+### Texto
+
+> A regra é que salário, aposentadoria e pensão não podem ser penhorados (Código de Processo Civil, art. 833, IV) [1].
+>
+> A própria lei abre duas exceções: dívida de pensão alimentícia e o que passar de 50 salários mínimos por mês (art. 833, § 2º) [2].
+>
+> Há decisão judicial que autorizou bloquear parte do salário por outra dívida, preservando o sustento da pessoa, em um caso julgado ainda sob o código anterior [3]. Cada caso é analisado pela Justiça.
+>
+> Isso trata de penhora pela Justiça. Desconto que você autorizou, como o consignado, segue outras regras.
+>
+> Se bloquearam seu dinheiro, procure a Defensoria Pública ou um advogado e leve os comprovantes de que é salário.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Código de Processo Civil (Lei 13.105/2015), Art. 833** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm))
+
+```text
+IV - os vencimentos, os subsídios, os soldos, os salários, as remunerações, os proventos de aposentadoria, as pensões, os pecúlios e os montepios, bem como as quantias recebidas por liberalidade de terceiro e destinadas ao sustento do devedor e de sua família, os ganhos de trabalhador autônomo e os honorários de profissional liberal, ressalvado o § 2º ;
+V - os livros, as máquinas, as ferramentas,
+```
+
+**[2] Código de Processo Civil (Lei 13.105/2015), Art. 833** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm))
+
+```text
+§ 2º O disposto nos incisos IV e X do caput não se aplica à hipótese de penhora para pagamento de prestação alimentícia, independentemente de sua origem, bem como às importâncias excedentes a 50 (cinquenta) salários-mínimos mensais, devendo a constrição observar o disposto no art. 528, § 8º , e no art. 529, § 3º .
+§ 3º Incluem-se na impenhorabilidade prevista no inciso V do caput os equipamentos,
+```
+
+**[3] Produto 2 – Cenário Superendividamento no Brasil e no Mundo** ([fonte](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/consumidor/defesadoconsumidor/Biblioteca/editais/produto_2__cenario_do_superendividamento.pdf/@@download/file))
+
+```text
+tornou-se legal o bloqueio on line de valores depositados na conta corrente do executado, ainda que se trate de conta salário, desde que em percentual razoável - limitado a 30% do saldo existente na conta - a fim de não comprometer a dignidade de seu sustento.
+Dessa forma determinaram o desbloqueio imediato da penhora judicial realizada na conta corrente do agravante, José Galvão Diniz Filho no va
+```
+
+## 4. Penhora da casa própria
+
+- **Quando responde:** A pergunta fala de penhora ou perda da própria moradia.
+- **Pergunta usada:** Podem penhorar a minha casa por dívida de cartão?
+- **Revisão:** pendente
+
+### Texto
+
+> A casa própria onde a família mora não pode ser penhorada para pagar dívida (Lei 8.009/1990, art. 1º) [1].
+>
+> A lei abre exceções: o financiamento usado para comprar ou construir o imóvel; pensão alimentícia; impostos, taxas e contribuições do próprio imóvel; hipoteca da casa dada como garantia; fiança em contrato de aluguel; e imóvel comprado com dinheiro de crime ou cobrança de condenação criminal (art. 3º) [2].
+>
+> Isso trata de penhora pela Justiça. Antes de dar a casa como garantia de um empréstimo, procure a Defensoria Pública.
+>
+> Se citaram a sua casa em um processo, procure a Defensoria Pública ou um advogado.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Lei 8.009/1990 (Impenhorabilidade do bem de família), Art. 1** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8009.htm))
+
+```text
+Art. 1º O imóvel residencial próprio do casal, ou da entidade familiar, é impenhorável e não responderá por qualquer tipo de dívida civil, comercial, fiscal, previdenciária ou de outra natureza, contraída pelos cônjuges ou pelos pais ou filhos que sejam seus proprietários e nele residam, salvo nas hipóteses previstas nesta lei.
+Parágrafo único. A impenhorabilidade compreende o imóvel sobre o qual
+```
+
+**[2] Lei 8.009/1990 (Impenhorabilidade do bem de família), Art. 3** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8009.htm))
+
+```text
+Art. 3º A impenhorabilidade é oponível em qualquer processo de execução civil, fiscal, previdenciária, trabalhista ou de outra natureza, salvo se movido:
+II - pelo titular do crédito decorrente do financiamento destinado à construção ou à aquisição do imóvel, no limite dos créditos e acréscimos constituídos em função do respectivo contrato;
+III – pelo credor da pensão alimentícia, resguardados os
+```
+
+## 5. Proteção contra apostas, junto da resposta de crise
+
+- **Quando aparece:** A pessoa está em crise e a mensagem ou o histórico dela envolve apostas. Entra depois do apoio (CVV 188), nunca no lugar dele.
+- **Revisão:** pendente
+
+### Texto
+
+> **COMO SE PROTEGER DAS APOSTAS**
+>
+> - As apostas on-line estão proibidas no Brasil desde 25/09/2026: nenhum site pode oferecer aposta de quota fixa (MP 1.394/2026, art. 1º) [1]. Se um site ainda pedir dinheiro, não envie Pix, TED nem boleto.
+>
+> - Bancos não podem processar pagamentos para essas apostas, só o que for para encerrar e devolver dinheiro a quem apostou (art. 14) [2].
+>
+> - No aplicativo do banco, baixe o limite do Pix para a noite. Entre 20h e 6h há um teto de R$ 1.000,00 para pagamentos a outras pessoas físicas [3], e um aumento que você pedir só vale depois de pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [4].
+>
+> - A autoexclusão valia para as casas autorizadas, que perderam a autorização com a medida (art. 4º) [5]. Hoje a proteção está em bloquear no banco e no celular e em pedir apoio.
+>
+> - No celular, apague os aplicativos e atalhos de aposta.
+>
+> - Nas redes sociais, deixe de seguir quem divulga apostas, não clique nem compartilhe essas publicações e marque que não tem interesse [6].
+>
+> - O SUS atende de graça e com sigilo pelo aplicativo Meu SUS Digital, você e quem convive com você [7].
+>
+> - No PANDORA, ligue a Pausa Noturna na aba Guardião.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa), Art. 1** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm))
+
+Ressalva: Medida provisória em vigor desde 25/09/2026. Depende de votação no Congresso, com prazo até 04/03/2027.
+
+```text
+Art. 1º Ficam proibidas, no território nacional, a exploração, a oferta, a intermediação e a publicidade de loterias de aposta de quota fixa, em meio físico ou virtual, inclusive quando realizadas por agente sediado no exterior que as ofereça a pessoa localizada no território nacional.
+§ 1º A proibição de que trata o caput abrange as apostas sobre eventos reais de temática esportiva e sobre evento
+```
+
+**[2] Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa), Art. 14** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm))
+
+Ressalva: Medida provisória em vigor desde 25/09/2026. Depende de votação no Congresso, com prazo até 04/03/2027.
+
+```text
+Art. 14. Ressalvadas as transações necessárias ao encerramento das operações e à restituição de valores aos apostadores, é vedado às instituições financeiras, às instituições de pagamento e aos instituidores e aos demais participantes de arranjos de pagamento, inclusive de pagamento instantâneo, processar, liquidar ou viabilizar transações destinadas a loterias de aposta de quota fixa, conforme re
+```
+
+**[3] Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix), Art. 2** ([fonte](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=142))
+
+Ressalva: A Resolução BCB 584/2026 altera esta norma a partir de 01/01/2027.
+
+```text
+I - limite máximo de R$1.000,00 (mil reais), por conta de depósitos ou de pagamento pré-paga, para o valor total das transações de pagamento realizadas no âmbito de um mesmo arranjo de pagamento no período das vinte horas às seis horas entre clientes pessoas naturais distintas, exceto empresários individuais; e
+II - prazo mínimo de vinte e quatro horas para a efetivação do aumento de limites para 
+```
+
+**[4] Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix), Art. 2** ([fonte](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=142))
+
+Ressalva: A Resolução BCB 584/2026 altera esta norma a partir de 01/01/2027.
+
+```text
+II - prazo mínimo de vinte e quatro horas para a efetivação do aumento de limites para transações de pagamento a pedido do cliente, formalizado nos canais de atendimento eletrônicos disponibilizados pela instituição.
+§ 1º As transações de pagamento citadas no caput contemplam:
+I - transações realizadas no âmbito de arranjos de pagamento de transferência com emprego de instrumentos de pagamento com
+```
+
+**[5] Medida Provisória 1.394/2026 (Proibição das apostas de quota fixa), Art. 4** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1394.htm))
+
+Ressalva: Medida provisória em vigor desde 25/09/2026. Depende de votação no Congresso, com prazo até 04/03/2027.
+
+```text
+Art. 4º As concessões, permissões e autorizações para exploração de loterias de aposta de quota fixa concedidas com fundamento na Lei nº 14.790, de 29 de dezembro de 202 3, serão extintas ao término do prazo de trinta dias, contado da data de publicação desta Medida Provisória, sem prejuízo do cumprimento das obrigações e das vedações previstas durante o período de transição de que trata o Capítul
+```
+
+**[6] Ministério da Saúde: riscos das apostas on-line e atendimento no SUS** ([fonte](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus))
+
+```text
+A campanha também recomenda medidas para reduzir a exposição a conteúdos relacionados às apostas, como deixar de seguir perfis que os divulgam, evitar clicar ou compartilhar essas publicações e utilizar as ferramentas das redes sociais para indicar que não há interesse nesse tipo de conteúdo.
+```
+
+**[7] Ministério da Saúde: riscos das apostas on-line e atendimento no SUS** ([fonte](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/outubro/campanha-do-ministerio-da-saude-orienta-sobre-riscos-das-apostas-online-e-atendimento-disponivel-no-sus))
+
+```text
+Desde março deste ano, o SUS oferece atendimento remoto para pessoas com problemas relacionados a jogos e apostas, além de familiares e integrantes da rede de apoio. O serviço é gratuito e sigiloso e pode ser acessado pelo aplicativo ou pela versão web do Meu SUS Digital, com login pela conta gov.br.
+Na página inicial, o usuário deve acessar “ Miniapps ”, selecionar a opção “Problemas com jogos de
+```
+
+## 6. Critérios de investimento, junto da recusa de recomendação
+
+- **Quando aparece:** A pessoa pede para indicar onde investir. Não aparece em crise.
+- **Revisão:** pendente
+
+### Texto
+
+> **DE ONDE VÊM OS CRITÉRIOS**
+>
+> - Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.
+>
+> - Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [2]. Para a reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [3].
+>
+> - Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [4].
+>
+> - O FGC cobre até R$ 250 mil por CPF e por instituição em títulos bancários, com teto de R$ 1 milhão a cada quatro anos [5].
+>
+> - O Tesouro Selic é pós-fixado: acompanha a taxa Selic e oscila pouco no dia a dia [6].
+>
+> - No Tesouro Direto, o resgate pedido antes das 13h passou a ser pago no mesmo dia, em condições normais de mercado (notícia de 2021) [7].
+>
+> - Liquidez alta, risco baixo e rendimento alto nunca vêm juntos numa instituição séria. Se alguém prometer os três, desconfie [8].
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Resolução CVM 19/2021 (Consultoria de valores mobiliários), Art. 2** ([fonte](https://conteudo.cvm.gov.br/export/sites/cvm/legislacao/resolucoes/anexos/001/resol019.pdf))
+
+```text
+A consultoria de valores mobiliários é atividade privativa de consultores de valores
+mobiliários autorizados pela CVM, no caso de consultores domiciliados no Brasil, ou por ela reconhecidos,
+no caso de consultores domiciliados no exterior.
+Parágrafo único. Quando de sua atuação no Brasil, aplicam-se aos consultores de valores
+mobiliários reconhecidos de que trata o caput, além das regras dispostas
+```
+
+**[2] Caderno de Educação Financeira: Gestão de Finanças Pessoais** ([fonte](https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/caderno_cidadania_financeira.pdf))
+
+```text
+LIQUIDEZ Significa a capacidade de um bem (especialmente um investimento financeiro) ser convertido em dinheiro vivo, a um valor justo. Por exemplo, o ativo mais líquido que existe é o próprio dinheiro. Caderneta de poupança e fundos de aplicação em renda fixa, com resgate imediato, são considerados produtos com alta liquidez. Já os fundos de aplicação sem resgate imediato têm liquidez variável, n
+```
+
+**[3] Caderno de Educação Financeira: Gestão de Finanças Pessoais** ([fonte](https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/caderno_cidadania_financeira.pdf))
+
+```text
+Dica: aplique sua reserva de emergência em um investimento de alta liquidez e baixo risco. Afinal, nessa situação você vai precisar que o dinheiro esteja lá, sem perdas, e disponível de forma rápida.
+Antes de investir, é importante ter em mente que existe uma série de aspectos que influenciam na tomada de decisão por um investimento.
+```
+
+**[4] Portal do Investidor (CVM): títulos públicos e Tesouro Direto** ([fonte](https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-publicos))
+
+```text
+Por serem garantidos pelo Tesouro Nacional, esses ativos possuem o que chamamos de risco soberano, sendo considerados os investimentos mais seguros da economia brasileira, pois o governo garante o seu pagamento na moeda oficial do país, o Real.
+O Tesouro Direto é o programa que democratizou esse acesso, permitindo que qualquer cidadão invista diretamente nesses títulos pela internet, de forma simp
+```
+
+**[5] Portal do Investidor (CVM): títulos bancários, poupança e FGC** ([fonte](https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-bancarios))
+
+```text
+O FGC funciona como um mecanismo de proteção para o investidor de varejo. Caso a instituição financeira não consiga honrar seus pagamentos (em situações de falência ou intervenção), o FGC devolve o valor aplicado até um limite determinado em seu estatuto (atualmente R$ 250 mil por CPF ou CNPJ e por instituição financeira ). Existe também um teto global de R$ 1 milhão, renovável a cada quatro anos,
+```
+
+**[6] Portal do Investidor (CVM): títulos públicos e Tesouro Direto** ([fonte](https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-publicos))
+
+```text
+Tesouro Selic: É o título ideal para a sua reserva de emergência (dinheiro guardado para imprevistos), pois seu preço sofre pouca oscilação diária. Seu rendimento segue a Taxa Selic, que é a taxa básica de juros definida pelo Banco Central.
+🌟 Atualmente, o Tesouro Selic é oferecido em uma única opção com prazo de até 6 anos, revisada a cada biênio.
+🌟 Investimentos de até R$ 10.000,00 no Tesouro Se
+```
+
+**[7] Tesouro Nacional: resgate do Tesouro Direto no mesmo dia** ([fonte](https://www.gov.br/tesouronacional/pt-br/noticias/tesouro-direto-passa-a-ter-resgate-no-mesmo-dia))
+
+Ressalva: Notícia de 2021: confira o horário limite atual no site do Tesouro Direto.
+
+```text
+A partir de hoje (13), a liquidação de resgates do Tesouro Direto passa a ser realizada no mesmo dia (D+0), em linha com as necessidades do mercado. A mudança, anunciada em junho, tem o objetivo de trazer mais agilidade e eficiência aos investimentos do programa. Hoje, o resgate acontece em D+1, ou seja, no dia posterior à solicitação.
+“Diante de todas as melhorias do programa nos últimos anos, a 
+```
+
+**[8] Caderno de Educação Financeira: Gestão de Finanças Pessoais** ([fonte](https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/caderno_cidadania_financeira.pdf))
+
+```text
+Liquidez alta, risco baixo (ou alta segurança) e alta rentabilidade nunca estão juntas em um investimento de verdade, oferecido por uma instituição séria. Se você vir essa promessa, desconfie!
+```
+
+## 7. Promessa de ganho comparada à Selic
+
+- **Quando aparece:** A mensagem traz uma taxa de ganho acima do dobro da Selic (sem a Selic, acima de 30% ao ano). Não vale para juros de dívida.
+- **Sobre os valores:** São de exemplo: a taxa vem da mensagem e a Selic, do Banco Central no momento da pergunta.
+- **Revisão:** pendente
+
+### Texto
+
+> **PROMESSA DE GANHO COMPARADA À SELIC**
+>
+> - Prometer 1% ao dia, somando ganho sobre ganho, é o mesmo que 3.678% ao ano. A Selic, a taxa básica de juros do país, está em 13,25% ao ano (ref. 30/11/2026): a promessa é 278 vezes isso.
+>
+> - Rendimento alto, sem risco e com o dinheiro disponível não existe em instituição séria [1].
+>
+> - Promessa assim é o formato de pirâmide e de golpe: não envie dinheiro e guarde as mensagens.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Caderno de Educação Financeira: Gestão de Finanças Pessoais** ([fonte](https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Cuidando_do_seu_dinheiro_Gestao_de_Financas_Pessoais/caderno_cidadania_financeira.pdf))
+
+```text
+Liquidez alta, risco baixo (ou alta segurança) e alta rentabilidade nunca estão juntas em um investimento de verdade, oferecido por uma instituição séria. Se você vir essa promessa, desconfie!
+```
+
+## 8. Simulação pedida na conversa
+
+- **Quando aparece:** A pessoa pergunta quanto o dinheiro guardado vai virar.
+- **Sobre os valores:** São de exemplo: a API calcula com as séries do Banco Central no momento da pergunta.
+- **Revisão:** pendente
+
+### Texto
+
+> **SIMULAÇÃO COM AS TAXAS DE HOJE**
+>
+> - Com R$ 500,00 no fim de cada mês, mantendo as taxas de hoje:
+>
+> - Em 1 ano, você deposita R$ 6.000,00.
+>
+> - 1 ano · Tesouro Selic: R$ 6.341,20 líquidos, que valem R$ 6.068,00 em dinheiro de hoje.
+>
+> - 1 ano · Poupança: R$ 6.193,55 líquidos, que valem R$ 5.926,00 em dinheiro de hoje.
+>
+> - A inflação usada é o IPCA dos últimos 12 meses (4,50%).
+>
+> - A poupança segue uma regra própria: com a Selic acima de 8,5% ao ano, rende 0,5% ao mês mais a TR; abaixo disso, 70% da Selic mais a TR [1].
+>
+> - Ela não paga Imposto de Renda; um CDB paga, com alíquota que cai com o tempo [2].
+>
+> - Com as taxas de hoje, em 1 ano a poupança termina com R$ 147,65 a menos que Tesouro Selic, já descontado o imposto.
+>
+> - Siglas: Selic é a taxa básica de juros do país; CDI é a taxa dos empréstimos entre bancos, que anda junto da Selic; IPCA é o índice oficial da inflação; IR é o Imposto de Renda.
+>
+> - É conteúdo educativo sobre classes gerais, não recomendação de investimento. As taxas mudam, e a conta não inclui IOF, taxas de custódia ou de administração nem a TR.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Portal do Investidor (CVM): títulos bancários, poupança e FGC** ([fonte](https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-bancarios))
+
+```text
+Rentabilidade: O rendimento é definido por lei. Se a Taxa Selic (que é a taxa básica de juros da nossa economia) estiver acima de 8,5% ao ano, a poupança rende 0,5% ao mês mais a TR (Taxa Referencial) , um indexador usado para atualizar o valor do dinheiro ao longo do tempo. Se a Selic estiver igual ou abaixo de 8,5%, o rendimento cai para 70% da Selic mais a TR.
+Liquidez: É imediata, mas você dev
+```
+
+**[2] Portal do Investidor (CVM): títulos bancários, poupança e FGC** ([fonte](https://www.gov.br/investidor/pt-br/investir/tipos-de-investimentos/titulos-bancarios))
+
+```text
+Diferente da poupança, aqui incide o Imposto de Renda sobre o lucro, seguindo uma tabela regressiva (quanto mais tempo o dinheiro fica aplicado, menos imposto você paga).
+🏠 LCI e LCA
+As Letras de Crédito Imobiliário (LCI) e as Letras de Crédito do Agronegócio (LCA) são títulos muito populares porque oferecem isenção de Imposto de Renda para pessoas físicas .
+```
+
+
+## 9. Orientação para pedir a devolução de um Pix (tela)
+
+- **Quando aparece:** Em "Dados do Pix para pedir a devolução", na verificação de golpe e na resposta da Elpis sobre Pix em golpe.
+- **Revisão:** pendente
+
+### Texto
+
+> Copie e cole no pedido de devolução, no aplicativo do seu banco. Guarde o comprovante e as mensagens e registre um boletim de ocorrência. O PANDORA não envia o pedido.
+>
+> Pix enviados nos últimos 80 dias. Escolha o do golpe.
+
+## Pontos para a equipe decidir
+
+- **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
+- **Medida provisória.** A MP 1.394/2026 vale desde 25/09/2026 e o Congresso tem até 04/03/2027 para votar. O teste `test_respostas_revisadas.py` passa a falhar depois de 04/01/2027 para lembrar a conferência.
+- **Frases sem citação nos temas 5, 7 e 9.** Apagar aplicativos de aposta, ligar a Pausa Noturna, não enviar dinheiro a quem promete ganho alto e as orientações da tela do Pix.
+- **Teto noturno e apostas (tema 5).** O teto de R$ 1.000,00 da Resolução BCB 142/2021 vale entre pessoas físicas. Pagamento a empresa não entra nele; para isso, o texto orienta a pessoa a baixar o limite no banco.
+- **Resolução BCB 584/2026.** Entra em vigor em 01/01/2027 e altera a ementa e os arts. 1º, 2º-A, 2º-B, 4º e 6º-A da Resolução BCB 142/2021. No texto coletado, não reescreve o art. 2º, que sustenta o limite noturno e o prazo de 24 horas. Confirmar depois da vigência.
+- **Resgate no mesmo dia (tema 6).** A fonte é uma notícia de 2021; confirmar o horário limite atual.
+- **Prazo de 80 dias (tema 9).** A tela usa 80 dias a partir do Pix para listar os pagamentos; confirmar contra o regulamento do Pix em vigor.
+- **Resolução CMN 4.292/2013.** As fichas de Rafael citam essa norma para portabilidade, mas ela foi revogada pela Resolução CMN 5.057/2022, que é a que está no acervo.
+- **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.

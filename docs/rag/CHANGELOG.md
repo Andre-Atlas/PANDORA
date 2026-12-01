@@ -4,6 +4,19 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Resposta mais curta:** o modelo começa pela resposta e usa no máximo 4 frases, em até 90 palavras (antes, até 180). No conjunto de desenvolvimento a citação continuou em 46 de 46.
+- **Premissa falsa:** a instrução manda recusar a pergunta que toma como certo algo que as fontes não confirmam. A resposta curta sozinha fazia a recusa fora do acervo cair de 18 para 15 em 20; com a instrução, 19 em 20, sem recusa indevida nas 46 perguntas respondíveis (medido direto no serviço de geração, em desenvolvimento).
+- **Busca em meia precisão** (`montagem.reduzir_precisao`, só com GPU): os modelos de busca passaram de 1,55 s para 0,43 s, com os mesmos três primeiros trechos nas 46 perguntas de desenvolvimento.
+- **Modelo carregado:** contexto fixo de 8.192 tokens e permanência de 30 minutos no Ollama, para não recarregar entre perguntas.
+- **Preparo durante a digitação** (`POST /preparar`): busca os trechos e deixa o começo do prompt processado no modelo. Não responde, não guarda o texto, desiste se o serviço estiver ocupado e nunca carrega o modelo: carregá-lo expulsava da memória o modelo de imagem.
+- **Cache das perguntas repetidas** (`generate/cache.py`, RNF08): em memória, por palavras iguais (sem comparar vetores), invalidado pela versão do acervo, pelo modelo e pelas instruções. Não guarda recusa, consulta à web, pergunta com dado pessoal nem pergunta feita com os números de alguém.
+- **Classificadores por exemplos** (`agents/classificadores.py`): somam às regras em crise, pedido de recomendação e roteamento. Dependência nova: `scikit-learn`.
+- **Recusa de promessa de resultado:** "vocês garantem que meu nome sai?" recebe um texto fixo, sem chamar o modelo.
+- **Norma que as fontes não trazem** (`generate/normas.py`): pergunta que cita lei, resolução, súmula ou tema pelo número, ausente do acervo e das fontes consultadas, recebe a recusa padrão antes do modelo.
+- **Acervo para as fichas 6 a 10:** Lei da usura (1.521/1951, art. 4º), aviso prévio (12.506/2011), FGTS (8.036/1990), seguro-desemprego (7.998/1990), plano de saúde após demissão (9.656/1998), Estatuto da Pessoa Idosa, LGPD, Código Civil (prescrição, juros do mútuo e tomada de decisão apoiada), cheque especial (Resolução CMN 4.765/2019) e páginas oficiais do INSS e do Ministério da Saúde. Entram com `origem: ampliacao`; só os artigos usados nos casos.
+- **Proibição das apostas no acervo:** MP 1.394/2026, Resoluções BCB 595, 596 e 597/2026 e o limite noturno do Pix (Resolução BCB 142/2021). A Lei 14.790/2023 passa a trazer a ressalva de que a maior parte foi revogada. O Coach deixou de buscar e sugerir as regras de operadoras autorizadas.
+- **Duas respostas revisadas** (`generate/revisadas.py`): se apostar é permitido (MP 1.394/2026, arts. 1º e 14) e o que o saque-aniversário libera na demissão sem justa causa (Lei 8.036/1990). O modelo respondia que as apostas são permitidas e que o saldo podia ser sacado. Os textos estão em [revisão](../entregas/07-escopo-completo/textos-legais-para-revisao.md).
+- **Perguntas frequentes do gov.br:** a extração guarda a pergunta que abre cada resposta (antes ela se perdia).
 - **Decisão numerada:** pergunta sobre penhora que cita súmula, tema ou enunciado que o acervo não tem recebe a recusa padrão, e não o texto revisado.
 - **Resposta revisada também para a casa própria** (Lei 8.009/1990, arts. 1º e 3º). A exclusão do consignado passa a valer só na frase em que ele aparece.
 - **Renovação de empréstimo:** a resposta aponta o simulador da tela Dívidas.
