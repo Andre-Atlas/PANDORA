@@ -22,6 +22,7 @@ import type {
   Plano,
   Previsao,
   Problema,
+  PropostaDeRenovacao,
   RaioX,
   Reserva,
   RespostaChat,
@@ -29,6 +30,7 @@ import type {
   Score,
   Sessao,
   Simulacao,
+  SimulacaoDeRenovacao,
   SituacaoDoRepasse,
   Suitability,
   Transacao,
@@ -264,6 +266,9 @@ export const criarDivida = (dados: DividaEntrada) => pedir<Divida>("/dividas", p
 
 export const alterarDivida = (dividaId: string, dados: Partial<DividaEntrada>) =>
   pedir<Divida>(`/dividas/${id(dividaId)}`, patch(dados));
+
+export const simularRenovacao = (dividaId: string, proposta: PropostaDeRenovacao) =>
+  pedir<SimulacaoDeRenovacao>(`/dividas/${id(dividaId)}/renovacao`, post(proposta));
 
 export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
 

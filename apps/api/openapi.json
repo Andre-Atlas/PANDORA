@@ -1439,6 +1439,99 @@
         }
       }
     },
+    "/dividas/{divida_id}/renovacao": {
+      "post": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Simular a renovação de um empréstimo com troco, em reais",
+        "description": "Compara o que falta pagar com a proposta recebida. Nada é gravado.",
+        "operationId": "simular_renovacao",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropostaDeRenovacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoDeRenovacao"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/score": {
       "get": {
         "tags": [
@@ -5902,6 +5995,37 @@
         ],
         "title": "Problema"
       },
+      "PropostaDeRenovacao": {
+        "properties": {
+          "troco_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Troco Centavos",
+            "description": "O dinheiro que cairia na conta."
+          },
+          "parcelas": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Parcelas"
+          },
+          "parcela_mensal_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Parcela Mensal Centavos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "troco_centavos",
+          "parcelas",
+          "parcela_mensal_centavos"
+        ],
+        "title": "PropostaDeRenovacao"
+      },
       "RaioX": {
         "properties": {
           "mes": {
@@ -6395,6 +6519,92 @@
           "expira_em"
         ],
         "title": "SessaoSaida"
+      },
+      "SimulacaoDeRenovacao": {
+        "properties": {
+          "parcelas_atuais": {
+            "type": "integer",
+            "title": "Parcelas Atuais"
+          },
+          "parcela_atual_centavos": {
+            "type": "integer",
+            "title": "Parcela Atual Centavos"
+          },
+          "falta_pagar_centavos": {
+            "type": "integer",
+            "title": "Falta Pagar Centavos"
+          },
+          "pagaria_centavos": {
+            "type": "integer",
+            "title": "Pagaria Centavos"
+          },
+          "a_mais_centavos": {
+            "type": "integer",
+            "title": "A Mais Centavos",
+            "description": "Negativo quando a proposta sai mais barata no total."
+          },
+          "custo_alem_do_troco_centavos": {
+            "type": "integer",
+            "title": "Custo Alem Do Troco Centavos",
+            "description": "Pago a mais, descontado o dinheiro recebido."
+          },
+          "meses_a_mais": {
+            "type": "integer",
+            "title": "Meses A Mais"
+          },
+          "cet_do_troco_anual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cet Do Troco Anual",
+            "description": "Em % ao ano. Nulo sem troco ou quando algum mês fica mais barato que hoje."
+          },
+          "media_bcb_cet_anual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Bcb Cet Anual"
+          },
+          "serie_sgs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serie Sgs"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parcelas_atuais",
+          "parcela_atual_centavos",
+          "falta_pagar_centavos",
+          "pagaria_centavos",
+          "a_mais_centavos",
+          "custo_alem_do_troco_centavos",
+          "meses_a_mais",
+          "cet_do_troco_anual",
+          "media_bcb_cet_anual",
+          "serie_sgs",
+          "calculo"
+        ],
+        "title": "SimulacaoDeRenovacao"
       },
       "SimulacaoEntrada": {
         "properties": {

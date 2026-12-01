@@ -7,7 +7,9 @@ from uuid import uuid4
 import pytest
 from falsos import ITEM, TaxasFalsas
 
+from pandora_api.dominio import renovacao
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida, TipoAlerta, analisar
+from pandora_api.dominio.erros import DadosInsuficientes
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.plano import Metodo, montar_plano, ordenar, simular
 from pandora_api.portas.open_finance import DividaNoBanco
@@ -360,3 +362,53 @@ def test_com_o_consentimento_revogado_nao_grava(consentido):
     assert consentido.post(f"/consentimentos/{consentimento['id']}/revogacao").status_code == 200
 
     assert consentido.patch(f"/dividas/{criada['id']}", json={"saldo_centavos": 1}).status_code == 403
+
+
+# --- renovação com troco ----------------------------------------------------
+
+
+def consignado(**extra):
+    campos = {"modalidade": Modalidade.CONSIGNADO_INSS, "saldo": 900_000, "parcela_mensal_centavos": 32_000}
+    return analisada(**campos | {"parcelas_restantes": 60} | extra)
+
+
+def test_renovacao_mostra_em_reais_o_que_se_paga_alem_do_troco():
+    r = renovacao.simular(consignado(), renovacao.Proposta(200_000, 84, 32_000))
+
+    assert (r.falta_pagar_centavos, r.pagaria_centavos) == (1_920_000, 2_688_000)
+    assert (r.a_mais_centavos, r.custo_alem_do_troco_centavos, r.meses_a_mais) == (768_000, 568_000, 24)
+    # A taxa devolvida iguala o troco ao valor presente das 24 parcelas extras (meses 61 a 84).
+    taxa_anual = r.cet_do_troco_anual / 100
+    presente = sum(D(32_000) / (1 + taxa_anual) ** (D(round(m * 365 / 12)) / 365) for m in range(61, 85))
+    assert abs(presente - 200_000) < 200
+    assert r.serie_sgs == "25467" and r.media_bcb_anual is not None
+
+
+def test_renovacao_com_parcela_menor_nao_inventa_taxa():
+    r = renovacao.simular(consignado(), renovacao.Proposta(200_000, 96, 28_000))
+
+    assert r.cet_do_troco_anual is None
+    assert r.custo_alem_do_troco_centavos == 96 * 28_000 - 1_920_000 - 200_000
+
+
+def test_renovacao_sem_troco_nao_tem_taxa():
+    assert renovacao.simular(consignado(), renovacao.Proposta(0, 72, 32_000)).cet_do_troco_anual is None
+
+
+def test_renovacao_pede_a_parcela_e_quantas_faltam():
+    with pytest.raises(DadosInsuficientes):
+        renovacao.simular(consignado(parcelas_restantes=None), renovacao.Proposta(200_000, 84, 32_000))
+
+
+def test_rota_da_renovacao_nao_grava_nada(consentido):
+    divida_nova = NOVA | {"modalidade": "consignado_inss", "parcela_mensal_centavos": 32_000, "parcelas_restantes": 60}
+    criada = consentido.post("/dividas", json=divida_nova).json()
+    proposta = {"troco_centavos": 200_000, "parcelas": 84, "parcela_mensal_centavos": 32_000}
+
+    r = consentido.post(f"/dividas/{criada['id']}/renovacao", json=proposta)
+
+    assert r.status_code == 200
+    assert r.json()["custo_alem_do_troco_centavos"] == 568_000
+    assert consentido.get("/dividas").json() == [criada]
+    assert consentido.post(f"/dividas/{uuid4()}/renovacao", json=proposta).status_code == 404
+    assert consentido.post(f"/dividas/{criada['id']}/renovacao", json=proposta | {"parcelas": 0}).status_code == 422

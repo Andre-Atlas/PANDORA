@@ -256,6 +256,30 @@ class DividaAlteracao(Esquema):
     dias_atraso: int | None = Field(None, ge=0, le=36_500)
 
 
+class PropostaDeRenovacao(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    troco_centavos: Centavos = Field(description="O dinheiro que cairia na conta.")
+    parcelas: int = Field(ge=1, le=600)
+    parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
+
+
+class SimulacaoDeRenovacao(Esquema):
+    parcelas_atuais: int
+    parcela_atual_centavos: int
+    falta_pagar_centavos: int
+    pagaria_centavos: int
+    a_mais_centavos: int = Field(description="Negativo quando a proposta sai mais barata no total.")
+    custo_alem_do_troco_centavos: int = Field(description="Pago a mais, descontado o dinheiro recebido.")
+    meses_a_mais: int
+    cet_do_troco_anual: Decimal | None = Field(
+        description="Em % ao ano. Nulo sem troco ou quando algum mês fica mais barato que hoje."
+    )
+    media_bcb_cet_anual: Decimal | None
+    serie_sgs: str | None
+    calculo: Calculo
+
+
 class DividaSaida(Esquema):
     id: UUID
     credor: str

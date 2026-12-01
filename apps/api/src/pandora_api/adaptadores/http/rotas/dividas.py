@@ -18,8 +18,10 @@ from pandora_api.adaptadores.http.esquemas import (
     ItemPlano,
     Plano,
     PlanoEntrada,
+    PropostaDeRenovacao,
     ResultadoDoMetodo,
     Score,
+    SimulacaoDeRenovacao,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo
@@ -27,6 +29,7 @@ from pandora_api.dominio.divida import DividaAnalisada
 from pandora_api.dominio.erros import RespostaInvalida
 from pandora_api.dominio.financeiro import mensal_para_anual
 from pandora_api.dominio.plano import Metodo, Simulacao
+from pandora_api.dominio.renovacao import Proposta
 
 router = APIRouter(tags=["dividas"], responses=respostas(401))
 
@@ -118,6 +121,31 @@ def alterar_divida(divida_id: UUID, dados: DividaAlteracao, usuario: UsuarioDep,
 def apagar_divida(divida_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
     c.dividas.remover(usuario.id, divida_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/dividas/{divida_id}/renovacao",
+    summary="Simular a renovação de um empréstimo com troco, em reais",
+    description="Compara o que falta pagar com a proposta recebida. Nada é gravado.",
+    responses=respostas(404, 409, 422),
+)
+def simular_renovacao(
+    divida_id: UUID, dados: PropostaDeRenovacao, usuario: UsuarioDep, c: ConteinerDep
+) -> SimulacaoDeRenovacao:
+    r = c.dividas.simular_renovacao(usuario.id, divida_id, Proposta(**dados.model_dump()))
+    return SimulacaoDeRenovacao(
+        parcelas_atuais=r.parcelas_atuais,
+        parcela_atual_centavos=r.parcela_atual_centavos,
+        falta_pagar_centavos=r.falta_pagar_centavos,
+        pagaria_centavos=r.pagaria_centavos,
+        a_mais_centavos=r.a_mais_centavos,
+        custo_alem_do_troco_centavos=r.custo_alem_do_troco_centavos,
+        meses_a_mais=r.meses_a_mais,
+        cet_do_troco_anual=r.cet_do_troco_anual,
+        media_bcb_cet_anual=r.media_bcb_anual,
+        serie_sgs=r.serie_sgs,
+        calculo=calculo(r.entradas),
+    )
 
 
 @router.get(

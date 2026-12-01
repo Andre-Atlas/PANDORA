@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { BotaoConfirmado } from "@/components/Campos";
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
+import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { useAcao, useCarregar, type Carga } from "@/components/useCarregar";
 import { calcularPlano, gerarDossie, listarDividas, removerDivida } from "@/lib/api/cliente";
@@ -248,6 +249,10 @@ function ListaDeDividas({ dividas, plano, onEditar, onRemovida }: ListaProps) {
               </div>
             ))}
             {d.nota ? <p className="pd-apoio">{d.nota}</p> : null}
+            {podeRenovar(d) ? <SimularRenovacao divida={d} /> : null}
+            {d.modalidade === "consignado_inss" && !podeRenovar(d) ? (
+              <p className="pd-apoio">Para simular uma renovação, informe a parcela e quantas faltam.</p>
+            ) : null}
             <div className="app-acoes">
               <BotaoEditar nome={d.credor} onClick={() => onEditar(d)} />
               <BotaoConfirmado

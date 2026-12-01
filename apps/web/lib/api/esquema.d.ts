@@ -361,6 +361,26 @@ export interface paths {
         patch: operations["alterar_divida"];
         trace?: never;
     };
+    "/dividas/{divida_id}/renovacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simular a renovação de um empréstimo com troco, em reais
+         * @description Compara o que falta pagar com a proposta recebida. Nada é gravado.
+         */
+        post: operations["simular_renovacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/score": {
         parameters: {
             query?: never;
@@ -1772,6 +1792,18 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** PropostaDeRenovacao */
+        PropostaDeRenovacao: {
+            /**
+             * Troco Centavos
+             * @description O dinheiro que cairia na conta.
+             */
+            troco_centavos: number;
+            /** Parcelas */
+            parcelas: number;
+            /** Parcela Mensal Centavos */
+            parcela_mensal_centavos: number;
+        };
         /** RaioX */
         RaioX: {
             /**
@@ -1997,6 +2029,39 @@ export interface components {
              * Format: date-time
              */
             expira_em: string;
+        };
+        /** SimulacaoDeRenovacao */
+        SimulacaoDeRenovacao: {
+            /** Parcelas Atuais */
+            parcelas_atuais: number;
+            /** Parcela Atual Centavos */
+            parcela_atual_centavos: number;
+            /** Falta Pagar Centavos */
+            falta_pagar_centavos: number;
+            /** Pagaria Centavos */
+            pagaria_centavos: number;
+            /**
+             * A Mais Centavos
+             * @description Negativo quando a proposta sai mais barata no total.
+             */
+            a_mais_centavos: number;
+            /**
+             * Custo Alem Do Troco Centavos
+             * @description Pago a mais, descontado o dinheiro recebido.
+             */
+            custo_alem_do_troco_centavos: number;
+            /** Meses A Mais */
+            meses_a_mais: number;
+            /**
+             * Cet Do Troco Anual
+             * @description Em % ao ano. Nulo sem troco ou quando algum mês fica mais barato que hoje.
+             */
+            cet_do_troco_anual: string | null;
+            /** Media Bcb Cet Anual */
+            media_bcb_cet_anual: string | null;
+            /** Serie Sgs */
+            serie_sgs: string | null;
+            calculo: components["schemas"]["Calculo"];
         };
         /** SimulacaoEntrada */
         SimulacaoEntrada: {
@@ -3325,6 +3390,72 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    simular_renovacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                divida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropostaDeRenovacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoDeRenovacao"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
