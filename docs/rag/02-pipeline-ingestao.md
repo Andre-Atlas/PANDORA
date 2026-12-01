@@ -81,7 +81,8 @@ Limites conhecidos:
    - o serviço recebe `POST /recarregar`.
 
    Se nada passar, nada muda.
-6. O relatório, com cada lote, vai para `evals/runs/AAAA-MM-DD-reindexacao/`. Com `--simular`, tudo roda e o relatório sai em `…-simulacao/`, mas nada é promovido nem trocado.
+6. O que entrou, mudou e saiu fica registrado em cada execução. O relatório do `reindexar` traz, em `trechos`, os ids dos trechos que entraram, mudaram e saíram. O `indexar --incremental` acrescenta uma linha por execução a `data/historico-indexacao.jsonl` (fontes novas, alteradas, removidas e iguais; trechos que entraram, mudaram e saíram; trechos re-embedados; versão do corpus antes e depois). Só ids e contagens, nunca o texto.
+7. O relatório, com cada lote, vai para `evals/runs/AAAA-MM-DD-reindexacao/`. Com `--simular`, tudo roda e o relatório sai em `…-simulacao/`, mas nada é promovido nem trocado.
 
 **Golden de ampliação** (`evals/golden/ampliacao.v1.jsonl`, gerado por `evals/golden/ampliacao.py`). O golden.v1 só mede o corpus antigo: uma fonte nova nunca ganha ponto nele, só perde. A ampliação tem perguntas que só as candidatas respondem, geradas com o mesmo prompt e as mesmas checagens automáticas do golden.v1. Saem com `status_revisao: pendente`, e a trava só usa as `aprovado`. `--incluir-pendentes` usa também as pendentes, para ver o efeito antes da revisão.
 

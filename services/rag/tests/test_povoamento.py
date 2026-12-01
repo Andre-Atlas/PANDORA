@@ -249,3 +249,70 @@ def test_mascara_preserva_norma_citada_e_nomes_publicos():
     m = mascarar("O que a Lei 14.905/2024 mudou? E a Resolução CMN nº 5.304 no Pix Automático do João Silva?")
     assert "Lei 14.905/2024" in m and "Resolução CMN nº 5.304" in m and "Automático" in m
     assert "João" not in m and "Silva" not in m
+
+
+# --- #67: critérios da reindexação incremental ---
+
+
+def _embedador(chamadas):
+    def embedar(regs):
+        chamadas.extend(r.id for r in regs)
+        return np.ones((len(regs), 1), dtype=np.float32)
+
+    return embedar
+
+
+def test_rodar_sem_mudancas_nao_gera_embeddings():
+    novos = [reg("a", 1), reg("a", 2), reg("b", 1)]
+    chamadas = []
+    store = MemoriaIncremental()
+    atualizar(store, novos, _embedador(chamadas))
+    chamadas.clear()
+    rel = atualizar(store, [r.model_copy() for r in novos], _embedador(chamadas))
+    assert chamadas == [] and rel.trechos_embedados == 0 and not rel.mudou and rel.versao_antes == rel.versao_depois
+
+
+def test_alterar_uma_fonte_atualiza_so_os_trechos_dela():
+    store = MemoriaIncremental()
+    atualizar(store, [reg("a", 1), reg("a", 2), reg("b", 1)], _embedador([]))
+    chamadas = []
+    rel = atualizar(store, [reg("a", 1), reg("a", 2, "texto revisado"), reg("b", 1)], _embedador(chamadas))
+    assert rel.alteradas == ["a"] and rel.iguais == ["b"]
+    assert sorted(chamadas) == ["a#1", "a#2"]  # a fonte alterada inteira; b não é tocada
+    assert rel.trechos_mudaram == ["a#2"] and not rel.trechos_entraram and not rel.trechos_sairam
+
+
+def test_busca_nao_devolve_texto_de_versao_antiga_nem_sobra_trecho_orfao():
+    store = MemoriaIncremental()
+    atualizar(store, [reg("a", n, "versao antiga") for n in (1, 2, 3)] + [reg("b", 1)], _embedador([]))
+    rel = atualizar(store, [reg("a", 1, "versao nova"), reg("b", 1)], _embedador([]))  # a encolheu de 3 para 1
+    textos = [r.texto for r in store.carregar_registros()]
+    assert not any("versao antiga" in t for t in textos)
+    assert sorted(r.id for r in store.carregar_registros()) == ["a#1", "b#1"]
+    assert rel.trechos_sairam == ["a#2", "a#3"] and rel.trechos_mudaram == ["a#1"]
+    assert len({r.id for r in store.carregar_registros()}) == len(store.carregar_registros())  # sem duplicata
+
+
+def test_versao_e_data_de_coleta_ficam_no_trecho():
+    a = reg("a", 1)
+    a.data_coleta = "2026-11-20T10:00:00+00:00"
+    store = MemoriaIncremental()
+    rel = atualizar(store, [a], _embedador([]))
+    guardado = store.carregar_registros()[0]
+    assert guardado.versao_corpus == rel.versao_depois and guardado.data_coleta == "2026-11-20T10:00:00+00:00"
+
+
+def test_historico_registra_o_que_entrou_mudou_e_saiu_sem_texto(tmp_path):
+    from pandora_rag.index.incremental import registrar
+
+    store = MemoriaIncremental([reg("a", 1), reg("velha", 1)])
+    rel = atualizar(store, [reg("a", 1, "novo"), reg("c", 1)], _embedador([]))
+    arquivo = tmp_path / "h" / "historico.jsonl"
+    registrar(rel, arquivo)
+    registrar(atualizar(store, [reg("a", 1, "novo"), reg("c", 1)], _embedador([])), arquivo)
+    linhas = [json.loads(x) for x in arquivo.read_text(encoding="utf-8").splitlines()]
+    assert len(linhas) == 2
+    assert linhas[0]["trechos_entraram"] == ["c#1"] and linhas[0]["trechos_mudaram"] == ["a#1"]
+    assert linhas[0]["trechos_sairam"] == ["velha#1"] and linhas[0]["quando"]
+    assert linhas[1]["trechos_entraram"] == [] and linhas[1]["trechos_embedados"] == 0
+    assert "texto" not in linhas[0]

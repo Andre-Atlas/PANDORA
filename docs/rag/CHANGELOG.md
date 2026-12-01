@@ -4,6 +4,7 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Histórico da reindexação incremental** (#67): cada execução de `indexar --incremental` acrescenta uma linha a `data/historico-indexacao.jsonl` com as fontes e os trechos que entraram, mudaram e saíram (só ids e contagens, sem texto). O relatório do `reindexar` traz os mesmos ids em `trechos`. Cinco testes novos em `tests/test_povoamento.py` cobrem os critérios: sem mudança não gera embedding, a mudança numa fonte só mexe nos trechos dela, e nenhum texto de versão antiga sobra.
 - **Resposta mais curta:** o modelo começa pela resposta e usa no máximo 4 frases, em até 90 palavras (antes, até 180). No conjunto de desenvolvimento a citação continuou em 46 de 46.
 - **Premissa falsa:** a instrução manda recusar a pergunta que toma como certo algo que as fontes não confirmam. A resposta curta sozinha fazia a recusa fora do acervo cair de 18 para 15 em 20; com a instrução, 19 em 20, sem recusa indevida nas 46 perguntas respondíveis (medido direto no serviço de geração, em desenvolvimento).
 - **Busca em meia precisão** (`montagem.reduzir_precisao`, só com GPU): os modelos de busca passaram de 1,55 s para 0,43 s, com os mesmos três primeiros trechos nas 46 perguntas de desenvolvimento.

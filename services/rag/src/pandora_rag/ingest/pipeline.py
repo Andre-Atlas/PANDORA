@@ -46,6 +46,7 @@ class ResultadoReindexacao:
     promovidas: list[str] = field(default_factory=list)
     barradas: dict[str, str] = field(default_factory=dict)
     incremental: str = ""
+    trechos: dict = field(default_factory=dict)  # ids que entraram, mudaram e saíram na última montagem
     veredito: trava.Veredito | None = None
     lotes: list[dict] = field(default_factory=list)
     retidas: str = ""  # mudanças das fontes atuais que não passaram e ficaram fora
@@ -184,6 +185,7 @@ def reindexar(
                 return Teste(False, True, None, "conferência do corpus: " + " | ".join(problemas))
             cand.copiar_de(TABELA)
             rel = atualizar(cand, registros, embedar)
+            res.trechos = {"entraram": rel.trechos_entraram, "mudaram": rel.trechos_mudaram, "sairam": rel.trechos_sairam}
             if not rel.mudou:
                 return Teste(True, False, None, rel.resumo())
             regs_cand = cand.carregar_registros()
@@ -275,6 +277,7 @@ def _fim(res: ResultadoReindexacao, desfazer, salvar: bool = True, nome: str = "
         return res
     pasta = trava.salvar_relatorio({
         "data": date.today().isoformat(), "trocou": res.trocou, "motivo": res.motivo, "incremental": res.incremental,
+        "trechos": res.trechos,
         "promovidas": res.promovidas, "barradas": res.barradas, "retidas": res.retidas, "lotes": res.lotes,
         "veredito": res.veredito,
         "recarga": res.recarga,

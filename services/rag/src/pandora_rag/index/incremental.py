@@ -7,8 +7,11 @@ arquivo de estado à parte: a própria tabela diz o que já está indexado.
 from __future__ import annotations
 
 import hashlib
+import json
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
@@ -33,6 +36,15 @@ class Relatorio:
     versao_antes: str | None = None
     versao_depois: str | None = None
     total: int = 0
+    trechos_entraram: list[str] = field(default_factory=list)
+    trechos_mudaram: list[str] = field(default_factory=list)
+    trechos_sairam: list[str] = field(default_factory=list)
+    """Ids dos trechos (chunks), para saber o que mudou dentro de uma fonte alterada."""
+
+    def como_dict(self) -> dict:
+        d = asdict(self)
+        d["quando"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        return d
 
     @property
     def mudou(self) -> bool:
@@ -65,6 +77,26 @@ def _por_fonte(registros: list[Registro]) -> dict[str, list[Registro]]:
     return grupos
 
 
+def _trechos(rel: Relatorio, antes: dict[str, list[Registro]], depois: dict[str, list[Registro]]) -> None:
+    """Compara trecho a trecho (pelo id e pelo hash do texto) nas fontes novas, alteradas e removidas."""
+    for f in rel.novas:
+        rel.trechos_entraram += [r.id for r in depois[f]]
+    for f in rel.removidas:
+        rel.trechos_sairam += [r.id for r in antes[f]]
+    for f in rel.alteradas:
+        velhos, novos = {r.id: r.hash for r in antes[f]}, {r.id: r.hash for r in depois[f]}
+        rel.trechos_entraram += sorted(set(novos) - set(velhos))
+        rel.trechos_sairam += sorted(set(velhos) - set(novos))
+        rel.trechos_mudaram += sorted(i for i in set(novos) & set(velhos) if novos[i] != velhos[i])
+
+
+def registrar(rel: Relatorio, caminho: Path) -> None:
+    """Acrescenta a execução ao histórico (uma linha JSON por execução, só ids e contagens, sem texto)."""
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    with caminho.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rel.como_dict(), ensure_ascii=False) + chr(10))
+
+
 def atualizar(store: StoreIncremental, novos: list[Registro], embedar, remover_ausentes: bool = True) -> Relatorio:
     """Leva `store` ao estado de `novos`. `embedar(registros) -> np.ndarray` só é chamado para fontes mudadas."""
     atuais = store.carregar_registros()
@@ -79,6 +111,7 @@ def atualizar(store: StoreIncremental, novos: list[Registro], embedar, remover_a
             rel.iguais.append(fonte_id)
     if remover_ausentes:
         rel.removidas = sorted(set(antes) - set(depois))
+    _trechos(rel, antes, depois)
     trocar = rel.novas + rel.alteradas
     store.apagar_fontes(rel.alteradas + rel.removidas)
     para_embedar = [r for f in trocar for r in depois[f]]

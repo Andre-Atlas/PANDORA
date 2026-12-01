@@ -54,6 +54,7 @@ RAW_DIR = DATA_DIR / "raw"
 TEXT_DIR = DATA_DIR / "text"
 CRAWL_DIR = DATA_DIR / "crawl"  # brutos e textos das candidatas, fora do corpus
 LACUNAS_PATH = DATA_DIR / "lacunas.jsonl"
+HISTORICO_INDEXACAO_PATH = DATA_DIR / "historico-indexacao.jsonl"  # o que entrou, mudou ou saiu em cada execução
 INDICE_PATH = DATA_DIR / "indice.json"  # sha256_texto de cada fonte na última indexação
 
 LIMIAR_PATH = REPO_ROOT / "training" / "abstencao" / "limiar.json"

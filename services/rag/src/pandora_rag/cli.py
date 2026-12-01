@@ -98,11 +98,13 @@ def indexar(modelo: str = MODELO_EMBEDDING, estrategia: str = "estrutural", tabe
     registros = montar_registros(estrategia)
     emb = Embedder(modelo)
     if incremental:
-        from pandora_rag.index.incremental import atualizar
+        from pandora_rag.config import HISTORICO_INDEXACAO_PATH
+        from pandora_rag.index.incremental import atualizar, registrar
 
         pg = PgVectorStore(DB_URL, tabela, emb.dim)
         pg.criar_esquema(recriar=False)
         rel = atualizar(pg, registros, lambda regs: emb.passagens([r.texto_indexado(True) for r in regs]))
+        registrar(rel, HISTORICO_INDEXACAO_PATH)
         typer.echo(f"'{tabela}': {rel.resumo()}")
         return
     vetores = embeddings(registros, emb)
