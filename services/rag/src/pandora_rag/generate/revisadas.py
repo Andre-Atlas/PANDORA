@@ -47,6 +47,8 @@ _RE_OUTRO_CASO_DE_CASA = re.compile(
     r"\balug\w+|\bdespej\w+|\binquilin\w+|\bmais\s+de\s+uma?\b|\b(?:dois|varios)\s+imoveis\b|\bduas\s+casas\b"
 )
 _FRASES = re.compile(r"[.?!;]+")
+# "Súmula 123", "Tema nº 1.230": o texto fixo não confere a decisão citada, então não responde por ela.
+_RE_DECISAO_CITADA = re.compile(r"\b(sumula|enunciado|tema)(?:\s+vinculante)?\s*(?:n\s*\.?\s*o?\s*\.?\s*)?(\d+(?:\.\d{3})*)")
 
 _REGRA = (
     "A regra é que salário, aposentadoria e pensão não podem ser penhorados "
@@ -115,6 +117,18 @@ def _achar(registros: Iterable, fonte: str, marca: str):
     return None
 
 
+def _decisao_fora_do_acervo(registros: Iterable, pergunta: str) -> bool | None:
+    """None se a pergunta não cita decisão numerada; True se cita uma que não está no acervo."""
+    citadas = _RE_DECISAO_CITADA.findall(_normalizar(pergunta))
+    if not citadas:
+        return None
+    textos = [_normalizar(getattr(r, "texto", "")) for r in registros]
+    return not all(
+        any(t == tipo and n == numero for texto in textos for t, n in _RE_DECISAO_CITADA.findall(texto))
+        for tipo, numero in citadas
+    )
+
+
 def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
     """A resposta fixa do tema, ou None quando a pergunta segue o caminho comum (busca e modelo)."""
     salario = pergunta_sobre_penhora_de_salario(pergunta)
@@ -122,6 +136,10 @@ def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
     if not salario and not casa:
         return None
     registros = getattr(retriever, "registros", None) or []
+    citada = _decisao_fora_do_acervo(registros, pergunta)
+    if citada is not None:
+        # Fora do acervo: não há como confirmar. No acervo: a busca responde sobre ela.
+        return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO) if citada else None
     achados: list = []
     paragrafos: list[str] = []
     if salario:

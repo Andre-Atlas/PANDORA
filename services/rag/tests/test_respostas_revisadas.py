@@ -167,3 +167,24 @@ def test_sem_a_lei_da_casa_no_acervo_ha_abstencao():
     r = resposta_revisada(SimpleNamespace(registros=REGISTROS), "Podem penhorar minha casa?")
 
     assert r.abstencao and r.citacoes == []
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "A Súmula 4321 libera a penhora do meu salário?",
+        "Pelo Tema nº 1.999 podem penhorar minha aposentadoria?",
+        "O enunciado 77 deixa penhorar a minha casa?",
+    ],
+)
+def test_decisao_numerada_fora_do_acervo_nao_recebe_o_texto_fixo(pergunta):
+    r = resposta_revisada(SimpleNamespace(registros=REGISTROS + DA_CASA), pergunta)
+
+    assert r.abstencao and r.citacoes == []
+
+
+def test_decisao_que_esta_no_acervo_segue_para_a_busca():
+    acervo = [*REGISTROS, registro("stj", "Súmula n. 4321: trecho de exemplo.")]
+
+    assert resposta_revisada(SimpleNamespace(registros=acervo), "O que diz a Súmula 4321 sobre penhora de salário?") is None
+
