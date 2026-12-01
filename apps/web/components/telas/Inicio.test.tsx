@@ -126,6 +126,23 @@ describe("Início", () => {
     expect((envio?.corpo as FormData).get("arquivo")).toBeInstanceOf(File);
   });
 
+  it("repete o que o score calculou e o que ficou de fora, sem emendar a pontuação", async () => {
+    apiComMes(TRANSACOES, {
+      "GET /score": () =>
+        json({
+          valor: 78,
+          componentes: [{ nome: "dias_sem_apostas", valor: 11, detalhe: "10 dia(s) desde a última aposta." }],
+          ausentes: ["As taxas (CET) das suas dívidas.", "Quanto você tem guardado."],
+        }),
+    });
+    await renderizar();
+    expect(await screen.findByText("78 de 100")).toBeInTheDocument();
+    expect(screen.getByText("10 dia(s) desde a última aposta.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Fora da conta por falta de dados: As taxas (CET) das suas dívidas. Quanto você tem guardado."),
+    ).toBeInTheDocument();
+  });
+
   it("mostra o erro do envio sem perder a tela", async () => {
     apiComMes([], {
       "POST /extratos": () => json({ title: "Falta o seu consentimento.", status: 403 }, 403),

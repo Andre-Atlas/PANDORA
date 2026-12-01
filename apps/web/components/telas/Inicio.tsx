@@ -441,8 +441,9 @@ function CartaoScore() {
           </li>
         ))}
       </ul>
+      {/* Cada item de `ausentes` já vem da API como uma frase, com ponto. */}
       {score.ausentes.length > 0 ? (
-        <p className="pd-apoio">Fora da conta por falta de dados: {score.ausentes.join(", ")}.</p>
+        <p className="pd-apoio">Fora da conta por falta de dados: {score.ausentes.join(" ")}</p>
       ) : null}
     </Cartao>
   );

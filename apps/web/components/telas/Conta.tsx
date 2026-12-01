@@ -25,7 +25,7 @@ import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 /** Conta da pessoa: o que ela informa, a autorização de uso dos dados, o tema, apagar tudo e sair. */
 export function Conta() {
-  const { Cartao, Botao } = usePandora();
+  const { Botao } = usePandora();
   const router = useRouter();
   const usuario = useCarregar(quemSou);
 
@@ -49,9 +49,7 @@ export function Conta() {
       <div className="pd-corpo">
         <MeusNumeros />
         <Autorizacao />
-        <Cartao titulo="Aparência">
-          <SeletorTema />
-        </Cartao>
+        <SeletorTema />
         <ApagarTudo />
         <Botao variante="fantasma" onClick={() => void sairDaConta()}>
           Sair da conta
