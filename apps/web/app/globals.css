@@ -332,6 +332,13 @@ body {
 .app-linha-propria {
   display: block;
 }
+/* Envolve o app para a trava do PIN escondê-lo sem desmontar; fora isso, não muda o desenho. */
+.app-trava {
+  display: contents;
+}
+.app-trava[hidden] {
+  display: none;
+}
 /* Dentro de `.app-conexao`, que quebra linha: o bloco ocupa a largura toda, acima dos botões. */
 .app-linha-inteira {
   flex-basis: 100%;
