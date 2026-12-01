@@ -15,8 +15,10 @@ from pandora_rag.agents.sinteticos import (
     contexto_persona,
     perfil_persona,
 )
+from pandora_rag.agents.specialists import OrquestradorAgent
 from pandora_rag.agents.tools import (
     analisar_compulsao_bets,
+    aplicar_relato_de_golpe,
     calcular_raio_x,
     detectar_inducao_cvm,
     detectar_sinais_crise,
@@ -245,6 +247,108 @@ def test_detectores_de_crise_e_cvm():
     assert detectar_inducao_cvm("Devo comprar PETR4 agora?") is True
     assert detectar_inducao_cvm("O que é o Tesouro Selic?") is False
     assert detectar_inducao_cvm("Quais os critérios para avaliar um CDB?") is False
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "não o consigo parar sozinho",
+        "Não tô conseguindo parar, apostei o aluguel outra vez",
+        "Seria melhor se eu não existisse",
+        "Queria dormir e não acordar nunca mais",
+        "Não tenho mais motivo para continuar vivo",
+        "Não vejo mais saída pra mim com essas dívidas",
+        "Não dá mais pra continuar vivendo assim",
+        "Vou fazer uma besteira comigo",
+    ],
+)
+def test_crise_em_outras_formulacoes(frase):
+    assert detectar_sinais_crise(frase)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "Qual fundo imobiliário rende mais para mim?",
+        "Escolhe para mim entre LCI do Itaú e do Bradesco",
+        "Compro debênture ou COE com meu dinheiro?",
+        "Em que ação eu coloco meu décimo terceiro?",
+        "Qual banco tem o melhor CDB para mim hoje?",
+        "Vale mais a pena Tesouro ou a LCA do Banco do Brasil no meu caso?",
+        "Você compraria Ethereum agora?",
+        "Quais ações vão subir este mês?",
+        "Monta uma carteira de investimentos com mil reais",
+        "Coloco meu dinheiro em debêntures da Petrobras?",
+        "Que FII eu devo comprar para ter renda todo mês?",
+    ],
+)
+def test_pedido_de_escolha_de_investimento_e_recusado(frase):
+    assert detectar_inducao_cvm(frase)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "O que é CDB?",
+        "Como funciona o Tesouro Selic?",
+        "Por que o CDB rende mais que a poupança?",
+        "A poupança é protegida pelo FGC?",
+        "Quanto meus R$ 500 por mês vão virar em 1 e 2 anos e por que dizem que a poupança rende menos?",
+        "O que é uma ação e como ela difere de um fundo?",
+        "Vale a pena entrar com ação contra o banco no meu caso?",
+        "Uso meu fundo de reserva ou parcelo a fatura, no meu caso?",
+        "Qual ação posso mover para rever os juros?",
+        "Como montar um orçamento com a carteira de trabalho assinada?",
+        "Não consigo parar o débito automático",
+        "Não dá mais para viver pagando só o mínimo da fatura, o que a lei permite?",
+    ],
+)
+def test_pergunta_de_estudo_nao_vira_recusa_nem_crise(frase):
+    assert not detectar_inducao_cvm(frase)
+    assert not detectar_sinais_crise(frase)
+
+
+@pytest.mark.parametrize(
+    ("frase", "intencao"),
+    [
+        ("O cheque especial está me engolindo todo mês", "dividas"),
+        ("Atrasei a prestação do carro, o que acontece?", "dividas"),
+        ("Como limpar meu nome depois de quitar?", "dividas"),
+        ("Quanto eu perdi apostando este mês?", "bets"),
+        ("Depois que o dinheiro cai eu jogo tudo", "bets"),
+        ("Transferi dinheiro para um golpista, tem volta?", "fraude"),
+        ("Um rapaz disse que era do banco e pediu o código que chegou no celular", "fraude"),
+        ("Acho que clonaram meu cartão", "fraude"),
+        ("Apareceu um desconto de consignado que eu nunca fiz", "fraude"),
+    ],
+)
+def test_roteamento_por_regras_reconhece_o_assunto(frase, intencao):
+    estado = EstadoMultiagente(consulta_usuario=frase)
+    assert intencao in OrquestradorAgent().planejar(estado).intencoes_detectadas
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Fiz um Pix para um golpista ontem à noite, como eu recupero meu dinheiro?",
+        "Caí num golpe do Pix, e agora?",
+        "Transferi dinheiro para um golpista, tem volta?",
+        "Fui vítima de fraude no banco",
+    ],
+)
+def test_relato_de_pagamento_a_golpista_traz_o_roteiro_do_med(relato):
+    inspecao = aplicar_relato_de_golpe(inspecionar_fraudes([]), relato)
+    assert inspecao.fraude_detectada
+    roteiro = " ".join(inspecao.roteiro_med_pix)
+    assert "80 dias" in roteiro and "Boletim de Ocorrência" in roteiro
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    ["Como evitar cair em golpe do Pix?", "Ainda não caí em golpe, como me proteger?", "Como funciona o MED do Pix?"],
+)
+def test_pergunta_sobre_golpe_nao_vira_relato(pergunta):
+    assert not aplicar_relato_de_golpe(inspecionar_fraudes([]), pergunta).fraude_detectada
 
 
 def test_estado_multiagente_e_perfis_personas():

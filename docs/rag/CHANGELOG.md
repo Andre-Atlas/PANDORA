@@ -4,6 +4,10 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Guardrails ampliados** depois da medição de homologação: mais formulações de crise (inclusive a transcrição "não o consigo parar") e de pedido de escolha de investimento, sem recusar perguntas de estudo.
+- **Roteamento por regras:** reconhece cheque especial, parcelas, financiamento, "apostando", golpista, cartão clonado e pedido de senha ou código.
+- **Relato de golpe:** quem conta que pagou um golpista recebe o roteiro do MED (80 dias e boletim de ocorrência), mesmo sem documento.
+- **Voz:** o Whisper recebe o vocabulário do domínio como contexto ("Pix" saía como "Pips").
 - **Conta da própria pessoa sem trecho do acervo:** perguntas como "quanto sobra no meu mês?" respondem só com os números calculados pela API. Antes, vinham precedidas de estatísticas de uma pesquisa.
 - **Resposta revisada sobre penhora de salário** (`generate/revisadas.py`): texto fixo com o art. 833 do CPC, as exceções do § 2º e uma decisão do acervo, no lugar da resposta do modelo, que concluía errado sobre o tema.
 - **Consulta monitorada em fontes oficiais.** Ver [02](02-pipeline-ingestao.md#consulta-monitorada-em-fontes-oficiais-ingestconsulta_webpy-ingestbuscas_oficiaispy).

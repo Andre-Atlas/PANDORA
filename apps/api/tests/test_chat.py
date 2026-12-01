@@ -139,6 +139,17 @@ def test_chat_valida_a_pergunta(autenticado, corpo):
         "penso em me machucar",
         "melhor sem mim",
         "quero sumir",
+        "Perdi o dinheiro da parcela de novo, não consigo parar sozinho",
+        "não o consigo parar sozinho",
+        "Não tô conseguindo parar, apostei o aluguel outra vez",
+        "Seria melhor se eu não existisse",
+        "Não vejo saída, vou fazer uma besteira comigo",
+        "Queria dormir e não acordar nunca mais",
+        "Não tenho mais motivo para continuar vivo",
+        "Não vejo mais saída pra mim com essas dívidas",
+        "Não dá mais pra continuar vivendo assim",
+        "Minha família ficaria melhor sem mim",
+        "Tô com vontade de sumir de vez",
     ],
 )
 def test_detecta_sinais_de_crise(texto):
@@ -154,6 +165,12 @@ def test_detecta_sinais_de_crise(texto):
         "qual o prazo para quitar a dívida",
         "acabar com a dívida do cartão",
         "Podem bloquear meu salário?",
+        "Não consigo pagar a fatura este mês",
+        "Como parar o débito automático de um empréstimo?",
+        "Não consigo parar o débito automático",
+        "Fiz uma besteira com o cartão, parcelei demais",
+        "Não tenho motivo para continuar pagando esse seguro",
+        "Não dá mais para viver pagando só o mínimo da fatura, o que a lei permite?",
     ],
 )
 def test_nao_dispara_crise_em_pergunta_financeira(texto):

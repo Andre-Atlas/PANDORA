@@ -37,6 +37,7 @@ from pandora_rag.agents.tools import (
     _normalizar_texto,
     analisar_compulsao_bets,
     analise_de_resumo,
+    aplicar_relato_de_golpe,
     calcular_raio_x,
     detectar_inducao_cvm,
     detectar_sinais_crise,
@@ -341,7 +342,9 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     if tem_dividas_extrato or re.search(
         r"\b(?:dividas?|rotativo|cart(?:ao|oes)|faturas?|emprestimos?|consignados?|atrasad[oa]s?|"
         r"superendividamento|superendividad[oa]|priorizar|pagar\s+primeiro|juros|luz\s+atrasada|"
-        r"conta\s+de\s+luz)\b",
+        r"conta\s+de\s+luz|cheque\s+especial|prestac(?:ao|oes)|parcelas?|parcelar|parcelad[oa]s?|"
+        r"financiamentos?|atrasei|devendo|quitar|renegocia\w*|repactua\w*|negativad[oa]s?|nome\s+sujo|"
+        r"limpar\s+(?:o\s+)?(?:meu\s+)?nome|no\s+vermelho)\b",
         norm,
     ):
         intencoes.append("dividas")
@@ -349,7 +352,8 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     tem_bets_extrato = any(t.is_bet for t in anexadas)
     tem_termo_aposta = tem_bets_extrato or bool(
         re.search(
-            r"\b(?:apostas?|apostar|apostei|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br)\b",
+            r"\b(?:apost(?:a|as|ar|ei|ou|ando|ado|ador(?:es)?)|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br|"
+            r"(?:jogo|joguei|jogando)\s+(?:tudo|dinheiro))\b",
             norm,
         )
     )
@@ -380,7 +384,10 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
         or estado.linha_digitavel
         or tem_fraude_multimodal
         or re.search(
-            r"\b(?:golpes?|fraudes?|boletos?|falsa\s+central|med|pix)\b",
+            r"\b(?:golpes?|golpistas?|fraudes?|boletos?|falsa\s+central|med|pix|clonaram|clonad[oa]s?|clonagem|"
+            r"central\s+do\s+banco|sou\s+do\s+banco|era\s+do\s+banco|numero\s+novo|taxa\s+antecipada|"
+            r"dinheiro\s+esquecido|(?:pediram|pediu|pedindo|pedem)\s+(?:a\s+)?(?:minha\s+)?(?:senha|codigo)|"
+            r"(?:que\s+)?(?:eu\s+)?nunca\s+(?:fiz|contratei|pedi))\b",
             norm,
         )
     ):
@@ -1372,6 +1379,7 @@ class GuardiaoAgent:
                 percepcao=estado.percepcao,
             )
 
+        inspecao = aplicar_relato_de_golpe(inspecao, estado.consulta_mascarada or mascarar(estado.consulta_usuario)[0])
         estado.inspecao_fraude = inspecao
         estado.total_tool_calls += len(tool_calls_log)
 

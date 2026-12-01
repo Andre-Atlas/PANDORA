@@ -62,6 +62,10 @@ Pergunta que a conta da própria pessoa responde sozinha ("quanto sobra no meu m
 
 Perguntas sobre bloqueio ou penhora de salário e aposentadoria recebem um texto revisado (`generate/revisadas.py`), em `/agente` e em `/responder`. Na homologação, o modelo de 14B concluiu errado sobre o tema mesmo com o art. 833 do CPC entre as fontes. O texto cita a regra, as duas exceções do § 2º e uma decisão julgada sob o código anterior; sem os trechos da lei no acervo, o serviço se abstém.
 
+## Crise, investimento e golpe contado por texto
+
+A crise é reconhecida por expressões, primeiro na API (sem chamar o modelo) e de novo no RAG; o pedido de escolha de investimento, no RAG. Regras assim cobrem formulações conhecidas: na homologação, um conjunto de 20 frases novas teve só 9 reconhecidas antes de as regras serem ampliadas (ver o [relatório](../entregas/06-homologacao/README.md)). Quem conta que já pagou um golpista recebe o roteiro do MED, com o prazo de 80 dias e o boletim de ocorrência.
+
 ## Privacidade
 
 A API não envia transações, e-mail nem identificadores da conta. Anexos ficam num diretório temporário durante o pedido e são apagados ao final. O serviço não registra o conteúdo de pedidos; em caso de erro, o log tem só o tipo.
@@ -69,6 +73,8 @@ A API não envia transações, e-mail nem identificadores da conta. Anexos ficam
 ## Limites conhecidos
 
 - Cada pergunta é independente: não há memória da conversa.
+- Um relato de crise ou um pedido de recomendação escrito de um jeito que as regras não preveem passa sem o tratamento próprio; um classificador (#64) segue pendente.
+- Pergunta longa, com vários assuntos na mesma frase, pode terminar em abstenção.
 - A resposta falada depende do comando `say` (macOS) na máquina do RAG.
 - Foto HEIC não é aceita.
 - As regras de golpe cobrem as formulações conhecidas; uma mensagem redigida de outro jeito pode não ser apontada, e por isso o veredito sem indícios nunca é apresentado como aval.
