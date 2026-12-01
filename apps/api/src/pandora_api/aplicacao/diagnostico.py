@@ -35,6 +35,7 @@ from pandora_api.dominio.dossie import montar_dossie
 from pandora_api.dominio.envelopes import OrcamentoEmEnvelopes, ajustar, montar_envelopes
 from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada, TaxasIndisponiveis
 from pandora_api.dominio.financeiro import anual_para_mensal
+from pandora_api.dominio.folego import PontoDePartida
 from pandora_api.dominio.impulso import Impulso, analisar
 from pandora_api.dominio.orcamento import (
     MESES_NA_MEDIA,
@@ -50,6 +51,7 @@ from pandora_api.dominio.raio_x import RaioX, montar_raio_x
 from pandora_api.dominio.repasse import AvisoDoRepasse, avisar
 from pandora_api.dominio.resumo_semanal import ResumoSemanal, resumir_semana
 from pandora_api.dominio.score import ScoreCalculado, calcular_score
+from pandora_api.dominio.seguro_desemprego import seguro_no_extrato
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, Transacao
 from pandora_api.dominio.travas import Trava
 from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie
@@ -93,6 +95,18 @@ class Diagnostico:
 
     def orcamento(self, usuario_id: UUID) -> Orcamento | None:
         return self._orcamento(usuario_id, self._historico(usuario_id))
+
+    def ponto_de_partida(self, usuario_id: UUID) -> PontoDePartida:
+        """O que já se sabe para a conta do fôlego sem salário: perfil, orçamento e seguro no extrato."""
+        historico = self._historico(usuario_id)
+        perfil = self._perfis.do_usuario(usuario_id)
+        caixa = None
+        if perfil is not None:
+            guardado = [v for v in (perfil.saldo_atual_centavos, perfil.reserva_centavos) if v is not None]
+            caixa = max(0, sum(guardado)) if guardado else None
+        orcamento = self._orcamento(usuario_id, historico)
+        essencial = orcamento.minimo_existencial_centavos if orcamento else None
+        return PontoDePartida(caixa, essencial or None, seguro_no_extrato(historico))
 
     def envelopes(self, usuario_id: UUID) -> OrcamentoEmEnvelopes:
         """O que separar para viver e, com o que sobra, a ordem das dívidas."""

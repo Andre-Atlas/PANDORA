@@ -244,6 +244,20 @@ class MinimoContexto(BaseModel):
     meses_ate_teto: int | None = Field(default=None, ge=1)
 
 
+class FolegoContexto(BaseModel):
+    """Quanto o dinheiro dura sem salário, calculado pela API (RNF03)."""
+
+    caixa: float = Field(ge=0)
+    essencial: float = Field(gt=0)
+    parcela_do_seguro: float = Field(default=0.0, ge=0)
+    parcelas_do_seguro: int = Field(default=0, ge=0, le=12)
+    meses: float = Field(ge=0)
+    passa_do_teto: bool = False
+    reavaliar_no_mes: int | None = Field(default=None, ge=1)
+    sai_antes: float = Field(ge=0)
+    sai_depois: float = Field(ge=0)
+
+
 class ContextoPessoa(BaseModel):
     """Dados reais de quem pergunta, enviados por quem chama o grafo. O grafo não busca dados por conta própria.
 
@@ -262,6 +276,9 @@ class ContextoPessoa(BaseModel):
     minimo: MinimoContexto | None = None
     minimo_sem_valor: bool = False
     """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
+    folego: FolegoContexto | None = None
+    folego_sem_dados: bool = False
+    """Perguntou quanto tempo o dinheiro dura sem salário e faltam dados para a conta."""
 
     @property
     def tem_dados(self) -> bool:

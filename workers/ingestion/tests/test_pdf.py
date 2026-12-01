@@ -10,7 +10,7 @@ from pandora_ingestion.armazem import ArmazemJsonl
 from pandora_ingestion.erros import ArquivoIlegivel
 from pandora_ingestion.esquema import FormaPagamento, Origem
 from pandora_ingestion.importador import importar, ler
-from pandora_ingestion.pdf import PrecisaDeOcr, ler_linhas_ocr
+from pandora_ingestion.pdf import PrecisaDeOcr, ler_linhas_ocr, texto_do_pdf
 
 FIXTURES = Path(__file__).parent / "fixtures"
 EXTRATOS = ["layout_a_grade.pdf", "layout_b_debito_credito.pdf"]
@@ -237,3 +237,13 @@ def test_descricao_original_fica_so_em_memoria():
     assert t.descricao_original == "PIX ENVIADO JOAO PEREIRA"
     assert t.descricao_mascarada == "PIX ENVIADO ***"
     assert "JOAO" not in repr(t) and "JOAO" not in str(t.como_dict())
+
+
+def test_texto_de_documento_sai_linha_a_linha_e_recusa_o_que_nao_tem_texto():
+    texto = texto_do_pdf((FIXTURES / "layout_a_grade.pdf").read_bytes())
+
+    assert "SUPERMERCADO" in texto and "\n" in texto
+    with pytest.raises(ArquivoIlegivel):
+        texto_do_pdf(b"%PDF-1.4 quebrado")
+    with pytest.raises(ArquivoIlegivel, match="páginas"):
+        texto_do_pdf((FIXTURES / "layout_a_grade.pdf").read_bytes(), maximo_paginas=0)

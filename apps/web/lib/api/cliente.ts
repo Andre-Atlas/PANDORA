@@ -8,6 +8,13 @@ import type {
   CompraEmEsperaEntrada,
   ComprasEmEspera,
   Comprometido,
+  CausaDaSaida,
+  ConferenciaDaRescisao,
+  DadosDaTransicao,
+  Folego,
+  MatrizDeDecisoes,
+  PedidoDeDecisoes,
+  PedidoDeFolego,
   ConexaoOpenFinance,
   Conferencia,
   ConferenciaDeLoja,
@@ -244,6 +251,40 @@ export const conferirLoja = (loja: LojaParaConferir, sinal?: AbortSignal) =>
     }),
     sinal,
   );
+
+/* A saída do emprego: rescisão, fôlego e decisões. Os documentos não ficam guardados. */
+
+export interface RescisaoParaConferir {
+  trct?: File;
+  fgts?: File;
+  salario?: number;
+  admissao?: string;
+  afastamento?: string;
+  causa?: CausaDaSaida;
+  saqueAniversario?: boolean;
+}
+
+export const conferirRescisao = (r: RescisaoParaConferir, sinal?: AbortSignal) =>
+  pedir<ConferenciaDaRescisao>(
+    "/rescisao/conferencia",
+    formulario({
+      trct: r.trct,
+      fgts: r.fgts,
+      salario_centavos: r.salario,
+      admissao: r.admissao,
+      afastamento: r.afastamento,
+      causa: r.causa,
+      saque_aniversario: r.saqueAniversario,
+    }),
+    sinal,
+  );
+
+export const obterDadosDaTransicao = (sinal?: AbortSignal) => pedir<DadosDaTransicao>("/transicao/dados", {}, sinal);
+
+export const calcularFolego = (pedido: PedidoDeFolego) => pedir<Folego>("/transicao/folego", post(pedido));
+
+export const compararDecisoes = (pedido: PedidoDeDecisoes) =>
+  pedir<MatrizDeDecisoes>("/transicao/decisoes", post(pedido));
 
 export const listarEtapas = (sinal?: AbortSignal) => pedir<EtapaTrilha[]>("/trilha", {}, sinal);
 

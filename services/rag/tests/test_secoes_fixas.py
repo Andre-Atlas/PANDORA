@@ -11,6 +11,7 @@ from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 from pandora_rag.agents import secoes_fixas
 from pandora_rag.agents.models import (
     EstadoMultiagente,
+    FolegoContexto,
     MinimoContexto,
     SimulacaoContexto,
     TaxaReferencia,
@@ -420,3 +421,86 @@ def test_tarefa_paga_e_explicada(consulta):
 def test_sem_relato_de_golpe_nao_ha_secao_de_loja(consulta):
     assert "A LOJA ERA FALSA" not in montar(consulta)[0]
 
+
+
+FOLEGO = {
+    "caixa": 42500.0, "essencial": 5590.0, "parcela_do_seguro": 2500.0, "parcelas_do_seguro": 5, "meses": 9.8,
+    "reavaliar_no_mes": 6, "sai_antes": 3090.0, "sai_depois": 5590.0,
+}
+
+
+def test_o_folego_repete_a_conta_recebida_e_marca_a_reavaliacao():
+    titulos, texto, citacoes, resumo = montar("Quantos meses eu aguento sem emprego?", (), {"folego": FOLEGO})
+
+    assert titulos == ["QUANTO TEMPO O DINHEIRO DURA"] and not citacoes
+    assert "R$ 42.500,00" in texto and "5 parcelas de R$ 2.500,00" in texto and "cerca de 9,8 meses" in texto
+    assert "R$ 3.090,00" in texto and "mês 6" in texto and "Saí do emprego" in texto
+    assert resumo == "O seu dinheiro dura cerca de 9,8 meses, sem nenhum corte."
+
+
+@pytest.mark.parametrize(
+    "mudanca, trecho",
+    [
+        ({"parcelas_do_seguro": 0, "parcela_do_seguro": 0, "reavaliar_no_mes": None, "meses": 1.0},
+         "dura cerca de 1 mês, sem nenhum corte"),
+        ({"passa_do_teto": True, "meses": 120}, "dura mais de 10 anos"),
+    ],
+)
+def test_o_folego_sem_seguro_ou_longo_demais(mudanca, trecho):
+    secao, _ = secoes_fixas.folego(FolegoContexto.model_validate(FOLEGO | mudanca))
+
+    assert trecho in " ".join(p.texto for p in secao[1])
+
+
+def test_sem_dados_o_folego_diz_o_que_falta():
+    titulos, texto, _, resumo = montar("Quantos meses eu aguento sem emprego?", (), {"folego_sem_dados": True})
+
+    assert titulos == ["QUANTO TEMPO O DINHEIRO DURA"] and "aba Fôlego" in texto and not resumo
+
+
+def test_a_decisao_grande_vem_com_a_mesma_regua_e_os_criterios():
+    pergunta = (
+        "É melhor usar a multa do FGTS para abater o financiamento, colocar na previdência que o gerente "
+        "ofereceu ou entrar na franquia?"
+    )
+
+    titulos, texto, citacoes, resumo = montar(pergunta)
+
+    assert titulos == ["COMPARE ANTES DE DECIDIR", "DE ONDE VÊM OS CRITÉRIOS"]
+    assert "Primeiro, garanta o dinheiro" in texto and "60 dias" in texto and "aba Decisões" in texto
+    assert "Circular de Oferta" in texto and "carregamento" in texto and "Abater o financiamento" in texto
+    assert citacoes and resumo.startswith("Compare as opções")
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Devo usar a rescisão para quitar o apartamento?",
+        "Vale a pena entrar numa franquia com o dinheiro da demissão?",
+        "Quito o financiamento ou abro um negócio?",
+    ],
+)
+def test_duas_opcoes_ou_o_dinheiro_da_saida_pedem_comparacao(consulta):
+    assert secoes_fixas.comparacao_de_decisoes(consulta)
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Posso usar a multa do FGTS para amortizar o financiamento?",
+        "Como funciona a previdência social ou o INSS?",
+        "Vale a pena quitar o financiamento?",
+        "Devo pagar a franquia do seguro do carro com a rescisão?",
+        "A rescisão paga previdência?",
+    ],
+)
+def test_perguntas_sobre_regra_seguem_sem_a_comparacao(consulta):
+    assert secoes_fixas.comparacao_de_decisoes(consulta) is None
+
+
+def test_em_crise_nao_ha_comparacao_de_decisoes():
+    consulta = "Quero me matar, devo colocar a rescisão na franquia ou na previdência?"
+
+    titulos, *_ = montar(consulta, ("crise",), {"folego": FOLEGO})
+
+    assert "COMPARE ANTES DE DECIDIR" not in titulos and "QUANTO TEMPO O DINHEIRO DURA" not in titulos

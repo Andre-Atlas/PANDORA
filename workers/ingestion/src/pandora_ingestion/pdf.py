@@ -387,6 +387,27 @@ def ler_linhas_ocr(linhas_texto: Sequence[str], nomes: tuple[str, ...] = ()) -> 
     return _processar_linhas_pdf(todas, nomes=nomes, usou_ocr=True)
 
 
+def texto_do_pdf(conteudo: bytes, maximo_paginas: int = 10) -> str:
+    """O texto de um PDF que não é extrato (rescisão, extrato do FGTS), linha a linha, sem interpretar nada.
+
+    O texto sai como está no arquivo: quem chama decide o que ler e não deve guardar nem registrar o resto.
+    """
+    try:
+        pdf = pdfplumber.open(io.BytesIO(conteudo))
+    except Exception:
+        raise ArquivoIlegivel("Não foi possível abrir o PDF. Ele pode estar corrompido ou protegido por senha.") from None
+    with pdf:
+        if len(pdf.pages) > maximo_paginas:
+            raise ArquivoIlegivel(f"O PDF tem mais de {maximo_paginas} páginas.")
+        try:
+            texto = "\n".join(pagina.extract_text() or "" for pagina in pdf.pages)
+        except Exception:
+            raise ArquivoIlegivel("Não foi possível ler o texto do PDF.") from None
+    if not texto.strip():
+        raise PrecisaDeOcr("O PDF não tem texto para ler (parece escaneado).")
+    return texto
+
+
 def ler_pdf(
     conteudo: bytes,
     nomes: tuple[str, ...] = (),

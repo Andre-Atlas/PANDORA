@@ -17,6 +17,7 @@ from pandora_api.adaptadores.http.rotas import (
     privacidade,
     raio_x,
     sistema,
+    transicao,
     trilha,
 )
 
@@ -43,6 +44,7 @@ TAGS = [
     {"name": "dividas", "description": "Mapa de dívidas, score, plano e dossiê (#65, #71, #72)."},
     {"name": "previsao", "description": "Previsão de caixa e orçamento pelo piso de renda (#84)."},
     {"name": "protecao", "description": "Apostas, lançamentos atípicos, travas e conferência de documentos."},
+    {"name": "transicao", "description": "Saída do emprego: rescisão, FGTS, fôlego sem salário e decisões."},
     {"name": "perfil", "description": "Respostas da abertura e metas."},
     {"name": "apoio", "description": "Diário de humor (RF15), contato de confiança e Painel do Casal (RF16)."},
     {"name": "reserva", "description": "Reserva de emergência e perfil de investidor, educativos."},
@@ -79,6 +81,7 @@ def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan
         dividas.router,
         diagnostico.previsao,
         diagnostico.protecao,
+        transicao.router,
         pessoa.travas,
         apoio.contatos,
         apoio.diario,

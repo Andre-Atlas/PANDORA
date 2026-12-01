@@ -11,6 +11,7 @@ from pandora_api.dominio.apostas import ResumoDeApostas
 from pandora_api.dominio.cartao import SimulacaoDoMinimo
 from pandora_api.dominio.conversa import ContextoDaPessoa, SimulacaoPedida
 from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
+from pandora_api.dominio.folego import Folego
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SERIE_CDI, SERIE_SELIC
 from pandora_api.dominio.troca import Troca
@@ -59,7 +60,26 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
         corpo["minimo"] = _minimo(contexto.minimo)
     if contexto.minimo_sem_valor:
         corpo["minimo_sem_valor"] = True
+    if contexto.folego is not None:
+        corpo["folego"] = _folego(contexto.folego)
+    if contexto.folego_sem_dados:
+        corpo["folego_sem_dados"] = True
     return corpo
+
+
+def _folego(f: Folego) -> dict:
+    s = f.situacao
+    return {
+        "caixa": _reais(s.caixa_centavos),
+        "essencial": _reais(s.essencial_centavos),
+        "parcela_do_seguro": _reais(s.parcela_do_seguro_centavos),
+        "parcelas_do_seguro": s.parcelas_do_seguro,
+        "meses": float(f.meses),
+        "passa_do_teto": f.passa_do_teto,
+        "reavaliar_no_mes": f.reavaliar_no_mes,
+        "sai_antes": _reais(f.sai_do_guardado_antes_centavos),
+        "sai_depois": _reais(f.sai_do_guardado_depois_centavos),
+    }
 
 
 def _minimo(m: SimulacaoDoMinimo) -> dict:

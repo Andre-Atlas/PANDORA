@@ -53,6 +53,13 @@ FONTE = Citacao(
 )
 
 
+class LeitorDeDocumentoFalso:
+    """O "PDF" de teste é o cabeçalho seguido do texto."""
+
+    def texto(self, conteudo: bytes) -> str:
+        return conteudo.removeprefix(b"%PDF-teste\n").decode("utf-8")
+
+
 class AssistenteFalso:
     """Registra as chamadas e devolve a resposta combinada, ou falha como o serviço fora do ar."""
 
@@ -175,7 +182,9 @@ def lojas() -> ConsultaFalsa:
 @pytest.fixture
 def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas, lojas) -> Conteiner:
     usuarios, sessoes, consentimentos, extratos, transacoes, conexoes, *dos_motores, vinculos, avisos, diario = repos
-    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
+    financeiro = Financeiro(
+        extratos, transacoes, LeitorPandora(), ClassificadorFalso(), LeitorDeDocumentoFalso(), ocr, agendador
+    )
     return montar(
         usuarios,
         sessoes,

@@ -125,6 +125,12 @@ _RE_DEMISSAO = re.compile(
     r"perdi\s+(?:o|meu)\s+emprego|desempregad[oa])\b"
 )
 _RE_COM_JUSTA_CAUSA = re.compile(r"\b(?:por|com)\s+justa\s+causa\b")
+# "Por que não consigo sacar o FGTS?" de quem acabou de sair do emprego, sem citar a modalidade.
+_RE_FGTS_PRESO = re.compile(
+    r"\bnao\s+(?:\w+\s+){0,3}sacar\b[^.?!]{0,30}?\bfgts\b|"
+    r"\bfgts\b[^.?!]{0,40}?\b(?:bloquead[oa]|retid[oa]|pres[oa])\b"
+)
+_RE_ACERTO = re.compile(r"\b(?:me\s+pagaram|rescisao|acerto|trct|verbas\s+rescisorias)\b")
 
 
 # Confiança numa loja antes de comprar. Quem já pagou segue para o Guardião, com o pedido de devolução.
@@ -198,10 +204,11 @@ def _sobre_uso_da_conta_em_casa(pergunta: str) -> bool:
 
 def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
     # a demissão e o saque-aniversário costumam vir em frases diferentes
-    return bool(
-        _RE_SAQUE_ANIVERSARIO.search(pergunta) and _RE_DEMISSAO.search(pergunta)
-        and not _RE_COM_JUSTA_CAUSA.search(pergunta)
-    )
+    if _RE_COM_JUSTA_CAUSA.search(pergunta):
+        return False
+    if _RE_SAQUE_ANIVERSARIO.search(pergunta) and _RE_DEMISSAO.search(pergunta):
+        return True
+    return bool(_RE_FGTS_PRESO.search(pergunta) and (_RE_ACERTO.search(pergunta) or _RE_DEMISSAO.search(pergunta)))
 
 
 def _sobre_confianca_em_loja(pergunta: str) -> bool:
@@ -315,6 +322,11 @@ _TEMAS = (
             (("lei-8036", "§ 1º Caso o titular solicite novas alterações"),),
         ),
         Paragrafo("Confira no extrato do FGTS quanto do seu saldo está comprometido com antecipação."),
+        Paragrafo(
+            "Para saber se o acerto veio certo, abra Início e depois “Saí do emprego”: envie o termo de rescisão e "
+            "o extrato do FGTS em PDF. A tela refaz o aviso prévio, o 13º, as férias e a multa e mostra cada "
+            "diferença com a lei."
+        ),
     )),
     _Tema(_sobre_confianca_em_loja, (
         Paragrafo(

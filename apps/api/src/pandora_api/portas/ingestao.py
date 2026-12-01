@@ -25,6 +25,15 @@ class LeitorExtrato(Protocol):
         ...
 
 
+class LeitorDeDocumento(Protocol):
+    def texto(self, conteudo: bytes) -> str:
+        """O texto de um PDF que não é extrato. Quem chama não guarda nem registra o que veio.
+
+        Levanta `ArquivoIlegivel` ou `PrecisaDeOcr`.
+        """
+        ...
+
+
 class LeitorOcr(Protocol):
     def ler(self, conteudo: bytes) -> LeituraExtrato:
         """Lê um PDF escaneado. Demora minutos: não chamar dentro da requisição.

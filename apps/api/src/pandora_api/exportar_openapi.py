@@ -38,7 +38,7 @@ class _SemAssistente:
 
 
 class _SemIngestao:
-    """Leitor e classificador não aparecem no contrato: nada aqui é chamado."""
+    """Leitores e classificador não aparecem no contrato: nada aqui é chamado."""
 
 
 class _SemMotor:
@@ -60,7 +60,7 @@ def gerar() -> str:
         timedelta(hours=1),
         _SemAssistente(),
         _SemTrilha(),
-        Financeiro(ExtratosEmMemoria(), TransacoesEmMemoria(), _SemIngestao(), _SemIngestao()),
+        Financeiro(ExtratosEmMemoria(), TransacoesEmMemoria(), _SemIngestao(), _SemIngestao(), _SemIngestao()),
         Agregador(ConexoesEmMemoria()),
         Motores(
             DividasEmMemoria(),

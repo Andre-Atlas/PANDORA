@@ -263,6 +263,23 @@ def test_saque_aniversario_na_demissao_diz_o_que_nao_sai_e_o_que_sai():
 @pytest.mark.parametrize(
     "pergunta",
     [
+        "Me pagaram tudo certo? E por que não consigo sacar o FGTS?",
+        "Saiu a rescisão, mas o FGTS está bloqueado. Por quê?",
+        "Fui demitida e não consigo sacar meu FGTS",
+    ],
+)
+def test_fgts_preso_depois_da_saida_explica_a_regra_e_aponta_a_conferencia(pergunta):
+    r = resposta_revisada(_acervo(FGTS), pergunta)
+    assert r is not None and not r.abstencao
+    assert "saque-aniversário" in r.texto and "Saí do emprego" in r.texto
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Posso usar o FGTS bloqueado como garantia?",
+        "Não consigo sacar o FGTS inativo de um emprego antigo",
+        "Fui demitido por justa causa e não consigo sacar o FGTS",
         "Como funciona o saque-aniversário?",
         "Fui demitida sem justa causa, posso sacar o FGTS?",
         "Estou no saque aniversário e fui demitido por justa causa. E agora?",

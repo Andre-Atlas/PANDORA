@@ -59,7 +59,7 @@ export function PortaoPin({ children }: { children: ReactNode }) {
   return (
     <>
       {abriu ? (
-        <div className="app-trava" hidden={trancado || coberto}>
+        <div className="app-portao" hidden={trancado || coberto}>
           {children}
         </div>
       ) : null}

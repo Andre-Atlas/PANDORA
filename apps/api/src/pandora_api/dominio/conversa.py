@@ -9,6 +9,7 @@ from pandora_api.dominio.apostas import ResumoDeApostas
 from pandora_api.dominio.cartao import SimulacaoDoMinimo
 from pandora_api.dominio.divida import DividaAnalisada, Serie
 from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
+from pandora_api.dominio.folego import Folego
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SimulacaoDeReserva, degraus
@@ -93,6 +94,9 @@ class ContextoDaPessoa:
     minimo: SimulacaoDoMinimo | None = None
     """O que acontece pagando só o mínimo, com os valores que a própria mensagem traz."""
     minimo_sem_valor: bool = False
+    folego: Folego | None = None
+    folego_sem_dados: bool = False
+    """Perguntou quanto tempo o dinheiro dura e falta saber quanto há ou quanto custa o mês."""
     """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
 
     @property

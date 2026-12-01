@@ -31,9 +31,15 @@ from pandora_api.aplicacao.pessoa import (
 )
 from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
+from pandora_api.aplicacao.transicao import Transicao
 from pandora_api.aplicacao.trilha import Trilha
 from pandora_api.portas.assistente import AssistenteElpis
-from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr
+from pandora_api.portas.ingestao import (
+    ClassificadorTransacoes,
+    LeitorDeDocumento,
+    LeitorExtrato,
+    LeitorOcr,
+)
 from pandora_api.portas.motores import (
     ConsultaDeLoja,
     DetectorDeAnomalias,
@@ -88,6 +94,7 @@ class Conteiner:
     diario: Diario
     casal: PainelDoCasal
     loja: VerificadorDeLoja
+    transicao: Transicao
     relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
@@ -101,6 +108,7 @@ class Financeiro:
     transacoes: RepositorioTransacoes
     leitor: LeitorExtrato
     classificador: ClassificadorTransacoes
+    documentos: LeitorDeDocumento
     ocr: LeitorOcr | None = None
     agendador: Agendador | None = None
 
@@ -257,6 +265,7 @@ def montar(
         ),
         casal=PainelDoCasal(apoio.casais, metas, diagnostico, casos_consentimento, relogio),
         loja=VerificadorDeLoja(motores.lojas, assistente, relogio),
+        transicao=Transicao(financeiro.documentos, diagnostico, casos_consentimento),
         relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

@@ -1,7 +1,8 @@
 """Textos fixos dos temas em que o modelo não escreve.
 
 Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto, o
-relato de golpe e a simulação, a troca de dívida e o pagamento mínimo pedidos na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
+relato de golpe, a decisão grande depois da saída do emprego e a simulação, a troca de dívida, o pagamento mínimo
+e o fôlego sem salário pedidos na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
 trecho, o parágrafo fica de fora. Os números vêm da própria pergunta ou de quem chamou, que os calculou
 (RNF03). Os textos estão reunidos em docs/entregas/07-escopo-completo/textos-legais-para-revisao.md.
 """
@@ -11,6 +12,7 @@ import re
 
 from pandora_rag.agents.models import (
     EstadoMultiagente,
+    FolegoContexto,
     MinimoContexto,
     SimulacaoContexto,
     TaxaReferencia,
@@ -452,6 +454,125 @@ def minimo(m: MinimoContexto) -> tuple[Secao, str]:
     return ("SE PAGAR SÓ O MÍNIMO", tuple(paragrafos)), resumo
 
 
+# --- Fôlego sem salário ------------------------------------------------------------------------------
+
+_TITULO_DO_FOLEGO = "QUANTO TEMPO O DINHEIRO DURA"
+_FOLEGO_SEM_DADOS: Secao = (
+    _TITULO_DO_FOLEGO,
+    (
+        Paragrafo(
+            "Para fazer a conta, preciso de quanto você tem disponível hoje e de quanto custa um mês das despesas "
+            "essenciais.",
+            essencial=False,
+        ),
+        Paragrafo(
+            "Abra Início, depois “Saí do emprego” e a aba Fôlego: preencha os dois valores e o seguro-desemprego, "
+            "se houver.",
+            essencial=False,
+        ),
+    ),
+)
+
+
+def folego(f: FolegoContexto) -> tuple[Secao, str]:
+    """O prazo calculado pela API, com o que entrou na conta, e a versão falada."""
+    com_seguro = bool(f.parcelas_do_seguro and f.parcela_do_seguro)
+    partes = f"Com {_reais(f.caixa)} disponíveis e despesas essenciais de {_reais(f.essencial)} por mês"
+    if com_seguro:
+        parcelas = "parcela" if f.parcelas_do_seguro == 1 else "parcelas"
+        partes += (
+            f", mais {f.parcelas_do_seguro} {parcelas} de {_reais(f.parcela_do_seguro)} do seguro-desemprego"
+        )
+    if f.passa_do_teto:
+        prazo = "mais de 10 anos"
+    else:
+        prazo = f"cerca de {_numero(f.meses, 0 if f.meses == int(f.meses) else 1)} {'mês' if f.meses <= 1 else 'meses'}"
+    linhas = [f"{partes}, o dinheiro dura {prazo}, sem nenhum corte e sem contar rendimento."]
+    if com_seguro:
+        linhas.append(
+            f"Enquanto o seguro entra, saem {_reais(f.sai_antes)} por mês do que está guardado. Depois dele, "
+            f"{_reais(f.sai_depois)}."
+        )
+    if f.reavaliar_no_mes:
+        linhas.append(
+            f"Marque o mês {f.reavaliar_no_mes} para rever o plano: é o primeiro sem o seguro-desemprego."
+        )
+    if not com_seguro:
+        linhas.append("Não contei seguro-desemprego. Se você for receber, informe as parcelas na tela.")
+    linhas.append(
+        "Os valores vieram do seu perfil e do seu extrato: confira. Em Início, “Saí do emprego”, aba Fôlego, dá "
+        "para corrigir e testar cortes."
+    )
+    resumo = f"O seu dinheiro dura {prazo}, sem nenhum corte."
+    return (_TITULO_DO_FOLEGO, tuple(Paragrafo(linha, essencial=False) for linha in linhas)), resumo
+
+
+# --- Decisões grandes depois da saída ----------------------------------------------------------------
+
+_OPCOES_DE_DECISAO = {
+    "amortizar": re.compile(
+        r"\b(?:amortiz\w+|abater|abato|quitar|quito)\b[^.?!]{0,50}?\b(?:financiamento|apartamento|casa|imovel)\b|"
+        r"\b(?:financiamento|apartamento)\b[^.?!]{0,40}?\b(?:amortiz\w+|abater|quitar)\b"
+    ),
+    "previdencia": re.compile(r"\bprevidencia\b(?!\s+social)"),
+    "negocio": re.compile(
+        r"\bfranquia\b(?!\s+d[eo]s?\s+(?:seguro|carro|dados|internet|bagagem))|"
+        r"\b(?:abr(?:ir|o)|mont(?:ar|o)|(?:entr(?:ar|o)|investir|invisto)\s+(?:em|num|no))\s+"
+        r"(?:um\s+|uma\s+|meu\s+)?(?:proprio\s+)?(?:negocio|sociedade|empresa|loja)\b"
+    ),
+}
+_RE_ESCOLHA = re.compile(r"\b(?:melhor|devo|vale\s+a\s+pena|compensa|ou)\b")
+_RE_PEDE_OPINIAO = re.compile(r"\b(?:melhor|devo|vale\s+a\s+pena|compensa)\b")
+_RE_DINHEIRO_DA_SAIDA = re.compile(
+    r"\b(?:rescisao|rescisorias?|multa\s+(?:do\s+fgts|dos?\s+40|rescisoria)|indenizacao|"
+    r"dinheiro\s+da\s+(?:demissao|saida))\b"
+)
+
+
+def comparacao_de_decisoes(consulta: str) -> Secao | None:
+    """Como comparar o que fazer com um dinheiro grande, sem apontar uma saída. None fora desse caso."""
+    norm = _normalizar_texto(consulta)
+    opcoes = {nome for nome, padrao in _OPCOES_DE_DECISAO.items() if padrao.search(norm)}
+    entre_opcoes = len(opcoes) >= 2 and _RE_ESCOLHA.search(norm)
+    com_o_acerto = opcoes and _RE_DINHEIRO_DA_SAIDA.search(norm) and _RE_PEDE_OPINIAO.search(norm)
+    if not (entre_opcoes or com_o_acerto):
+        return None
+    linhas = [
+        (
+            "Primeiro, garanta o dinheiro do tempo sem salário. O que vira parcela antecipada, plano com carência "
+            "ou negócio pode não voltar quando você precisar."
+        ),
+        (
+            "Faça as mesmas perguntas para cada opção: quanto do seu dinheiro vai nela? Quando ele volta? Dá para "
+            "perder? Quais são as taxas? Com quantos meses de fôlego você fica?"
+        ),
+    ]
+    if "amortizar" in opcoes:
+        linhas.append(
+            "Abater o financiamento diminui a parcela ou o prazo, mas o dinheiro entregue ao banco não paga o "
+            "mercado do mês. Em geral, é decisão para depois de voltar a ter renda. Peça as contas por escrito."
+        )
+    if "previdencia" in opcoes:
+        linhas.append(
+            "Na previdência, peça por escrito a carência para resgatar, as taxas de administração e de "
+            "carregamento e o imposto cobrado se tirar antes."
+        )
+    if "negocio" in opcoes:
+        linhas.append(
+            "No negócio, faça a conta supondo que o dinheiro não volta. Se for franquia, peça a Circular de Oferta "
+            "de Franquia, fale com quem já tem uma unidade e leia com calma antes de pagar qualquer valor."
+        )
+    linhas.append(
+        "Uma regra que protege: nenhuma decisão acima de R$ 5.000,00 nos primeiros 60 dias depois da saída. "
+        "Oferta que vence em poucos dias é motivo para parar."
+    )
+    linhas.append(
+        "No PANDORA, em Início, abra “Saí do emprego” e a aba Decisões: as opções passam pela mesma conta, com os "
+        "seus números."
+    )
+    return ("COMPARE ANTES DE DECIDIR", tuple(Paragrafo(linha, essencial=False) for linha in linhas))
+
+
 # --- Montagem ----------------------------------------------------------------------------------------
 
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
@@ -507,7 +628,17 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
             secoes.append(secao)
         elif estado.contexto and estado.contexto.minimo_sem_valor:
             secoes.append(_MINIMO_SEM_VALOR)
-        if detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
+        if estado.contexto and estado.contexto.folego:
+            secao, resumo = folego(estado.contexto.folego)
+            secoes.append(secao)
+        elif estado.contexto and estado.contexto.folego_sem_dados:
+            secoes.append(_FOLEGO_SEM_DADOS)
+        decisao = comparacao_de_decisoes(consulta)
+        if decisao:
+            secoes.append(decisao)
+            resumo = "Compare as opções com as mesmas perguntas e garanta primeiro o dinheiro do tempo sem salário."
+        # Os critérios acompanham a decisão: o dinheiro que espera precisa de um lugar com resgate rápido.
+        if decisao or detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
             secoes.append(_CRITERIOS_DE_INVESTIMENTO)
     if not secoes:
         return [], [], ""

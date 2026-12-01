@@ -14,6 +14,7 @@ from pandora_api.dominio.calendario import TipoDeMudanca
 from pandora_api.dominio.casal import MAXIMO_DE_METAS, SituacaoDoPainel
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
+from pandora_api.dominio.decisoes import TipoDeDecisao
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.espera import Decisao, SituacaoDaEspera, TipoDeEspera
 from pandora_api.dominio.extrato import StatusExtrato
@@ -23,6 +24,7 @@ from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Envelope, Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
 from pandora_api.dominio.repasse import TipoReferencia
+from pandora_api.dominio.rescisao import CausaDaSaida, SituacaoDoItem
 from pandora_api.dominio.reserva import Classe
 from pandora_api.dominio.score import Componente
 from pandora_api.dominio.suitability import PerfilDeInvestidor
@@ -831,6 +833,151 @@ class MinimoSaida(Esquema):
     teto_dos_juros_centavos: int = Field(description="Lei 14.690/2023: juros não passam do valor no rotativo.")
     maximo_total_centavos: int
     meses_ate_o_teto: int | None
+    calculo: Calculo
+
+
+# --- A saída do emprego (RF08, RF13, RF14) ----------------------------------
+
+_Centavos = Annotated[int, Field(ge=0, le=100_000_000_00)]
+_CentavosPositivos = Annotated[int, Field(gt=0, le=100_000_000_00)]
+
+
+class ItemDaRescisaoSaida(Esquema):
+    codigo: str
+    titulo: str
+    situacao: SituacaoDoItem
+    no_documento_centavos: int | None
+    esperado_centavos: int | None = Field(description="O que dá para calcular do salário e das datas.")
+    explicacao: str
+    base_legal: str
+    link: str
+
+
+class ParagrafoSaida(Esquema):
+    texto: str
+    base_legal: str
+    link: str
+
+
+class FgtsDaRescisaoSaida(Esquema):
+    saque_aniversario: bool | None
+    saldo_centavos: int | None
+    alienado_centavos: int | None = Field(description="Comprometido com a antecipação do saque-aniversário.")
+    livre_centavos: int | None = Field(description="Saldo menos o comprometido. Continua na conta.")
+    multa_centavos: int | None
+    volta_valeria_em: date | None = Field(description="Quando valeria a volta ao saque-rescisão pedida neste mês.")
+    paragrafos: list[ParagrafoSaida]
+
+
+class ConferenciaDaRescisaoSaida(Esquema):
+    causa: CausaDaSaida
+    salario_centavos: int | None
+    admissao: date | None
+    afastamento: date | None
+    anos_completos: int | None
+    aviso_dias: int | None
+    contrato_ate: date | None
+    itens: list[ItemDaRescisaoSaida]
+    a_menor_centavos: int = Field(description="Soma do que aparece abaixo do esperado.")
+    recebe_centavos: int | None = Field(description="Líquido da rescisão mais a multa do FGTS.")
+    fgts: FgtsDaRescisaoSaida | None
+    avisos: list[str]
+    calculo: Calculo
+
+
+class SeguroNoExtratoSaida(Esquema):
+    parcela_centavos: int
+    recebidas: int
+    total: int | None
+    restantes: int | None
+    ultima: date
+
+
+class DadosDaTransicaoSaida(Esquema):
+    caixa_centavos: int | None = Field(description="Saldo mais reserva informados no perfil.")
+    essencial_centavos: int | None
+    seguro: SeguroNoExtratoSaida | None
+
+
+class SituacaoDoCaixaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    caixa_centavos: _Centavos
+    essencial_centavos: _CentavosPositivos
+    parcela_do_seguro_centavos: _Centavos = 0
+    parcelas_do_seguro: int = Field(0, ge=0, le=12, description="As que ainda vão entrar.")
+
+
+class AjusteEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    descricao: str = Field(min_length=1, max_length=80)
+    economia_centavos: _CentavosPositivos
+
+
+class FolegoEntrada(SituacaoDoCaixaEntrada):
+    ajustes: list[AjusteEntrada] = Field(default_factory=list, max_length=12)
+
+
+class MesDoFolegoSaida(Esquema):
+    numero: int
+    entra_centavos: int
+    sai_centavos: int
+    sobra_no_fim_centavos: int
+
+
+class FolegoSaida(Esquema):
+    meses: Decimal = Field(description="Sem cortes.")
+    meses_com_ajustes: Decimal | None
+    essencial_com_ajustes_centavos: int
+    passa_do_teto: bool = Field(description="O dinheiro dura 10 anos ou mais.")
+    reavaliar_no_mes: int | None = Field(description="Primeiro mês sem seguro-desemprego.")
+    sai_do_guardado_antes_centavos: int
+    sai_do_guardado_depois_centavos: int
+    linha: list[MesDoFolegoSaida]
+    calculo: Calculo
+
+
+class OpcaoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    tipo: TipoDeDecisao
+    descricao: str = Field(max_length=80)
+    valor_centavos: _CentavosPositivos
+    carencia_meses: int | None = Field(None, ge=1, le=600)
+    reducao_na_parcela_centavos: _CentavosPositivos | None = Field(None, description="Informada pelo banco.")
+    juros_ao_mes_pct: Decimal | None = Field(None, ge=0, le=30, description="Do contrato, para estimar a redução.")
+    parcelas_restantes: int | None = Field(None, ge=1, le=600)
+    prazo_da_oferta: date | None = None
+
+
+class DecisoesEntrada(SituacaoDoCaixaEntrada):
+    opcoes: list[OpcaoEntrada] = Field(min_length=1, max_length=6)
+    saida: date | None = Field(None, description="Quando saiu do emprego, para a regra dos 60 dias.")
+
+
+class LinhaDaMatrizSaida(Esquema):
+    tipo: TipoDeDecisao
+    descricao: str
+    valor_centavos: int
+    percentual_do_caixa: Decimal
+    liquidez: str
+    risco: str
+    meses_depois: Decimal
+    reducao_na_parcela_centavos: int | None
+    reducao_estimada: bool
+    pede_espera: bool
+    alertas: list[str]
+    perguntas: list[str]
+
+
+class MatrizSaida(Esquema):
+    meses_hoje: Decimal
+    linhas: list[LinhaDaMatrizSaida] = Field(description="Na ordem enviada: nenhuma é apontada como melhor.")
+    espera_ate: date | None
+    principio: str
+    sem_indicacao: str
+    criterios_para_guardar: str
     calculo: Calculo
 
 

@@ -12,6 +12,7 @@ from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
 from pandora_api.adaptadores.http.app import criar_app
 from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.classificador import ClassificadorLightGBM
+from pandora_api.adaptadores.ingestao.documento import LeitorDePdf
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.ingestao.ocr_http import OcrHttp
 from pandora_api.adaptadores.lojas.publicas import ConsultaPublicaHttp
@@ -81,6 +82,7 @@ def criar_app_padrao():
             TransacoesPostgres(banco),
             LeitorPandora(),
             ClassificadorLightGBM.carregar(config.caminho_modelo),
+            LeitorDePdf(),
             OcrHttp(config.url_rag),
             agendador,
         ),
