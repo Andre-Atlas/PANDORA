@@ -101,6 +101,20 @@ describe("Início", () => {
     expect(autorizacao).toBe("Bearer token-de-teste");
   });
 
+  it("em mês sem gasto essencial, explica o que falta em vez de mostrar R$ 0,00 protegido", async () => {
+    apiComMes(TRANSACOES, {
+      "GET /raio-x": () =>
+        json({ ...RAIO_X, minimo_existencial_centavos: 0, folga_centavos: RAIO_X.renda_centavos, gastos: [] }),
+    });
+    await renderizar();
+
+    expect(await screen.findByText("Ainda sem gasto essencial em outubro de 2026")).toBeInTheDocument();
+    expect(screen.getByText(/ainda não dá para dizer quanto é folga/)).toBeInTheDocument();
+    expect(screen.queryByText("Protegido em outubro de 2026")).not.toBeInTheDocument();
+    expect(screen.queryByText("Folga real")).not.toBeInTheDocument();
+    expect(screen.queryByText(/R\$\s0,00/)).not.toBeInTheDocument();
+  });
+
   it("sem transações, pede o primeiro extrato e mostra o Raio-X depois do envio", async () => {
     let transacoes: typeof TRANSACOES = [];
     const api = apiComMes(undefined, {

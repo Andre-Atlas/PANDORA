@@ -80,7 +80,7 @@ export function Inicio() {
   return (
     <>
       <CabecalhoMito titulo="Olá">
-        {raioX ? (
+        {raioX && raioX.minimo_existencial_centavos > 0 ? (
           <>
             <p className="pd-mito-sub" style={{ fontWeight: 700 }}>
               Protegido em {nomeDoMes(raioX.mes)}
@@ -88,6 +88,16 @@ export function Inicio() {
             <p className="pd-valor-xl">{reais(raioX.minimo_existencial_centavos)}</p>
             <p className="pd-mito-sub">
               Seu mínimo existencial: aluguel, mercado, contas e transporte. Nenhum plano mexe nesse valor.
+            </p>
+          </>
+        ) : raioX ? (
+          // Mês que acabou de começar: um "R$ 0,00 protegido" diria que não há nada a proteger.
+          <>
+            <p className="pd-mito-sub" style={{ fontWeight: 700 }}>
+              Ainda sem gasto essencial em {nomeDoMes(raioX.mes)}
+            </p>
+            <p className="pd-mito-sub">
+              O seu mínimo existencial aparece aqui quando aluguel, mercado, contas ou transporte entrarem no extrato.
             </p>
           </>
         ) : (
@@ -176,36 +186,43 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
   const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
   const protegido = raioX.minimo_existencial_centavos;
   const folga = raioX.folga_centavos;
-  const temValores = protegido > 0 || folga > 0;
 
   return (
     <Cartao sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`} titulo={`Renda de ${reais(raioX.renda_centavos)}`}>
       <SeloCalculado />
-      {temValores ? (
-        <Trilho
-          partes={[
-            { valor: protegido / 100, tom: "ok" },
-            { valor: Math.max(folga, 0) / 100, tom: "vaso" },
-          ]}
-          rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de folga real`}
-        />
-      ) : null}
-      <div className="pd-legenda">
-        <div className="pd-legenda-item">
-          <span className="pd-apoio">
-            <i className="pd-legenda-marca pd-tom-ok" />
-            Protegido
-          </span>
-          <strong className="pd-num">{reais(protegido)}</strong>
-        </div>
-        <div className="pd-legenda-item">
-          <span className="pd-apoio">
-            <i className="pd-legenda-marca pd-tom-vaso" />
-            Folga real
-          </span>
-          <strong className="pd-num">{reais(folga)}</strong>
-        </div>
-      </div>
+      {protegido > 0 ? (
+        <>
+          <Trilho
+            partes={[
+              { valor: protegido / 100, tom: "ok" },
+              { valor: Math.max(folga, 0) / 100, tom: "vaso" },
+            ]}
+            rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de folga real`}
+          />
+          <div className="pd-legenda">
+            <div className="pd-legenda-item">
+              <span className="pd-apoio">
+                <i className="pd-legenda-marca pd-tom-ok" />
+                Protegido
+              </span>
+              <strong className="pd-num">{reais(protegido)}</strong>
+            </div>
+            <div className="pd-legenda-item">
+              <span className="pd-apoio">
+                <i className="pd-legenda-marca pd-tom-vaso" />
+                Folga real
+              </span>
+              <strong className="pd-num">{reais(folga)}</strong>
+            </div>
+          </div>
+        </>
+      ) : (
+        // Sem o essencial, a "folga" seria a renda inteira, e parte dela já tem destino.
+        <p className="pd-apoio">
+          Nenhum gasto essencial identificado neste mês, então ainda não dá para dizer quanto é folga. Se algum já está
+          na lista, corrija a categoria.
+        </p>
+      )}
       {folga < 0 ? (
         <p className="pd-apoio">
           O essencial passou da renda em {reais(-folga)}. Não é falha sua: é o ponto de partida do plano.
