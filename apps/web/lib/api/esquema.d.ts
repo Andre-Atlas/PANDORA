@@ -3001,6 +3001,13 @@ export interface components {
             por_ano_centavos: number;
             /** Por Dia No Vermelho Centavos */
             por_dia_no_vermelho_centavos: number;
+            /**
+             * Iof No Periodo Centavos
+             * @description Estimativa do IOF do período (Decreto 6.306/2007).
+             */
+            iof_no_periodo_centavos: number;
+            /** Iof Por Ano Centavos */
+            iof_por_ano_centavos: number;
         };
         /** CustosDoCuidadoSaida */
         CustosDoCuidadoSaida: {
@@ -4824,7 +4831,7 @@ export interface components {
             dias_no_vermelho: number;
             taxa: components["schemas"]["TaxaDoChequeSaida"] | null;
             media_bcb: components["schemas"]["TaxaDoChequeSaida"] | null;
-            /** @description Estimativa dos juros, sem o IOF. */
+            /** @description Estimativa dos juros; o IOF vem em campos próprios. */
             custo: components["schemas"]["CustoDoVermelhoSaida"] | null;
             /** Custo Na Media Por Ano Centavos */
             custo_na_media_por_ano_centavos: number | null;

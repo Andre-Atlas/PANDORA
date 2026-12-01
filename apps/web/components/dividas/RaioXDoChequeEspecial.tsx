@@ -23,7 +23,8 @@ export function frasesDoCheque(a: RaioXDoCheque): string[] {
   const custo = a.custo
     ? a.custo.por_ano_centavos > 0
       ? `Os juros custam cerca de ${reais(a.custo.por_ano_centavos)} por ano, ` +
-        `${reais(a.custo.por_mes_centavos)} por mês, sem o IOF.`
+        `${reais(a.custo.por_mes_centavos)} por mês, e o IOF soma cerca de ${reais(a.custo.iof_por_ano_centavos)} ` +
+        "por ano (estimativa)."
       : "No período, a conta não pagou juros do limite."
     : "";
   const cobrado = a.cobrado_no_extrato_centavos

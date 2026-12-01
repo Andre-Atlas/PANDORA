@@ -590,6 +590,8 @@ class CustoDoVermelhoSaida(Esquema):
     por_mes_centavos: int
     por_ano_centavos: int
     por_dia_no_vermelho_centavos: int
+    iof_no_periodo_centavos: int = Field(description="Estimativa do IOF do período (Decreto 6.306/2007).")
+    iof_por_ano_centavos: int
 
 
 class RaioXDoChequeSaida(Esquema):
@@ -601,7 +603,7 @@ class RaioXDoChequeSaida(Esquema):
     dias_no_vermelho: int
     taxa: TaxaDoChequeSaida | None
     media_bcb: TaxaDoChequeSaida | None
-    custo: CustoDoVermelhoSaida | None = Field(description="Estimativa dos juros, sem o IOF.")
+    custo: CustoDoVermelhoSaida | None = Field(description="Estimativa dos juros; o IOF vem em campos próprios.")
     custo_na_media_por_ano_centavos: int | None
     teto_mensal_percentual: Decimal = Field(description="Resolução CMN 4.765/2019.")
     acima_do_teto: bool

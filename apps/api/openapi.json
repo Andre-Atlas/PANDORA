@@ -10355,6 +10355,15 @@
           "por_dia_no_vermelho_centavos": {
             "type": "integer",
             "title": "Por Dia No Vermelho Centavos"
+          },
+          "iof_no_periodo_centavos": {
+            "type": "integer",
+            "title": "Iof No Periodo Centavos",
+            "description": "Estimativa do IOF do período (Decreto 6.306/2007)."
+          },
+          "iof_por_ano_centavos": {
+            "type": "integer",
+            "title": "Iof Por Ano Centavos"
           }
         },
         "type": "object",
@@ -10362,7 +10371,9 @@
           "no_periodo_centavos",
           "por_mes_centavos",
           "por_ano_centavos",
-          "por_dia_no_vermelho_centavos"
+          "por_dia_no_vermelho_centavos",
+          "iof_no_periodo_centavos",
+          "iof_por_ano_centavos"
         ],
         "title": "CustoDoVermelhoSaida"
       },
@@ -15032,7 +15043,7 @@
                 "type": "null"
               }
             ],
-            "description": "Estimativa dos juros, sem o IOF."
+            "description": "Estimativa dos juros; o IOF vem em campos próprios."
           },
           "custo_na_media_por_ano_centavos": {
             "anyOf": [
