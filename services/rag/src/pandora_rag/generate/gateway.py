@@ -18,6 +18,11 @@ from pandora_rag.config import OLLAMA_URL, ROOT
 from pandora_rag.generate.pii import mascarar
 
 
+# Trocar o tamanho do contexto recarrega o modelo, e o padrão do Ollama o descarrega após 5 minutos parado.
+NUM_CTX = 8192
+MANTER_CARREGADO = "30m"
+
+
 class OrcamentoExcedido(RuntimeError):
     pass
 
@@ -91,13 +96,36 @@ class Gateway:
                 f.write(json.dumps({"chave": chave, **{k: v for k, v in r.__dict__.items() if k != "texto"}}, ensure_ascii=False) + "\n")
         return r
 
+    def aquecer(self, chave: str, sistema: str, usuario: str, so_se_carregado: bool = False) -> bool:
+        """Deixa o modelo local carregado e com o começo do prompt já lido, sem produzir resposta.
+
+        A chamada seguinte que começar igual reaproveita a leitura. Modelo externo não é aquecido.
+        Com `so_se_carregado`, nunca carrega: carregar este modelo pode expulsar da memória o que lê imagens,
+        e a próxima imagem passaria a esperar a volta dele.
+        """
+        m = self.config["modelos"][chave]
+        if m["provedor"] != "ollama" or (so_se_carregado and not self._carregado(m["id"])):
+            return False
+        self._ollama(m, sistema, usuario, max_tokens=1)
+        return True
+
+    def _carregado(self, modelo: str) -> bool:
+        """Na dúvida, falso: o adiantamento é dispensável."""
+        try:
+            resposta = httpx.get(f"{OLLAMA_URL}/api/ps", timeout=2)
+            resposta.raise_for_status()
+            return any(x.get("name") == modelo for x in resposta.json().get("models", []))
+        except (httpx.HTTPError, ValueError):
+            return False
+
     def _ollama(self, m: dict, sistema: str, usuario: str, max_tokens: int, json_modo: bool = False) -> tuple[str, int, int]:
         resp = httpx.post(
             f"{OLLAMA_URL}/api/chat",
             json={
                 "model": m["id"], "stream": False, **({"format": "json"} if json_modo else {}),
+                "keep_alive": MANTER_CARREGADO,
                 "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
-                "options": {"temperature": 0, "seed": 7, "num_ctx": 8192, "num_predict": max_tokens},
+                "options": {"temperature": 0, "seed": 7, "num_ctx": NUM_CTX, "num_predict": max_tokens},
             },
             timeout=600,
         )

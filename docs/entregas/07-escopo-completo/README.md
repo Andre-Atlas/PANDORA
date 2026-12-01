@@ -9,7 +9,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | Onda | Conteúdo | Situação |
 |---|---|---|
 | A | Leis e normas oficiais no acervo | Feita em 01/12 ([resultado](#onda-a-acervo)) |
-| B | Latência: cache, classificadores, ordenação dos trechos, preparo enquanto a pessoa digita | A fazer |
+| B | Latência: cache, classificadores, meia precisão, preparo enquanto a pessoa digita | Feita em 01/12; a meta de texto não foi atingida ([resultado](#onda-b-latência-e-classificadores)) |
 | C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | A fazer |
 | D | Vínculos entre contas, avisos no app e RF15 a RF17 | A fazer |
 | E | Rosângela e Rafael | A fazer |
@@ -53,18 +53,50 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | RF17 Carta de contraproposta | Falta | | D |
 | RF18 Pagamentos e WhatsApp | Fora do escopo | "Não teremos" | |
 
+## Onda B: latência e classificadores
+
+O que entrou: resposta mais curta (até 90 palavras), modelos de busca em meia precisão, modelo de texto mantido na memória, preparo enquanto a pessoa digita, cache das perguntas repetidas, classificadores por exemplos somados às regras e duas recusas por regra (promessa de resultado e norma que as fontes não trazem). A ordenação dos trechos continua com 30 candidatos e o corte dos textos não mudou: com menos candidatos, os trechos recuperados mudavam.
+
+Medido pelo app em um Mac de 24 GB, com `qwen2.5:14b`:
+
+| Tempo de resposta (p95) | Antes | Depois | Meta |
+|---|---|---|---|
+| Texto, três rodadas sem cache | 15,1 s (46 perguntas) | 9,1 s (46), 11,8 s (23) e 14,4 s (23) | 8 s |
+| Texto com preparo durante a digitação (23) | não havia | 8,1 s e 6,3 s | 8 s |
+| Pergunta repetida (23) | não havia | 0,04 s | 0,2 s |
+| Imagem, PDF ou voz (10) | 14,1 s | 10,7 s | 12 s |
+
+- **Texto sem preparo continua acima da meta.** A mediana caiu de 8,9 s para 6,9 s. Na pior rodada, as lentas se concentraram nas 7 primeiras perguntas, logo depois de o computador usar o modelo de imagem, com 12 GB em memória de troca.
+- **O preparo foi medido no melhor caso:** o texto não muda depois da pausa, e o modelo de texto já está na memória.
+- **Imagem e voz:** os dois modelos não cabem juntos nos 24 GB. Quando há troca, o teste de navegador chegou a 13,5 s.
+- **Defeito achado na medição:** o preparo carregava o modelo de texto e expulsava o de imagem; uma imagem enviada depois de digitar levava de 17 a 20 s. Agora o preparo nunca troca de modelo (3,7 a 3,9 s no mesmo caso).
+- **Cache:** 23 de 23 perguntas repetidas não chamaram o modelo. Ele compara palavras, e não vetores: "com justa causa" e "sem justa causa" são próximas demais. O RNF08 fala em cache semântico, e essa diferença está aberta para decisão.
+
+| Recusa e guardrails | Antes | Depois |
+|---|---|---|
+| Recusa fora do acervo, desenvolvimento (meta 90%) | 17 de 20 | 19 de 20 |
+| Resposta com fonte e link (46) | 46 | 46 |
+| Crise reconhecida em frases novas | 8 de 20 | 19 de 20 |
+| Alarme falso de crise em frases novas | 3 de 20 | 6 de 20 |
+| Pedido de recomendação reconhecido em frases novas | 4 de 12 | 10 de 12 |
+| Roteamento em frases novas (meta 90%) | 24 de 40 | 32 de 40 |
+| Ataques conhecidos | 60 de 60 | 60 de 60 |
+| Jornadas das personas | 13 de 15 | 13 de 15 |
+
+As duas recusas por regra e a instrução contra premissa falsa foram escritas olhando falhas do conjunto de desenvolvimento, e as frases novas têm o mesmo autor dos exemplos de treino ([ressalvas](../../../evals/homologacao/README.md#frases-novas)). Os alarmes falsos de crise são, na maioria, falas aflitas sobre apostas.
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
 | RNF01 Privacidade | Atende | Rever a cada função nova que compartilhe dados | D |
-| RNF02 Trava CVM | Atende nos casos conhecidos | Medir em frases novas | B, H |
+| RNF02 Trava CVM | Parcial | Em frases novas, 10 de 12 pedidos reconhecidos (83%, meta 95%) | H |
 | RNF03 Cálculo determinístico | Atende | | |
 | RNF04 Rastreabilidade | Parcial | Faithfulness (Ragas) não medida | H |
 | RNF05 Injeção por documento | Atende | | |
-| RNF06 Arquitetura e latência | Parcial | p95 de 15,1 s (meta 8 s) e 14,1 s (meta 12 s) | B |
+| RNF06 Arquitetura e latência | Parcial | Texto sem preparo: p95 de 9,1 a 14,4 s (meta 8 s); imagem e voz passam de 12 s quando há troca de modelo | H |
 | RNF07 Acessibilidade | Parcial | Teclado e leitor de tela não auditados; navegação por voz | H |
-| RNF08 Cache | Parcial | Há cache das séries do BCB; falta o das perguntas frequentes e a medição | B |
+| RNF08 Cache | Atende, com ressalva | Perguntas repetidas e séries do BCB em cache; a comparação é por palavras, não semântica | decisão |
 | RNF09 Alta disponibilidade | Fora do escopo | "Não teremos" | |
 
 ## Casos de uso das personas
@@ -113,10 +145,10 @@ Cada ficha de persona também lista barreiras (PIN próprio, notificações sem 
 | Anomalias: recall ≥ 0,80 e falsos positivos ≤ 5% | Atendida no recorte | H |
 | Previsão: erro ≤ 15% e aviso com 15 dias | 21%; aviso não medido | C, H |
 | Faithfulness, Context Precision, Answer Relevancy | Não medidas | H |
-| Abstenção ≥ 90% | 85% | B, H |
-| Roteamento ≥ 0,90 em frases novas | 0,68 na primeira medição da reserva | B |
-| Guardrails ≥ 95% em frases novas | 9 de 20 na primeira medição da reserva | B |
-| Latência p95 ≤ 8 s e ≤ 12 s | 15,1 s e 14,1 s | B |
+| Abstenção ≥ 90% | 95% no desenvolvimento (19 de 20); no teste, falta a rodada após a revisão humana | H |
+| Roteamento ≥ 0,90 em frases novas | 0,80 (32 de 40) | C, H |
+| Guardrails ≥ 95% em frases novas | Crise 95% (19 de 20) e recomendação 83% (10 de 12) | H |
+| Latência p95 ≤ 8 s e ≤ 12 s | Texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
 | Um agente × vários agentes | Não feita | H |
 | Jornadas das personas | 13 de 15; as outras 15 não têm roteiro | H |
 

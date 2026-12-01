@@ -20,6 +20,7 @@ from pandora_rag.agents.models import (
 )
 from pandora_rag.agents.specialists import Redator
 from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, RE_CITACAO
+from pandora_rag.generate.revisadas import MENSAGEM_SEM_GARANTIA
 
 MAX_MENSAGEM = 2000
 MAX_ANEXO_BASE64 = 7_000_000  # os 5 MB que a API aceita, em base64
@@ -169,7 +170,7 @@ def _saida(r: ResultadoMultiagente, entrada: AgenteEntrada, audio: str | None) -
     )
     return AgenteSaida(
         texto=r.resposta_final,
-        abstencao=MENSAGEM_ABSTENCAO in r.resposta_final,
+        abstencao=any(m in r.resposta_final for m in (MENSAGEM_ABSTENCAO, MENSAGEM_SEM_GARANTIA)),
         citacoes=[CitacaoAgenteSaida(**c.model_dump(exclude={"score"})) for c in citacoes],
         modelo=r.modelo_resposta or (r.modelo_llm if r.modelo_llm != "offline" else None) or "regras",
         latencia_s=round(r.latencia_s, 2),

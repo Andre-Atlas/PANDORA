@@ -1,11 +1,12 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
+import { INTERVALO_MS, PAUSA_MS } from "@/components/elpis/usePreparo";
 import { CHAVE_CRISE } from "@/components/crise/CriseProvider";
 import { entregarAElpis } from "@/lib/elpis/entrega";
 import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
-import { AVISO_WEB, CONFERENCIA, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
+import { AVISO_WEB, comSessao, CONFERENCIA, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
 import { renderizar } from "@/test/renderizar";
 import { Elpis } from "./Elpis";
 import { Licao } from "./Licao";
@@ -48,6 +49,31 @@ describe("Elpis", () => {
     expect(screen.getByRole("link", { name: /Ler no Planalto/ })).toHaveAttribute("href", expect.stringContaining("planalto.gov.br"));
     expect(api.chamadas).toEqual([{ rota: "POST /chat", corpo: { pergunta: "Qual o prazo do plano?" } }]);
     expect(campo).toHaveValue("");
+  });
+
+  it("adianta a busca numa pausa da digitação, uma vez por texto, e não depois do envio", async () => {
+    comSessao();
+    const api = simularApi({
+      "POST /chat/preparar": () => new Response(null, { status: 204 }),
+      "POST /chat": () => json(RESPOSTA),
+    });
+    await renderizar(<Elpis />);
+    const campo = screen.getByRole("textbox", { name: "Pergunte à Elpis" });
+    await userEvent.type(campo, "Qual o prazo do plano");
+    await waitFor(() => expect(api.chamadas).toHaveLength(1), { timeout: 2000 });
+    expect(api.chamadas[0]).toEqual({ rota: "POST /chat/preparar", corpo: { pergunta: "Qual o prazo do plano" } });
+    await userEvent.type(campo, "?{Enter}");
+    await screen.findByText(/O plano pode durar até cinco anos/);
+    await new Promise((fim) => setTimeout(fim, INTERVALO_MS + 200));
+    expect(api.chamadas.map((c) => c.rota)).toEqual(["POST /chat/preparar", "POST /chat"]);
+  });
+
+  it("sem conta, não manda o que está sendo digitado", async () => {
+    const api = simularApi({});
+    await renderizar(<Elpis />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Pergunte à Elpis" }), "Qual o prazo do plano");
+    await new Promise((fim) => setTimeout(fim, PAUSA_MS + 200));
+    expect(api.chamadas).toEqual([]);
   });
 
   it("marca a página consultada agora na web com selo e mostra o aviso acima das fontes", async () => {

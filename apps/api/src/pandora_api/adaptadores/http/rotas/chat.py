@@ -8,13 +8,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
-from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_chat
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_chat, limite_de_preparo
 from pandora_api.adaptadores.http.esquemas import (
     BoletoConferidoSaida,
     CitacaoSaida,
     ConferenciaSaida,
     PerguntaChat,
     PixConferidoSaida,
+    PreparoDoChat,
     RespostaChat,
     VerificacaoSaida,
 )
@@ -30,6 +31,8 @@ from pandora_api.dominio.erros import RespostaInvalida
 from pandora_api.portas.assistente import RespostaElpis
 
 router = APIRouter(tags=["chat"], responses=respostas(401, 429, 503), dependencies=[Depends(limite_de_chat)])
+
+preparo = APIRouter(tags=["chat"], responses=respostas(401, 422, 429), dependencies=[Depends(limite_de_preparo)])
 
 _LIMITE_MB = TAMANHO_MAXIMO_DO_ANEXO // (1024 * 1024)
 
@@ -126,3 +129,16 @@ def conferir_documento(
         raise RespostaInvalida("Para conferir um documento, envie uma foto, um print ou um PDF.")
     resposta = c.chat.verificar(anexo, linha_digitavel, qrcode_pix)
     return ConferenciaSaida(**_campos_da_verificacao(resposta.verificacao), explicacao=resposta.texto)
+
+
+@preparo.post(
+    "/chat/preparar",
+    summary="Adiantar a resposta enquanto a pessoa digita",
+    description=(
+        "Leva o texto digitado até agora ao RAG, que adianta a busca das fontes. Não devolve resposta, não usa os "
+        "dados da pessoa e não guarda o texto. Chamar é opcional; o limite é separado do de `/chat`."
+    ),
+    status_code=204,
+)
+def preparar_resposta(dados: PreparoDoChat, usuario: UsuarioDep, c: ConteinerDep) -> None:
+    c.chat.preparar(dados.pergunta)

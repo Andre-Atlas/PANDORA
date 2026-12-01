@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pandora_rag.config import resolver_db_url
-from pandora_rag.generate.answer import SEM_RESPOSTA
+from pandora_rag.generate.answer import SEM_RESPOSTA, Citacao, Resposta
+from pandora_rag.generate.cache import CacheDeRespostas
 from pandora_rag.generate.gateway import Completude
 from pandora_rag.index.registro import Registro
 from pandora_rag.retrieve.hybrid import Hit
@@ -56,7 +57,8 @@ def esperar_pronto(c):
 def test_saude_informa_chunks_quando_pronto():
     with TestClient(criar_app(lambda: RetrieverFalso(), lambda: GatewayFalso(), "x", None)) as c:
         esperar_pronto(c)
-        assert c.get("/saude").json() == {"estado": "pronto", "pronto": True, "chunks": 3}
+        assert c.get("/saude").json() == {"estado": "pronto", "pronto": True, "chunks": 3,
+                                          "cache": {"entradas": 0, "consultas": 0, "acertos": 0}}
 
 
 def test_responde_com_citacoes_e_motivo_ok():
@@ -153,3 +155,115 @@ def test_db_url_prefere_a_variavel_do_rag_e_avisa_sobre_a_antiga():
     with pytest.warns(DeprecationWarning):
         assert resolver_db_url({"PANDORA_DB_URL": "b"}) == "b"
     assert resolver_db_url({}).endswith(":5433/pandora_rag")
+
+
+class GatewayQueAquece(GatewayFalso):
+    def __init__(self, **k):
+        super().__init__(**k)
+        self.aquecidos = []
+
+    def aquecer(self, chave, sistema, usuario, so_se_carregado=False):
+        self.aquecidos.append(usuario)
+        self.sem_trocar_de_modelo = so_se_carregado
+        return True
+
+
+def test_pergunta_repetida_vem_do_cache_sem_buscar_nem_chamar_o_modelo():
+    c, retr, gw = cliente()
+    with c:
+        esperar_pronto(c)
+        primeira = c.post("/responder", json={"pergunta": "Qual o prazo de prescrição?"}).json()
+        segunda = c.post("/responder", json={"pergunta": "qual  PRAZO da prescricao"}).json()
+        estado = c.get("/saude").json()["cache"]
+    assert segunda["texto"] == primeira["texto"] and segunda["citacoes"] == primeira["citacoes"]
+    assert len(retr.perguntas) == 1 and len(gw.usuarios) == 1
+    assert estado == {"entradas": 1, "consultas": 2, "acertos": 1}
+
+
+@pytest.mark.parametrize(
+    "primeira,segunda",
+    [
+        ("Posso sacar com justa causa?", "Posso sacar sem justa causa?"),
+        ("Trabalhei 6 anos. Qual o aviso prévio?", "Trabalhei 7 anos. Qual o aviso prévio?"),
+        ("Dívida de R$ 1.500,00 prescreve?", "Dívida de R$ 1.500.000 prescreve?"),
+        ("O banco pode negativar o nome?", "O banco não pode negativar o nome?"),
+        ("Meu pai pode cobrar de mim?", "Posso cobrar de meu pai?"),
+    ],
+)
+def test_perguntas_parecidas_nao_dividem_a_resposta(primeira, segunda):
+    c, retr, _ = cliente()
+    with c:
+        esperar_pronto(c)
+        c.post("/responder", json={"pergunta": primeira})
+        c.post("/responder", json={"pergunta": segunda})
+    assert len(retr.perguntas) == 2
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        {"pergunta": "Qual o prazo?", "contexto": "lição sobre prazos"},
+        {"pergunta": "Meu CPF é 529.982.247-25, qual o prazo?"},
+    ],
+)
+def test_pergunta_com_contexto_ou_dado_pessoal_nao_entra_no_cache(corpo):
+    c, retr, _ = cliente()
+    with c:
+        esperar_pronto(c)
+        c.post("/responder", json=corpo)
+        c.post("/responder", json=corpo)
+        assert c.get("/saude").json()["cache"]["entradas"] == 0
+    assert len(retr.perguntas) == 2
+
+
+def test_recusa_nao_entra_no_cache():
+    c, _, _ = cliente(gw=GatewayFalso(SEM_RESPOSTA))
+    with c:
+        esperar_pronto(c)
+        c.post("/responder", json={"pergunta": "Qual o prazo?"})
+        assert c.get("/saude").json()["cache"]["entradas"] == 0
+
+
+def test_cache_vence_e_descarta_o_mais_antigo():
+    agora = [0.0]
+    guardadas = CacheDeRespostas(maximo=2, validade_s=10, relogio=lambda: agora[0])
+    resposta = Resposta("ok [1]", False, [Citacao(1, "Lei", None, "https://x", "t")], citacao_valida=True)
+    a, b, d = (guardadas.chave(p) for p in ("primeira", "segunda", "terceira"))
+    for chave in (a, b, d):
+        guardadas.guardar(chave, resposta)
+    assert guardadas.obter(a) is None and guardadas.obter(d) is resposta
+    agora[0] = 11
+    assert guardadas.obter(d) is None
+
+
+def test_preparo_adianta_a_busca_e_a_leitura_sem_responder():
+    gw = GatewayQueAquece()
+    c, retr, _ = cliente(gw=gw)
+    with c:
+        esperar_pronto(c)
+        antes = len(gw.aquecidos)
+        r = c.post("/preparar", json={"pergunta": "Qual o prazo de prescrição"})
+    assert r.status_code == 202 and r.json() == {"aceito": True}
+    assert [p for p, _ in retr.perguntas] == ["Qual o prazo de prescrição"]
+    assert len(gw.aquecidos) == antes + 1 and gw.usuarios == []
+    assert gw.sem_trocar_de_modelo is True
+
+
+def test_so_a_partida_pode_carregar_o_modelo():
+    gw = GatewayQueAquece()
+    c, _, _ = cliente(gw=gw)
+    with c:
+        esperar_pronto(c)
+    assert gw.sem_trocar_de_modelo is False
+
+
+def test_preparo_mascara_dados_pessoais_e_ignora_pergunta_sem_fonte():
+    gw = GatewayQueAquece()
+    c, retr, _ = cliente(RetrieverFalso(score_rerank=0.001), gw)
+    with c:
+        esperar_pronto(c)
+        antes = len(gw.aquecidos)
+        c.post("/preparar", json={"pergunta": "Meu CPF é 529.982.247-25 e quero saber"})
+        assert c.post("/preparar", json={"pergunta": "curta"}).status_code == 422
+    assert "529.982" not in retr.perguntas[0][0]
+    assert len(gw.aquecidos) == antes

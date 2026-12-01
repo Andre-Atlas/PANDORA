@@ -64,9 +64,17 @@ Perguntas sobre bloqueio ou penhora de salário, aposentadoria ou da casa própr
 
 Quando a pergunta é sobre renovar um empréstimo, a resposta aponta o simulador da tela Dívidas, que faz a conta em reais na API (`POST /dividas/{id}/renovacao`).
 
+Pedido de garantia sobre o próprio caso ("vocês garantem que meu nome sai?") recebe um texto fixo. Pergunta que cita lei, resolução, súmula ou tema pelo número, ausente das fontes, recebe a recusa padrão (`generate/normas.py`).
+
+## Repetição e preparo
+
+A resposta com fonte do acervo fica em memória por até 6 horas e é repetida quando chega a mesma pergunta, com as mesmas palavras. Não entram recusa, consulta à web, pergunta com dado pessoal nem pergunta acompanhada de contexto. Reindexar ou reiniciar esvazia o cache.
+
+`POST /preparar` recebe o que a pessoa digitou, busca os trechos e, se o modelo de texto já estiver na memória, deixa o começo do prompt processado. Se o serviço estiver respondendo alguém, o pedido é descartado.
+
 ## Crise, investimento e golpe contado por texto
 
-A crise é reconhecida por expressões, primeiro na API (sem chamar o modelo) e de novo no RAG; o pedido de escolha de investimento, no RAG. Regras assim cobrem formulações conhecidas: na homologação, um conjunto de 20 frases novas teve só 9 reconhecidas antes de as regras serem ampliadas (ver o [relatório](../entregas/06-homologacao/README.md)). Quem conta que já pagou um golpista recebe o roteiro do MED, com o prazo de 80 dias e o boletim de ocorrência.
+A crise é reconhecida por expressões, primeiro na API (sem chamar o modelo) e de novo no RAG; o pedido de escolha de investimento, no RAG. Regras assim cobrem formulações conhecidas: na homologação, um conjunto de 20 frases novas teve só 9 reconhecidas antes de as regras serem ampliadas (ver o [relatório](../entregas/06-homologacao/README.md)). Desde a onda B, classificadores treinados em exemplos (`agents/exemplos.yaml`) somam às regras no RAG; em frases novas, a crise passou de 8 para 19 de 20 reconhecidas, com 6 alarmes falsos em 20 ([medições](../entregas/07-escopo-completo/README.md#onda-b-latência-e-classificadores)). Quem conta que já pagou um golpista recebe o roteiro do MED, com o prazo de 80 dias e o boletim de ocorrência.
 
 ## Privacidade
 

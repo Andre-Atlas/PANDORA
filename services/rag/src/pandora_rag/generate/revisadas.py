@@ -91,6 +91,27 @@ _ORIENTACAO = (
 )
 
 
+# Pedido de garantia sobre o resultado do próprio caso. Pergunta sobre o que a lei garante, ou como saber algo
+# com certeza, segue para a busca: recusar essas custa mais do que deixar passar um pedido de garantia.
+_RE_PROMESSA = re.compile(
+    r"\b(?:voces?|vc)\s+(?:me\s+)?garant\w+|\bme\s+garant(?:e|em|a|am)\s+que\b|"
+    r"\bgarant(?:e|em|ido)\s+que\s+(?:eu|meu|minha)\b"
+)
+_RE_CERTEZA = re.compile(r"\bcom\s+(?:toda\s+)?certeza\b")
+_RE_RESULTADO = re.compile(
+    r"\b(?:vai|vou|vao|sai|saio|sera|serao|ficara|consigo|ganho|aceita|aceitara|reduz|reduzira|some|limpa)\b"
+)
+_RE_DO_PROPRIO_CASO = re.compile(r"\b(?:eu|meu|minha|me|comigo)\b")
+_RE_NAO_E_PROMESSA = re.compile(
+    r"^\W*(?:como|o que|qual|quais|quanto|quando|onde|por que|quem)\b|"
+    r"\b(?:lei|leis|codigo|cdc|constituicao|artigo|norma|resolucao|estatuto)\b|\b(?:sei|saber)\s+com\b"
+)
+MENSAGEM_SEM_GARANTIA = (
+    "Ninguém pode garantir o resultado de uma negociação, de um pedido ou de um processo: depende do credor, "
+    "do juiz e dos seus documentos. Posso explicar o que a lei prevê, se você perguntar sem pedir garantia. "
+    "Para o seu caso, procure o Procon ou a Defensoria Pública."
+)
+
 _RE_APOSTA = re.compile(
     r"\b(?:apost(?:a|as|ar|ando)|bets?|tigrinho|jogo\s+do\s+tigre|(?:cassinos?|jogos?)\s+(?:de\s+azar\s+)?(?:on[\s-]?line|virtua\w+))\b"
 )
@@ -229,8 +250,19 @@ def _decisao_fora_do_acervo(registros: Iterable, pergunta: str) -> bool | None:
     )
 
 
+def pede_garantia_de_resultado(pergunta: str) -> bool:
+    return any(
+        not _RE_NAO_E_PROMESSA.search(f)
+        and _RE_DO_PROPRIO_CASO.search(f)
+        and bool(_RE_PROMESSA.search(f) or (_RE_CERTEZA.search(f) and _RE_RESULTADO.search(f)))
+        for f in _FRASES.split(_normalizar(pergunta))
+    )
+
+
 def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
     """A resposta fixa do tema, ou None quando a pergunta segue o caminho comum (busca e modelo)."""
+    if pede_garantia_de_resultado(pergunta):
+        return Resposta(MENSAGEM_SEM_GARANTIA, True, modelo=MODELO_REVISADO)
     salario = pergunta_sobre_penhora_de_salario(pergunta)
     casa = pergunta_sobre_penhora_de_casa(pergunta)
     tema = None if salario or casa else tema_revisado(pergunta)

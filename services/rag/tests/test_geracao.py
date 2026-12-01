@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+import httpx
 import pytest
 
 from pandora_rag.generate.answer import SEM_RESPOSTA, citacoes_validas, montar_prompt, responder
@@ -83,3 +86,24 @@ def test_portao_barra_recuperacao_fraca_sem_chamar_llm():
     h.score_rerank = 0.001
     r = responder(GatewayProibido(), "qwen25-14b", "pergunta fora do corpus", [h], limiar_abstencao=0.02)
     assert r.abstencao and r.modelo == "portao" and r.custo_usd == 0.0
+
+
+@pytest.mark.parametrize(
+    "na_memoria,so_se_carregado,chamadas",
+    [([], False, 1), ([], True, 0), (["qwen2.5vl:7b"], True, 0), (["qwen2.5:14b"], True, 1)],
+)
+def test_aquecer_so_carrega_o_modelo_quando_pode(monkeypatch, na_memoria, so_se_carregado, chamadas):
+    gateway, feitas = Gateway(), []
+    resposta = SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"models": [{"name": n} for n in na_memoria]})
+    monkeypatch.setattr("pandora_rag.generate.gateway.httpx.get", lambda *a, **k: resposta)
+    monkeypatch.setattr(gateway, "_ollama", lambda *a, **k: feitas.append(a) or ("", 0, 0))
+    assert gateway.aquecer("qwen25-14b", "s", "u", so_se_carregado) is bool(chamadas)
+    assert len(feitas) == chamadas
+
+
+def test_sem_resposta_do_ollama_o_adiantamento_e_dispensado(monkeypatch):
+    def falha(*a, **k):
+        raise httpx.ConnectError("fora do ar")
+
+    monkeypatch.setattr("pandora_rag.generate.gateway.httpx.get", falha)
+    assert Gateway().aquecer("qwen25-14b", "s", "u", so_se_carregado=True) is False

@@ -16,6 +16,7 @@ class Config:
     caminho_modelo: Path
     limite_auth_por_minuto: int = 10
     limite_chat_por_minuto: int = 20
+    limite_preparo_por_minuto: int = 60
     pluggy_client_id: str = field(default="", repr=False)
     pluggy_client_secret: str = field(default="", repr=False)
     pluggy_url_webhook: str | None = None
@@ -44,6 +45,7 @@ class Config:
             Path(modelo),
             int(os.environ.get("PANDORA_LIMITE_AUTH_POR_MINUTO", "10")),
             int(os.environ.get("PANDORA_LIMITE_CHAT_POR_MINUTO", "20")),
+            int(os.environ.get("PANDORA_LIMITE_PREPARO_POR_MINUTO", "60")),
             os.environ.get("PLUGGY_CLIENT_ID", "").strip(),
             os.environ.get("PLUGGY_CLIENT_SECRET", "").strip(),
             os.environ.get("PLUGGY_WEBHOOK_URL", "").strip() or None,

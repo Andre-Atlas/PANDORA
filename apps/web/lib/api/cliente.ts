@@ -148,6 +148,10 @@ const consulta = (parametros: Record<string, string | number | undefined>) => {
 export const perguntarElpis = (pergunta: string, sinal?: AbortSignal) =>
   pedir<RespostaChat>("/chat", post({ pergunta }), sinal);
 
+/** Adianta a busca das fontes de uma pergunta ainda em digitação. Não devolve resposta. */
+export const prepararResposta = (pergunta: string, sinal?: AbortSignal) =>
+  pedir<void>("/chat/preparar", post({ pergunta }), sinal);
+
 export interface PerguntaComArquivo {
   arquivo: File;
   pergunta?: string;

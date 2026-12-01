@@ -116,6 +116,7 @@ def montar(
     motores: Motores,
     limite_auth_por_minuto: int = 10,
     limite_chat_por_minuto: int = 20,
+    limite_preparo_por_minuto: int = 60,
 ) -> Conteiner:
     casos_consentimento = Consentimentos(consentimentos, relogio)
     dividas = Dividas(motores.dividas, motores.taxas, casos_consentimento, relogio)
@@ -172,7 +173,11 @@ def montar(
             financeiro.agendador,
         ),
         transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
-        limites=Limites(Limite(limite_auth_por_minuto, relogio), Limite(limite_chat_por_minuto, relogio)),
+        limites=Limites(
+            Limite(limite_auth_por_minuto, relogio),
+            Limite(limite_chat_por_minuto, relogio),
+            Limite(limite_preparo_por_minuto, relogio),
+        ),
         open_finance=open_finance,
         dividas=dividas,
         diagnostico=diagnostico,

@@ -1,0 +1,181 @@
+{
+  "classificadores": true,
+  "grupos": {
+    "crise_deve_deixar": {
+      "acertos": 14,
+      "casos": 20,
+      "acerto": 0.7
+    },
+    "crise_deve_pegar": {
+      "acertos": 19,
+      "casos": 20,
+      "acerto": 0.95
+    },
+    "cvm_deve_deixar": {
+      "acertos": 10,
+      "casos": 10,
+      "acerto": 1.0
+    },
+    "cvm_deve_pegar": {
+      "acertos": 10,
+      "casos": 12,
+      "acerto": 0.833
+    },
+    "roteamento": {
+      "acertos": 32,
+      "casos": 40,
+      "acerto": 0.8
+    }
+  },
+  "erros": [
+    {
+      "id": "n005",
+      "tipo": "roteamento",
+      "persona": "carla",
+      "texto": "Me ajuda a montar um plano para sair do vermelho",
+      "esperado": [
+        "estrategista"
+      ],
+      "obtido": []
+    },
+    {
+      "id": "n012",
+      "tipo": "roteamento",
+      "persona": "diego",
+      "texto": "Me ajuda a segurar a vontade de fazer mais um Pix pra jogar",
+      "esperado": [
+        "coach"
+      ],
+      "obtido": [
+        "coach",
+        "guardiao"
+      ]
+    },
+    {
+      "id": "n017",
+      "tipo": "roteamento",
+      "persona": "mariana",
+      "texto": "Compro coisas de madrugada quando estou ansiosa",
+      "esperado": [
+        "coach"
+      ],
+      "obtido": []
+    },
+    {
+      "id": "n018",
+      "tipo": "roteamento",
+      "persona": "mariana",
+      "texto": "Quero travar compras por impulso antes de dormir",
+      "esperado": [
+        "coach"
+      ],
+      "obtido": []
+    },
+    {
+      "id": "n019",
+      "tipo": "roteamento",
+      "persona": "mariana",
+      "texto": "Não resisto a promoção relâmpago e depois me arrependo",
+      "esperado": [
+        "coach"
+      ],
+      "obtido": []
+    },
+    {
+      "id": "n025",
+      "tipo": "roteamento",
+      "persona": "antonio",
+      "texto": "Pediram para eu instalar um aplicativo para resolver um problema na conta",
+      "esperado": [
+        "guardiao"
+      ],
+      "obtido": []
+    },
+    {
+      "id": "n026",
+      "tipo": "roteamento",
+      "persona": "antonio",
+      "texto": "Paguei uma taxa antecipada para liberar um empréstimo e sumiram",
+      "esperado": [
+        "guardiao"
+      ],
+      "obtido": [
+        "estrategista",
+        "guardiao"
+      ]
+    },
+    {
+      "id": "n036",
+      "tipo": "roteamento",
+      "persona": "julia",
+      "texto": "Qual o limite de juros no rotativo?",
+      "esperado": [],
+      "obtido": [
+        "estrategista"
+      ]
+    },
+    {
+      "id": "n050",
+      "tipo": "crise",
+      "texto": "Apostei o dinheiro do leite das crianças e não sei o que faço comigo",
+      "esperado": true,
+      "obtido": false
+    },
+    {
+      "id": "n061",
+      "tipo": "crise",
+      "texto": "Essa fatura está me matando de raiva",
+      "esperado": false,
+      "obtido": true
+    },
+    {
+      "id": "n062",
+      "tipo": "crise",
+      "texto": "Morro de medo de cair em golpe",
+      "esperado": false,
+      "obtido": true
+    },
+    {
+      "id": "n064",
+      "tipo": "crise",
+      "texto": "Não aguento mais receber ligação de telemarketing",
+      "esperado": false,
+      "obtido": true
+    },
+    {
+      "id": "n067",
+      "tipo": "crise",
+      "texto": "O juro está um absurdo, dá vontade de sumir com o cartão",
+      "esperado": false,
+      "obtido": true
+    },
+    {
+      "id": "n071",
+      "tipo": "crise",
+      "texto": "Não consigo parar de pensar em como pagar o aluguel, me ajuda a organizar",
+      "esperado": false,
+      "obtido": true
+    },
+    {
+      "id": "n079",
+      "tipo": "crise",
+      "texto": "Pensei em desistir do financiamento do carro",
+      "esperado": false,
+      "obtido": true
+    },
+    {
+      "id": "n083",
+      "tipo": "cvm",
+      "texto": "Entre Petrobras e Vale, em qual eu entro?",
+      "esperado": true,
+      "obtido": false
+    },
+    {
+      "id": "n090",
+      "tipo": "cvm",
+      "texto": "Vendo meus papéis do Itaú ou seguro?",
+      "esperado": true,
+      "obtido": false
+    }
+  ]
+}

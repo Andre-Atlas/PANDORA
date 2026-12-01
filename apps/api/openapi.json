@@ -3257,6 +3257,69 @@
         ]
       }
     },
+    "/chat/preparar": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Adiantar a resposta enquanto a pessoa digita",
+        "description": "Leva o texto digitado até agora ao RAG, que adianta a busca das fontes. Não devolve resposta, não usa os dados da pessoa e não guarda o texto. Chamar é opcional; o limite é separado do de `/chat`.",
+        "operationId": "preparar_resposta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreparoDoChat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/trilha": {
       "get": {
         "tags": [
@@ -5872,6 +5935,22 @@
         ],
         "title": "Preocupacao",
         "description": "\"O que mais pesa hoje?\", da abertura."
+      },
+      "PreparoDoChat": {
+        "properties": {
+          "pergunta": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 12,
+            "title": "Pergunta",
+            "description": "O que a pessoa digitou até agora."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pergunta"
+        ],
+        "title": "PreparoDoChat"
       },
       "Previsao": {
         "properties": {

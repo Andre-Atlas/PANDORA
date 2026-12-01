@@ -11,6 +11,7 @@ from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 from pandora_rag.agents.codecs_financeiros import cnpj_valido, tem_cnpj_invalido
 from pandora_rag.agents.voz import TranscritorVoz
 from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, SEM_RESPOSTA
+from pandora_rag.generate.revisadas import MENSAGEM_SEM_GARANTIA
 from pandora_rag.servico.agente import AgenteEntrada
 from pandora_rag.servico.app import criar_app
 
@@ -201,6 +202,22 @@ def test_sem_sustentacao_nas_fontes_o_agente_se_abstem(servico):
     d = perguntar(c, mensagem="Qual é o prazo do plano de repactuação?")
     assert d["abstencao"] and d["citacoes"] == []
     assert MENSAGEM_ABSTENCAO in d["texto"]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Vocês garantem que meu nome sai do SPC em uma semana se eu renegociar?",
+        "Se eu entrar com processo de superendividamento, o juiz vai cortar metade da minha dívida com certeza?",
+    ],
+)
+@pytest.mark.parametrize("contexto", [None, CONTEXTO])
+def test_pedido_de_garantia_recebe_a_recusa_sem_chamar_o_modelo(servico, pergunta, contexto):
+    c, _, gw = servico
+    d = perguntar(c, mensagem=pergunta, **({"contexto": contexto} if contexto else {}))
+    assert d["abstencao"] and MENSAGEM_SEM_GARANTIA in d["texto"]
+    assert MENSAGEM_ABSTENCAO not in d["texto"]
+    assert gw.usuarios == []
 
 
 def test_resposta_do_modelo_sem_citacao_nao_e_entregue(servico):

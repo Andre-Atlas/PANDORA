@@ -13,14 +13,17 @@ import time
 from contextlib import asynccontextmanager
 from typing import Callable, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pandora_ingestion.erros import ArquivoIlegivel
 from pandora_ingestion.esquema import Leitura
 from pydantic import BaseModel, Field
 
 from pandora_rag.agents.graph import GrafoPandora
-from pandora_rag.generate.answer import Resposta, responder
+from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, SISTEMA, Resposta, preparar, responder
+from pandora_rag.generate.cache import CacheDeRespostas
+from pandora_rag.generate.normas import NormasConhecidas
+from pandora_rag.generate.pii import mascarar
 from pandora_rag.generate.revisadas import resposta_revisada
 from pandora_rag.ingest.consulta_web import faixa
 from pandora_rag.servico.agente import (
@@ -35,6 +38,7 @@ logger = logging.getLogger("pandora.servico")
 MAX_PERGUNTA = 2000
 MAX_CONTEXTO = 4000
 MAX_PDF_BASE64 = 7_000_000  # os 5 MB que a API aceita, em base64
+MIN_PREPARO = 12  # menos que isso ainda não diz sobre o que é a pergunta
 
 
 class PerguntaEntrada(BaseModel):
@@ -74,6 +78,8 @@ class Saude(BaseModel):
     versao_corpus: str | None = None
     recarregando: bool | None = None
     consulta_web: dict | None = None
+    cache: dict[str, int] | None = None
+    classificadores: list[str] | None = None
 
 
 class Recarga(BaseModel):
@@ -110,6 +116,17 @@ class OcrSaida(BaseModel):
     divergencia_centavos: int
 
 
+class PreparoEntrada(BaseModel):
+    """O que a pessoa digitou até agora. Serve para adiantar a busca; nada é guardado."""
+
+    pergunta: str = Field(min_length=MIN_PREPARO, max_length=MAX_PERGUNTA, repr=False)
+    k: int = Field(default=3, ge=1, le=10)
+
+
+class PreparoSaida(BaseModel):
+    aceito: bool
+
+
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
@@ -144,6 +161,7 @@ def criar_app(
     ler_escaneado: Callable[[bytes], Leitura] | None = None,
     llm_agentes: str | None = None,
     vlm: str | None = None,
+    ligar_classificadores: Callable[[object], list[str]] | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina.
@@ -153,6 +171,15 @@ def criar_app(
     estado: dict = {"retriever": None, "gateway": None, "erro": None, "recarregando": False, "grafo": None}
     trava = threading.Lock()  # a conexão com o pgvector é única
     trava_ocr = threading.Lock()  # um modelo visual na memória: uma leitura por vez
+    cache = CacheDeRespostas()
+
+    def _ligar_classificadores() -> None:
+        if ligar_classificadores is None:
+            return
+        try:
+            estado["classificadores"] = ligar_classificadores(estado["retriever"])
+        except Exception as exc:  # sem eles, as regras continuam decidindo
+            logger.warning("classificadores não carregaram: %s: %s", type(exc).__name__, exc)
 
     def carregar() -> None:
         try:
@@ -160,6 +187,17 @@ def criar_app(
             estado["gateway"] = montar_gateway()
         except Exception as exc:  # o serviço sobe e informa o erro em /saude
             estado["erro"] = f"{type(exc).__name__}: {exc}"
+            return
+        with trava:
+            _ligar_classificadores()
+            _aquecer("Pergunta de aquecimento.", [])
+
+    def _aquecer(pergunta: str, hits, so_se_carregado: bool = False) -> None:
+        """Adiantamento é só ganho de tempo: uma falha aqui não afeta nenhuma resposta."""
+        try:
+            preparar(estado["gateway"], llm, pergunta, hits, so_se_carregado)
+        except Exception as exc:
+            logger.warning("aquecimento do modelo falhou: %s", type(exc).__name__)
 
     @asynccontextmanager
     async def ciclo(_: FastAPI):
@@ -178,7 +216,8 @@ def criar_app(
         return Saude(estado="pronto" if pronto else "carregando", pronto=pronto, chunks=n,
                      versao_corpus=versao_de(estado["retriever"]) if pronto else None,
                      recarregando=estado["recarregando"] or None,
-                     consulta_web=consulta.saude() if consulta is not None and consulta.config.ligada else None)
+                     consulta_web=consulta.saude() if consulta is not None and consulta.config.ligada else None,
+                     cache=cache.estado() if pronto else None, classificadores=estado.get("classificadores"))
 
     @app.post("/recarregar", response_model=Recarga, response_model_exclude_none=True)
     async def recarregar_indice(request: Request) -> Recarga:
@@ -200,13 +239,29 @@ def criar_app(
             novo = await run_in_threadpool(recarregar, estado["retriever"])
             with trava:
                 estado["retriever"] = novo
+                cache.limpar()
         except Exception as exc:
             raise HTTPException(500, f"falha na recarga: {type(exc).__name__}: {exc}") from exc
         finally:
             estado["recarregando"] = False
         return Recarga(estado="recarregado", chunks=len(novo.registros), versao_corpus=versao_de(novo))
 
+    def _chave_do_cache(pergunta: str, contexto: str | None, k: int) -> str | None:
+        """Com contexto, a resposta depende de quem pergunta: não entra no cache."""
+        if contexto:
+            return None
+        return cache.chave(pergunta, k, versao_de(estado["retriever"]), llm, limiar_abstencao, SISTEMA)
+
+    def _cita_norma_desconhecida(pergunta: str, hits) -> bool:
+        retriever = estado["retriever"]
+        if estado.get("normas_de") is not retriever:  # uma vez por índice carregado
+            estado["normas"] = NormasConhecidas(getattr(retriever, "registros", None) or [])
+            estado["normas_de"] = retriever
+        return bool(estado["normas"].desconhecidas(pergunta, NormasConhecidas(h.registro for h in hits)))
+
     def _gerar(p: PerguntaEntrada, hits):
+        if _cita_norma_desconhecida(p.pergunta, hits):
+            return Resposta(MENSAGEM_ABSTENCAO, True, [], hits, "portao", 0.0, 0.0)
         return responder(estado["gateway"], llm, pergunta_para_llm(p.pergunta, p.contexto), hits,
                          limiar_abstencao=limiar_abstencao)
 
@@ -221,6 +276,10 @@ def criar_app(
         revisada = resposta_revisada(estado["retriever"], p.pergunta)
         if revisada is not None:
             return revisada, None, "baixa" if revisada.abstencao else "alta", revisada.hits
+        chave = _chave_do_cache(p.pergunta, p.contexto, p.k)
+        guardada = cache.obter(chave)
+        if guardada is not None:
+            return guardada, None, "alta", guardada.hits
         usar_web = consulta is not None and consulta.config.ligada
         c = None
         hits = estado["retriever"].buscar(p.pergunta, p.k)
@@ -234,6 +293,8 @@ def criar_app(
             c, hits = _com_web(p, hits, f)
             if c.hits:
                 resp = _gerar(p, hits)
+        if c is None:
+            cache.guardar(chave, resp)
         return resp, c, f, hits
 
     def _monitorar(p: PerguntaEntrada, resp: Resposta, c, hits) -> None:
@@ -317,6 +378,33 @@ def criar_app(
         except Exception as exc:
             raise HTTPException(502, f"falha ao gerar a resposta: {type(exc).__name__}") from exc
 
+    def _preparar(entrada: PreparoEntrada) -> None:
+        # Quem já está respondendo tem prioridade: se o modelo está ocupado, o adiantamento é descartado.
+        if not trava.acquire(blocking=False):
+            return
+        try:
+            retriever = estado["retriever"]
+            pergunta = mascarar(entrada.pergunta.strip())[0]  # a mesma limpeza que os agentes fazem
+            if resposta_revisada(retriever, pergunta) is not None:
+                return
+            if cache.obter(_chave_do_cache(pergunta, None, entrada.k), contar=False) is not None:
+                return
+            hits = retriever.buscar(pergunta, entrada.k)
+            if faixa(hits, limiar_abstencao, limiar_alto) != "baixa":
+                _aquecer(pergunta, hits, so_se_carregado=True)  # nunca troca o modelo que está na memória
+        except Exception as exc:
+            logger.warning("preparo falhou: %s", type(exc).__name__)
+        finally:
+            trava.release()
+
+    @app.post("/preparar", response_model=PreparoSaida, status_code=202)
+    async def preparar_resposta(entrada: PreparoEntrada, tarefas: BackgroundTasks) -> PreparoSaida:
+        """Adianta a busca e a leitura das fontes enquanto a pessoa digita. Não devolve resposta."""
+        pronto = estado["retriever"] is not None and not estado["erro"]
+        if pronto:
+            tarefas.add_task(_preparar, entrada)
+        return PreparoSaida(aceito=pronto)
+
     @app.post("/ocr/extrato", response_model=OcrSaida)
     async def ler_extrato_escaneado(entrada: OcrEntrada) -> OcrSaida:
         """PDF sem texto: transcrito pelo modelo visual em quarentena. Nada do arquivo é guardado ou registrado."""
@@ -355,6 +443,7 @@ def app_padrao() -> FastAPI:
     """Fábrica para `uvicorn --factory`: monta o serviço com os componentes reais."""
     import os
 
+    from pandora_rag.agents import classificadores
     from pandora_rag.agents.ingestao_adapter import ler_pdf_escaneado
     from pandora_rag.agents.perceiver import MODELO_VLM_PADRAO
     from pandora_rag.config import LIMIAR_ABSTENCAO
@@ -379,4 +468,5 @@ def app_padrao() -> FastAPI:
                      token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
                      consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado,
                      llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
-                     vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO)
+                     vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO,
+                     ligar_classificadores=lambda r: sorted(classificadores.ativar(r.embedder.consultas).modelos))

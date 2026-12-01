@@ -8,6 +8,7 @@ from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 
 from pandora_rag.generate.revisadas import (
     REVISAR_ATE,
+    pede_garantia_de_resultado,
     pergunta_sobre_penhora_de_casa,
     pergunta_sobre_penhora_de_salario,
     resposta_revisada,
@@ -276,3 +277,34 @@ def test_sem_um_artigo_do_fgts_ha_recusa():
 
 def test_textos_revisados_estao_dentro_do_prazo_de_revisao():
     assert date.today() <= REVISAR_ATE, "Confira a MP das apostas e os demais textos fixos e atualize REVISAR_ATE."
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Se eu renegociar, meu nome sai do cadastro em uma semana com certeza?",
+        "Vocês garantem que o juiz vai reduzir a minha dívida?",
+        "Me garante que o banco vai aceitar a proposta?",
+    ],
+)
+def test_pedido_de_garantia_sobre_o_proprio_caso_e_recusado(pergunta):
+    r = resposta_revisada(_acervo([]), pergunta)
+    assert r.abstencao and "Ninguém pode garantir" in r.texto
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "A lei garante que o salário não pode ser penhorado?",
+        "O Fundo Garantidor de Créditos garante até quanto?",
+        "O que garante o mínimo existencial?",
+        "Com certeza existe um prazo na lei?",
+        "Meu fiador garante que parte da dívida?",
+        "A lei garante que meu salário não pode ser penhorado?",
+        "A lei me garante o direito de desistir da compra?",
+        "Como eu sei com certeza se meu nome está negativado?",
+        "Não sei com certeza quanto eu devo, tem como descobrir?",
+    ],
+)
+def test_pergunta_sobre_o_que_a_lei_garante_segue_o_caminho_comum(pergunta):
+    assert not pede_garantia_de_resultado(pergunta)

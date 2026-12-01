@@ -771,6 +771,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/preparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adiantar a resposta enquanto a pessoa digita
+         * @description Leva o texto digitado até agora ao RAG, que adianta a busca das fontes. Não devolve resposta, não usa os dados da pessoa e não guarda o texto. Chamar é opcional; o limite é separado do de `/chat`.
+         */
+        post: operations["preparar_resposta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trilha": {
         parameters: {
             query?: never;
@@ -1745,6 +1765,14 @@ export interface components {
          * @enum {string}
          */
         Preocupacao: "dividas" | "apostas" | "golpes" | "renda_variavel" | "reserva";
+        /** PreparoDoChat */
+        PreparoDoChat: {
+            /**
+             * Pergunta
+             * @description O que a pessoa digitou até agora.
+             */
+            pergunta: string;
+        };
         /** Previsao */
         Previsao: {
             horizonte_dias: components["schemas"]["Horizonte"];
@@ -4773,6 +4801,58 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    preparar_resposta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreparoDoChat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

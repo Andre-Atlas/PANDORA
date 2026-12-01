@@ -16,10 +16,10 @@ MENSAGEM_ABSTENCAO = (
 SISTEMA = f"""Você é o PANDORA, assistente de educação financeira para pessoas endividadas no Brasil.
 Responda somente com base nas FONTES numeradas fornecidas. Regras:
 1. Cada afirmação sobre lei, prazo, valor, percentual ou direito termina com a citação da fonte, no formato [1] ou [2][3].
-2. Não use conhecimento externo e não invente artigo, prazo ou número. Se as fontes não sustentam a resposta, responda apenas: {SEM_RESPOSTA}
-3. Se uma fonte traz AVISO DE VIGÊNCIA, repita o aviso na resposta.
+2. Não use conhecimento externo e não invente artigo, prazo ou número. Se as fontes não sustentam a resposta, ou se a pergunta toma como certo algo (lei, artigo, súmula, proibição, obrigação ou garantia) que as fontes não confirmam, responda apenas: {SEM_RESPOSTA}
+3. Se uma fonte traz AVISO DE VIGÊNCIA, repita o aviso numa frase que termina com a citação dessa fonte.
 4. Não recomende compra ou venda de ativos específicos nem preveja retorno.
-5. Seja claro e direto, em português, sem jargão desnecessário, em até 180 palavras."""
+5. Comece pela resposta. Use no máximo 4 frases curtas, em até 90 palavras, em português e sem jargão."""
 
 RE_CITACAO = re.compile(r"\[(\d+)\]")
 AVISO_WEB = ("Parte desta resposta vem de página oficial consultada agora ({fontes}) e ainda não foi verificada "
@@ -97,6 +97,14 @@ def montar_citacoes(hits: list[Hit], numeros: list[int]) -> list[Citacao]:
         saida.append(Citacao(n, r.norma, r.artigo, r.link, r.texto[:400], r.pagina, r.ressalva,
                              getattr(r, "origem", "corpus"), getattr(r, "consultado_em", None)))
     return saida
+
+
+def preparar(gateway: Gateway, modelo: str, pergunta: str, hits: list[Hit], so_se_carregado: bool = False) -> None:
+    """Lê as instruções e as fontes antes da pergunta ficar pronta. A pergunta vem no fim do prompt, então
+    a resposta que usar as mesmas fontes não precisa relê-las."""
+    aquecer = getattr(gateway, "aquecer", None)
+    if aquecer is not None:
+        aquecer(modelo, SISTEMA, montar_prompt(pergunta, hits), so_se_carregado=so_se_carregado)
 
 
 def responder(gateway: Gateway, modelo: str, pergunta: str, hits: list[Hit], max_tokens: int = 700,

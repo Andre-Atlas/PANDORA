@@ -41,6 +41,11 @@ class Chat:
             return _acolhimento(resposta.transcricao)
         return resposta
 
+    def preparar(self, pergunta: str) -> None:
+        """Leva ao RAG o que a pessoa digitou até agora, sem nada sobre ela. Crise não sai daqui."""
+        if not detecta_crise(pergunta):
+            self._assistente.preparar(pergunta)
+
     def verificar(
         self, anexo: Anexo | None = None, linha_digitavel: str | None = None, qrcode_pix: str | None = None
     ) -> RespostaElpis:
