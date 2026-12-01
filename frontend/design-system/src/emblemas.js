@@ -46,18 +46,71 @@ function trigo() {
     { tipo: 'inciso', d: 'M100 164H140' }
   ];
 }
-// Máscara de teatro: o mesmo rosto, com olhos e boca vazados em cada ânimo.
-function mascara(olhos, boca) {
-  const cabelo = [[76, 82], [84, 66], [99, 55], [120, 51], [141, 55], [156, 66], [164, 82]].map(([x, y]) => circulo(x, y, 12)).join('');
-  return [
-    { tipo: 'cheio', d: cabelo },
-    { tipo: 'cheio', d: 'M72 82C72 56 168 56 168 82V126C168 166 144 192 120 192C96 192 72 166 72 126Z' + olhos + boca, regra: 'evenodd' },
-    { tipo: 'inciso', d: 'M84 74Q120 58 156 74' }
+// Máscara do teatro grego: a casca do rosto com olhos e boca vazados, cachos na testa e as fitas de amarrar.
+// claro: recorte na cor do disco, para a face da máscara e os detalhes dentro da figura.
+const espelho = d => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${n(240 - x)} ${y}`);
+const par = d => d + espelho(d); // só para caminhos com coordenadas absolutas
+const FACE = 'M70 92C70 66 92 56 120 56C148 56 170 66 170 92C171 118 167 138 159 156C149 178 137 192 120 192C103 192 91 178 81 156C73 138 69 118 70 92Z';
+const FITAS = par('M74 114C56 118 70 136 56 146C48 153 52 164 60 166');
+function mascara({ sobrancelhas, olhos, boca, sulcos, lagrimas }) {
+  const cachos = [[76, 82], [83, 65], [99, 54], [120, 50], [141, 54], [157, 65], [164, 82]];
+  const testa = 'M72 90C74 62 94 50 120 50C146 50 166 62 168 90C158 78 148 76 140 80C134 72 126 72 120 78C114 72 106 72 100 80C92 76 82 78 72 90Z';
+  const voltas = cachos.map(([x, y]) => {
+    const s = x < 120 ? 1 : -1;
+    return `M${x - s * 6} ${y + 2}C${x - s * 7} ${y - 7} ${x + s * 7} ${y - 8} ${x + s * 6} ${y + 1}C${x + s * 5} ${y + 6} ${x - s} ${y + 5} ${x} ${y}`;
+  }).join('');
+  const partes = [
+    { tipo: 'traco', d: FITAS, largura: 6 },
+    { tipo: 'claro', d: FACE },
+    { tipo: 'traco', d: FACE, largura: 6 },
+    // Separados: num caminho só, a franja e os cachos se anulariam onde se cruzam.
+    { tipo: 'cheio', d: testa },
+    { tipo: 'cheio', d: cachos.map(([x, y]) => circulo(x, y, 12.5)).join('') },
+    { tipo: 'inciso', d: voltas },
+    { tipo: 'traco', d: sobrancelhas, largura: 5.5 },
+    { tipo: 'cheio', d: olhos },
+    // O nariz, com as narinas.
+    { tipo: 'traco', d: 'M116 108L113 128C107 131 108 139 115 138Q120 143 125 138C132 139 133 131 127 128', largura: 3.5 },
+    { tipo: 'cheio', d: boca }
   ];
+  if (sulcos) partes.push({ tipo: 'traco', d: sulcos, largura: 3 });
+  if (lagrimas) partes.push({ tipo: 'cheio', d: lagrimas });
+  return partes;
 }
-const OLHOS_CAIDOS = 'M85 117C88 103 101 96 113 97C112 109 99 119 85 117ZM155 117C152 103 139 96 127 97C128 109 141 119 155 117Z';
-const OLHOS_ABERTOS = circulo(99, 108, 11) + circulo(141, 108, 11);
-const OLHOS_RISONHOS = 'M85 114C89 93 111 93 115 114L106 114C104 105 96 105 94 114ZM125 114C129 93 151 93 155 114L146 114C144 105 136 105 134 114Z';
+const MASCARAS = {
+  // A tragédia: testa franzida, boca caída e lágrimas.
+  'mascara-1': mascara({
+    sobrancelhas: par('M81 108C92 106 104 99 113 88'),
+    olhos: par('M85 120C85 108 98 101 112 103C112 115 98 123 85 120Z'),
+    boca: 'M97 176C93 160 104 148 120 148C136 148 147 160 143 176C136 167 128 164 120 164C112 164 104 167 97 176Z',
+    sulcos: 'M112 92Q120 87 128 92' + par('M105 135C97 140 93 147 92 154'),
+    lagrimas: par('M90 124C88 129 83 134 85 139C87 144 95 143 95 138C95 133 92 128 90 124Z')
+  }),
+  'mascara-2': mascara({
+    sobrancelhas: par('M82 101C93 101 104 97 113 91'),
+    olhos: par('M86 115C90 105 101 102 112 106C108 116 95 119 86 115Z'),
+    boca: 'M99 171C103 156 111 151 120 151C129 151 137 156 141 171C134 164 127 162 120 162C113 162 106 164 99 171Z',
+    sulcos: par('M105 136C98 141 95 147 94 153')
+  }),
+  'mascara-3': mascara({
+    sobrancelhas: par('M83 96C92 92 103 92 112 96'),
+    olhos: par('M86 110C92 101 106 101 112 110C106 118 92 118 86 110Z'),
+    boca: 'M101 159C108 151 132 151 139 159C133 170 107 170 101 159Z'
+  }),
+  'mascara-4': mascara({
+    sobrancelhas: par('M82 99C88 87 104 85 113 93'),
+    olhos: par('M85 113C88 100 108 98 113 110C105 111 93 113 85 113Z'),
+    boca: 'M94 149C103 157 111 159 120 159C129 159 137 157 146 149C143 166 133 176 120 176C107 176 97 166 94 149Z',
+    sulcos: par('M104 134C97 137 92 141 89 146')
+  }),
+  // A comédia: sobrancelhas altas, olhos apertados de rir e a boca escancarada.
+  'mascara-5': mascara({
+    sobrancelhas: par('M81 100C85 85 105 82 114 93'),
+    olhos: par('M84 115C86 96 112 96 115 113C106 104 93 105 84 115Z'),
+    boca: 'M85 137C97 149 108 151 120 151C132 151 143 149 155 137C156 164 140 181 120 181C100 181 84 164 85 137Z',
+    sulcos: par('M105 131C95 126 83 127 78 138')
+  })
+};
 module.exports = {
   trigo: trigo(),
   // Gota d'água e o raio de Zeus: água e luz.
@@ -107,11 +160,7 @@ module.exports = {
     { tipo: 'cheio', d: 'M52 92H188V108H52ZM60 108H180L164 180C146 192 94 192 76 180Z' },
     { tipo: 'inciso', d: 'M52 108H188M68 130H172M74 154H166M88 112L98 130L86 154L96 176M120 112L130 130L118 154L128 178M152 112L162 130L150 154L156 174' }
   ],
-  'mascara-1': mascara(OLHOS_CAIDOS, 'M93 168C97 133 143 133 147 168C133 154 107 154 93 168Z'),
-  'mascara-2': mascara(OLHOS_CAIDOS, 'M97 160C108 142 132 142 143 160L135 164C127 154 113 154 105 164Z'),
-  'mascara-3': mascara(OLHOS_ABERTOS, 'M97 144H143V155H97Z'),
-  'mascara-4': mascara(OLHOS_ABERTOS, 'M95 140C108 152 132 152 145 140L152 148C136 170 104 170 88 148Z'),
-  'mascara-5': mascara(OLHOS_RISONHOS, 'M88 134H152C150 164 136 176 120 176C104 176 90 164 88 134Z'),
+  ...MASCARAS,
   templo: [
     { tipo: 'cheio', d: 'M120 58L190 98H50ZM58 103H182V113H58ZM62 118H82V158H62ZM94 118H114V158H94ZM126 118H146V158H126ZM158 118H178V158H158ZM52 162H188V172H52ZM44 176H196V188H44Z' },
     { tipo: 'inciso', d: 'M66 124V154M72 124V154M78 124V154M98 124V154M104 124V154M110 124V154M130 124V154M136 124V154M142 124V154M162 124V154M168 124V154M174 124V154M120 76A8 8 0 1 0 120.1 76' }

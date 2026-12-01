@@ -56,7 +56,7 @@ Limites que mantêm o refino:
 - Ornamento fica parado e escondido de leitores de tela.
 - `.pd-contido` deixa só filetes, para a leitura ampliada. `.pd-sem-ornamento` tira todos, para o fluxo de crise.
 - O meandro corre em um só sentido. Nunca gire o ladrilho em quatro direções nem use formas de cruz gancheada.
-- Espadas, troféus e máscaras ficam de fora: não têm relação com o mito nem com um produto sem competição.
+- Espadas e troféus ficam de fora: não têm relação com o mito nem com um produto sem competição. Máscaras de teatro existem só como emblema do diário de humor, nunca como ornamento ou prêmio.
 
 ## Espaço, forma e sombra
 
@@ -94,7 +94,7 @@ As telas medem a própria largura (container `pd-tela`), então a mesma tela fun
 - `Elpis` é um medalhão: mulher em figura negra sobre `laranja-vaso`, dentro do anel de meandro. A partir de 72px mostra a figura inteira. Abaixo disso, mostra o busto em anel simples. Não recolora, não recorte e não adicione expressões.
 - `Brasao` leva o mesmo medalhão à trilha, com um emblema por etapa: templo, balança, espiral de onda, ramo de oliveira, elmo e ânfora. Etapas à frente aparecem em contorno, nunca com cadeado.
 - Os envelopes do orçamento usam o mesmo medalhão: `trigo` (comida), `raio` (água e luz), `tripe` (gás), `coruja` (escola), `roda` (transporte), `casa` (moradia), `asclepio` (saúde) e `cesto` (outras contas). O nome do envelope fica sempre ao lado.
-- O diário de humor usa cinco máscaras de teatro, de `mascara-1` (muito mal) a `mascara-5` (muito bem), sempre com o nome do ânimo.
+- O diário de humor usa cinco máscaras do teatro grego, de `mascara-1` (muito mal, a tragédia) a `mascara-5` (muito bem, a comédia): face recortada no laranja, olhos e boca sempre vazados e sem pupilas, cachos na testa e fitas de amarrar. Use a partir de 64px e sempre com o nome do ânimo.
 - `CaixaMarca` é a marca do produto. `Anfora` representa reserva guardada e enche conforme o valor.
 - A cena da abertura é a ilustração do mito do grupo `Cena`. Não redesenhe a figura de Pandora à mão.
 

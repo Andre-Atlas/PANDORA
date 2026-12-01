@@ -93,6 +93,7 @@
   function ParteEmblema(p) {
     var e = p.parte, cor = p.apagado ? 'var(--texto-2)' : '#1a1410';
     if (e.tipo === 'inciso') return p.apagado ? null : h('path', { d: e.d, fill: 'none', stroke: '#f0792b', strokeWidth: 3.2, strokeLinecap: 'round' });
+    if (e.tipo === 'claro') return h('path', { d: e.d, style: { fill: p.apagado ? 'var(--cartao)' : '#f0792b' } });
     if (e.tipo === 'traco') return h('path', { d: e.d, fill: 'none', style: { stroke: cor }, strokeWidth: p.apagado ? Math.min(e.largura, 6) : e.largura, strokeLinecap: 'round', strokeLinejoin: 'round' });
     return p.apagado ? h('path', { d: e.d, fill: 'none', style: { stroke: cor }, strokeWidth: 5, strokeLinejoin: 'round' }) : h('path', { d: e.d, fill: cor, fillRule: e.regra });
   }

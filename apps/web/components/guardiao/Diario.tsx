@@ -149,7 +149,7 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
             className="app-humor"
             onClick={() => escolher(h.nivel)}
           >
-            <Brasao emblema={h.mascara} estado="atual" tamanho={48} />
+            <Brasao emblema={h.mascara} estado="atual" tamanho={64} />
             {h.nome}
           </button>
         ))}
