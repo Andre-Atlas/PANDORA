@@ -1,13 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { ROTA_COMECAR } from "@/components/abertura/Abertura";
 import { ROTA_DEPOIS_DAS_PERGUNTAS } from "@/components/abertura/Perguntas";
 import { BotaoEnviar } from "@/components/Controlados";
 import { cadastrar, entrar, ErroApi } from "@/lib/api/cliente";
 import { destinoDepoisDeEntrar } from "@/lib/conta/consentimento";
-import { dadosReais } from "@/lib/conta/modo";
 import { guardarSessao } from "@/lib/conta/sessao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -15,10 +14,7 @@ const CRIAR = "Criar conta";
 const ENTRAR = "Já tenho conta";
 const MODOS = [CRIAR, ENTRAR];
 
-/**
- * Login e cadastro (#71). Só existe com os dados reais ligados; com eles
- * desligados, a rota manda direto para o Início, que usa a demonstração.
- */
+/** Login e cadastro (#71). */
 export function Entrar() {
   const { Segmento } = usePandora();
   const router = useRouter();
@@ -32,10 +28,6 @@ export function Entrar() {
   const idSenha = useId();
   const idDica = useId();
   const criando = modo === CRIAR;
-
-  useEffect(() => {
-    if (!dadosReais()) router.replace(ROTA_DEPOIS_DAS_PERGUNTAS);
-  }, [router]);
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -53,8 +45,6 @@ export function Entrar() {
       titulo.current?.focus();
     }
   }
-
-  if (!dadosReais()) return null;
 
   return (
     <div className="pd-pergunta-tela">

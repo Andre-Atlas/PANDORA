@@ -1,19 +1,13 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
-import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AvisoDemoProvider } from "@/components/AvisoDemo";
-import { CHAVE_CRISE, CriseProvider } from "@/components/crise/CriseProvider";
-import { TemaProvider } from "@/components/TemaProvider";
-import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
-import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
-import { AVISO_WEB, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
-import { Dividas } from "./Dividas";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
+import { CHAVE_CRISE } from "@/components/crise/CriseProvider";
+import { entregarAElpis } from "@/lib/elpis/entrega";
+import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
+import { AVISO_WEB, CONFERENCIA, ETAPAS, FONTE, FONTE_WEB, json, LICAO, RESPOSTA, simularApi } from "@/test/apiFalsa";
+import { renderizar } from "@/test/renderizar";
 import { Elpis } from "./Elpis";
-import { Guardiao, ROTA_VERIFICACAO } from "./Guardiao";
-import { Inicio, ROTA_METAS } from "./Inicio";
 import { Licao } from "./Licao";
 import { rotaDaLicao, Trilha } from "./Trilha";
 
@@ -28,24 +22,6 @@ vi.mock("next/navigation", () => ({
 // jsdom não implementa scrollIntoView.
 Element.prototype.scrollIntoView = vi.fn();
 
-// Bundle real do design system, com os provedores que as telas usam.
-async function renderizar(tela: ReactNode) {
-  // StrictMode como no `next dev`: monta, desmonta e monta de novo, o que expõe efeitos mal limpos
-  render(
-    <StrictMode>
-      <TemaProvider>
-        <PandoraProvider>
-          <CriseProvider>
-            <AvisoDemoProvider>{tela}</AvisoDemoProvider>
-          </CriseProvider>
-        </PandoraProvider>
-      </TemaProvider>
-    </StrictMode>,
-  );
-  // Espera o bundle: enquanto carrega, "Carregando o PANDORA" também tem role="status".
-  await waitFor(() => expect(screen.queryByText("Carregando o PANDORA")).not.toBeInTheDocument());
-}
-
 beforeEach(() => {
   navegacao.push.mockClear();
   busca.atual = "id=rotativo";
@@ -53,31 +29,6 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 afterEach(() => vi.unstubAllGlobals());
-
-describe("Início", () => {
-  it("mostra o Raio-X e abre Metas e previsão", async () => {
-    await renderizar(<Inicio />);
-    expect(screen.getByRole("heading", { level: 1, name: "Olá, Carla" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Renda de R$ 2.850" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Metas e previsão/ }));
-    expect(navegacao.push).toHaveBeenCalledWith(ROTA_METAS);
-  });
-});
-
-describe("Dívidas", () => {
-  it("troca a explicação ao mudar o método", async () => {
-    await renderizar(<Dividas />);
-    expect(screen.getByText(/Avalanche começa pelo maior custo/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "Bola de Neve" }));
-    expect(screen.getByText(/Bola de Neve começa pelo menor saldo/)).toBeInTheDocument();
-  });
-
-  it("avisa que gerar o dossiê ainda é demonstração", async () => {
-    await renderizar(<Dividas />);
-    await userEvent.click(screen.getByRole("button", { name: /Gerar dossiê em PDF/ }));
-    expect(screen.getByRole("status")).toHaveTextContent(/Demonstração/);
-  });
-});
 
 describe("Elpis", () => {
   async function perguntar(texto: string) {
@@ -175,7 +126,7 @@ describe("Elpis", () => {
     simularApi({ "POST /chat": () => (falhar ? json({ title: "x", status: 503 }, 503) : json(RESPOSTA)) });
     await renderizar(<Elpis />);
     await perguntar("Qual o prazo?");
-    expect(await screen.findByRole("alert")).toHaveTextContent(/não está disponível/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Tente de novo em instantes/);
     falhar = false;
     await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText(/O plano pode durar/)).toBeInTheDocument();
@@ -190,11 +141,124 @@ describe("Elpis", () => {
     expect(api.chamadas[0].corpo).toEqual({ pergunta: "O que é o mínimo existencial?" });
   });
 
-  it("o microfone abre o modo voz, e tocar de novo volta à conversa", async () => {
+  it("envia o arquivo anexado, com a pergunta digitada, e mostra o veredito", async () => {
+    const api = simularApi({
+      "POST /chat/anexos": () => json({ ...RESPOSTA, texto: "Não pague.", citacoes: [], verificacao: CONFERENCIA }),
+    });
+    await renderizar(<Elpis />);
+    const arquivo = new File(["%PDF-1.4"], "boleto.pdf", { type: "application/pdf" });
+    await userEvent.upload(screen.getByLabelText("Foto, PDF ou áudio para a Elpis"), arquivo);
+    expect(screen.getByRole("group", { name: "Arquivo anexado" })).toHaveTextContent("boleto.pdf");
+    await perguntar("Posso pagar?");
+
+    expect(await screen.findByText("Pare: não pague nem transfira")).toBeInTheDocument();
+    expect(screen.getByText("Arquivo: boleto.pdf")).toBeInTheDocument();
+    const corpo = api.chamadas[0].corpo as FormData;
+    expect((corpo.get("arquivo") as File).name).toBe("boleto.pdf");
+    expect(corpo.get("pergunta")).toBe("Posso pagar?");
+    expect(screen.queryByRole("group", { name: "Arquivo anexado" })).not.toBeInTheDocument();
+  });
+
+  it("manda só o arquivo quando a pessoa não escreve nada", async () => {
+    const api = simularApi({ "POST /chat/anexos": () => json(RESPOSTA) });
+    await renderizar(<Elpis />);
+    await userEvent.upload(
+      screen.getByLabelText("Foto, PDF ou áudio para a Elpis"),
+      new File(["x"], "print.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Enviar arquivo" }));
+    expect(await screen.findByText(/O plano pode durar/)).toBeInTheDocument();
+    expect((api.chamadas[0].corpo as FormData).has("pergunta")).toBe(false);
+  });
+
+  it("recusa arquivo acima de 5 MB sem chamar a API", async () => {
+    const api = simularApi({});
+    await renderizar(<Elpis />);
+    await userEvent.upload(
+      screen.getByLabelText("Foto, PDF ou áudio para a Elpis"),
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "enorme.pdf", { type: "application/pdf" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("5 MB");
+    expect(api.chamadas).toEqual([]);
+  });
+
+  it("recebe a pergunta digitada no Início e envia uma vez só", async () => {
+    entregarAElpis({ tipo: "pergunta", texto: "O que é CET?" });
+    const api = simularApi({ "POST /chat": () => json(RESPOSTA) });
+    await renderizar(<Elpis />);
+    expect(await screen.findByText(/O plano pode durar/)).toBeInTheDocument();
+    expect(api.chamadas).toEqual([{ rota: "POST /chat", corpo: { pergunta: "O que é CET?" } }]);
+  });
+});
+
+describe("Elpis por voz", () => {
+  const soltar = vi.fn();
+
+  /** Um microfone de mentira: grava um pedaço e entrega ao parar. */
+  class GravadorFalso {
+    static isTypeSupported = (tipo: string) => tipo.startsWith("audio/webm");
+    state = "inactive";
+    mimeType = "audio/webm;codecs=opus";
+    ondataavailable: ((e: { data: Blob }) => void) | null = null;
+    onstop: (() => void) | null = null;
+    start() {
+      this.state = "recording";
+    }
+    stop() {
+      this.state = "inactive";
+      this.ondataavailable?.({ data: new Blob(["som"], { type: "audio/webm" }) });
+      this.onstop?.();
+    }
+  }
+
+  function comMicrofone(getUserMedia: () => Promise<unknown>) {
+    vi.stubGlobal("MediaRecorder", GravadorFalso);
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+  }
+
+  afterEach(() => {
+    soltar.mockClear();
+    Reflect.deleteProperty(navigator, "mediaDevices");
+  });
+
+  it("grava, envia o áudio pedindo resposta falada e mostra a transcrição", async () => {
+    comMicrofone(async () => ({ getTracks: () => [{ stop: soltar }] }));
+    const api = simularApi({
+      "POST /chat/anexos": () =>
+        json({ ...RESPOSTA, transcricao: "quanto posso pagar", audio_wav_base64: "UklGRg==" }),
+    });
     await renderizar(<Elpis />);
     await userEvent.click(screen.getByRole("button", { name: "Falar com Elpis" }));
-    expect(screen.getByRole("heading", { name: "Pode falar, Carla. Estou ouvindo." })).toHaveFocus();
+    expect(await screen.findByRole("heading", { name: "Pode falar. Estou ouvindo." })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Parar de gravar" }));
+
+    expect(await screen.findByText("Ouvi: “quanto posso pagar”")).toBeInTheDocument();
+    expect(screen.getByLabelText("Resposta em áudio")).toHaveAttribute("src", "data:audio/wav;base64,UklGRg==");
+    const corpo = api.chamadas[0].corpo as FormData;
+    expect((corpo.get("arquivo") as File).name).toBe("pergunta.webm");
+    expect((corpo.get("arquivo") as File).type).toBe("audio/webm");
+    expect(corpo.get("gerar_audio")).toBe("true");
+    expect(soltar).toHaveBeenCalled();
+  });
+
+  it("cancelar descarta a gravação e solta o microfone", async () => {
+    comMicrofone(async () => ({ getTracks: () => [{ stop: soltar }] }));
+    const api = simularApi({});
+    await renderizar(<Elpis />);
+    await userEvent.click(screen.getByRole("button", { name: "Falar com Elpis" }));
+    await screen.findByRole("button", { name: "Parar de gravar" });
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByRole("textbox", { name: "Pergunte à Elpis" })).toBeInTheDocument();
+    expect(soltar).toHaveBeenCalled();
+    expect(api.chamadas).toEqual([]);
+  });
+
+  it("sem permissão para o microfone, explica e deixa voltar", async () => {
+    comMicrofone(() => Promise.reject(new DOMException("negado", "NotAllowedError")));
+    await renderizar(<Elpis />);
+    await userEvent.click(screen.getByRole("button", { name: "Falar com Elpis" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/microfone/);
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.getByRole("textbox", { name: "Pergunte à Elpis" })).toBeInTheDocument();
   });
 });
@@ -304,22 +368,5 @@ describe("Trilha", () => {
     falhar = false;
     await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText(/0 de 3 etapas concluídas/)).toBeInTheDocument();
-  });
-});
-
-describe("Guardião", () => {
-  it("abre a verificação do boleto pela aba Golpes", async () => {
-    await renderizar(<Guardiao />);
-    await userEvent.click(screen.getByRole("button", { name: /Verificar boleto ou print/ }));
-    expect(navegacao.push).toHaveBeenCalledWith(ROTA_VERIFICACAO);
-  });
-
-  it("a aba Apostas mantém o guia de autoexclusão e o apoio", async () => {
-    await renderizar(<Guardiao />);
-    await userEvent.click(screen.getByRole("radio", { name: "Apostas" }));
-    expect(screen.getByRole("heading", { name: "Travas que você escolhe" })).toBeInTheDocument();
-    expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-checked"))).toEqual(["true", "false"]);
-    expect(screen.getByRole("button", { name: /Autoexclusão das apostas/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Precisa de apoio agora/ })).toBeInTheDocument();
   });
 });

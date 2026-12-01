@@ -1,15 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useAvisoDemo } from "@/components/AvisoDemo";
-import { CampoPerguntaApp } from "@/components/Controlados";
-import { CartoesDeFonte, TextoComCitacoes } from "@/components/CitacoesResposta";
+import { useEffect, useRef, useState } from "react";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
-import { useCrise } from "@/components/crise/CriseProvider";
-import { ErroApi, perguntarElpis } from "@/lib/api/cliente";
-import type { RespostaChat } from "@/lib/api/tipos";
-import { PESSOA } from "@/lib/demo/dados";
+import { CampoPerguntaApp } from "@/components/Controlados";
+import { ModoVoz } from "@/components/elpis/ModoVoz";
+import { RespostaElpis } from "@/components/elpis/Resposta";
+import { useConversa, type Pedido } from "@/components/elpis/useConversa";
+import { Erro } from "@/components/Estados";
+import { TAMANHO_MAXIMO_DO_ANEXO } from "@/lib/anexos";
+import { retirarEntrega } from "@/lib/elpis/entrega";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 /** Perguntas que mostram o que a Elpis sabe responder com fonte. */
@@ -19,82 +19,67 @@ export const SUGESTOES = [
   "Existe limite para os juros do rotativo?",
 ];
 
-type Mensagem =
-  | { id: number; autor: "voce"; texto: string }
-  | { id: number; autor: "elpis"; estado: "enviando" }
-  | { id: number; autor: "elpis"; estado: "erro"; erro: string; status: number | null; pergunta: string }
-  | { id: number; autor: "elpis"; estado: "ok"; resposta: RespostaChat };
-
 /**
- * Tela 4 da galeria. A pergunta vai pela API aos agentes e ao RAG; a resposta volta com os números
- * da pessoa, as fontes oficiais ou a abstenção "Sem fonte suficiente".
- * O microfone abre o modo voz (4c).
+ * Tela 4 da galeria. A pergunta, a foto, o PDF ou a gravação vão pela API aos
+ * agentes e ao RAG; a resposta volta com os números da pessoa, as fontes
+ * oficiais ou a abstenção "Sem fonte suficiente". O microfone abre o modo voz (4c).
  */
 export function Elpis() {
+  const conversa = useConversa();
   const [ouvindo, setOuvindo] = useState(false);
-  return ouvindo ? <ModoVoz onTerminar={() => setOuvindo(false)} /> : <Conversa onVoz={() => setOuvindo(true)} />;
+  const { perguntar } = conversa;
+
+  // O que a pessoa começou no Início (pergunta digitada ou toque no microfone).
+  useEffect(() => {
+    const espera = setTimeout(() => {
+      const entrega = retirarEntrega();
+      if (entrega?.tipo === "pergunta") perguntar({ texto: entrega.texto });
+      else if (entrega?.tipo === "voz") setOuvindo(true);
+    });
+    return () => clearTimeout(espera);
+  }, [perguntar]);
+
+  return ouvindo ? (
+    <ModoVoz
+      onCancelar={() => setOuvindo(false)}
+      onGravado={(audio) => {
+        setOuvindo(false);
+        perguntar({ arquivo: audio, voz: true });
+      }}
+    />
+  ) : (
+    <Conversa {...conversa} onVoz={() => setOuvindo(true)} />
+  );
 }
 
-function Conversa({ onVoz }: { onVoz: () => void }) {
-  const { CabecalhoElpis, Balao, Friso, Selo, Botao } = usePandora();
-  const avisar = useAvisoDemo();
+type ConversaProps = ReturnType<typeof useConversa> & { onVoz: () => void };
+
+function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, onVoz }: ConversaProps) {
+  const { CabecalhoElpis, Balao, Friso, Botao } = usePandora();
   const router = useRouter();
-  const { abrirCrise } = useCrise();
-  const [mensagens, setMensagens] = useState<Mensagem[]>([]);
-  const proximoId = useRef(0);
-  const cancelar = useRef(new AbortController());
   const fim = useRef<HTMLDivElement>(null);
-
-  const ocupada = mensagens.some((m) => m.autor === "elpis" && m.estado === "enviando");
-
-  useEffect(() => {
-    // novo controlador a cada montagem: o StrictMode monta, desmonta e monta de novo,
-    // e um controlador já abortado engoliria os erros como se fossem cancelamento
-    const controle = new AbortController();
-    cancelar.current = controle;
-    return () => controle.abort();
-  }, []);
+  const seletor = useRef<HTMLInputElement>(null);
+  const [anexo, setAnexo] = useState<File | null>(null);
+  const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null);
 
   useEffect(() => {
     if (mensagens.length) fim.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [mensagens]);
 
-  const responder = useCallback(
-    async (idElpis: number, pergunta: string) => {
-      const trocar = (nova: Mensagem) => setMensagens((lista) => lista.map((m) => (m.id === idElpis ? nova : m)));
-      try {
-        const resposta = await perguntarElpis(pergunta, cancelar.current.signal);
-        trocar({ id: idElpis, autor: "elpis", estado: "ok", resposta });
-        if (resposta.crise) abrirCrise();
-      } catch (erro) {
-        if (cancelar.current.signal.aborted) return;
-        const mensagem = erro instanceof ErroApi ? erro.message : "Algo deu errado. Tente de novo.";
-        const status = erro instanceof ErroApi ? erro.status : null;
-        trocar({ id: idElpis, autor: "elpis", estado: "erro", erro: mensagem, status, pergunta });
-      }
-    },
-    [abrirCrise],
-  );
+  function escolher(arquivo: File | undefined) {
+    // Permite escolher o mesmo arquivo de novo.
+    if (seletor.current) seletor.current.value = "";
+    if (!arquivo) return;
+    const grande = arquivo.size > TAMANHO_MAXIMO_DO_ANEXO;
+    setErroDoAnexo(grande ? "O arquivo passa de 5 MB. Envie um menor." : null);
+    setAnexo(grande ? null : arquivo);
+  }
 
-  const perguntar = (texto: string) => {
+  function enviar(pedido: Pedido) {
     if (ocupada) return;
-    const idVoce = proximoId.current++;
-    const idElpis = proximoId.current++;
-    setMensagens((lista) => [
-      ...lista,
-      { id: idVoce, autor: "voce", texto },
-      { id: idElpis, autor: "elpis", estado: "enviando" },
-    ]);
-    void responder(idElpis, texto);
-  };
-
-  const tentarDeNovo = (id: number, pergunta: string) => {
-    if (ocupada) return;
-    setMensagens((lista) => lista.map((m) => (m.id === id ? { id, autor: "elpis", estado: "enviando" } : m)));
-    void responder(id, pergunta);
-  };
-
-  const anexar = () => avisar("Demonstração: o envio de foto ou PDF ainda não existe.");
+    perguntar(pedido);
+    setAnexo(null);
+  }
 
   return (
     <>
@@ -112,7 +97,12 @@ function Conversa({ onVoz }: { onVoz: () => void }) {
           <div key={m.id} className="app-mensagem">
             <Friso tipo="onda" curto />
             {m.autor === "voce" ? (
-              <Balao autor="voce">{m.texto}</Balao>
+              <Balao autor="voce">
+                {m.pedido.voz ? "Pergunta falada" : m.pedido.texto}
+                {m.pedido.arquivo && !m.pedido.voz ? (
+                  <span className="app-linha-propria">Arquivo: {m.pedido.arquivo.name}</span>
+                ) : null}
+              </Balao>
             ) : m.estado === "enviando" ? (
               <Balao>
                 <p className="app-consultando" role="status">
@@ -127,99 +117,61 @@ function Conversa({ onVoz }: { onVoz: () => void }) {
                     Entrar
                   </Botao>
                 ) : (
-                  <Botao variante="secundario" onClick={() => tentarDeNovo(m.id, m.pergunta)}>
+                  <Botao variante="secundario" onClick={() => tentarDeNovo(m.id, m.pedido)}>
                     Tentar de novo
                   </Botao>
                 )}
               </Balao>
             ) : (
-              <RespostaElpis id={m.id} resposta={m.resposta} Selo={Selo} Balao={Balao} />
+              <RespostaElpis id={m.id} resposta={m.resposta} falar={Boolean(m.pedido.voz)} />
             )}
           </div>
         ))}
 
         <div className="pd-sugestoes" ref={fim}>
           {SUGESTOES.map((s) => (
-            <button key={s} type="button" className="pd-sugestao" disabled={ocupada} onClick={() => perguntar(s)}>
+            <button
+              key={s}
+              type="button"
+              className="pd-sugestao"
+              disabled={ocupada}
+              onClick={() => enviar({ texto: s })}
+            >
               {s}
             </button>
           ))}
         </div>
       </div>
       <div className="pd-chat-rodape">
-        <CampoPerguntaApp onEnviar={perguntar} onVoz={onVoz} onAnexo={anexar} desativado={ocupada} />
-      </div>
-    </>
-  );
-}
-
-type Pandora = ReturnType<typeof usePandora>;
-
-function RespostaElpis({
-  id,
-  resposta,
-  Selo,
-  Balao,
-}: {
-  id: number;
-  resposta: RespostaChat;
-  Selo: Pandora["Selo"];
-  Balao: Pandora["Balao"];
-}) {
-  const base = `elpis-${id}`;
-  return (
-    <Balao>
-      {resposta.crise ? (
-        <div>
-          <Selo tom="alerta" icone="info">
-            Apoio agora
-          </Selo>
-        </div>
-      ) : resposta.abstencao ? (
-        <div>
-          <Selo tom="neutro" icone="lupa">
-            Sem fonte suficiente
-          </Selo>
-        </div>
-      ) : null}
-      <TextoComCitacoes texto={resposta.texto} citacoes={resposta.citacoes} base={base} />
-      {resposta.aviso ? (
-        <p className="app-aviso-web" role="note">
-          <Selo tom="alerta" icone="info">
-            Consulta na web
-          </Selo>{" "}
-          {resposta.aviso}
-        </p>
-      ) : null}
-      <CartoesDeFonte citacoes={resposta.citacoes} base={base} />
-    </Balao>
-  );
-}
-
-/** Tela 4c. Não grava nada: mostra o estado de escuta e o tempo correndo. */
-function ModoVoz({ onTerminar }: { onTerminar: () => void }) {
-  const { CabecalhoElpis, Elpis: Medalhao, BotaoVoz } = usePandora();
-  const [segundos, setSegundos] = useState(0);
-  const titulo = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    titulo.current?.focus();
-    const relogio = setInterval(() => setSegundos((s) => s + 1), 1000);
-    return () => clearInterval(relogio);
-  }, []);
-
-  const tempo = `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
-
-  return (
-    <>
-      <CabecalhoElpis nota={`Ouvindo · ${tempo}`} />
-      <div className="pd-voz">
-        <h1 className="pd-pergunta-titulo" style={{ padding: 0 }} ref={titulo} tabIndex={-1}>
-          Pode falar, {PESSOA.nome}. Estou ouvindo.
-        </h1>
-        <Medalhao tamanho={248} estado="ouvindo" />
-        <p className="pd-apoio">Toque de novo para terminar. Você também pode enviar uma foto.</p>
-        <BotaoVoz ativo onClick={onTerminar} />
+        <input
+          ref={seletor}
+          className="pd-oculto"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,application/pdf,audio/*"
+          aria-label="Foto, PDF ou áudio para a Elpis"
+          tabIndex={-1}
+          onChange={(e) => escolher(e.target.files?.[0])}
+        />
+        <Erro>{erroDoAnexo}</Erro>
+        {anexo ? (
+          <div className="app-anexo" role="group" aria-label="Arquivo anexado">
+            <p>{anexo.name}: escreva a pergunta e envie, ou mande só o arquivo.</p>
+            <div className="app-acoes">
+              <Botao variante="secundario" desativado={ocupada} onClick={() => enviar({ arquivo: anexo })}>
+                Enviar arquivo
+              </Botao>
+              <Botao variante="fantasma" onClick={() => setAnexo(null)}>
+                Remover
+              </Botao>
+            </div>
+          </div>
+        ) : null}
+        <CampoPerguntaApp
+          onEnviar={(texto) => enviar({ texto, arquivo: anexo ?? undefined })}
+          onVoz={ocupada ? undefined : onVoz}
+          onAnexo={() => seletor.current?.click()}
+          desativado={ocupada}
+        />
       </div>
     </>
   );

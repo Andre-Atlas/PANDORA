@@ -1,18 +1,48 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { TemaProvider } from "@/components/TemaProvider";
 import { lerToken } from "@/lib/conta/sessao";
+import { retirarEntrega } from "@/lib/elpis/entrega";
+import { ROTA_CONTA, ROTA_METAS } from "@/lib/navegacao";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
-import { json, ligarDadosReais, SEM_DADOS, pagina, RAIO_X, simularApi, TRANSACOES } from "@/test/apiFalsa";
+import {
+  comSessao,
+  CONEXAO,
+  json,
+  pagina,
+  RAIO_X,
+  SEM_DADOS,
+  simularApi,
+  TRANSACOES,
+  TRAVA,
+} from "@/test/apiFalsa";
 import { Inicio } from "./Inicio";
 
 const navegacao = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/inicio",
   useRouter: () => navegacao,
+}));
+
+/** A tela da Pluggy de mentira: guarda as opções para o teste chamar `onSuccess`. */
+const pluggy = vi.hoisted(() => ({
+  opcoes: null as null | {
+    connectToken: string;
+    includeSandbox?: boolean;
+    onSuccess: (dados: { item: { id: string } }) => void;
+  },
+  iniciar: vi.fn(async () => {}),
+}));
+vi.mock("pluggy-connect-sdk", () => ({
+  PluggyConnect: class {
+    constructor(opcoes: NonNullable<typeof pluggy.opcoes>) {
+      pluggy.opcoes = opcoes;
+    }
+    init = pluggy.iniciar;
+  },
 }));
 
 async function renderizar() {
@@ -34,6 +64,8 @@ function apiComMes(transacoes = TRANSACOES, extras: Parameters<typeof simularApi
     "GET /transacoes": () => pagina(transacoes),
     "GET /raio-x": () => json(RAIO_X),
     "GET /score": SEM_DADOS,
+    "GET /travas": () => json([]),
+    "GET /open-finance/conexoes": () => json([]),
     ...extras,
   });
 }
@@ -41,19 +73,14 @@ function apiComMes(transacoes = TRANSACOES, extras: Parameters<typeof simularApi
 beforeEach(() => {
   navegacao.push.mockClear();
   navegacao.replace.mockClear();
+  localStorage.clear();
+  sessionStorage.clear();
+  comSessao();
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("Início com dados reais", () => {
-  it("sem a variável ligada, continua com a demonstração e não chama a API", async () => {
-    const api = simularApi({});
-    await renderizar();
-    expect(screen.getByRole("heading", { level: 1, name: "Olá, Carla" })).toBeInTheDocument();
-    expect(api.chamadas).toEqual([]);
-  });
-
+describe("Início", () => {
   it("mostra o Raio-X do mês da transação mais recente, com o selo Calculado", async () => {
-    ligarDadosReais({ comSessao: true });
     const api = apiComMes();
     await renderizar();
 
@@ -74,7 +101,6 @@ describe("Início com dados reais", () => {
   });
 
   it("sem transações, pede o primeiro extrato e mostra o Raio-X depois do envio", async () => {
-    ligarDadosReais({ comSessao: true });
     let transacoes: typeof TRANSACOES = [];
     const api = apiComMes(undefined, {
       "GET /transacoes": () => pagina(transacoes),
@@ -101,7 +127,6 @@ describe("Início com dados reais", () => {
   });
 
   it("mostra o erro do envio sem perder a tela", async () => {
-    ligarDadosReais({ comSessao: true });
     apiComMes([], {
       "POST /extratos": () => json({ title: "Falta o seu consentimento.", status: 403 }, 403),
     });
@@ -112,7 +137,6 @@ describe("Início com dados reais", () => {
   });
 
   it("corrige a categoria com um toque e refaz o Raio-X", async () => {
-    ligarDadosReais({ comSessao: true });
     const api = apiComMes(TRANSACOES, {
       "PATCH /transacoes/t-3/categoria": (corpo) =>
         json({ ...TRANSACOES[0], categoria: (corpo as { categoria: string }).categoria, origem_categoria: "pessoa" }),
@@ -132,7 +156,6 @@ describe("Início com dados reais", () => {
   });
 
   it("desfaz a escolha quando a correção falha", async () => {
-    ligarDadosReais({ comSessao: true });
     apiComMes(TRANSACOES, {
       "PATCH /transacoes/t-3/categoria": () => json({ title: "x", status: 500 }, 500),
     });
@@ -144,22 +167,98 @@ describe("Início com dados reais", () => {
   });
 
   it("com a sessão vencida, oferece entrar de novo", async () => {
-    ligarDadosReais({ comSessao: true });
-    simularApi({ "GET /transacoes": () => json({ title: "x", status: 401 }, 401), "GET /score": SEM_DADOS });
+    simularApi({
+      "GET /transacoes": () => json({ title: "x", status: 401 }, 401),
+      "GET /travas": () => json([]),
+    });
     await renderizar();
     const cartao = (await screen.findByText("Não consegui abrir o seu mês")).closest("section") as HTMLElement;
     await userEvent.click(within(cartao).getByRole("button", { name: "Entrar de novo" }));
     expect(navegacao.replace).toHaveBeenCalledWith(ROTA_ENTRAR);
+    expect(lerToken()).toBeNull();
   });
 
-  it("sai da conta, apaga a sessão e volta ao login", async () => {
-    ligarDadosReais({ comSessao: true });
-    const api = apiComMes(TRANSACOES, { "DELETE /auth/sessoes/atual": () => new Response(null, { status: 204 }) });
+  it("lembra a trava que está valendo e abre Metas e a conta", async () => {
+    apiComMes(TRANSACOES, { "GET /travas": () => json([{ ...TRAVA, valendo_agora: true }]) });
     await renderizar();
-    await screen.findByRole("heading", { name: /Renda de/ });
-    await userEvent.click(screen.getByRole("button", { name: "Sair da conta" }));
-    await waitFor(() => expect(navegacao.replace).toHaveBeenCalledWith(ROTA_ENTRAR));
-    expect(api.chamadas.some((c) => c.rota === "DELETE /auth/sessoes/atual")).toBe(true);
-    expect(lerToken()).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Sua pausa noturna está valendo" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Metas e previsão/ }));
+    expect(navegacao.push).toHaveBeenCalledWith(ROTA_METAS);
+    await userEvent.click(screen.getByRole("button", { name: /Minha conta e dados/ }));
+    expect(navegacao.push).toHaveBeenCalledWith(ROTA_CONTA);
+  });
+
+  it("leva a pergunta digitada para a Elpis, fora da URL", async () => {
+    apiComMes();
+    await renderizar();
+    await userEvent.type(await screen.findByRole("textbox", { name: "Pergunte à Elpis" }), "O que é CET?{Enter}");
+    expect(navegacao.push).toHaveBeenCalledWith("/elpis");
+    expect(retirarEntrega()).toEqual({ tipo: "pergunta", texto: "O que é CET?" });
+  });
+});
+
+describe("Open Finance", () => {
+  it("abre a tela do banco com a chave da API e registra a conexão", async () => {
+    let conectadas: (typeof CONEXAO)[] = [];
+    const api = apiComMes(TRANSACOES, {
+      "GET /open-finance/conexoes": () => json(conectadas),
+      "POST /open-finance/token": () => json({ token: "chave-de-uso-unico" }),
+      "POST /open-finance/conexoes": () => {
+        conectadas = [CONEXAO];
+        return json(CONEXAO, 202);
+      },
+    });
+    await renderizar();
+    await userEvent.click(await screen.findByRole("button", { name: "Conectar um banco" }));
+    await waitFor(() => expect(pluggy.opcoes?.connectToken).toBe("chave-de-uso-unico"));
+    expect(pluggy.opcoes?.includeSandbox).toBe(true);
+    expect(pluggy.iniciar).toHaveBeenCalled();
+
+    act(() => pluggy.opcoes?.onSuccess({ item: { id: "item-1" } }));
+
+    expect(await screen.findByText("Pluggy Bank")).toBeInTheDocument();
+    expect(screen.getByText(/Atualizada: 42 lançamentos/)).toBeInTheDocument();
+    expect(api.chamadas.find((c) => c.rota === "POST /open-finance/conexoes")?.corpo).toEqual({ item_id: "item-1" });
+  });
+
+  it("registra a conexão mesmo que o banco avise antes de a tela terminar de abrir", async () => {
+    pluggy.iniciar.mockImplementationOnce(() => new Promise<void>(() => {}));
+    const api = apiComMes(TRANSACOES, {
+      "POST /open-finance/token": () => json({ token: "chave-de-uso-unico" }),
+      "POST /open-finance/conexoes": () => json(CONEXAO, 202),
+    });
+    await renderizar();
+    await userEvent.click(await screen.findByRole("button", { name: "Conectar um banco" }));
+    await waitFor(() => expect(pluggy.iniciar).toHaveBeenCalled());
+
+    act(() => pluggy.opcoes?.onSuccess({ item: { id: "item-1" } }));
+
+    await waitFor(() => expect(api.chamadas.map((c) => c.rota)).toContain("POST /open-finance/conexoes"));
+  });
+
+  it("diz que está indisponível quando a API não tem o agregador", async () => {
+    apiComMes(TRANSACOES, {
+      "POST /open-finance/token": () =>
+        json({ title: "O Open Finance não está disponível agora.", status: 503 }, 503),
+    });
+    await renderizar();
+    await userEvent.click(await screen.findByRole("button", { name: "Conectar um banco" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("O Open Finance não está disponível agora.");
+  });
+
+  it("desconecta só depois da confirmação", async () => {
+    let conectadas = [CONEXAO];
+    const api = apiComMes(TRANSACOES, {
+      "GET /open-finance/conexoes": () => json(conectadas),
+      "DELETE /open-finance/conexoes/cx-1": () => {
+        conectadas = [];
+        return new Response(null, { status: 204 });
+      },
+    });
+    await renderizar();
+    await userEvent.click(await screen.findByRole("button", { name: "Desconectar" }));
+    expect(api.chamadas.map((c) => c.rota)).not.toContain("DELETE /open-finance/conexoes/cx-1");
+    await userEvent.click(screen.getByRole("button", { name: "Desconectar e apagar" }));
+    await waitFor(() => expect(screen.queryByText("Pluggy Bank")).not.toBeInTheDocument());
   });
 });

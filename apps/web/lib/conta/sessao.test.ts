@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-import { dadosReais } from "./modo";
+import { describe, expect, it } from "vitest";
 import {
   apagarSessao,
   CHAVE_SESSAO,
@@ -9,16 +8,6 @@ import {
   limparConsentimentoPendente,
   marcarConsentimentoPendente,
 } from "./sessao";
-
-describe("modo de dados", () => {
-  it("começa na demonstração e só liga com a variável em 1", () => {
-    expect(dadosReais()).toBe(false);
-    vi.stubEnv("NEXT_PUBLIC_PANDORA_DADOS_REAIS", "true");
-    expect(dadosReais()).toBe(false);
-    vi.stubEnv("NEXT_PUBLIC_PANDORA_DADOS_REAIS", "1");
-    expect(dadosReais()).toBe(true);
-  });
-});
 
 describe("sessão", () => {
   it("guarda o token e o devolve enquanto vale", () => {

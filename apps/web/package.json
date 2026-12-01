@@ -16,6 +16,7 @@
   "dependencies": {
     "@pandora/design-system": "*",
     "next": "16.4.5",
+    "pluggy-connect-sdk": "2.15.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

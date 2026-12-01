@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 /*
@@ -176,5 +176,63 @@ export function ConsentimentoControlado({ marcado, onChange, children }: Consent
       <input type="checkbox" checked={marcado} onChange={(e) => onChange(e.target.checked)} />
       <span>{children}</span>
     </label>
+  );
+}
+
+/** Os rótulos da `EscalaSentimento`: dois níveis por rótulo, os mesmos cinco que a API guarda. */
+const NIVEIS_DE_SENTIMENTO = ["No limite", "Muito apertado", "Apertado, mas seguindo", "Mais tranquilo", "Tranquilo"];
+
+/** `EscalaSentimento` controlada: o app precisa da resposta para guardá-la no perfil. */
+export function EscalaSentimentoControlada({ valor, onChange }: { valor: number; onChange: (valor: number) => void }) {
+  const estilo = { "--pct": `${((valor - 1) / 9) * 100}%` } as CSSProperties;
+  return (
+    <div className="pd-escala">
+      <p className="pd-escala-nivel pd-num">Nível {valor} de 10</p>
+      <p className="pd-escala-rotulo" aria-live="polite">
+        {NIVEIS_DE_SENTIMENTO[Math.ceil(valor / 2) - 1]}
+      </p>
+      <input
+        type="range"
+        min={1}
+        max={10}
+        step={1}
+        value={valor}
+        aria-label="Como você se sente sobre seu dinheiro"
+        style={estilo}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <div className="pd-escala-pontas">
+        <span>No limite</span>
+        <span>Tranquilo</span>
+      </div>
+    </div>
+  );
+}
+
+interface AlternadorControladoProps {
+  titulo: string;
+  descricao?: string;
+  ligado: boolean;
+  desativado?: boolean;
+  onAlternar: () => void;
+}
+
+/** `Alternador` controlado: o estado da trava vem da API, não do botão. */
+export function AlternadorControlado({ titulo, descricao, ligado, desativado, onAlternar }: AlternadorControladoProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={ligado}
+      className="pd-alternador"
+      disabled={desativado}
+      onClick={onAlternar}
+    >
+      <span className="pd-alternador-texto">
+        <strong>{titulo}</strong>
+        {descricao ? <span className="pd-apoio">{descricao}</span> : null}
+      </span>
+      <span className="pd-alternador-trilho" aria-hidden="true" />
+    </button>
   );
 }
