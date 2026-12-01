@@ -36,9 +36,9 @@ Os testes e medições desta entrega estão em [`evals/homologacao`](https://git
 | RF12 Dossiê de repactuação | Entregue | PDF com rascunho de proposta. |
 | RF13 Piso de renda e previsão 30/60/90 | Entregue, **abaixo da meta** | |
 | RF14 Perfil de investidor e simulador | Entregue | |
-| RF15 Diário de humor (poderia ter) | Não entregue | Fora do escopo desta fase. |
-| RF16 Contato de confiança (poderia ter) | **Não entregue** | O botão foi removido do app. |
-| RF17 Carta de contraproposta (poderia ter) | Não entregue | Fora do escopo desta fase. |
+| RF15 Diário de humor (poderia ter) | Não entregue | Fora do escopo desta fase; entregue depois, na [entrega 7](../07-escopo-completo/README.md). |
+| RF16 Contato de confiança (poderia ter) | **Não entregue** | O botão foi removido do app. Entregue depois, na [entrega 7](../07-escopo-completo/README.md). |
+| RF17 Carta de contraproposta (poderia ter) | Não entregue | Fora do escopo desta fase; entregue depois, na [entrega 7](../07-escopo-completo/README.md). |
 
 ## Metas do escopo
 

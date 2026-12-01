@@ -11,7 +11,7 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | A | Leis e normas oficiais no acervo | Feita em 01/12 ([resultado](#onda-a-acervo)) |
 | B | Latência: cache, classificadores, meia precisão, preparo enquanto a pessoa digita | Feita em 01/12; a meta de texto não foi atingida ([resultado](#onda-b-latência-e-classificadores)) |
 | C | O que falta nos casos de Carla, Diego, Antônio, Mariana e Júlia | Feita em 01/12; 15 de 15 jornadas ([resultado](#onda-c-casos-de-carla-a-júlia)) |
-| D | Vínculos entre contas, avisos no app e RF15 a RF17 | A fazer |
+| D | Vínculos entre contas, avisos no app e RF15 a RF17 | Feita em 01/12 ([resultado](#onda-d-contato-de-confiança-diário-e-carta)) |
 | E | Rosângela e Rafael | A fazer |
 | F | Lucas e Fernanda | A fazer |
 | G | Patrícia | A fazer |
@@ -48,9 +48,9 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | RF12 Dossiê | Atende | | |
 | RF13 Piso e previsão | Parcial | Meta de erro | H |
 | RF14 Perfil de investidor e reserva | Atende | | |
-| RF15 Diário de humor | Falta | | D |
-| RF16 Contato de confiança | Falta | | D |
-| RF17 Carta de contraproposta | Falta | | D |
+| RF15 Diário de humor | Atende | | |
+| RF16 Contato de confiança | Atende | Aviso só dentro do app. O painel do cuidador entra nos casos de Patrícia | G |
+| RF17 Carta de contraproposta | Atende | | |
 | RF18 Pagamentos e WhatsApp | Fora do escopo | "Não teremos" | |
 
 ## Onda B: latência e classificadores
@@ -113,11 +113,37 @@ O que continua limitado:
 - No dado sintético da Mariana, as parcelas comprometem 2,8% do piso, e não os 68% da ficha. O app mostra o que está nos lançamentos.
 - Os textos fixos novos aguardam revisão da equipe ([temas 5 a 9](textos-legais-para-revisao.md)).
 
+## Onda D: contato de confiança, diário e carta
+
+O que entrou:
+
+- **Contato de confiança (RF16):** convite por código de uso único, com validade de 7 dias, entre duas contas. Quem convida autoriza os avisos e quem recebe aceita antes de ver qualquer coisa. Avisos: pedido para desligar a pausa noturna, documento com sinais de golpe e “pedir para me chamar” (também na tela de crise). São textos fixos, sem valores nem documentos, no máximo um do mesmo tipo por hora. Até 3 pessoas; qualquer lado encerra e os avisos são apagados.
+- **Diário de humor (RF15):** cinco opções com um toque ou pela fala, com causa opcional e sem texto livre. A fala é transcrita no próprio computador, sem modelo de linguagem; a sugestão sai de uma lista de palavras e só é guardada com a confirmação. Fala com sinal de crise abre o apoio. Com pelo menos 3 dias difíceis e 3 dos outros, o app compara as compras não essenciais e apostas das 22h à 1h, dizendo que isso não prova causa. O diário não vai à Elpis nem ao contato.
+- **Carta ao credor (RF17):** parcela e prazo do método Avalanche, taxa média do Banco Central, pedido de informações do CDC e, quando cabe, o teto do rotativo e do cheque especial. Nome, CPF e contrato ficam em branco; o PANDORA não envia.
+
+As 15 jornadas das personas continuam passando (15 de 15, [resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)). Nessa rodada, o texto levou de 0,2 s (pergunta em cache) a 11,0 s (meta 8 s) e imagem, PDF ou voz de 5,6 a 13,8 s (meta 12 s).
+
+Conferido no app em 01/12, com duas contas de teste (apagadas ao fim): convite, aceite, aviso da pausa noturna recebido, diário com uma fala sintética transcrita em 2,3 s e carta, em tela de celular clara e escura. Testes: API 536 (mais 3 com Postgres, em banco descartável), RAG 471, web 208 e navegador 13 de 13.
+
+Defeitos achados e corrigidos no caminho:
+
+- O Banco Central passou a responder 304, sem conteúdo, para a série da Selic, e o app ficava sem a comparação com a poupança. A consulta agora tenta um período um dia menor.
+- Anexo ou áudio com texto inválido derrubava o serviço de IA (erro 500).
+- A tela da conta considerava qualquer consentimento como autorização do diagnóstico.
+- Taxas no fim de frase saíam com dois pontos (“a.a..”).
+
+O que continua limitado:
+
+- Nenhum aviso chega fora do app: o contato vê quando abre o PANDORA, e a tela diz que não é chamado de emergência.
+- A sugestão pela fala é um palpite por palavras; a pessoa confirma ou troca.
+- A comparação só usa datas que estão no extrato com hora.
+- Os textos novos aguardam revisão da equipe ([temas 10 e 11](textos-legais-para-revisao.md)), incluindo se o app deve pedir a data da dívida antes de citar o teto do rotativo.
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
-| RNF01 Privacidade | Atende | Rever a cada função nova que compartilhe dados | D |
+| RNF01 Privacidade | Atende | Revisto na onda D (contato e diário têm consentimento próprio e entram na exclusão total); rever a cada função nova | G |
 | RNF02 Trava CVM | Parcial | Em frases novas, 10 de 12 pedidos reconhecidos (83%, meta 95%) | H |
 | RNF03 Cálculo determinístico | Atende | | |
 | RNF04 Rastreabilidade | Parcial | Faithfulness (Ragas) não medida | H |
