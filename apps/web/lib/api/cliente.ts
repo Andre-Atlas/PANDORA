@@ -33,6 +33,7 @@ import type {
   OrcamentoEmEnvelopes,
   PaginaTransacoes,
   PedidoDoCheque,
+  PedidoDeTroca,
   PedidoDeAjuda,
   Perfil,
   PerfilEntrada,
@@ -58,6 +59,7 @@ import type {
   Suitability,
   TipoAviso,
   Transacao,
+  Troca,
   Trava,
   TravaEntrada,
   Usuario,
@@ -380,6 +382,8 @@ export const obterEnvelopes = (sinal?: AbortSignal) =>
 
 export const analisarChequeEspecial = (pedido: PedidoDoCheque, sinal?: AbortSignal) =>
   pedir<ChequeEspecial>("/cheque-especial", post(pedido), sinal);
+
+export const simularTroca = (pedido: PedidoDeTroca) => pedir<Troca>("/dividas/troca", post(pedido));
 
 export const obterResumoSemanal = (sinal?: AbortSignal) => pedir<ResumoSemanal>("/resumo-semanal", {}, sinal);
 

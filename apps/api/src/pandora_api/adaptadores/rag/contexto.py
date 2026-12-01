@@ -12,6 +12,7 @@ from pandora_api.dominio.conversa import ContextoDaPessoa, SimulacaoPedida
 from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SERIE_CDI, SERIE_SELIC
+from pandora_api.dominio.troca import Troca
 
 _SERIES_COMPARADAS = ("22022", "25467")
 _SERIES_DIARIAS = (SERIE_SELIC, SERIE_CDI)
@@ -51,7 +52,38 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
         corpo["apostas"] = _apostas(contexto.apostas)
     if contexto.simulacao is not None:
         corpo["simulacao"] = _simulacao(contexto.simulacao)
+    if contexto.troca is not None:
+        corpo["troca"] = _troca(contexto.troca)
     return corpo
+
+
+def _troca(t: Troca) -> dict:
+    condicao = t.se_o_limite_voltar
+    return {
+        "dividas": [
+            {
+                "credor": d.credor,
+                "saldo": _reais(d.saldo_centavos),
+                "mensal": _reais(d.mensal_centavos),
+                "so_juros": d.so_juros,
+            }
+            for d in t.dividas
+        ],
+        "mensal_hoje": _reais(t.mensal_hoje_centavos),
+        "valor": _reais(t.novo.valor_centavos),
+        "parcela": _reais(t.novo.parcela_centavos),
+        "meses": t.novo.meses,
+        "juros_mensal_pct": float(t.novo.juros_mensal_percentual),
+        "taxa_informada": t.novo.taxa_informada,
+        "diferenca_mensal": _reais(t.diferenca_mensal_centavos),
+        "juros_novo": _reais(t.novo.juros_centavos),
+        "juros_no_prazo_hoje": _reais(t.no_prazo.juros_centavos),
+        "ainda_deve_no_prazo": _reais(t.no_prazo.ainda_deve_centavos),
+        "meses_pagando_o_mesmo": t.pagando_o_mesmo.meses if t.pagando_o_mesmo else None,
+        "limite_novo": _reais(condicao.limite_novo_centavos) if condicao else None,
+        "mensal_se_voltar": _reais(condicao.mensal_centavos) if condicao else None,
+        "divida_se_voltar": _reais(condicao.divida_total_centavos) if condicao else None,
+    }
 
 
 def _reais(centavos: int) -> float:

@@ -8,6 +8,8 @@ O tema 13 trata do empréstimo informal: resposta fixa (`revisadas.py`), seção
 
 O tema 14 é a resposta fixa de quando alguém de casa mexe no dinheiro (`revisadas.py`).
 
+O tema 15 é a troca de dívida: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/TrocaDeDivida.tsx`).
+
 O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
 
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
@@ -661,6 +663,46 @@ Orientações para prevenção
 A campanha também recomenda medidas para reduzir a exposição a conteúdos relacionados às apostas, como deixar de seguir perfis que os divulgam, evitar clicar
 ```
 
+## 15. Troca de dívida (conversa e tela)
+
+- **Quando aparece:** A pessoa pergunta se vale pegar um empréstimo para quitar dívidas, e na tela de Dívidas, em “Trocar dívida cara por barata”.
+- **Pergunta usada:** Vale a pena pegar mais consignado pra quitar o cheque especial e o empréstimo pessoal?
+- **Sobre os valores:** São os da ficha do Rafael: a API calcula com as dívidas de quem pergunta.
+- **Revisão:** pendente
+
+### Texto
+
+> **TROCA DE DÍVIDA, NA CONTA**
+>
+> - Hoje você paga R$ 725,40 por mês em Cheque especial (R$ 205,40) e Empréstimo pessoal (R$ 520,00).
+>
+> - Parte disso é só juro: paga todo mês e o saldo não cai.
+>
+> - Um empréstimo novo de R$ 8.600,00 em 3 anos, a 1,85% ao mês (a taxa do consignado que você já tem), teria parcela de R$ 329,33: R$ 396,07 a menos por mês.
+>
+> - Em 3 anos, os juros do empréstimo novo somam R$ 3.255,82. Seguindo como hoje, os juros somariam R$ 10.794,21 e você ainda deveria R$ 2.600,00.
+>
+> - Se continuar separando os mesmos R$ 725,40 por mês no empréstimo novo, você quita em 14 meses.
+>
+> - Condição: no mesmo dia, peça ao banco para reduzir o limite do cheque especial para R$ 500,00. Se o limite voltar a ser usado, o mês passa a R$ 534,73 e a dívida a R$ 11.200,00.
+>
+> - Outra saída é a portabilidade, sem usar margem consignável: levar o empréstimo para um banco com juros menores. Na mesma modalidade, o valor e o prazo novos não podem passar do saldo e do prazo que faltam (Resolução CMN 5.057/2022, art. 6º) [1].
+>
+> - Antes de assinar, peça o Custo Efetivo Total (CET) por escrito: a conta acima usa só os juros. Em Dívidas, o simulador de troca deixa mudar a taxa, o prazo e o limite.
+
+Na tela, a portabilidade mostra a mesma frase do art. 6º, sem a margem consignável, e os avisos da conta.
+
+### Trechos citados
+
+Começo de cada trecho, até 400 caracteres.
+
+**[1] Resolução CMN 5.057/2022 (Portabilidade de crédito), Art. 6** ([fonte](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=5057))
+
+```text
+O valor e o prazo da operação na instituição proponente não podem ser superiores, respectivamente, ao saldo devedor e ao prazo remanescente da operação de crédito objeto da portabilidade na data da transferência de recursos de que trata o art. 9º.
+§ 1º Na hipótese de o valor da prestação da operação de crédito objeto da portabilidade na instituição proponente ser maior do que o valor da prestação 
+```
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -674,3 +716,4 @@ A campanha também recomenda medidas para reduzir a exposição a conteúdos rel
 - **Resolução CMN 4.292/2013.** As fichas de Rafael citam essa norma para portabilidade, mas ela foi revogada pela Resolução CMN 5.057/2022, que é a que está no acervo.
 - **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.
 - **Teto do rotativo (tema 10).** O app compara o saldo com o valor original informado, sem olhar a data da dívida. O limite do art. 28 da Lei 14.690 depende do § 1º e vale para dívidas contratadas a partir de janeiro de 2024 (conferir na Resolução CMN 5.112/2023). Decidir se o app deve pedir a data.
+- **Troca de dívida (tema 15).** A conta usa só os juros informados, sem IOF, seguro ou tarifas. A condição de reduzir o limite do cheque especial, com R$ 500,00 de padrão, vem da ficha do Rafael. Confirmar a conduta.

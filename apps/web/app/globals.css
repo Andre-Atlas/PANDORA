@@ -235,6 +235,12 @@ body {
   gap: var(--espaco-4);
   margin-top: var(--espaco-4);
 }
+/* Resultado de uma simulação: respiro entre frases, selos e tabela sem esticar os botões.
+   A classe repetida vence o `.pd-tela p { margin: 0 }` do design system. */
+.app-resultado.app-resultado > * + * {
+  margin-top: var(--espaco-3);
+}
+
 .app-campo-grupo {
   display: flex;
   flex-direction: column;

@@ -13,6 +13,7 @@ from pandora_rag.agents.models import (
     EstadoMultiagente,
     SimulacaoContexto,
     TaxaReferencia,
+    TrocaContexto,
 )
 from pandora_rag.agents.perceiver import ler_id_fim_a_fim
 from pandora_rag.agents.voz import compilar_resumo_falado_tts
@@ -37,6 +38,7 @@ def _acervo():
         *secoes_fixas._EMPRESTIMO_INFORMAL[1],
         Paragrafo("", (("investidor-titulos-bancarios", "Rentabilidade: O rendimento é definido por lei"),)),
         Paragrafo("", (("investidor-titulos-bancarios", "Diferente da poupança, aqui incide"),)),
+        Paragrafo("", (("cmn-5057", "O valor e o prazo da operação na instituição proponente"),)),
     ]
     marcas = dict.fromkeys(m for p in todas for m in p.trechos)
     return [registro(fonte, f"{marca} e o resto do trecho.") for fonte, marca in marcas]
@@ -113,6 +115,45 @@ def test_simulacao_mostra_os_numeros_recebidos_em_ordem_de_prazo():
     assert "R$ 619,96 a menos que Tesouro Selic" in texto
     assert "não recomendação de investimento" in texto
     assert "Tesouro Selic R$ 13.410,07" in resumo
+
+
+TROCA = {
+    "dividas": [
+        {"credor": "Cheque especial", "saldo": 2600.0, "mensal": 205.4, "so_juros": True},
+        {"credor": "Empréstimo pessoal", "saldo": 6000.0, "mensal": 520.0},
+    ],
+    "mensal_hoje": 725.4, "valor": 8600.0, "parcela": 329.33, "meses": 36, "juros_mensal_pct": 1.85,
+    "diferenca_mensal": 396.07, "juros_novo": 3255.82, "juros_no_prazo_hoje": 10794.21,
+    "ainda_deve_no_prazo": 2600.0, "meses_pagando_o_mesmo": 14, "limite_novo": 500.0,
+    "mensal_se_voltar": 534.73, "divida_se_voltar": 11200.0,
+}
+
+
+def test_troca_mostra_a_conta_recebida_com_a_condicao_do_limite():
+    secao, resumo = secoes_fixas.troca(TrocaContexto.model_validate(TROCA))
+    texto = "\n".join(p.texto for p in secao[1])
+    assert "R$ 725,40 por mês em Cheque especial (R$ 205,40) e Empréstimo pessoal (R$ 520,00)" in texto
+    assert "R$ 8.600,00 em 3 anos, a 1,85% ao mês (a taxa do consignado que você já tem)" in texto
+    assert "parcela de R$ 329,33: R$ 396,07 a menos por mês" in texto
+    assert "você ainda deveria R$ 2.600,00" in texto and "quita em 14 meses" in texto
+    assert "reduzir o limite do cheque especial para R$ 500,00" in texto and "R$ 11.200,00" in texto
+    assert "reduzir o limite" in resumo
+
+
+def test_troca_sem_cheque_especial_nao_fala_do_limite():
+    sem = TROCA | {"limite_novo": None, "mensal_se_voltar": None, "divida_se_voltar": None}
+    secao, resumo = secoes_fixas.troca(TrocaContexto.model_validate(sem))
+    assert "limite do cheque" not in "\n".join(p.texto for p in secao[1]) + resumo
+
+
+def test_a_conta_da_troca_vai_na_conversa_com_a_fonte_da_portabilidade():
+    titulos, texto, citacoes, _ = montar(
+        "Vale a pena pegar consignado pra quitar o cheque especial?",
+        intencoes=("dividas",),
+        contexto={"troca": TROCA},
+    )
+    assert titulos == ["TROCA DE DÍVIDA, NA CONTA"]
+    assert "portabilidade" in texto and set(fontes(citacoes)) == {"cmn-5057"}
 
 
 def test_crise_com_apostas_traz_a_protecao_e_nada_de_investimento():

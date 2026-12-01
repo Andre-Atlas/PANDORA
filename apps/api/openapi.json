@@ -1532,6 +1532,76 @@
         }
       }
     },
+    "/dividas/troca": {
+      "post": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Simular a troca de dívidas caras por um empréstimo mais barato",
+        "description": "Tabela Price, comparada com o que acontece no mesmo prazo se nada mudar. Nada é contratado nem gravado.",
+        "operationId": "simular_troca",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrocaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/dividas/{divida_id}/juros-pagos": {
       "get": {
         "tags": [
@@ -7407,6 +7477,68 @@
         "title": "DividaAlteracao",
         "description": "Só muda o que for enviado; `null` apaga o campo."
       },
+      "DividaDaTrocaSaida": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/Modalidade"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
+          "juros_mensal_percentual": {
+            "type": "string",
+            "title": "Juros Mensal Percentual"
+          },
+          "mensal_centavos": {
+            "type": "integer",
+            "title": "Mensal Centavos"
+          },
+          "so_juros": {
+            "type": "boolean",
+            "title": "So Juros",
+            "description": "Sem parcela: o pagamento do mês é só juro e o saldo não cai."
+          },
+          "meses_restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses Restantes",
+            "description": "Nulo quando, no ritmo de hoje, não acaba."
+          },
+          "taxa_estimada": {
+            "type": "boolean",
+            "title": "Taxa Estimada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "modalidade",
+          "saldo_centavos",
+          "juros_mensal_percentual",
+          "mensal_centavos",
+          "so_juros",
+          "meses_restantes",
+          "taxa_estimada"
+        ],
+        "title": "DividaDaTrocaSaida"
+      },
       "DividaEntrada": {
         "properties": {
           "credor": {
@@ -7749,6 +7881,73 @@
           "calculo"
         ],
         "title": "DividaSaida"
+      },
+      "DividasNoPrazo": {
+        "properties": {
+          "pago_centavos": {
+            "type": "integer",
+            "title": "Pago Centavos"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          },
+          "ainda_deve_centavos": {
+            "type": "integer",
+            "title": "Ainda Deve Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pago_centavos",
+          "juros_centavos",
+          "ainda_deve_centavos"
+        ],
+        "title": "DividasNoPrazo"
+      },
+      "EmprestimoNovoSaida": {
+        "properties": {
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "juros_mensal_percentual": {
+            "type": "string",
+            "title": "Juros Mensal Percentual"
+          },
+          "taxa_informada": {
+            "type": "boolean",
+            "title": "Taxa Informada",
+            "description": "False quando a taxa é a do consignado que a pessoa já tem."
+          },
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "parcela_centavos": {
+            "type": "integer",
+            "title": "Parcela Centavos"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valor_centavos",
+          "juros_mensal_percentual",
+          "taxa_informada",
+          "meses",
+          "parcela_centavos",
+          "juros_centavos",
+          "total_centavos"
+        ],
+        "title": "EmprestimoNovoSaida"
       },
       "EntradaCalculo": {
         "properties": {
@@ -8776,6 +8975,24 @@
         ],
         "title": "OrigemDoRegistro"
       },
+      "PagandoOMesmoSaida": {
+        "properties": {
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "juros_centavos": {
+            "type": "integer",
+            "title": "Juros Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "juros_centavos"
+        ],
+        "title": "PagandoOMesmoSaida"
+      },
       "PaginaTransacoes": {
         "properties": {
           "itens": {
@@ -9481,6 +9698,50 @@
         ],
         "title": "PorqueEntrada"
       },
+      "PortabilidadeSaida": {
+        "properties": {
+          "divida_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Divida Id"
+          },
+          "credor": {
+            "type": "string",
+            "title": "Credor"
+          },
+          "parcela_atual_centavos": {
+            "type": "integer",
+            "title": "Parcela Atual Centavos"
+          },
+          "parcela_nova_centavos": {
+            "type": "integer",
+            "title": "Parcela Nova Centavos"
+          },
+          "meses": {
+            "type": "integer",
+            "title": "Meses"
+          },
+          "juros_atuais_centavos": {
+            "type": "integer",
+            "title": "Juros Atuais Centavos"
+          },
+          "juros_novos_centavos": {
+            "type": "integer",
+            "title": "Juros Novos Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_id",
+          "credor",
+          "parcela_atual_centavos",
+          "parcela_nova_centavos",
+          "meses",
+          "juros_atuais_centavos",
+          "juros_novos_centavos"
+        ],
+        "title": "PortabilidadeSaida"
+      },
       "Preocupacao": {
         "type": "string",
         "enum": [
@@ -10137,6 +10398,12 @@
               }
             ],
             "description": "Vem quando a mensagem pede uma projeção."
+          },
+          "simulou_troca": {
+            "type": "boolean",
+            "title": "Simulou Troca",
+            "description": "A resposta leva a conta de troca de dívida: o front oferece o simulador em Dívidas.",
+            "default": false
           }
         },
         "type": "object",
@@ -10535,6 +10802,30 @@
           "calculo"
         ],
         "title": "Score"
+      },
+      "SeOLimiteVoltarSaida": {
+        "properties": {
+          "limite_novo_centavos": {
+            "type": "integer",
+            "title": "Limite Novo Centavos"
+          },
+          "mensal_centavos": {
+            "type": "integer",
+            "title": "Mensal Centavos",
+            "description": "Parcela nova mais os juros do cheque especial usado de novo."
+          },
+          "divida_total_centavos": {
+            "type": "integer",
+            "title": "Divida Total Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limite_novo_centavos",
+          "mensal_centavos",
+          "divida_total_centavos"
+        ],
+        "title": "SeOLimiteVoltarSaida"
       },
       "SemanaDeComprasSaida": {
         "properties": {
@@ -11369,6 +11660,196 @@
           "valendo_agora"
         ],
         "title": "TravaSaida"
+      },
+      "TrocaEntrada": {
+        "properties": {
+          "divida_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 50,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divida Ids",
+            "description": "Padrão: as que custam mais que o empréstimo novo."
+          },
+          "juros_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Mensal",
+            "description": "Juros oferecidos, em % ao mês. Padrão: os do consignado que a pessoa já tem."
+          },
+          "prazo_meses": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 1.0,
+            "title": "Prazo Meses",
+            "default": 36
+          },
+          "margem_livre_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margem Livre Centavos"
+          },
+          "limite_novo_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Limite Novo Centavos",
+            "description": "Limite do cheque especial que a pessoa vai pedir.",
+            "default": 50000
+          },
+          "juros_portabilidade_mensal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Portabilidade Mensal",
+            "description": "Juros oferecidos na portabilidade, em % ao mês."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TrocaEntrada"
+      },
+      "TrocaSaida": {
+        "properties": {
+          "dividas": {
+            "items": {
+              "$ref": "#/components/schemas/DividaDaTrocaSaida"
+            },
+            "type": "array",
+            "title": "Dividas"
+          },
+          "mensal_hoje_centavos": {
+            "type": "integer",
+            "title": "Mensal Hoje Centavos"
+          },
+          "acaba_em_meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acaba Em Meses"
+          },
+          "no_prazo": {
+            "$ref": "#/components/schemas/DividasNoPrazo",
+            "description": "As dívidas de hoje, no mesmo prazo do empréstimo novo."
+          },
+          "novo": {
+            "$ref": "#/components/schemas/EmprestimoNovoSaida"
+          },
+          "diferenca_mensal_centavos": {
+            "type": "integer",
+            "title": "Diferenca Mensal Centavos",
+            "description": "Positiva quando o mês fica mais leve."
+          },
+          "cabe_na_margem": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabe Na Margem"
+          },
+          "pagando_o_mesmo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PagandoOMesmoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "portabilidades": {
+            "items": {
+              "$ref": "#/components/schemas/PortabilidadeSaida"
+            },
+            "type": "array",
+            "title": "Portabilidades"
+          },
+          "se_o_limite_voltar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeOLimiteVoltarSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vem quando há cheque especial na troca: reduzir o limite é condição."
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dividas",
+          "mensal_hoje_centavos",
+          "acaba_em_meses",
+          "no_prazo",
+          "novo",
+          "diferenca_mensal_centavos",
+          "cabe_na_margem",
+          "pagando_o_mesmo",
+          "portabilidades",
+          "se_o_limite_voltar",
+          "avisos",
+          "calculo"
+        ],
+        "title": "TrocaSaida"
       },
       "UsuarioSaida": {
         "properties": {

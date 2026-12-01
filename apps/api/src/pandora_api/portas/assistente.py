@@ -33,6 +33,8 @@ class RespostaElpis:
     """Há golpe em Pix relatado ou indicado: vale oferecer os dados para o pedido de devolução."""
     simulacao: SimulacaoPedida | None = None
     """Preenchida por quem calcula (a aplicação), nunca pelo assistente."""
+    simulou_troca: bool = False
+    """A resposta leva a conta da troca de dívida. Preenchido pela aplicação."""
     contatos_avisados: int = 0
     """Contatos de confiança que ficaram sabendo de um sinal de golpe. Preenchido pela aplicação."""
 

@@ -381,6 +381,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dividas/troca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simular a troca de dívidas caras por um empréstimo mais barato
+         * @description Tabela Price, comparada com o que acontece no mesmo prazo se nada mudar. Nada é contratado nem gravado.
+         */
+        post: operations["simular_troca"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dividas/{divida_id}/juros-pagos": {
         parameters: {
             query?: never;
@@ -2161,6 +2181,35 @@ export interface components {
             /** Dias Atraso */
             dias_atraso?: number | null;
         };
+        /** DividaDaTrocaSaida */
+        DividaDaTrocaSaida: {
+            /**
+             * Divida Id
+             * Format: uuid
+             */
+            divida_id: string;
+            /** Credor */
+            credor: string;
+            modalidade: components["schemas"]["Modalidade"];
+            /** Saldo Centavos */
+            saldo_centavos: number;
+            /** Juros Mensal Percentual */
+            juros_mensal_percentual: string;
+            /** Mensal Centavos */
+            mensal_centavos: number;
+            /**
+             * So Juros
+             * @description Sem parcela: o pagamento do mês é só juro e o saldo não cai.
+             */
+            so_juros: boolean;
+            /**
+             * Meses Restantes
+             * @description Nulo quando, no ritmo de hoje, não acaba.
+             */
+            meses_restantes: number | null;
+            /** Taxa Estimada */
+            taxa_estimada: boolean;
+        };
         /** DividaEntrada */
         DividaEntrada: {
             /**
@@ -2287,6 +2336,35 @@ export interface components {
             /** Alertas */
             alertas: components["schemas"]["AlertaDivida"][];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** DividasNoPrazo */
+        DividasNoPrazo: {
+            /** Pago Centavos */
+            pago_centavos: number;
+            /** Juros Centavos */
+            juros_centavos: number;
+            /** Ainda Deve Centavos */
+            ainda_deve_centavos: number;
+        };
+        /** EmprestimoNovoSaida */
+        EmprestimoNovoSaida: {
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Juros Mensal Percentual */
+            juros_mensal_percentual: string;
+            /**
+             * Taxa Informada
+             * @description False quando a taxa é a do consignado que a pessoa já tem.
+             */
+            taxa_informada: boolean;
+            /** Meses */
+            meses: number;
+            /** Parcela Centavos */
+            parcela_centavos: number;
+            /** Juros Centavos */
+            juros_centavos: number;
+            /** Total Centavos */
+            total_centavos: number;
         };
         /** EntradaCalculo */
         EntradaCalculo: {
@@ -2718,6 +2796,13 @@ export interface components {
          * @enum {string}
          */
         OrigemDoRegistro: "toque" | "voz";
+        /** PagandoOMesmoSaida */
+        PagandoOMesmoSaida: {
+            /** Meses */
+            meses: number;
+            /** Juros Centavos */
+            juros_centavos: number;
+        };
         /** PaginaTransacoes */
         PaginaTransacoes: {
             /** Itens */
@@ -2969,6 +3054,26 @@ export interface components {
              * @description Índice da opção que a pessoa escolheu.
              */
             opcao: number;
+        };
+        /** PortabilidadeSaida */
+        PortabilidadeSaida: {
+            /**
+             * Divida Id
+             * Format: uuid
+             */
+            divida_id: string;
+            /** Credor */
+            credor: string;
+            /** Parcela Atual Centavos */
+            parcela_atual_centavos: number;
+            /** Parcela Nova Centavos */
+            parcela_nova_centavos: number;
+            /** Meses */
+            meses: number;
+            /** Juros Atuais Centavos */
+            juros_atuais_centavos: number;
+            /** Juros Novos Centavos */
+            juros_novos_centavos: number;
         };
         /**
          * Preocupacao
@@ -3244,6 +3349,12 @@ export interface components {
             pode_contestar_pix: boolean;
             /** @description Vem quando a mensagem pede uma projeção. */
             simulacao?: components["schemas"]["SimulacaoNaConversa"] | null;
+            /**
+             * Simulou Troca
+             * @description A resposta leva a conta de troca de dívida: o front oferece o simulador em Dívidas.
+             * @default false
+             */
+            simulou_troca: boolean;
         };
         /** ResultadoDoMetodo */
         ResultadoDoMetodo: {
@@ -3418,6 +3529,18 @@ export interface components {
              */
             ausentes: string[];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** SeOLimiteVoltarSaida */
+        SeOLimiteVoltarSaida: {
+            /** Limite Novo Centavos */
+            limite_novo_centavos: number;
+            /**
+             * Mensal Centavos
+             * @description Parcela nova mais os juros do cheque especial usado de novo.
+             */
+            mensal_centavos: number;
+            /** Divida Total Centavos */
+            divida_total_centavos: number;
         };
         /** SemanaDeComprasSaida */
         SemanaDeComprasSaida: {
@@ -3777,6 +3900,64 @@ export interface components {
              * @default 0
              */
             contatos_avisados: number;
+        };
+        /** TrocaEntrada */
+        TrocaEntrada: {
+            /**
+             * Divida Ids
+             * @description Padrão: as que custam mais que o empréstimo novo.
+             */
+            divida_ids?: string[] | null;
+            /**
+             * Juros Mensal
+             * @description Juros oferecidos, em % ao mês. Padrão: os do consignado que a pessoa já tem.
+             */
+            juros_mensal?: number | string | null;
+            /**
+             * Prazo Meses
+             * @default 36
+             */
+            prazo_meses: number;
+            /** Margem Livre Centavos */
+            margem_livre_centavos?: number | null;
+            /**
+             * Limite Novo Centavos
+             * @description Limite do cheque especial que a pessoa vai pedir.
+             * @default 50000
+             */
+            limite_novo_centavos: number;
+            /**
+             * Juros Portabilidade Mensal
+             * @description Juros oferecidos na portabilidade, em % ao mês.
+             */
+            juros_portabilidade_mensal?: number | string | null;
+        };
+        /** TrocaSaida */
+        TrocaSaida: {
+            /** Dividas */
+            dividas: components["schemas"]["DividaDaTrocaSaida"][];
+            /** Mensal Hoje Centavos */
+            mensal_hoje_centavos: number;
+            /** Acaba Em Meses */
+            acaba_em_meses: number | null;
+            /** @description As dívidas de hoje, no mesmo prazo do empréstimo novo. */
+            no_prazo: components["schemas"]["DividasNoPrazo"];
+            novo: components["schemas"]["EmprestimoNovoSaida"];
+            /**
+             * Diferenca Mensal Centavos
+             * @description Positiva quando o mês fica mais leve.
+             */
+            diferenca_mensal_centavos: number;
+            /** Cabe Na Margem */
+            cabe_na_margem: boolean | null;
+            pagando_o_mesmo: components["schemas"]["PagandoOMesmoSaida"] | null;
+            /** Portabilidades */
+            portabilidades: components["schemas"]["PortabilidadeSaida"][];
+            /** @description Vem quando há cheque especial na troca: reduzir o limite é condição. */
+            se_o_limite_voltar: components["schemas"]["SeOLimiteVoltarSaida"] | null;
+            /** Avisos */
+            avisos: string[];
+            calculo: components["schemas"]["Calculo"];
         };
         /** UsuarioSaida */
         UsuarioSaida: {
@@ -4967,6 +5148,60 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    simular_troca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrocaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

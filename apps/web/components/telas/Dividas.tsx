@@ -8,6 +8,7 @@ import { RaioXDoChequeEspecial } from "@/components/dividas/RaioXDoChequeEspecia
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
 import { JurosPagos } from "@/components/dividas/JurosPagos";
 import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
+import { TrocaDeDivida } from "@/components/dividas/TrocaDeDivida";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { useAcao, useCarregar, type Carga } from "@/components/useCarregar";
 import { calcularPlano, gerarDossie, listarDividas, removerDivida } from "@/lib/api/cliente";
@@ -99,6 +100,8 @@ export function Dividas() {
               onEditar={(d) => setFormulario(d)}
               onRemovida={recarregar}
             />
+            {/* A chave desfaz um resultado antigo quando uma dívida muda. */}
+            <TrocaDeDivida key={`troca-${versao}`} dividas={lista} />
           </>
         ) : null}
 

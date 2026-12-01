@@ -80,6 +80,7 @@ export const RESPOSTA: RespostaChat = {
   bloqueio_cvm: false,
   resumo_falado: "",
   pode_contestar_pix: false,
+  simulou_troca: false,
 };
 
 export const ETAPAS: EtapaTrilha[] = [

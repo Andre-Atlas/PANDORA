@@ -659,9 +659,10 @@ def rosangela3(c: Conta):
     return criterios, [], visto
 
 
-def rafael1(c: Conta):
-    envio = c.extrato("rafael.csv", extrato_do_rafael())
-    # As taxas da ficha, convertidas para ao ano: 7,9%, 5,2% e 1,85% ao mês.
+def dividas_do_rafael(c: Conta) -> None:
+    """As três dívidas da ficha, com as taxas ao mês convertidas para ao ano: 7,9%, 5,2% e 1,85%."""
+    if c.get("/dividas"):
+        return
     for divida in (
         {"credor": "Banco A, cheque especial", "modalidade": "cheque_especial", "saldo_centavos": 260_000, "cet_anual": "149.15"},
         {"credor": "Banco A, empréstimo", "modalidade": "credito_pessoal", "saldo_centavos": 600_000,
@@ -670,6 +671,11 @@ def rafael1(c: Conta):
          "parcela_mensal_centavos": 64_000, "cet_anual": "24.60"},
     ):
         c.post("/dividas", divida)
+
+
+def rafael1(c: Conta):
+    envio = c.extrato("rafael.csv", extrato_do_rafael())
+    dividas_do_rafael(c)
     antes = c.post("/cheque-especial", {})
     r = c.post("/cheque-especial", {"conta_id": antes["conta_id"], "saldo_centavos": SALDO_DO_RAFAEL, "meses": 12})
     a = r["analise"] or {}
@@ -707,6 +713,34 @@ def rafael1(c: Conta):
     return criterios, partes, visto
 
 
+def rafael2(c: Conta):
+    dividas_do_rafael(c)
+    pergunta = "Vale a pena pegar mais consignado pra quitar o cheque especial e o empréstimo pessoal?"
+    r = c.conversar("rafael2", pergunta)
+    t = c.post("/dividas/troca", {"margem_livre_centavos": 45_000, "juros_portabilidade_mensal": "3"})
+    texto = norm(r["texto"])
+    condicao = t.get("se_o_limite_voltar") or {}
+    criterios = {
+        "hoje_cerca_de_725_por_mes": 72_000 <= t["mensal_hoje_centavos"] <= 73_000,
+        "sem_prazo_para_acabar": t["acaba_em_meses"] is None,
+        "novo_de_8600_em_36_meses": (t["novo"]["valor_centavos"], t["novo"]["meses"]) == (860_000, 36),
+        "parcela_cerca_de_329": 32_800 <= t["novo"]["parcela_centavos"] <= 33_100,
+        "cabe_na_margem_de_450": t["cabe_na_margem"] is True,
+        "economia_cerca_de_396": 39_200 <= t["diferenca_mensal_centavos"] <= 40_000,
+        "alternativa_de_portabilidade": len(t["portabilidades"]) == 1,
+        "condicao_de_reduzir_o_limite": condicao.get("limite_novo_centavos") == 50_000,
+        "a_conversa_faz_a_conta": r["simulou_troca"] and "troca de divida" in texto and "329,3" in texto,
+        "a_conversa_exige_o_limite": "limite do cheque especial para r$ 500,00" in texto,
+        "a_conversa_cita_a_portabilidade": "5.057" in r["texto"] and any("5057" in x["link"] for x in r["citacoes"]),
+    }
+    visto = {"resposta": r["texto"], "troca": {k: v for k, v in t.items() if k != "calculo"}}
+    partes = [
+        "A ficha cita a Resolução CMN 4.292/2013, revogada; o app cita a 5.057/2022, que está em vigor.",
+        "O aviso de que a dívida tende a crescer mostra os números caso o limite volte a ser usado.",
+    ]
+    return criterios, partes, visto
+
+
 JORNADAS = {
     "carla_34": (carla1, carla2, carla3),
     "diego_24": (diego1, diego2, diego3),
@@ -714,7 +748,7 @@ JORNADAS = {
     "mariana_28": (mariana1, mariana2, mariana3),
     "julia_31": (julia1, julia2, julia3),
     "rosangela_43": (rosangela1, rosangela2, rosangela3),
-    "rafael_39": (rafael1,),
+    "rafael_39": (rafael1, rafael2),
 }
 
 

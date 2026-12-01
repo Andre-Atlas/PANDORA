@@ -282,6 +282,95 @@ class PropostaDeRenovacao(Esquema):
     parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
 
 
+class TrocaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    divida_ids: list[UUID] | None = Field(
+        None, min_length=1, max_length=50, description="Padrão: as que custam mais que o empréstimo novo."
+    )
+    juros_mensal: Decimal | None = Field(
+        None,
+        ge=0,
+        le=30,
+        decimal_places=4,
+        description="Juros oferecidos, em % ao mês. Padrão: os do consignado que a pessoa já tem.",
+    )
+    prazo_meses: int = Field(36, ge=1, le=360)
+    margem_livre_centavos: int | None = Field(None, ge=0, le=100_000_000_000)
+    limite_novo_centavos: int = Field(
+        50_000, ge=0, le=100_000_000_000, description="Limite do cheque especial que a pessoa vai pedir."
+    )
+    juros_portabilidade_mensal: Decimal | None = Field(
+        None, ge=0, le=30, decimal_places=4, description="Juros oferecidos na portabilidade, em % ao mês."
+    )
+
+
+class DividaDaTrocaSaida(Esquema):
+    divida_id: UUID
+    credor: str
+    modalidade: Modalidade
+    saldo_centavos: int
+    juros_mensal_percentual: Decimal
+    mensal_centavos: int
+    so_juros: bool = Field(description="Sem parcela: o pagamento do mês é só juro e o saldo não cai.")
+    meses_restantes: int | None = Field(description="Nulo quando, no ritmo de hoje, não acaba.")
+    taxa_estimada: bool
+
+
+class DividasNoPrazo(Esquema):
+    pago_centavos: int
+    juros_centavos: int
+    ainda_deve_centavos: int
+
+
+class EmprestimoNovoSaida(Esquema):
+    valor_centavos: int
+    juros_mensal_percentual: Decimal
+    taxa_informada: bool = Field(description="False quando a taxa é a do consignado que a pessoa já tem.")
+    meses: int
+    parcela_centavos: int
+    juros_centavos: int
+    total_centavos: int
+
+
+class PagandoOMesmoSaida(Esquema):
+    meses: int
+    juros_centavos: int
+
+
+class PortabilidadeSaida(Esquema):
+    divida_id: UUID
+    credor: str
+    parcela_atual_centavos: int
+    parcela_nova_centavos: int
+    meses: int
+    juros_atuais_centavos: int
+    juros_novos_centavos: int
+
+
+class SeOLimiteVoltarSaida(Esquema):
+    limite_novo_centavos: int
+    mensal_centavos: int = Field(description="Parcela nova mais os juros do cheque especial usado de novo.")
+    divida_total_centavos: int
+
+
+class TrocaSaida(Esquema):
+    dividas: list[DividaDaTrocaSaida]
+    mensal_hoje_centavos: int
+    acaba_em_meses: int | None
+    no_prazo: DividasNoPrazo = Field(description="As dívidas de hoje, no mesmo prazo do empréstimo novo.")
+    novo: EmprestimoNovoSaida
+    diferenca_mensal_centavos: int = Field(description="Positiva quando o mês fica mais leve.")
+    cabe_na_margem: bool | None
+    pagando_o_mesmo: PagandoOMesmoSaida | None
+    portabilidades: list[PortabilidadeSaida]
+    se_o_limite_voltar: SeOLimiteVoltarSaida | None = Field(
+        description="Vem quando há cheque especial na troca: reduzir o limite é condição."
+    )
+    avisos: list[str]
+    calculo: Calculo
+
+
 class JurosPagosSaida(Esquema):
     meses: int
     parcela_centavos: int
@@ -1059,6 +1148,9 @@ class RespostaChat(Esquema):
         False, description="Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`)."
     )
     simulacao: SimulacaoNaConversa | None = Field(None, description="Vem quando a mensagem pede uma projeção.")
+    simulou_troca: bool = Field(
+        False, description="A resposta leva a conta de troca de dívida: o front oferece o simulador em Dívidas."
+    )
 
 
 # --- Trilha ----------------------------------------------------------------

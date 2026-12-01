@@ -1,7 +1,7 @@
 """Textos fixos dos temas em que o modelo não escreve.
 
-Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto e a
-simulação pedida na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
+Acompanham a crise ligada a apostas, a recusa de recomendação de investimento, a promessa de ganho alto, a
+simulação e a troca de dívida pedidas na conversa. Toda afirmação sobre regra cita o trecho do acervo que a sustenta; sem o
 trecho, o parágrafo fica de fora. Os números vêm da própria pergunta ou de quem chamou, que os calculou
 (RNF03). Os textos estão reunidos em docs/entregas/07-escopo-completo/textos-legais-para-revisao.md.
 """
@@ -13,6 +13,7 @@ from pandora_rag.agents.models import (
     EstadoMultiagente,
     SimulacaoContexto,
     TaxaReferencia,
+    TrocaContexto,
 )
 from pandora_rag.agents.tools import (
     _normalizar_texto,
@@ -290,6 +291,60 @@ def simulacao(s: SimulacaoContexto) -> tuple[Secao, str]:
     return ("SIMULAÇÃO COM AS TAXAS DE HOJE", tuple(paragrafos)), resumo
 
 
+# --- Troca de dívida ---------------------------------------------------------------------------------
+
+
+def troca(t: TrocaContexto) -> tuple[Secao, str]:
+    """A conta da troca feita pela API, com a condição do limite junto, e a versão falada."""
+    *antes, ultima = [f"{d.credor} ({_reais(d.mensal)})" for d in t.dividas]
+    hoje = f"{'; '.join(antes)} e {ultima}" if antes else ultima
+    linhas = [f"Hoje você paga {_reais(t.mensal_hoje)} por mês em {hoje}."]
+    if any(d.so_juros for d in t.dividas):
+        linhas.append("Parte disso é só juro: paga todo mês e o saldo não cai.")
+    de_onde = "a taxa que você informou" if t.taxa_informada else "a taxa do consignado que você já tem"
+    sinal = "a menos" if t.diferenca_mensal >= 0 else "a mais"
+    linhas.append(
+        f"Um empréstimo novo de {_reais(t.valor)} em {_prazo(t.meses)}, a {_numero(t.juros_mensal_pct, 2)}% ao mês "
+        f"({de_onde}), teria parcela de {_reais(t.parcela)}: {_reais(abs(t.diferenca_mensal))} {sinal} por mês."
+    )
+    atual = f"Em {_prazo(t.meses)}, os juros do empréstimo novo somam {_reais(t.juros_novo)}."
+    atual += f" Seguindo como hoje, os juros somariam {_reais(t.juros_no_prazo_hoje)}"
+    atual += f" e você ainda deveria {_reais(t.ainda_deve_no_prazo)}." if t.ainda_deve_no_prazo > 0 else "."
+    linhas.append(atual)
+    if t.meses_pagando_o_mesmo:
+        linhas.append(
+            f"Se continuar separando os mesmos {_reais(t.mensal_hoje)} por mês no empréstimo novo, você quita em "
+            f"{_prazo(t.meses_pagando_o_mesmo)}."
+        )
+    resumo = f"A parcela nova seria {_reais(t.parcela)}, {_reais(abs(t.diferenca_mensal))} {sinal} por mês."
+    if t.mensal_se_voltar is not None:
+        if t.limite_novo:
+            limite = f"reduzir o limite do cheque especial para {_reais(t.limite_novo)}"
+        else:
+            limite = "cancelar o limite do cheque especial"
+        linhas.append(
+            f"Condição: no mesmo dia, peça ao banco para {limite}. Se o limite voltar a ser usado, o mês passa a "
+            f"{_reais(t.mensal_se_voltar)} e a dívida a {_reais(t.divida_se_voltar)}."
+        )
+        resumo += f" A condição é {limite} no mesmo dia."
+    paragrafos = [Paragrafo(linha, essencial=False) for linha in linhas]
+    paragrafos += [
+        Paragrafo(
+            "Outra saída é a portabilidade, sem usar margem consignável: levar o empréstimo para um banco com juros "
+            "menores. Na mesma modalidade, o valor e o prazo novos não podem passar do saldo e do prazo que faltam "
+            "(Resolução CMN 5.057/2022, art. 6º) [{0}].",
+            (("cmn-5057", "O valor e o prazo da operação na instituição proponente"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Antes de assinar, peça o Custo Efetivo Total (CET) por escrito: a conta acima usa só os juros. Em "
+            "Dívidas, o simulador de troca deixa mudar a taxa, o prazo e o limite.",
+            essencial=False,
+        ),
+    ]
+    return ("TROCA DE DÍVIDA, NA CONTA", tuple(paragrafos)), resumo
+
+
 # --- Montagem ----------------------------------------------------------------------------------------
 
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
@@ -331,6 +386,9 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
             secoes.append(promessa)
         if estado.contexto and estado.contexto.simulacao:
             secao, resumo = simulacao(estado.contexto.simulacao)
+            secoes.append(secao)
+        if estado.contexto and estado.contexto.troca:
+            secao, resumo = troca(estado.contexto.troca)
             secoes.append(secao)
         if detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
             secoes.append(_CRITERIOS_DE_INVESTIMENTO)

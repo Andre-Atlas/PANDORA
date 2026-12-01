@@ -18,6 +18,7 @@ from pandora_api.dominio.divida import (
 from pandora_api.dominio.erros import DividaNaoEncontrada, RespostaInvalida
 from pandora_api.dominio.juros_pagos import JurosPagos, juros_pagos
 from pandora_api.dominio.renovacao import Proposta, Renovacao, simular
+from pandora_api.dominio.troca import PedidoDeTroca, Troca, simular_troca
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.open_finance import DividaNoBanco
 from pandora_api.portas.repositorios import RepositorioDividas
@@ -82,6 +83,10 @@ class Dividas:
     def simular_renovacao(self, usuario_id: UUID, divida_id: UUID, proposta: Proposta) -> Renovacao:
         """Só faz a conta: nada é gravado."""
         return simular(self._analisar([self._da_pessoa(usuario_id, divida_id)])[0], proposta)
+
+    def simular_troca(self, usuario_id: UUID, pedido: PedidoDeTroca) -> Troca:
+        """Só faz a conta: nada é gravado."""
+        return simular_troca(self.mapa(usuario_id), pedido)
 
     def juros_pagos(self, usuario_id: UUID, divida_id: UUID, meses: int) -> JurosPagos:
         return juros_pagos(self._da_pessoa(usuario_id, divida_id), meses)

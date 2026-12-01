@@ -7,10 +7,17 @@ from uuid import UUID
 from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.pessoa import Reserva
-from pandora_api.dominio.conversa import Anexo, SimulacaoPedida, TipoDeAnexo
+from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, SimulacaoPedida, TipoDeAnexo
 from pandora_api.dominio.crise import detecta_crise
-from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida, TaxasIndisponiveis
+from pandora_api.dominio.erros import (
+    AssistenteIndisponivel,
+    DadosInsuficientes,
+    RespostaInvalida,
+    TaxasIndisponiveis,
+)
 from pandora_api.dominio.pedido_de_simulacao import PedidoDeSimulacao, pedido_de_simulacao
+from pandora_api.dominio.pedido_de_troca import pede_troca
+from pandora_api.dominio.troca import PedidoDeTroca, Troca, simular_troca
 from pandora_api.dominio.vinculo import TipoAviso
 from pandora_api.portas.assistente import AssistenteElpis, PedidoDeConversa, RespostaElpis
 
@@ -26,6 +33,14 @@ _log = logging.getLogger(__name__)
 
 def _acolhimento(transcricao: str | None = None) -> RespostaElpis:
     return RespostaElpis(MENSAGEM_CRISE, abstencao=True, modelo="regra-crise", crise=True, transcricao=transcricao)
+
+
+def _trocar(contexto: ContextoDaPessoa) -> Troca | None:
+    """Só com as dívidas que a conversa já pode ver, e com a taxa do consignado que a pessoa tem."""
+    try:
+        return simular_troca(contexto.dividas, PedidoDeTroca())
+    except DadosInsuficientes:
+        return None
 
 
 class Chat:
@@ -51,27 +66,29 @@ class Chat:
         if detecta_crise(mensagem):
             # Em crise, a prioridade é o acolhimento e os contatos: nada de buscar fontes nem chamar o modelo.
             return _acolhimento()
-        contexto = self._contexto.montar(usuario_id)
-        simulacao = self._simular(pedido_de_simulacao(mensagem))
-        pedido = PedidoDeConversa(
-            mensagem, replace(contexto, simulacao=simulacao), anexo, gerar_audio=gerar_audio, audio=audio
-        )
+        base = self._contexto.montar(usuario_id)
+        contexto = self._com_contas(base, mensagem)
+        pedido = PedidoDeConversa(mensagem, contexto, anexo, gerar_audio=gerar_audio, audio=audio)
         resposta = self._assistente.conversar(pedido)
         # A mensagem falada só é conhecida depois da transcrição: confere de novo.
         if not resposta.crise and detecta_crise(resposta.transcricao or ""):
             return _acolhimento(resposta.transcricao)
         falada = resposta.transcricao
-        if simulacao is None and falada and not resposta.crise:
-            # O pedido veio na fala: só agora há o que simular, e a resposta é refeita com os números.
+        if contexto == base and falada and not resposta.crise:
+            # O pedido veio na fala: só agora há o que calcular, e a resposta é refeita com os números.
             escrito = f"{mensagem.strip()} {falada}".strip()
-            simulacao = self._simular(pedido_de_simulacao(escrito))
-            if simulacao is not None:
+            contexto = self._com_contas(base, escrito)
+            if contexto != base:
                 arquivo = None if anexo is not None and anexo.tipo == TipoDeAnexo.AUDIO else anexo
                 resposta = self._assistente.conversar(
-                    PedidoDeConversa(escrito, replace(contexto, simulacao=simulacao), arquivo, gerar_audio=gerar_audio)
+                    PedidoDeConversa(escrito, contexto, arquivo, gerar_audio=gerar_audio)
                 )
                 resposta = replace(resposta, transcricao=falada)
-        resposta = replace(resposta, simulacao=None if resposta.crise else simulacao)
+        resposta = replace(
+            resposta,
+            simulacao=None if resposta.crise else contexto.simulacao,
+            simulou_troca=not resposta.crise and contexto.troca is not None,
+        )
         return self._avisar_golpe(usuario_id, resposta)
 
     def _avisar_golpe(self, usuario_id: UUID, resposta: RespostaElpis) -> RespostaElpis:
@@ -79,6 +96,14 @@ class Chat:
         if resposta.verificacao is None or not resposta.verificacao.fraude:
             return resposta
         return replace(resposta, contatos_avisados=self._contatos.avisar_sem_falhar(usuario_id, TipoAviso.GOLPE))
+
+    def _com_contas(self, contexto: ContextoDaPessoa, texto: str) -> ContextoDaPessoa:
+        """O que a mensagem pede para calcular. A conta é dos motores: o modelo só repete os números."""
+        return replace(
+            contexto,
+            simulacao=self._simular(pedido_de_simulacao(texto)),
+            troca=_trocar(contexto) if pede_troca(texto) else None,
+        )
 
     def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:
         if pedido is None:

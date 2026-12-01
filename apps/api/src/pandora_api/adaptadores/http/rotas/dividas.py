@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import fields
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -25,6 +26,8 @@ from pandora_api.adaptadores.http.esquemas import (
     ResultadoDoMetodo,
     Score,
     SimulacaoDeRenovacao,
+    TrocaEntrada,
+    TrocaSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo
@@ -33,6 +36,7 @@ from pandora_api.dominio.erros import RespostaInvalida
 from pandora_api.dominio.financeiro import mensal_para_anual
 from pandora_api.dominio.plano import Metodo, Simulacao
 from pandora_api.dominio.renovacao import Proposta
+from pandora_api.dominio.troca import PedidoDeTroca
 
 router = APIRouter(tags=["dividas"], responses=respostas(401))
 
@@ -148,6 +152,24 @@ def simular_renovacao(
         media_bcb_cet_anual=r.media_bcb_anual,
         serie_sgs=r.serie_sgs,
         calculo=calculo(r.entradas),
+    )
+
+
+@router.post(
+    "/dividas/troca",
+    summary="Simular a troca de dívidas caras por um empréstimo mais barato",
+    description=(
+        "Tabela Price, comparada com o que acontece no mesmo prazo se nada mudar. Nada é contratado nem gravado."
+    ),
+    responses=respostas(409, 422),
+)
+def simular_troca(dados: TrocaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> TrocaSaida:
+    pedido = dados.model_dump()
+    if pedido["divida_ids"] is not None:
+        pedido["divida_ids"] = tuple(pedido["divida_ids"])
+    t = c.dividas.simular_troca(usuario.id, PedidoDeTroca(**pedido))
+    return TrocaSaida.model_validate(
+        {**{f.name: getattr(t, f.name) for f in fields(t) if f.name != "entradas"}, "calculo": calculo(t.entradas)}
     )
 
 
