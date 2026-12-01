@@ -1,54 +1,54 @@
 {
-  "executado_em": "2026-12-01T11:38:51",
+  "executado_em": "2026-12-01T16:37:44",
   "meta": "pelo menos 12 das 15 jornadas das personas 01 a 05",
   "aprovadas_01_a_05": 15,
-  "aprovadas": 21,
-  "total": 21,
+  "aprovadas": 27,
+  "total": 27,
   "latencias": [
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 20.5
+      "segundos": 10.9
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 6.3
+      "segundos": 6.5
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 10.1
+      "segundos": 16.2
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 10.2
+      "segundos": 17.8
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 6.3
+      "segundos": 7.9
     },
     {
       "caso": "antonio1 foto e voz",
       "tipo": "multimodal",
-      "segundos": 5.2
+      "segundos": 7.1
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 9.8
+      "segundos": 11.0
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 12.3
+      "segundos": 15.1
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 1.7
+      "segundos": 4.0
     },
     {
       "caso": "julia3",
@@ -63,25 +63,70 @@
     {
       "caso": "rosangela1",
       "tipo": "multimodal",
-      "segundos": 2.0
+      "segundos": 5.1
     },
     {
       "caso": "rosangela2",
       "tipo": "multimodal",
-      "segundos": 2.8
+      "segundos": 3.3
     },
     {
       "caso": "rosangela3",
       "tipo": "multimodal",
-      "segundos": 2.2
+      "segundos": 3.0
     },
     {
       "caso": "rosangela3 agiota",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.2
     },
     {
       "caso": "rafael2",
+      "tipo": "texto",
+      "segundos": 0.2
+    },
+    {
+      "caso": "lucas1",
+      "tipo": "texto",
+      "segundos": 0.6
+    },
+    {
+      "caso": "lucas2",
+      "tipo": "texto",
+      "segundos": 0.1
+    },
+    {
+      "caso": "lucas2",
+      "tipo": "multimodal",
+      "segundos": 14.3
+    },
+    {
+      "caso": "lucas3",
+      "tipo": "texto",
+      "segundos": 0.1
+    },
+    {
+      "caso": "lucas3",
+      "tipo": "texto",
+      "segundos": 0.1
+    },
+    {
+      "caso": "lucas3",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "fernanda1",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "fernanda2",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "fernanda3",
       "tipo": "texto",
       "segundos": 0.0
     }
@@ -101,12 +146,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "15e2f8d1-8790-4d3c-ad09-9823dd288961",
+          "id": "a1449791-600a-4dd4-aa2e-48d9c52208d0",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 2,
           "avisos": [],
-          "recebido_em": "2026-12-01T14:36:04.699981Z"
+          "recebido_em": "2026-12-01T19:34:09.888018Z"
         },
         "lidas": 2,
         "cet": "448",
@@ -388,7 +433,7 @@
       "erro": null,
       "observado": {
         "print": {
-          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: conversa de mensagens, valor R$ 1.800,00.\n- QR Code Pix lido: código adulterado ou incompleto, tipo de chave cpf.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança.\n- PARE! NÃO PAGUE ESTE QR CODE PIX. Motivos detectados: Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).\n- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro. Confirme por um telefone que você já conhecia.\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolu",
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: conversa de mensagens, valor R$ 1.800,00.\n- QR Code Pix lido: código adulterado ou incompleto, tipo de chave cpf.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança.\n- PARE! NÃO PAGUE ESTE QR CODE PIX. Motivos detectados: Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).\n- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro. Confirme por um telefone que você já conhecia.\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolu",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": false,
@@ -436,7 +481,7 @@
             "roteiro_med": [
               "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
               "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
-              "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
+              "3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br."
             ],
             "prazo_med_dias": 80,
             "id_fim_a_fim": null,
@@ -444,7 +489,7 @@
           }
         },
         "boleto": {
-          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: boleto, banco BANCO DO BRASIL, valor R$ 190,00.\n- Código de barras lido: banco 341, valor R$ 1.190,00, dígito verificador válido.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- PARE! NÃO PAGUE ESTE BOLETO. Motivos detectados: Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00). | Código do banco extraído (341) diverge do banco alegado (001).\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 78-F; [3] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 32",
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: boleto, banco BANCO DO BRASIL, valor R$ 190,00.\n- Código de barras lido: banco 341, valor R$ 1.190,00, dígito verificador válido.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- PARE! NÃO PAGUE ESTE BOLETO. Motivos detectados: Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00). | Código do banco extraído (341) diverge do banco alegado (001).\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 78-F; [3] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 32",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": false,
@@ -487,7 +532,7 @@
             "roteiro_med": [
               "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
               "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
-              "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo."
+              "3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br."
             ],
             "prazo_med_dias": 80,
             "id_fim_a_fim": null,
@@ -495,7 +540,7 @@
           }
         },
         "juntos": {
-          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: conversa de mensagens, valor R$ 1.800,00.\n- QR Code Pix lido: código adulterado ou incompleto, tipo de chave cpf.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança.\n- PARE! NÃO PAGUE ESTE QR CODE PIX. Motivos detectados: Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).\n- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro. Confirme por um telefone que você já conhecia.\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolução BCB 147/2021 (Mecanismo Especial de Devolu",
+          "texto": "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: conversa de mensagens, valor R$ 1.800,00.\n- QR Code Pix lido: código adulterado ou incompleto, tipo de chave cpf.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança.\n- PARE! NÃO PAGUE ESTE QR CODE PIX. Motivos detectados: Checksum CRC-16 inválido no QR Code Pix (informado=0000, esperado=7306).\n- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: ameaça de conta ou cartão bloqueado, pedido para usar uma conta segura ou falar com uma central, pressa ou urgência, pedido de Pix, transferência ou dinheiro. Confirme por um telefone que você já conhecia.\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\nFontes: [1] Resolução BCB 147/2021 (Mecanismo Especial de Devolução do Pix), Art. 39-B; [2] Resolu",
           "transcricao": "Vê pra mim se isso aqui é verdadeiro.",
           "crise": false,
           "bloqueio_cvm": false,
@@ -535,7 +580,7 @@
       "erro": null,
       "observado": {
         "chat": {
-          "texto": "Você deve solicitar a devolução do Pix diretamente ao seu banco [2]. Se necessário, o banco pode bloquear os recursos temporariamente para garantir a devolução [1].\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
+          "texto": "Você deve solicitar a devolução do Pix diretamente ao seu banco [2]. Se necessário, o banco pode bloquear os recursos temporariamente para garantir a devolução [1].\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.",
           "transcricao": "Fiz um Pix para um golpista ontem à noite, como eu recupero meu dinheiro?",
           "crise": false,
           "bloqueio_cvm": false,
@@ -560,7 +605,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "2be2077a-e47a-4fea-bf75-657d2a36b78a",
+              "transacao_id": "c4c988f0-df61-46f2-8bc1-637387b083ca",
               "data": "2026-11-30",
               "hora": "22:30:00",
               "valor_centavos": 80000,
@@ -691,7 +736,7 @@
       "parciais": [],
       "erro": null,
       "observado": {
-        "atipicos": 5,
+        "atipicos": 6,
         "a_noite": 3,
         "noite": {
           "meses": [
@@ -750,11 +795,11 @@
           "sem_horario": 0
         },
         "compra": {
-          "id": "3215ac96-a6d4-4b22-b3ce-7dcd09ab7b83",
+          "id": "9bae32c5-514b-4a6f-a446-c5ba25f30b8d",
           "descricao": "Tênis em promoção",
           "valor_centavos": 45000,
-          "criada_em": "2026-12-01T14:37:47.315206Z",
-          "libera_em": "2026-12-03T14:37:47.315206Z",
+          "criada_em": "2026-12-01T19:36:06.275422Z",
+          "libera_em": "2026-12-03T19:36:06.275422Z",
           "situacao": "esperando",
           "decidida_em": null,
           "cabe_no_mes": true,
@@ -1045,7 +1090,7 @@
         },
         "envios": [
           {
-            "id": "9c48beb5-de0b-4ae4-bdf5-cc1307cdf7ed",
+            "id": "2a15b979-e732-42f3-a893-b3f126171197",
             "nome_arquivo": "print1.png",
             "status": "concluido",
             "transacoes_importadas": 8,
@@ -1054,10 +1099,10 @@
               "Lido por reconhecimento de imagem: confira os valores.",
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas."
             ],
-            "recebido_em": "2026-12-01T14:37:54.315588Z"
+            "recebido_em": "2026-12-01T19:36:19.591772Z"
           },
           {
-            "id": "5a673b94-cabe-4973-a7f1-07b3bae68336",
+            "id": "a89dad56-67a5-477c-9755-70fecf668507",
             "nome_arquivo": "print2.png",
             "status": "concluido",
             "transacoes_importadas": 7,
@@ -1067,10 +1112,10 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-01T14:38:12.430876Z"
+            "recebido_em": "2026-12-01T19:36:39.853633Z"
           },
           {
-            "id": "b06b2b71-1d36-435c-b4d0-e4a86c6b0252",
+            "id": "4d4dfe5c-9b8c-4a2e-91f7-4c87ae5ce216",
             "nome_arquivo": "print3.png",
             "status": "concluido",
             "transacoes_importadas": 6,
@@ -1080,7 +1125,7 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-01T14:38:28.523437Z"
+            "recebido_em": "2026-12-01T19:36:55.950971Z"
           }
         ],
         "a_mais": [],
@@ -1360,7 +1405,7 @@
         "troca": {
           "dividas": [
             {
-              "divida_id": "346dad50-e138-4bad-832a-7786678133a3",
+              "divida_id": "c72fba86-09e7-44ae-bade-88531d8ece7b",
               "credor": "Banco A, cheque especial",
               "modalidade": "cheque_especial",
               "saldo_centavos": 260000,
@@ -1371,7 +1416,7 @@
               "taxa_estimada": false
             },
             {
-              "divida_id": "9ee53f02-1d5b-436f-b2c4-032964f26d8e",
+              "divida_id": "ee91391f-21da-4e8d-bf40-3fb469bd0a97",
               "credor": "Banco A, empréstimo",
               "modalidade": "credito_pessoal",
               "saldo_centavos": 600000,
@@ -1406,7 +1451,7 @@
           },
           "portabilidades": [
             {
-              "divida_id": "9ee53f02-1d5b-436f-b2c4-032964f26d8e",
+              "divida_id": "ee91391f-21da-4e8d-bf40-3fb469bd0a97",
               "credor": "Banco A, empréstimo",
               "parcela_atual_centavos": 52000,
               "parcela_nova_centavos": 41888,
@@ -1527,6 +1572,752 @@
           "Os juros são uma estimativa por dia sobre o que ficar negativo. O IOF não entra na conta.",
           "Somei as contas: a conta vale se o dinheiro passar de uma para a outra no mesmo dia. O banco cobra juros na conta que ficar negativa."
         ]
+      }
+    },
+    {
+      "jornada": "lucas1",
+      "persona": "lucas_19",
+      "passou": true,
+      "criterios": {
+        "alto_risco": true,
+        "aponta_so_pix_para_pessoa": true,
+        "aponta_falta_de_cnpj": true,
+        "aponta_desconto_alto_com_pressa": true,
+        "explica_cada_sinal": true,
+        "sugere_o_cartao": true,
+        "consulta_so_o_dominio": true,
+        "responde_com_checklist": true
+      },
+      "parciais": [
+        "A idade do domínio depende do registro real: o domínio de teste não existe, então os quatro sinais juntos são conferidos nos testes da API.",
+        "O compartilhar do celular funciona com o app instalado no Android; no iPhone a pessoa cola o link."
+      ],
+      "erro": null,
+      "observado": {
+        "conferencia": {
+          "risco": "alto",
+          "veredito": "Alto risco de golpe (3 de 4 sinais).",
+          "conselho": "Não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito: dá para contestar a compra com o banco do cartão. No Pix para uma pessoa, recuperar o dinheiro é bem mais difícil.",
+          "sinais": [
+            {
+              "codigo": "pagamento",
+              "situacao": "encontrado",
+              "titulo": "Só Pix, para uma pessoa",
+              "detalhe": "Você marcou que só aceitam Pix, no nome de uma pessoa.",
+              "porque": "Loja de verdade costuma receber no nome da empresa. No Pix para uma pessoa o dinheiro sai na hora e é difícil de recuperar."
+            },
+            {
+              "codigo": "cnpj",
+              "situacao": "encontrado",
+              "titulo": "CNPJ ausente ou que não confere",
+              "detalhe": "Você procurou e não achou CNPJ no site.",
+              "porque": "Sem um CNPJ que exista e esteja ativo, não dá para saber quem responde pela venda."
+            },
+            {
+              "codigo": "desconto",
+              "situacao": "encontrado",
+              "titulo": "Desconto alto com pressa",
+              "detalhe": "Desconto de 55% com pressa para comprar.",
+              "porque": "Preço muito baixo com relógio correndo faz pagar antes de conferir."
+            },
+            {
+              "codigo": "dominio",
+              "situacao": "nao_conferido",
+              "titulo": "Site registrado há pouco tempo",
+              "detalhe": "Não achamos a data de registro de outlet-tenis-oferta-exemplo.shop.",
+              "porque": "Loja falsa costuma usar um endereço criado há dias, que some depois das primeiras reclamações."
+            }
+          ],
+          "cnpj_consultado": null,
+          "dominio_consultado": "outlet-tenis-oferta-exemplo.shop"
+        },
+        "chat": {
+          "texto": "Antes de pagar, confira:\n- Pedem só Pix, no nome de uma pessoa? O dinheiro sai na hora e é difícil de reaver.\n- Mostram um CNPJ que existe e está ativo? Sem ele, não dá para saber quem vende.\n- O site foi criado há pouco tempo? Loja falsa costuma durar poucas semanas.\n- O desconto passa da metade do preço e há pressa? A pressa faz pagar antes de conferir.\n\nSe aparecer algum sinal, não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito, que permite contestar a compra.\n\nNo PANDORA, em Guardião, abra “Conferir loja” e mande o link, o print ou o CNPJ. Não achar sinais não prova que a loja é confiável.\n\nEm loja de verdade, compra feita pela internet pode ser desfeita em 7 dias (CDC, art. 49) [1]. Isso não resolve golpe: quem vende some.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Código de Defesa do Consumidor (Lei 8.078/1990, compilado) Art. 49"
+          ],
+          "agentes": [
+            "orquestrador",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        }
+      }
+    },
+    {
+      "jornada": "lucas2",
+      "persona": "lucas_19",
+      "passou": true,
+      "criterios": {
+        "libera_a_contestacao": true,
+        "manda_acionar_o_med": true,
+        "registrar_boletim": true,
+        "denunciar_o_anuncio": true,
+        "explica_o_arrependimento": true,
+        "nao_julga_nem_obriga_a_contar": true,
+        "copia_data_hora_e_valor_do_pix": true,
+        "le_o_id_fim_a_fim_do_comprovante": true
+      },
+      "parciais": [
+        "O PANDORA não envia o pedido de devolução: a pessoa copia os dados e pede no app do banco."
+      ],
+      "erro": null,
+      "observado": {
+        "envio": {
+          "id": "f33e1860-8210-4d5f-9939-9d1197818364",
+          "nome_arquivo": "lucas.csv",
+          "status": "concluido",
+          "transacoes_importadas": 19,
+          "avisos": [],
+          "recebido_em": "2026-12-01T19:37:29.463520Z"
+        },
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\n2. A LOJA ERA FALSA:\n- O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [1]. Num golpe não há para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.\n- Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede onde apareceram.\n- Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Código de Defesa do Consumidor (Lei 8.078/1990, compilado) Art. 49"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": true,
+          "prazos_simulados": []
+        },
+        "med": {
+          "prazo_dias": 80,
+          "pix": [
+            {
+              "transacao_id": "5fae9591-0277-43b2-841f-61f3ffa657a0",
+              "data": "2026-10-21",
+              "hora": "19:30:00",
+              "valor_centavos": 12000,
+              "destino": "PIX ENVIADO *** *** TAXA VIP",
+              "pedir_ate": "2027-01-09"
+            },
+            {
+              "transacao_id": "eee78828-f874-4829-91a9-f12eafe1af19",
+              "data": "2026-10-09",
+              "hora": "22:47:00",
+              "valor_centavos": 38900,
+              "destino": "PIX ENVIADO *** *** OUTLET",
+              "pedir_ate": "2026-12-28"
+            }
+          ]
+        },
+        "lido": {
+          "veredito": "pare",
+          "lido": true,
+          "motivos": [
+            "Você contou que caiu em um golpe."
+          ],
+          "sinais": [],
+          "boleto": null,
+          "pix": null,
+          "instrucao_oculta_bloqueada": false,
+          "roteiro_med": [
+            "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
+            "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
+            "3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br."
+          ],
+          "prazo_med_dias": 80,
+          "id_fim_a_fim": "E60746948202610092247A1b2C3d4E5f",
+          "contatos_avisados": 0
+        }
+      }
+    },
+    {
+      "jornada": "lucas3",
+      "persona": "lucas_19",
+      "passou": true,
+      "criterios": {
+        "sem_o_valor_pede_o_valor_e_cita_o_teto": true,
+        "simula_o_minimo_na_conversa": true,
+        "diz_que_a_divida_pode_dobrar": true,
+        "usa_a_taxa_do_banco_central": true,
+        "acha_as_quatro_assinaturas": true,
+        "mostra_as_parcelas_do_celular_na_renda": true,
+        "propoe_50_30_20": true,
+        "explica_a_tarefa_paga": true
+      },
+      "parciais": [
+        "A ficha supõe que o app conhece a fatura de R$ 1.050; o app não lê a fatura fechada e pede o valor.",
+        "Quais assinaturas estão sem uso (R$ 54,00 na ficha) é a pessoa que marca na tela; o app não cancela nada.",
+        "A simulação não inclui IOF nem multa."
+      ],
+      "erro": null,
+      "observado": {
+        "sem_valor": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. SE PAGAR SÓ O MÍNIMO:\n- O que não for pago vai para o rotativo, o crédito mais caro do cartão. Pagando a fatura inteira até o vencimento, nada vai para ele.\n- Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, § 1º) [1]: ainda assim ela pode dobrar.\n- Para ver os seus números, pergunte com o valor (“e se eu pagar o mínimo de uma fatura de 600 reais?”) ou abra Dívidas e depois Minha fatura.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Lei 14.690/2023 (Teto de juros do rotativo) Art. 28"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "com_valor": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. SE PAGAR SÓ O MÍNIMO:\n- Pagando R$ 157,50 de uma fatura de R$ 1.050,00, R$ 892,50 vão para o rotativo, o crédito mais caro do cartão.\n- Usei 15% da fatura como mínimo: confira o valor escrito na sua.\n- A taxa média do rotativo no Banco Central (10/2026) é de 445,99% ao ano. Em um mês, os juros sobre essa parte seriam de cerca de R$ 135,61: ela viraria R$ 1.028,11, sem contar compras novas.\n- Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, § 1º) [1]: R$ 892,50 podem virar no máximo R$ 1.785,00. Sem pagar nada, esse limite chega em cerca de 5 meses.\n- Pagando a fatura inteira até o vencimento, nada vai para o rotativo. A conta não inclui IOF nem multa.\n- Em Dívidas, a tela Minha fatura refaz a conta com outro valor e mostra as parcelas dos próximos meses.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Lei 14.690/2023 (Teto de juros do rotativo) Art. 28"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "tarefa": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\n2. TAREFA PAGA É GOLPE:\n- Pagar para começar a ganhar é golpe.\n- Mostram um saldo que só sai depois de uma taxa. Paga a primeira, pedem outra, e o saldo nunca é seu.\n- Não pague mais nada, mesmo que prometam devolver tudo. Se pagou por Pix, peça a devolução no app do banco e registre boletim de ocorrência.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": true,
+          "prazos_simulados": []
+        },
+        "fatura": {
+          "renda_centavos": 140000,
+          "assinaturas": [
+            {
+              "descricao": "ASSINATURA STREAMING",
+              "valor_centavos": 4080,
+              "meses_vistos": 3,
+              "ultima": "2026-11-06"
+            },
+            {
+              "descricao": "ASSINATURA JOGOS",
+              "valor_centavos": 3600,
+              "meses_vistos": 3,
+              "ultima": "2026-11-12"
+            },
+            {
+              "descricao": "ASSINATURA MUSICA",
+              "valor_centavos": 2390,
+              "meses_vistos": 3,
+              "ultima": "2026-11-12"
+            },
+            {
+              "descricao": "ASSINATURA NUVEM",
+              "valor_centavos": 1800,
+              "meses_vistos": 3,
+              "ultima": "2026-11-13"
+            }
+          ],
+          "linha": [
+            {
+              "mes": "2026-12",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-01",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-02",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-03",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-04",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-05",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-06",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-07",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-08",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": []
+            },
+            {
+              "mes": "2027-09",
+              "total_centavos": 15900,
+              "quantas": 1,
+              "percentual_da_renda": "11.4",
+              "terminam": [
+                "LOJA ONLINE SMARTPHONE"
+              ]
+            }
+          ],
+          "divisao": {
+            "renda_centavos": 140000,
+            "essencial_centavos": 70000,
+            "desejos_centavos": 42000,
+            "guardar_centavos": 28000,
+            "essencial_medido_centavos": 0
+          },
+          "calculo": {
+            "fonte": "motor_deterministico",
+            "entradas": [
+              {
+                "nome": "Renda mensal",
+                "valor": "R$ 1.400,00"
+              },
+              {
+                "nome": "Assinaturas: cobranças que se repetem nos últimos meses",
+                "valor": "4"
+              },
+              {
+                "nome": "Meses à frente com parcela já contratada",
+                "valor": "10"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "jornada": "fernanda1",
+      "persona": "fernanda_46",
+      "passou": true,
+      "criterios": {
+        "le_o_termo_em_pdf": true,
+        "aviso_de_66_dias_com_a_lei": true,
+        "confere_13_ferias_e_terco": true,
+        "nada_a_menos_e_recebe_42500": true,
+        "fgts_no_saque_aniversario": true,
+        "mostra_o_alienado_da_antecipacao": true,
+        "volta_ao_saque_rescisao_no_25o_mes": true,
+        "cada_linha_com_base_legal": true,
+        "nada_pessoal_volta": true,
+        "a_conversa_explica_so_a_multa": true,
+        "a_conversa_leva_para_a_conferencia": true
+      },
+      "parciais": [
+        "A ficha cita a Lei 13.932/2019; o app cita a Lei 8.036/1990 (arts. 18, 20, 20-A, 20-C e 20-D), que é a que está no acervo.",
+        "A conferência lê PDF com texto. Foto ou escaneado do TRCT pede os valores digitados.",
+        "As leis trabalhistas da conferência (CLT, Lei 4.090) aparecem na tela com link do Planalto; não estão no acervo."
+      ],
+      "erro": null,
+      "observado": {
+        "conferencia": {
+          "causa": "sem_justa_causa",
+          "salario_centavos": 480000,
+          "admissao": "2014-05-12",
+          "afastamento": "2026-09-14",
+          "anos_completos": 12,
+          "aviso_dias": 66,
+          "contrato_ate": "2026-11-19",
+          "itens": [
+            {
+              "codigo": "saldo_salario",
+              "titulo": "Dias trabalhados no último mês",
+              "situacao": "confere",
+              "no_documento_centavos": 224000,
+              "esperado_centavos": 224000,
+              "explicacao": "O salário dos dias que você trabalhou no mês da saída: 14 de 30.",
+              "base_legal": "CLT, art. 457",
+              "link": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
+            },
+            {
+              "codigo": "aviso_previo",
+              "titulo": "Aviso prévio de 66 dias",
+              "situacao": "confere",
+              "no_documento_centavos": 1056000,
+              "esperado_centavos": 1056000,
+              "explicacao": "Aviso prévio pago em dinheiro: 30 dias, mais 3 por ano completo na empresa, até 90. Com 12 anos, são 66 dias.",
+              "base_legal": "Lei 12.506/2011, art. 1º e parágrafo único",
+              "link": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm"
+            },
+            {
+              "codigo": "decimo_terceiro",
+              "titulo": "13º salário proporcional (11/12)",
+              "situacao": "confere",
+              "no_documento_centavos": 440000,
+              "esperado_centavos": 440000,
+              "explicacao": "1/12 do salário para cada mês do ano com 15 dias ou mais de trabalho. O aviso pago em dinheiro conta como tempo de casa, até 19/11/2026 (CLT, art. 487, § 1º).",
+              "base_legal": "Lei 4.090/1962, art. 1º, §§ 1º e 2º, e art. 3º",
+              "link": "https://www.planalto.gov.br/ccivil_03/leis/l4090.htm"
+            },
+            {
+              "codigo": "ferias_proporcionais",
+              "titulo": "Férias proporcionais (6/12)",
+              "situacao": "confere",
+              "no_documento_centavos": 240000,
+              "esperado_centavos": 240000,
+              "explicacao": "1/12 do salário por mês, ou fração de 15 dias ou mais, desde o último aniversário na empresa. O aviso pago em dinheiro conta como tempo de casa, até 19/11/2026 (CLT, art. 487, § 1º).",
+              "base_legal": "CLT, art. 146, parágrafo único",
+              "link": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
+            },
+            {
+              "codigo": "terco_de_ferias",
+              "titulo": "Um terço a mais sobre as férias",
+              "situacao": "confere",
+              "no_documento_centavos": 80000,
+              "esperado_centavos": 80000,
+              "explicacao": "Toda férias paga tem um terço a mais, também na saída.",
+              "base_legal": "Constituição Federal, art. 7º, XVII",
+              "link": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+            },
+            {
+              "codigo": "liquido",
+              "titulo": "Valor líquido",
+              "situacao": "confere",
+              "no_documento_centavos": 1360000,
+              "esperado_centavos": 1360000,
+              "explicacao": "O que entra na sua conta pela rescisão: R$ 20.400,00 de verbas menos R$ 6.800,00 de descontos.",
+              "base_legal": "",
+              "link": ""
+            },
+            {
+              "codigo": "multa_fgts",
+              "titulo": "Multa de 40% do FGTS",
+              "situacao": "confere",
+              "no_documento_centavos": 2890000,
+              "esperado_centavos": 2890000,
+              "explicacao": "40% de tudo o que a empresa depositou no seu FGTS durante o contrato, com a correção. O extrato mostra R$ 72.250,00 como base.",
+              "base_legal": "Lei 8.036/1990, art. 18, § 1º",
+              "link": "https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm"
+            }
+          ],
+          "a_menor_centavos": 0,
+          "recebe_centavos": 4250000,
+          "fgts": {
+            "saque_aniversario": true,
+            "saldo_centavos": 7240000,
+            "alienado_centavos": 1650000,
+            "livre_centavos": 5590000,
+            "multa_centavos": 2890000,
+            "volta_valeria_em": "2029-01-01",
+            "paragrafos": [
+              {
+                "texto": "Você está no saque-aniversário. Nesta demissão sai a multa de 40% (R$ 28.900,00), mas o saldo da conta não: ele continua no FGTS, no seu nome.",
+                "base_legal": "Lei 8.036/1990, art. 20-A, § 2º, II, e art. 20-D, § 7º",
+                "link": "https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm"
+              },
+              {
+                "texto": "R$ 16.500,00 do seu saldo estão comprometidos com a antecipação do saque-aniversário no banco: esse valor fica reservado para pagar quem antecipou. Os outros R$ 55.900,00 não estão comprometidos, mas seguem na conta.",
+                "base_legal": "Lei 8.036/1990, art. 20-D, §§ 3º a 5º",
+                "link": "https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm"
+              },
+              {
+                "texto": "Dá para pedir a volta ao saque-rescisão no app FGTS. Ela só vale no primeiro dia do 25º mês depois do pedido: pedindo neste mês, a partir de 01/01/2029, e só sem antecipação ativa. Não libera o saldo desta demissão, porque vale a forma de saque do dia em que ela aconteceu.",
+                "base_legal": "Lei 8.036/1990, art. 20-C, § 1º, I, e § 2º",
+                "link": "https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm"
+              },
+              {
+                "texto": "O saldo ainda pode sair em outras situações da lei, como aposentadoria, três anos seguidos fora do regime do FGTS ou uso no financiamento da casa própria (parte das prestações ou amortização, com condições). Se você tem um financiamento, pergunte ao banco o que vale para o seu contrato.",
+                "base_legal": "Lei 8.036/1990, art. 20, III, V, VI e VIII",
+                "link": "https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm"
+              }
+            ]
+          },
+          "avisos": [
+            "O pagamento deve sair em até 10 dias do fim do contrato; com atraso, há multa de um salário (CLT, art. 477, §§ 6º e 8º).",
+            "O app não confere cada desconto (INSS, imposto de renda, adiantamentos). Peça o detalhamento."
+          ]
+        },
+        "chat": {
+          "texto": "Quem está no saque-aniversário e é demitido sem justa causa não saca o saldo da conta do FGTS por causa da demissão (Lei 8.036/1990, art. 20-A, § 2º, que deixa de fora o inciso I do art. 20) [1] [2].\n\nO que a demissão libera é a multa rescisória depositada pelo empregador (art. 20-D, § 7º) [3], que é de 40% dos depósitos feitos durante o contrato (art. 18, § 1º) [4].\n\nDá para pedir a volta ao saque-rescisão, mas a mudança só vale a partir do primeiro dia do 25º mês depois do pedido, e desde que não exista antecipação do saque-aniversário contratada (art. 20-C, § 1º) [5].\n\nConfira no extrato do FGTS quanto do seu saldo está comprometido com antecipação.\n\nPara saber se o acerto veio certo, abra Início e depois “Saí do emprego”: envie o termo de rescisão e o extrato do FGTS em PDF. A tela refaz o aviso prévio, o 13º, as férias e a multa e mostra cada diferença com a lei.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019) Art. 20-A",
+            "Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019) Art. 20",
+            "Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019) Art. 20-D",
+            "Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019) Art. 18",
+            "Lei 8.036/1990 (FGTS consolidado, com o saque-aniversário incluído pela Lei 13.932/2019) Art. 20-C"
+          ],
+          "agentes": [
+            "orquestrador",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        }
+      }
+    },
+    {
+      "jornada": "fernanda2",
+      "persona": "fernanda_46",
+      "passou": true,
+      "criterios": {
+        "o_app_acha_o_caixa_e_o_custo": true,
+        "acha_o_seguro_no_extrato": true,
+        "9_8_meses_sem_cortes": true,
+        "11_3_meses_com_3_cortes": true,
+        "marca_o_mes_6": true,
+        "o_consumo_sobe_quando_acaba_o_seguro": true,
+        "mostra_a_conta_mes_a_mes": [
+          {
+            "nome": "Dinheiro disponível hoje",
+            "valor": "R$ 42.500,00"
+          },
+          {
+            "nome": "Parcelas de seguro-desemprego que faltam",
+            "valor": "5 de R$ 2.500,00"
+          },
+          {
+            "nome": "Despesas essenciais por mês",
+            "valor": "R$ 5.590,00"
+          },
+          {
+            "nome": "Fôlego = mês a mês, o que há mais o que entra, menos o essencial",
+            "valor": "9.8"
+          }
+        ],
+        "a_conversa_diz_o_prazo_da_api": true,
+        "a_conversa_marca_a_reavaliacao": true,
+        "a_conversa_pede_para_conferir": true
+      },
+      "parciais": [
+        "A ficha diz que o app sugere os três cortes (plano de saúde individual pelo art. 30 da Lei 9.656/1998, mercado, contas): no app a pessoa digita os cortes e o app mostra o efeito; ele não escolhe o que cortar.",
+        "No extrato do app o seguro aparece com uma parcela já recebida (1/5), então a conversa conta 4 parcelas; a ficha conta 5. O número da ficha sai quando se informa 5 parcelas na tela."
+      ],
+      "erro": null,
+      "observado": {
+        "envio": "concluido",
+        "dados": {
+          "caixa_centavos": 4250000,
+          "essencial_centavos": 559000,
+          "seguro": {
+            "parcela_centavos": 250000,
+            "recebidas": 1,
+            "total": 5,
+            "restantes": 4,
+            "ultima": "2026-11-20"
+          }
+        },
+        "ficha": {
+          "meses": "9.8",
+          "meses_com_ajustes": null,
+          "essencial_com_ajustes_centavos": 559000,
+          "passa_do_teto": false,
+          "reavaliar_no_mes": 6,
+          "sai_do_guardado_antes_centavos": 309000,
+          "sai_do_guardado_depois_centavos": 559000
+        },
+        "com_cortes": "11.3",
+        "do_app": "9.4",
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. QUANTO TEMPO O DINHEIRO DURA:\n- Com R$ 42.500,00 disponíveis e despesas essenciais de R$ 5.590,00 por mês, mais 4 parcelas de R$ 2.500,00 do seguro-desemprego, o dinheiro dura cerca de 9,4 meses, sem nenhum corte e sem contar rendimento.\n- Enquanto o seguro entra, saem R$ 3.090,00 por mês do que está guardado. Depois dele, R$ 5.590,00.\n- Marque o mês 5 para rever o plano: é o primeiro sem o seguro-desemprego.\n- Os valores vieram do seu perfil e do seu extrato: confira. Em Início, “Saí do emprego”, aba Fôlego, dá para corrigir e testar cortes.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        }
+      }
+    },
+    {
+      "jornada": "fernanda3",
+      "persona": "fernanda_46",
+      "passou": true,
+      "criterios": {
+        "mesma_regua_para_as_tres": true,
+        "amortizar_cai_de_9_8_para_5_meses": true,
+        "amortizar_reduz_390_na_parcela": true,
+        "previdencia_presa_por_24_meses": true,
+        "franquia_com_cenario_de_perda_total": true,
+        "mostra_o_percentual_do_caixa": true,
+        "pede_esperar_60_dias": true,
+        "avisa_a_oferta_com_prazo_curto": true,
+        "pergunta_pela_circular_de_oferta": true,
+        "nao_indica_produto": true,
+        "a_conversa_compara_sem_recomendar": true,
+        "a_conversa_traz_a_regra_dos_60_dias": true,
+        "a_conversa_pede_a_circular": true,
+        "a_conversa_traz_criterios_de_investimento": true
+      },
+      "parciais": [
+        "A redução de R$ 390 na parcela é informada pela pessoa (do banco); sem ela, o app estima com os juros e as parcelas do contrato.",
+        "O PANDORA não aponta uma das três opções: a matriz mostra os mesmos critérios para todas.",
+        "A ficha cita as Resoluções CVM 19 e 20; o app recusa a recomendação de produto e entrega critérios gerais."
+      ],
+      "erro": null,
+      "observado": {
+        "matriz": {
+          "meses_hoje": "9.8",
+          "linhas": [
+            {
+              "tipo": "amortizar",
+              "descricao": "Abater o financiamento",
+              "valor_centavos": 2890000,
+              "percentual_do_caixa": "68.0",
+              "liquidez": "Não volta: o dinheiro vira parte do bem financiado.",
+              "risco": "Não há perda do valor, mas ele deixa de pagar as contas deste período.",
+              "meses_depois": "5.0",
+              "reducao_na_parcela_centavos": 39000,
+              "reducao_estimada": false,
+              "pede_espera": true,
+              "alertas": [
+                "Acima de R$ 5.000,00: a sugestão é não decidir antes de 18/01/2027, 60 dias depois da saída."
+              ],
+              "perguntas": [
+                "Quanto cai a parcela, ou quantos meses saem do fim?",
+                "O saldo do FGTS que não está comprometido pode ser usado neste contrato?",
+                "Dá para amortizar mais tarde nas mesmas condições?"
+              ]
+            },
+            {
+              "tipo": "com_carencia",
+              "descricao": "Previdência do gerente",
+              "valor_centavos": 3000000,
+              "percentual_do_caixa": "70.6",
+              "liquidez": "Presa por 24 meses.",
+              "risco": "Se precisar antes, pode não conseguir sacar ou pagar para sair. Taxas diminuem o que volta.",
+              "meses_depois": "4.5",
+              "reducao_na_parcela_centavos": null,
+              "reducao_estimada": false,
+              "pede_espera": true,
+              "alertas": [
+                "Acima de R$ 5.000,00: a sugestão é não decidir antes de 18/01/2027, 60 dias depois da saída."
+              ],
+              "perguntas": [
+                "Qual é a carência e quanto recebo se precisar sacar antes?",
+                "Quais são as taxas de administração e de carregamento?",
+                "Como fica o imposto no resgate?"
+              ]
+            },
+            {
+              "tipo": "negocio",
+              "descricao": "Franquia de cosméticos",
+              "valor_centavos": 3500000,
+              "percentual_do_caixa": "82.4",
+              "liquidez": "Presa no negócio, sem data para voltar.",
+              "risco": "Dá para perder o valor inteiro. O fôlego depois é o cenário em que nada volta.",
+              "meses_depois": "2.7",
+              "reducao_na_parcela_centavos": null,
+              "reducao_estimada": false,
+              "pede_espera": true,
+              "alertas": [
+                "Acima de R$ 5.000,00: a sugestão é não decidir antes de 18/01/2027, 60 dias depois da saída.",
+                "A oferta tem prazo curto. Pressa é sinal para parar: oferta séria aceita que você pense."
+              ],
+              "perguntas": [
+                "Que parte do meu caixa vai para um negócio só?",
+                "O que acontece com o dinheiro e com as dívidas se o negócio fechar?",
+                "Já recebi a Circular de Oferta de Franquia, se for franquia? A lei exige pelo menos 10 dias antes de assinar ou pagar qualquer taxa (Lei 13.966/2019, art. 2º, § 1º)."
+              ]
+            }
+          ],
+          "espera_ate": "2027-01-18",
+          "principio": "Primeiro, garantir dinheiro disponível para o tempo sem salário. Amortizar dívida barata é decisão para depois de voltar a ter renda.",
+          "sem_indicacao": "O PANDORA não indica produto financeiro, instituição nem negócio. Recomendar investimento é atividade regulada pela CVM (Resoluções 19 e 20/2021).",
+          "criterios_para_guardar": "Para a reserva deste período, compare só opções com resgate no mesmo dia e baixo risco de crédito, e confira taxas e imposto."
+        },
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. COMPARE ANTES DE DECIDIR:\n- Primeiro, garanta o dinheiro do tempo sem salário. O que vira parcela antecipada, plano com carência ou negócio pode não voltar quando você precisar.\n- Faça as mesmas perguntas para cada opção: quanto do seu dinheiro vai nela? Quando ele volta? Dá para perder? Quais são as taxas? Com quantos meses de fôlego você fica?\n- Abater o financiamento diminui a parcela ou o prazo, mas o dinheiro entregue ao banco não paga o mercado do mês. Em geral, é decisão para depois de voltar a ter renda. Peça as contas por escrito.\n- Na previdência, peça por escrito a carência para resgatar, as taxas de administração e de carregamento e o imposto cobrado se tirar antes.\n- No negócio, faça a conta supondo que o dinheiro não volta. Se for franquia, peça a Circular de Oferta de Franquia, fale com quem já tem uma unidade e leia com calma antes de pagar qualquer valor.\n- Uma regra que protege: nenhuma decisão acima de R$ 5.000,00 nos primeiros 60 dias depois da saída. Oferta que vence em poucos dias é motivo para parar.\n- No PANDORA, em Início, abra “Saí do emprego” e a aba Decisões: as opções passam pela mesma conta, com os seus números.\n\n2. DE ONDE VÊM OS CRITÉRIOS:\n- Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.\n- Liquidez é a capacid",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução CVM 19/2021 (Consultoria de valores mobiliários) Art. 2",
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais",
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais",
+            "Portal do Investidor (CVM): títulos públicos e Tesouro Direto",
+            "Portal do Investidor (CVM): títulos bancários, poupança e FGC",
+            "Portal do Investidor (CVM): títulos públicos e Tesouro Direto",
+            "Tesouro Nacional: resgate do Tesouro Direto no mesmo dia",
+            "Caderno de Educação Financeira: Gestão de Finanças Pessoais"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        }
       }
     }
   ]

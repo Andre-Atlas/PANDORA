@@ -36,6 +36,7 @@ from pandora_rag.agents.models import (
 )
 from pandora_rag.agents.tools import (
     MOTIVO_CNPJ_INVALIDO,
+    RE_TAREFA_PAGA,
     _normalizar_texto,
     analisar_compulsao_bets,
     analise_de_resumo,
@@ -44,6 +45,7 @@ from pandora_rag.agents.tools import (
     detectar_inducao_cvm,
     detectar_sinais_crise,
     inspecionar_fraudes,
+    relato_de_golpe,
     simular_estrategias_divida,
 )
 from pandora_rag.agents.voz import compilar_resumo_falado_tts
@@ -409,6 +411,8 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
         estado.documento_ocr
         or estado.linha_digitavel
         or tem_fraude_multimodal
+        or relato_de_golpe(texto_limpo)
+        or RE_TAREFA_PAGA.search(norm)
         or re.search(
             r"\b(?:golpes?|golpistas?|fraudes?|boletos?|falsa\s+central|med|pix|clonaram|clonad[oa]s?|clonagem|"
             r"central\s+do\s+banco|sou\s+do\s+banco|era\s+do\s+banco|numero\s+novo|taxa\s+antecipada|"

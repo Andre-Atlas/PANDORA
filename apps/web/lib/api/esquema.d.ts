@@ -532,6 +532,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orcamento/fatura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assinaturas, parcelas à frente e divisão da renda (RF06, RF13) */
+        get: operations["obter_primeira_fatura"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cartao/minimo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * O que acontece pagando só o mínimo da fatura (RF06)
+         * @description Usa a taxa média do rotativo no Banco Central. Nada é guardado. IOF e multa ficam de fora.
+         */
+        post: operations["simular_pagamento_minimo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orcamento/envelopes": {
         parameters: {
             query?: never;
@@ -740,6 +777,83 @@ export interface paths {
         get: operations["listar_atipicos"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rescisao/conferencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir a rescisão e entender o extrato do FGTS
+         * @description Envie o termo de rescisão (`trct`) e o extrato do FGTS (`fgts`) em PDF com texto, ou só digite salário e datas. O que for digitado vale mais que o lido. Os documentos não são guardados, e CPF, PIS e nomes não voltam na resposta. A conta vale para demissão sem justa causa.
+         */
+        post: operations["conferir_rescisao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transicao/dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O que o app já sabe para a conta do fôlego */
+        get: operations["obter_dados_da_transicao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transicao/folego": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quantos meses o dinheiro dura sem salário (RF13)
+         * @description Calcula com os números enviados. Os cortes são os que a pessoa informa. Nada é guardado.
+         */
+        post: operations["calcular_folego"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transicao/decisoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comparar decisões com o mesmo critério (RF08, RF14)
+         * @description Para cada opção: parte do caixa, liquidez, risco e meses de fôlego depois dela. Não indica produto, instituição nem negócio, e não ordena as opções. Nada é guardado.
+         */
+        post: operations["comparar_decisoes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1323,6 +1437,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lojas/verificacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir uma loja ou um anúncio antes de pagar (RF07)
+         * @description Envie ao menos um: `link`, `texto`, `cnpj` ou `arquivo` (print ou foto do anúncio). Confere quatro sinais: pagamento só por Pix para pessoa, CNPJ ausente ou divergente, site registrado há pouco tempo e desconto alto com pressa. Para as bases públicas (BrasilAPI e RDAP) vão só o CNPJ e o domínio. Nada é guardado.
+         */
+        post: operations["conferir_loja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat/preparar": {
         parameters: {
             query?: never;
@@ -1401,6 +1535,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AjusteEntrada */
+        AjusteEntrada: {
+            /** Descricao */
+            descricao: string;
+            /** Economia Centavos */
+            economia_centavos: number;
+        };
         /** AlertaDivida */
         AlertaDivida: {
             tipo: components["schemas"]["TipoAlerta"];
@@ -1440,6 +1581,26 @@ export interface components {
              * Format: date-time
              */
             aceito_em: string;
+        };
+        /** AssinaturaSaida */
+        AssinaturaSaida: {
+            /** Descricao */
+            descricao: string;
+            /**
+             * Valor Centavos
+             * @description A cobrança mais recente.
+             */
+            valor_centavos: number;
+            /**
+             * Meses Vistos
+             * @description Em quantos meses do extrato ela apareceu.
+             */
+            meses_vistos: number;
+            /**
+             * Ultima
+             * Format: date
+             */
+            ultima: string;
         };
         /**
          * AvisoDoAgregador
@@ -1538,6 +1699,58 @@ export interface components {
             linha_digitavel?: string | null;
             /** Qrcode Pix */
             qrcode_pix?: string | null;
+        };
+        /** Body_conferir_loja */
+        Body_conferir_loja: {
+            /** Arquivo */
+            arquivo?: string | null;
+            /** Link */
+            link?: string | null;
+            /**
+             * Texto
+             * @default
+             */
+            texto: string;
+            /** Cnpj */
+            cnpj?: string | null;
+            /**
+             * Sem Cnpj
+             * @description Procurou no site e não achou CNPJ.
+             * @default false
+             */
+            sem_cnpj: boolean;
+            /** @default nao_sei */
+            pagamento: components["schemas"]["Pagamento"];
+            /** Desconto Percentual */
+            desconto_percentual?: number | null;
+            /**
+             * Pressa
+             * @description Há contagem regressiva ou aviso de que acaba logo.
+             * @default false
+             */
+            pressa: boolean;
+        };
+        /** Body_conferir_rescisao */
+        Body_conferir_rescisao: {
+            /**
+             * Trct
+             * @description Termo de rescisão (TRCT) em PDF.
+             */
+            trct?: string | null;
+            /**
+             * Fgts
+             * @description Extrato do FGTS em PDF.
+             */
+            fgts?: string | null;
+            /** Salario Centavos */
+            salario_centavos?: number | null;
+            /** Admissao */
+            admissao?: string | null;
+            /** Afastamento */
+            afastamento?: string | null;
+            causa?: components["schemas"]["CausaDaSaida"] | null;
+            /** Saque Aniversario */
+            saque_aniversario?: boolean | null;
         };
         /** Body_enviar_extrato */
         Body_enviar_extrato: {
@@ -1671,6 +1884,11 @@ export interface components {
             dias: number;
         };
         /**
+         * CausaDaSaida
+         * @enum {string}
+         */
+        CausaDaSaida: "sem_justa_causa" | "justa_causa" | "pedido_de_demissao" | "nao_identificada";
+        /**
          * CausaDoHumor
          * @enum {string}
          */
@@ -1774,6 +1992,11 @@ export interface components {
             /** Codigo */
             codigo: string;
         };
+        /**
+         * CodigoDoSinal
+         * @enum {string}
+         */
+        CodigoDoSinal: "pagamento" | "cnpj" | "dominio" | "desconto";
         /** CofreDoBeneficioSaida */
         CofreDoBeneficioSaida: {
             /**
@@ -2011,6 +2234,55 @@ export interface components {
             transacoes_importadas: number | null;
             /** Avisos */
             avisos?: string[];
+        };
+        /** ConferenciaDaRescisaoSaida */
+        ConferenciaDaRescisaoSaida: {
+            causa: components["schemas"]["CausaDaSaida"];
+            /** Salario Centavos */
+            salario_centavos: number | null;
+            /** Admissao */
+            admissao: string | null;
+            /** Afastamento */
+            afastamento: string | null;
+            /** Anos Completos */
+            anos_completos: number | null;
+            /** Aviso Dias */
+            aviso_dias: number | null;
+            /** Contrato Ate */
+            contrato_ate: string | null;
+            /** Itens */
+            itens: components["schemas"]["ItemDaRescisaoSaida"][];
+            /**
+             * A Menor Centavos
+             * @description Soma do que aparece abaixo do esperado.
+             */
+            a_menor_centavos: number;
+            /**
+             * Recebe Centavos
+             * @description Líquido da rescisão mais a multa do FGTS.
+             */
+            recebe_centavos: number | null;
+            fgts: components["schemas"]["FgtsDaRescisaoSaida"] | null;
+            /** Avisos */
+            avisos: string[];
+            calculo: components["schemas"]["Calculo"];
+        };
+        /**
+         * ConferenciaDeLojaSaida
+         * @description Quatro sinais objetivos de loja falsa. Não achar sinal não é um aval.
+         */
+        ConferenciaDeLojaSaida: {
+            risco: components["schemas"]["RiscoDaLoja"];
+            /** Veredito */
+            veredito: string;
+            /** Conselho */
+            conselho: string;
+            /** Sinais */
+            sinais: components["schemas"]["SinalDaLojaSaida"][];
+            /** Cnpj Consultado */
+            cnpj_consultado: string | null;
+            /** Dominio Consultado */
+            dominio_consultado: string | null;
         };
         /** ConferenciaSaida */
         ConferenciaSaida: {
@@ -2323,6 +2595,17 @@ export interface components {
             /** Por Dia No Vermelho Centavos */
             por_dia_no_vermelho_centavos: number;
         };
+        /** DadosDaTransicaoSaida */
+        DadosDaTransicaoSaida: {
+            /**
+             * Caixa Centavos
+             * @description Saldo mais reserva informados no perfil.
+             */
+            caixa_centavos: number | null;
+            /** Essencial Centavos */
+            essencial_centavos: number | null;
+            seguro: components["schemas"]["SeguroNoExtratoSaida"] | null;
+        };
         /**
          * Decisao
          * @enum {string}
@@ -2331,6 +2614,31 @@ export interface components {
         /** DecisaoDaCompra */
         DecisaoDaCompra: {
             decisao: components["schemas"]["Decisao"];
+        };
+        /** DecisoesEntrada */
+        DecisoesEntrada: {
+            /** Caixa Centavos */
+            caixa_centavos: number;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /**
+             * Parcela Do Seguro Centavos
+             * @default 0
+             */
+            parcela_do_seguro_centavos: number;
+            /**
+             * Parcelas Do Seguro
+             * @description As que ainda vão entrar.
+             * @default 0
+             */
+            parcelas_do_seguro: number;
+            /** Opcoes */
+            opcoes: components["schemas"]["OpcaoEntrada"][];
+            /**
+             * Saida
+             * @description Quando saiu do emprego, para a regra dos 60 dias.
+             */
+            saida?: string | null;
         };
         /** DegrauDaReserva */
         DegrauDaReserva: {
@@ -2596,6 +2904,22 @@ export interface components {
             /** Ainda Deve Centavos */
             ainda_deve_centavos: number;
         };
+        /** DivisaoSaida */
+        DivisaoSaida: {
+            /** Renda Centavos */
+            renda_centavos: number;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /** Desejos Centavos */
+            desejos_centavos: number;
+            /** Guardar Centavos */
+            guardar_centavos: number;
+            /**
+             * Essencial Medido Centavos
+             * @description O Mínimo Existencial medido ou informado, para comparar.
+             */
+            essencial_medido_centavos: number;
+        };
         /** EmprestimoNovoSaida */
         EmprestimoNovoSaida: {
             /** Valor Centavos */
@@ -2702,12 +3026,87 @@ export interface components {
              */
             recebido_em: string;
         };
+        /** FgtsDaRescisaoSaida */
+        FgtsDaRescisaoSaida: {
+            /** Saque Aniversario */
+            saque_aniversario: boolean | null;
+            /** Saldo Centavos */
+            saldo_centavos: number | null;
+            /**
+             * Alienado Centavos
+             * @description Comprometido com a antecipação do saque-aniversário.
+             */
+            alienado_centavos: number | null;
+            /**
+             * Livre Centavos
+             * @description Saldo menos o comprometido. Continua na conta.
+             */
+            livre_centavos: number | null;
+            /** Multa Centavos */
+            multa_centavos: number | null;
+            /**
+             * Volta Valeria Em
+             * @description Quando valeria a volta ao saque-rescisão pedida neste mês.
+             */
+            volta_valeria_em: string | null;
+            /** Paragrafos */
+            paragrafos: components["schemas"]["ParagrafoSaida"][];
+        };
         /**
          * Finalidade
          * @description Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I).
          * @enum {string}
          */
         Finalidade: "diagnostico_financeiro" | "contato_de_confianca" | "diario_de_humor" | "painel_do_casal";
+        /** FolegoEntrada */
+        FolegoEntrada: {
+            /** Caixa Centavos */
+            caixa_centavos: number;
+            /** Essencial Centavos */
+            essencial_centavos: number;
+            /**
+             * Parcela Do Seguro Centavos
+             * @default 0
+             */
+            parcela_do_seguro_centavos: number;
+            /**
+             * Parcelas Do Seguro
+             * @description As que ainda vão entrar.
+             * @default 0
+             */
+            parcelas_do_seguro: number;
+            /** Ajustes */
+            ajustes?: components["schemas"]["AjusteEntrada"][];
+        };
+        /** FolegoSaida */
+        FolegoSaida: {
+            /**
+             * Meses
+             * @description Sem cortes.
+             */
+            meses: string;
+            /** Meses Com Ajustes */
+            meses_com_ajustes: string | null;
+            /** Essencial Com Ajustes Centavos */
+            essencial_com_ajustes_centavos: number;
+            /**
+             * Passa Do Teto
+             * @description O dinheiro dura 10 anos ou mais.
+             */
+            passa_do_teto: boolean;
+            /**
+             * Reavaliar No Mes
+             * @description Primeiro mês sem seguro-desemprego.
+             */
+            reavaliar_no_mes: number | null;
+            /** Sai Do Guardado Antes Centavos */
+            sai_do_guardado_antes_centavos: number;
+            /** Sai Do Guardado Depois Centavos */
+            sai_do_guardado_depois_centavos: number;
+            /** Linha */
+            linha: components["schemas"]["MesDoFolegoSaida"][];
+            calculo: components["schemas"]["Calculo"];
+        };
         /**
          * FormaPagamento
          * @enum {string}
@@ -2812,6 +3211,27 @@ export interface components {
             semana: components["schemas"]["SemanaDeComprasSaida"] | null;
             calculo: components["schemas"]["Calculo"];
         };
+        /** ItemDaRescisaoSaida */
+        ItemDaRescisaoSaida: {
+            /** Codigo */
+            codigo: string;
+            /** Titulo */
+            titulo: string;
+            situacao: components["schemas"]["SituacaoDoItem"];
+            /** No Documento Centavos */
+            no_documento_centavos: number | null;
+            /**
+             * Esperado Centavos
+             * @description O que dá para calcular do salário e das datas.
+             */
+            esperado_centavos: number | null;
+            /** Explicacao */
+            explicacao: string;
+            /** Base Legal */
+            base_legal: string;
+            /** Link */
+            link: string;
+        };
         /** ItemPlano */
         ItemPlano: {
             /** Posicao */
@@ -2904,6 +3324,67 @@ export interface components {
             /** Perguntas */
             perguntas: components["schemas"]["PerguntaTrilha"][];
         };
+        /** LinhaDaMatrizSaida */
+        LinhaDaMatrizSaida: {
+            tipo: components["schemas"]["TipoDeDecisao"];
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Percentual Do Caixa */
+            percentual_do_caixa: string;
+            /** Liquidez */
+            liquidez: string;
+            /** Risco */
+            risco: string;
+            /** Meses Depois */
+            meses_depois: string;
+            /** Reducao Na Parcela Centavos */
+            reducao_na_parcela_centavos: number | null;
+            /** Reducao Estimada */
+            reducao_estimada: boolean;
+            /** Pede Espera */
+            pede_espera: boolean;
+            /** Alertas */
+            alertas: string[];
+            /** Perguntas */
+            perguntas: string[];
+        };
+        /** MatrizSaida */
+        MatrizSaida: {
+            /** Meses Hoje */
+            meses_hoje: string;
+            /**
+             * Linhas
+             * @description Na ordem enviada: nenhuma é apontada como melhor.
+             */
+            linhas: components["schemas"]["LinhaDaMatrizSaida"][];
+            /** Espera Ate */
+            espera_ate: string | null;
+            /** Principio */
+            principio: string;
+            /** Sem Indicacao */
+            sem_indicacao: string;
+            /** Criterios Para Guardar */
+            criterios_para_guardar: string;
+            calculo: components["schemas"]["Calculo"];
+        };
+        /** MesDaLinhaSaida */
+        MesDaLinhaSaida: {
+            /** Mes */
+            mes: string;
+            /** Total Centavos */
+            total_centavos: number;
+            /** Quantas */
+            quantas: number;
+            /** Percentual Da Renda */
+            percentual_da_renda: string | null;
+            /**
+             * Terminam
+             * @description Compras cuja última parcela cai neste mês.
+             */
+            terminam: string[];
+        };
         /** MesDeApostasSaida */
         MesDeApostasSaida: {
             /** Mes */
@@ -2914,6 +3395,17 @@ export interface components {
             premios_centavos: number;
             /** Perda Centavos */
             perda_centavos: number;
+        };
+        /** MesDoFolegoSaida */
+        MesDoFolegoSaida: {
+            /** Numero */
+            numero: number;
+            /** Entra Centavos */
+            entra_centavos: number;
+            /** Sai Centavos */
+            sai_centavos: number;
+            /** Sobra No Fim Centavos */
+            sobra_no_fim_centavos: number;
         };
         /** MesNoVermelhoSaida */
         MesNoVermelhoSaida: {
@@ -3038,6 +3530,52 @@ export interface components {
             /** Compartilhada */
             compartilhada: boolean;
         };
+        /** MinimoEntrada */
+        MinimoEntrada: {
+            /** Fatura Centavos */
+            fatura_centavos: number;
+            /**
+             * Minimo Centavos
+             * @description O pagamento mínimo escrito na fatura. Padrão: 15%.
+             */
+            minimo_centavos?: number | null;
+        };
+        /** MinimoSaida */
+        MinimoSaida: {
+            /** Fatura Centavos */
+            fatura_centavos: number;
+            /** Minimo Centavos */
+            minimo_centavos: number;
+            /** Minimo Informado */
+            minimo_informado: boolean;
+            /** Taxa Anual Pct */
+            taxa_anual_pct: string;
+            /**
+             * Referencia
+             * Format: date
+             * @description Mês da taxa média do rotativo no Banco Central.
+             */
+            referencia: string;
+            /** No Rotativo Centavos */
+            no_rotativo_centavos: number;
+            /** Juros Do Mes Centavos */
+            juros_do_mes_centavos: number;
+            /**
+             * Proxima Centavos
+             * @description A parte não paga um mês depois, sem compras novas, IOF ou multa.
+             */
+            proxima_centavos: number;
+            /**
+             * Teto Dos Juros Centavos
+             * @description Lei 14.690/2023: juros não passam do valor no rotativo.
+             */
+            teto_dos_juros_centavos: number;
+            /** Maximo Total Centavos */
+            maximo_total_centavos: number;
+            /** Meses Ate O Teto */
+            meses_ate_o_teto: number | null;
+            calculo: components["schemas"]["Calculo"];
+        };
         /**
          * Modalidade
          * @enum {string}
@@ -3101,6 +3639,30 @@ export interface components {
             /** Gastos Pessoais Centavos */
             gastos_pessoais_centavos: number;
         };
+        /** OpcaoEntrada */
+        OpcaoEntrada: {
+            tipo: components["schemas"]["TipoDeDecisao"];
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Carencia Meses */
+            carencia_meses?: number | null;
+            /**
+             * Reducao Na Parcela Centavos
+             * @description Informada pelo banco.
+             */
+            reducao_na_parcela_centavos?: number | null;
+            /**
+             * Juros Ao Mes Pct
+             * @description Do contrato, para estimar a redução.
+             */
+            juros_ao_mes_pct?: number | string | null;
+            /** Parcelas Restantes */
+            parcelas_restantes?: number | null;
+            /** Prazo Da Oferta */
+            prazo_da_oferta?: string | null;
+        };
         /** OpcaoSuitability */
         OpcaoSuitability: {
             /** Id */
@@ -3160,6 +3722,11 @@ export interface components {
          * @enum {string}
          */
         OrigemDoRegistro: "toque" | "voz";
+        /**
+         * Pagamento
+         * @enum {string}
+         */
+        Pagamento: "so_pix_pessoa" | "so_pix_empresa" | "aceita_cartao" | "nao_sei";
         /** PagandoOMesmoSaida */
         PagandoOMesmoSaida: {
             /** Meses */
@@ -3212,6 +3779,15 @@ export interface components {
              */
             sem_saldo: string[];
             calculo: components["schemas"]["Calculo"] | null;
+        };
+        /** ParagrafoSaida */
+        ParagrafoSaida: {
+            /** Texto */
+            texto: string;
+            /** Base Legal */
+            base_legal: string;
+            /** Link */
+            link: string;
         };
         /** ParcelaSaida */
         ParcelaSaida: {
@@ -3520,6 +4096,24 @@ export interface components {
             recorrentes: components["schemas"]["LancamentoRecorrente"][];
             /** Observacoes */
             observacoes: string[];
+            calculo: components["schemas"]["Calculo"];
+        };
+        /** PrimeiraFaturaSaida */
+        PrimeiraFaturaSaida: {
+            /** Renda Centavos */
+            renda_centavos: number | null;
+            /**
+             * Assinaturas
+             * @description Da mais cara para a mais barata.
+             */
+            assinaturas: components["schemas"]["AssinaturaSaida"][];
+            /**
+             * Linha
+             * @description Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança.
+             */
+            linha: components["schemas"]["MesDaLinhaSaida"][];
+            /** @description 50/30/20 sobre a renda: um ponto de partida. */
+            divisao: components["schemas"]["DivisaoSaida"] | null;
             calculo: components["schemas"]["Calculo"];
         };
         /** Problema */
@@ -3906,6 +4500,11 @@ export interface components {
             texto: string;
             calculo: components["schemas"]["Calculo"];
         };
+        /**
+         * RiscoDaLoja
+         * @enum {string}
+         */
+        RiscoDaLoja: "alto" | "medio" | "atencao" | "sem_sinais";
         /** SaidaVigiadaSaida */
         SaidaVigiadaSaida: {
             /**
@@ -3991,6 +4590,22 @@ export interface components {
             mensal_centavos: number;
             /** Divida Total Centavos */
             divida_total_centavos: number;
+        };
+        /** SeguroNoExtratoSaida */
+        SeguroNoExtratoSaida: {
+            /** Parcela Centavos */
+            parcela_centavos: number;
+            /** Recebidas */
+            recebidas: number;
+            /** Total */
+            total: number | null;
+            /** Restantes */
+            restantes: number | null;
+            /**
+             * Ultima
+             * Format: date
+             */
+            ultima: string;
         };
         /** SemanaDeComprasSaida */
         SemanaDeComprasSaida: {
@@ -4102,6 +4717,17 @@ export interface components {
             avisos: string[];
             calculo: components["schemas"]["Calculo"];
         };
+        /** SinalDaLojaSaida */
+        SinalDaLojaSaida: {
+            codigo: components["schemas"]["CodigoDoSinal"];
+            situacao: components["schemas"]["SituacaoDoSinal"];
+            /** Titulo */
+            titulo: string;
+            /** Detalhe */
+            detalhe: string;
+            /** Porque */
+            porque: string;
+        };
         /**
          * SituacaoDaEspera
          * @enum {string}
@@ -4120,6 +4746,11 @@ export interface components {
             calendario: components["schemas"]["CalendarioSaida"] | null;
         };
         /**
+         * SituacaoDoItem
+         * @enum {string}
+         */
+        SituacaoDoItem: "confere" | "diferente" | "nao_conferido";
+        /**
          * SituacaoDoPainel
          * @enum {string}
          */
@@ -4129,6 +4760,11 @@ export interface components {
             /** @description Nulo quando não há o que avisar agora. */
             aviso: components["schemas"]["AvisoDoRepasseSaida"] | null;
         };
+        /**
+         * SituacaoDoSinal
+         * @enum {string}
+         */
+        SituacaoDoSinal: "encontrado" | "nao_encontrado" | "nao_conferido";
         /**
          * SituacaoTrava
          * @enum {string}
@@ -4235,6 +4871,11 @@ export interface components {
          * @enum {string}
          */
         TipoAviso: "trava_noturna" | "golpe" | "pedido_de_ajuda";
+        /**
+         * TipoDeDecisao
+         * @enum {string}
+         */
+        TipoDeDecisao: "guardar" | "amortizar" | "com_carencia" | "negocio";
         /**
          * TipoDeEspera
          * @enum {string}
@@ -6076,6 +6717,110 @@ export interface operations {
             };
         };
     };
+    obter_primeira_fatura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrimeiraFaturaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    simular_pagamento_minimo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MinimoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinimoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
     obter_envelopes: {
         parameters: {
             query?: never;
@@ -6523,6 +7268,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conferir_rescisao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_conferir_rescisao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenciaDaRescisaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_dados_da_transicao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DadosDaTransicaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    calcular_folego: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolegoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolegoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    comparar_decisoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisoesEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrizSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };
@@ -8696,6 +9633,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConferenciaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    conferir_loja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_conferir_loja"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenciaDeLojaSaida"];
                 };
             };
             /** @description Unauthorized */

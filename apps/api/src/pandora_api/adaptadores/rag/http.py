@@ -72,6 +72,24 @@ class AssistenteHttp:
             raise AssistenteIndisponivel("resposta inesperada do RAG")
         return texto
 
+    def ler_anuncio(self, imagem: Anexo) -> str:
+        corpo = {"conteudo_base64": base64.b64encode(imagem.conteudo).decode("ascii")}
+        try:
+            r = self._cliente.post("/ocr/texto", json=corpo, timeout=TEMPO_MAXIMO_DA_CONVERSA)
+        except httpx.HTTPError as exc:
+            raise AssistenteIndisponivel(f"sem resposta do RAG ({type(exc).__name__})") from exc
+        if r.status_code == 422:
+            raise RespostaInvalida("Não consegui ler este print. Envie outro ou cole o texto do anúncio.")
+        if r.status_code != 200:
+            raise AssistenteIndisponivel(f"o RAG respondeu {r.status_code}")
+        try:
+            texto = r.json()["texto"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+        if not isinstance(texto, str):
+            raise AssistenteIndisponivel("resposta inesperada do RAG")
+        return texto
+
     def preparar(self, pergunta: str) -> None:
         try:
             self._cliente.post("/preparar", json={"pergunta": pergunta, "k": self._k}, timeout=TEMPO_MAXIMO_DO_PREPARO)

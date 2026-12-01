@@ -1,23 +1,30 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
-  SituacaoDoCalendario,
-  PedidoDoCalendario,
   AvisoDoContato,
   Categoria,
+  ChequeEspecial,
+  CofreDoBeneficio,
   CompraEmEspera,
   CompraEmEsperaEntrada,
   ComprasEmEspera,
   Comprometido,
+  CausaDaSaida,
+  ConferenciaDaRescisao,
+  DadosDaTransicao,
+  Folego,
+  MatrizDeDecisoes,
+  PedidoDeDecisoes,
+  PedidoDeFolego,
   ConexaoOpenFinance,
   Conferencia,
+  ConferenciaDeLoja,
   Consentimento,
-  ConviteDoCasalCriado,
-  ConviteDoCasalPrevia,
   Contato,
   Contatos,
-  ChequeEspecial,
   Contraproposta,
   ConviteCriado,
+  ConviteDoCasalCriado,
+  ConviteDoCasalPrevia,
   ConvitePrevia,
   DadosParaContestar,
   Decisao,
@@ -36,11 +43,15 @@ import type {
   MetaEntrada,
   MetodoPlano,
   OrcamentoEmEnvelopes,
+  PagamentoDaLoja,
   PaginaTransacoes,
-  PedidoDoCheque,
-  PedidoDeTroca,
   PainelDoCasal,
   PedidoDeAjuda,
+  PagamentoMinimo,
+  PedidoDeTroca,
+  PrimeiraFatura,
+  PedidoDoCalendario,
+  PedidoDoCheque,
   Perfil,
   PerfilEntrada,
   PerguntaSuitability,
@@ -59,15 +70,15 @@ import type {
   Sessao,
   Simulacao,
   SimulacaoDeRenovacao,
+  SituacaoDoCalendario,
   SituacaoDoRepasse,
-  CofreDoBeneficio,
   SugestaoDeHumor,
   Suitability,
   TipoAviso,
   Transacao,
-  Troca,
   Trava,
   TravaEntrada,
+  Troca,
   Usuario,
 } from "./tipos";
 
@@ -159,7 +170,7 @@ const APAGAR: RequestInit = { method: "DELETE" };
 const id = encodeURIComponent;
 
 /** Monta o multipart só com o que a pessoa preencheu. */
-function formulario(campos: Record<string, string | File | boolean | undefined>): RequestInit {
+function formulario(campos: Record<string, string | number | File | boolean | undefined>): RequestInit {
   const corpo = new FormData();
   for (const [nome, valor] of Object.entries(campos)) {
     if (valor === undefined || valor === "") continue;
@@ -213,6 +224,67 @@ export const conferirDocumento = ({ arquivo, linhaDigitavel, qrcodePix }: Docume
     formulario({ arquivo, linha_digitavel: linhaDigitavel, qrcode_pix: qrcodePix }),
     sinal,
   );
+
+export interface LojaParaConferir {
+  arquivo?: File;
+  link?: string;
+  texto?: string;
+  cnpj?: string;
+  semCnpj?: boolean;
+  pagamento?: PagamentoDaLoja;
+  desconto?: number;
+  pressa?: boolean;
+}
+
+export const conferirLoja = (loja: LojaParaConferir, sinal?: AbortSignal) =>
+  pedir<ConferenciaDeLoja>(
+    "/lojas/verificacao",
+    formulario({
+      arquivo: loja.arquivo,
+      link: loja.link,
+      texto: loja.texto,
+      cnpj: loja.cnpj,
+      sem_cnpj: loja.semCnpj,
+      pagamento: loja.pagamento,
+      desconto_percentual: loja.desconto,
+      pressa: loja.pressa,
+    }),
+    sinal,
+  );
+
+/* A saída do emprego: rescisão, fôlego e decisões. Os documentos não ficam guardados. */
+
+export interface RescisaoParaConferir {
+  trct?: File;
+  fgts?: File;
+  salario?: number;
+  admissao?: string;
+  afastamento?: string;
+  causa?: CausaDaSaida;
+  saqueAniversario?: boolean;
+}
+
+export const conferirRescisao = (r: RescisaoParaConferir, sinal?: AbortSignal) =>
+  pedir<ConferenciaDaRescisao>(
+    "/rescisao/conferencia",
+    formulario({
+      trct: r.trct,
+      fgts: r.fgts,
+      salario_centavos: r.salario,
+      admissao: r.admissao,
+      afastamento: r.afastamento,
+      causa: r.causa,
+      saque_aniversario: r.saqueAniversario,
+    }),
+    sinal,
+  );
+
+export const obterDadosDaTransicao = (sinal?: AbortSignal) => pedir<DadosDaTransicao>("/transicao/dados", {}, sinal);
+
+export const calcularFolego = (pedido: PedidoDeFolego) => pedir<Folego>("/transicao/folego", post(pedido));
+
+export const compararDecisoes = (pedido: PedidoDeDecisoes) =>
+  pedir<MatrizDeDecisoes>("/transicao/decisoes", post(pedido));
 
 export const listarEtapas = (sinal?: AbortSignal) => pedir<EtapaTrilha[]>("/trilha", {}, sinal);
 
@@ -416,6 +488,11 @@ export const montarCalendario = (pedido: PedidoDoCalendario, sinal?: AbortSignal
   pedir<SituacaoDoCalendario>("/cheque-especial/calendario", post(pedido), sinal);
 
 export const simularTroca = (pedido: PedidoDeTroca) => pedir<Troca>("/dividas/troca", post(pedido));
+
+export const obterPrimeiraFatura = (sinal?: AbortSignal) => pedir<PrimeiraFatura>("/orcamento/fatura", {}, sinal);
+
+export const simularMinimo = (fatura_centavos: number, minimo_centavos?: number) =>
+  pedir<PagamentoMinimo>("/cartao/minimo", post({ fatura_centavos, minimo_centavos }));
 
 export const obterResumoSemanal = (sinal?: AbortSignal) => pedir<ResumoSemanal>("/resumo-semanal", {}, sinal);
 

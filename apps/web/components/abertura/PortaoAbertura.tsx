@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { aberturaVista } from "@/lib/abertura/portao";
+import { guardarCompartilhado } from "@/lib/guardiao/compartilhado";
+import { ROTA_CONFERIR_LOJA } from "@/lib/navegacao";
 
 /**
  * Manda para a abertura quem abre o site direto numa tela do app.
@@ -11,7 +13,15 @@ import { aberturaVista } from "@/lib/abertura/portao";
  */
 export function PortaoAbertura({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [liberado] = useState(aberturaVista);
+  const [liberado] = useState(() => {
+    // Quem compartilhou um anúncio quer conferir agora: vai direto, sem passar pela abertura.
+    const { pathname, search } = window.location;
+    if (pathname === ROTA_CONFERIR_LOJA && search) {
+      guardarCompartilhado(search);
+      return true;
+    }
+    return aberturaVista();
+  });
 
   useEffect(() => {
     if (!liberado) router.replace("/");

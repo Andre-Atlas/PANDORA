@@ -27,7 +27,13 @@ def _resposta(status: int, codigo: str, titulo: str, detalhe: str | None = None)
     )
 
 
-COM_DETALHE = (erros.SenhaFraca, erros.ArquivoGrandeDemais, erros.RespostaInvalida, erros.DadosInsuficientes)
+COM_DETALHE = (
+    erros.SenhaFraca,
+    erros.ArquivoGrandeDemais,
+    erros.ArquivoIlegivel,
+    erros.RespostaInvalida,
+    erros.DadosInsuficientes,
+)
 """Mensagens escritas para a pessoa, sem dado pessoal: vão no campo `detail`."""
 
 
@@ -44,6 +50,7 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.ExtratoNaoEncontrado, 404, "extrato-nao-encontrado", "Extrato não encontrado."),
         (erros.TransacaoNaoEncontrada, 404, "transacao-nao-encontrada", "Transação não encontrada."),
         (erros.ArquivoGrandeDemais, 413, "arquivo-grande-demais", "O arquivo é grande demais."),
+        (erros.ArquivoIlegivel, 422, "arquivo-ilegivel", "Não deu para ler este arquivo."),
         (erros.ConexaoNaoEncontrada, 404, "conexao-nao-encontrada", "Conexão não encontrada."),
         (erros.OpenFinanceIndisponivel, 503, "open-finance-indisponivel", "O Open Finance não está disponível agora."),
         (erros.DividaNaoEncontrada, 404, "divida-nao-encontrada", "Dívida não encontrada."),

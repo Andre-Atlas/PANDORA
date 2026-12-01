@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, OcrFalso, TaxasFalsas
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, ConsultaFalsa, OcrFalso, TaxasFalsas
 from fastapi.testclient import TestClient
 
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
@@ -53,6 +53,13 @@ FONTE = Citacao(
 )
 
 
+class LeitorDeDocumentoFalso:
+    """O "PDF" de teste é o cabeçalho seguido do texto."""
+
+    def texto(self, conteudo: bytes) -> str:
+        return conteudo.removeprefix(b"%PDF-teste\n").decode("utf-8")
+
+
 class AssistenteFalso:
     """Registra as chamadas e devolve a resposta combinada, ou falha como o serviço fora do ar."""
 
@@ -61,6 +68,8 @@ class AssistenteFalso:
         self.preparos: list[str] = []
         self.audios: list = []
         self.fala = ""
+        self.anuncio_lido = ""
+        self.imagens: list = []
         self.pedidos: list[PedidoDeConversa] = []
         self.resposta = RespostaElpis("O plano dura até cinco anos [1].", False, "falso", (FONTE,))
         self.indisponivel = False
@@ -73,6 +82,12 @@ class AssistenteFalso:
 
     def preparar(self, pergunta: str) -> None:
         self.preparos.append(pergunta)
+
+    def ler_anuncio(self, imagem) -> str:
+        self.imagens.append(imagem)
+        if self.indisponivel:
+            raise AssistenteIndisponivel("fora do ar")
+        return self.anuncio_lido
 
     def transcrever(self, audio) -> str:
         self.audios.append(audio)
@@ -160,9 +175,16 @@ def detector_apostas() -> DetectorSpa:
 
 
 @pytest.fixture
-def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas) -> Conteiner:
+def lojas() -> ConsultaFalsa:
+    return ConsultaFalsa()
+
+
+@pytest.fixture
+def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas, lojas) -> Conteiner:
     usuarios, sessoes, consentimentos, extratos, transacoes, conexoes, *dos_motores, vinculos, avisos, diario = repos
-    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
+    financeiro = Financeiro(
+        extratos, transacoes, LeitorPandora(), ClassificadorFalso(), LeitorDeDocumentoFalso(), ocr, agendador
+    )
     return montar(
         usuarios,
         sessoes,
@@ -174,7 +196,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector
         TrilhaFalsa(),
         financeiro,
         Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
-        Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf()),
+        Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf(), lojas),
         Apoio(vinculos, avisos, diario, CasaisEmMemoria()),
     )
 

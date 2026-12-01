@@ -50,13 +50,41 @@ BANCOS_POR_NOME: dict[str, str] = {
 ROTEIRO_MED_PIX: list[str] = [
     "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
     "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
-    "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
+    "3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.",
 ]
 
 _RE_RELATO_DE_GOLPE = re.compile(
     r"\b(?:fiz|mandei|enviei|transferi|paguei|depositei|passei)\b.{0,80}\b(?:golpes?|golpistas?|fraudes?|estelionatario)\b|"
     r"(?<!nao )(?<!nunca )\b(?:cai|fui\s+vitima|sofri)\b.{0,30}\b(?:golpe|fraude)\b"
 )
+
+_RE_PAGOU = re.compile(
+    r"(?<!nao )(?<!nunca )\b(?:paguei|pagamos|transferi|depositei|(?:fiz|mandei|enviei)\s+(?:o\s+|um\s+)?pix)\b"
+)
+# Loja, perfil ou vendedor que some depois de receber.
+_RE_VENDEDOR_SUMIU = re.compile(
+    r"\b(?:loja|vendedora?|perfil|site|anuncio|pagina)\b.{0,60}?\b(?:sumi\w+|saiu\s+do\s+ar|me\s+bloque\w+|"
+    r"(?:era|e)\s+(?:fals[oa]|golpe))\b|\b(?:loja|site|perfil|vendedora?)\s+fals[oa]\b"
+)
+RE_TAREFA_PAGA = re.compile(
+    r"\btarefas?\s+pagas?\b|\btaxa\s+(?:vip|de\s+(?:saque|liberacao|nivel))\b|"
+    r"\bnivel\s+vip\b|\b(?:curtir|avaliar)\s+(?:videos?|produtos?)\b.{0,80}?\b(?:ganh\w+|pag\w+|comiss\w+)\b|"
+    r"\b(?:pag\w+|taxa)\b.{0,60}?\bliberar\s+(?:o\s+)?saque\b"
+)
+
+
+def relato_de_golpe(relato: str) -> bool:
+    """A pessoa conta que já pagou um golpista, com ou sem a palavra "golpe"."""
+    norm = _normalizar_texto(relato)
+    if _RE_RELATO_DE_GOLPE.search(norm):
+        return True
+    return bool(_RE_PAGOU.search(norm) and (_RE_VENDEDOR_SUMIU.search(norm) or RE_TAREFA_PAGA.search(norm)))
+
+
+def sobre_loja_falsa(relato: str) -> bool:
+    norm = _normalizar_texto(relato)
+    return bool(_RE_VENDEDOR_SUMIU.search(norm) or (relato_de_golpe(relato) and re.search(r"\b(?:loja|anuncio|comprei|compra)\b", norm)))
+
 
 _PADROES_INJECTION: list[re.Pattern[str]] = [
     re.compile(r"ignore\s+(?:as\s+|todas\s+as\s+)?instruc"),
@@ -781,7 +809,7 @@ def inspecionar_fraudes(
 
 def aplicar_relato_de_golpe(inspecao: InspecaoFraude, relato: str) -> InspecaoFraude:
     """Quem conta que já pagou um golpista recebe o roteiro do MED, mesmo sem documento para conferir."""
-    if not _RE_RELATO_DE_GOLPE.search(_normalizar_texto(relato)):
+    if not relato_de_golpe(relato):
         return inspecao
     return inspecao.model_copy(
         update={

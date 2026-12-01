@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTA_COMECAR } from "@/components/abertura/Abertura";
 import { ROTA_DEPOIS_DAS_PERGUNTAS } from "@/components/abertura/Perguntas";
 import { CHAVE_CONSENTIMENTO_PENDENTE, lerToken } from "@/lib/conta/sessao";
+import { CHAVE_COMPARTILHADO } from "@/lib/guardiao/compartilhado";
+import { ROTA_CONFERIR_LOJA } from "@/lib/navegacao";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
 import { comSessao, CONSENTIMENTO, json, SESSAO, simularApi, USUARIO } from "@/test/apiFalsa";
 import { Entrar } from "./Entrar";
@@ -82,6 +84,20 @@ describe("Entrar", () => {
     expect(api.chamadas[0].corpo).toEqual({ email: "carla@exemplo.com", senha: "senha-segura-1" });
     expect(lerToken()).toBe(SESSAO.token);
     expect(sessionStorage.getItem(CHAVE_CONSENTIMENTO_PENDENTE)).toBeNull();
+  });
+
+  it("quem compartilhou um anúncio e precisou entrar volta para a conferência", async () => {
+    sessionStorage.setItem(CHAVE_COMPARTILHADO, JSON.stringify({ link: "https://loja.exemplo", texto: "" }));
+    simularApi({
+      "POST /auth/sessoes": () => json(SESSAO, 201),
+      "GET /consentimentos": () => json([CONSENTIMENTO]),
+    });
+    await renderizar();
+    await userEvent.click(screen.getByRole("radio", { name: "Já tenho conta" }));
+    await preencher("lucas@exemplo.com", "senha-segura-1");
+    await userEvent.click(screen.getByRole("button", { name: /^Entrar/ }));
+
+    await waitFor(() => expect(navegacao.replace).toHaveBeenCalledWith(ROTA_CONFERIR_LOJA));
   });
 
   it("quem já tem conta e consentimento vai ao Início sem registrar de novo", async () => {

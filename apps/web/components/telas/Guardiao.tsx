@@ -7,6 +7,7 @@ import { ForaDoPadrao, RetratoDasApostas } from "@/components/guardiao/Apostas";
 import { ComprasDaSemana, Esperas } from "@/components/guardiao/Compras";
 import { DiarioDeHumor } from "@/components/guardiao/Diario";
 import { LinkGuiaAutoexclusao } from "@/components/guardiao/LinkGuiaAutoexclusao";
+import { LinkConferirLoja } from "@/components/guardiao/LinkConferirLoja";
 import { LinkProtegerConta } from "@/components/guardiao/LinkProtegerConta";
 import { Travas } from "@/components/guardiao/Travas";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
@@ -61,6 +62,8 @@ function Golpes() {
       <Botao bloco icone="camera" onClick={() => router.push(ROTA_VERIFICACAO)}>
         Verificar boleto, Pix ou print
       </Botao>
+
+      <LinkConferirLoja />
 
       <Cartao titulo="Já fez o Pix?">
         <p>Dá para pedir a devolução pelo MED em até 80 dias.</p>

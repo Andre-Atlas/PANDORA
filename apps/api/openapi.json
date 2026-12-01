@@ -2136,6 +2136,135 @@
         }
       }
     },
+    "/orcamento/fatura": {
+      "get": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Assinaturas, parcelas à frente e divisão da renda (RF06, RF13)",
+        "operationId": "obter_primeira_fatura",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrimeiraFaturaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cartao/minimo": {
+      "post": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "O que acontece pagando só o mínimo da fatura (RF06)",
+        "description": "Usa a taxa média do rotativo no Banco Central. Nada é guardado. IOF e multa ficam de fora.",
+        "operationId": "simular_pagamento_minimo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinimoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/orcamento/envelopes": {
       "get": {
         "tags": [
@@ -2741,6 +2870,252 @@
             }
           }
         }
+      }
+    },
+    "/rescisao/conferencia": {
+      "post": {
+        "tags": [
+          "transicao"
+        ],
+        "summary": "Conferir a rescisão e entender o extrato do FGTS",
+        "description": "Envie o termo de rescisão (`trct`) e o extrato do FGTS (`fgts`) em PDF com texto, ou só digite salário e datas. O que for digitado vale mais que o lido. Os documentos não são guardados, e CPF, PIS e nomes não voltam na resposta. A conta vale para demissão sem justa causa.",
+        "operationId": "conferir_rescisao",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_conferir_rescisao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConferenciaDaRescisaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transicao/dados": {
+      "get": {
+        "tags": [
+          "transicao"
+        ],
+        "summary": "O que o app já sabe para a conta do fôlego",
+        "operationId": "obter_dados_da_transicao",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DadosDaTransicaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transicao/folego": {
+      "post": {
+        "tags": [
+          "transicao"
+        ],
+        "summary": "Quantos meses o dinheiro dura sem salário (RF13)",
+        "description": "Calcula com os números enviados. Os cortes são os que a pessoa informa. Nada é guardado.",
+        "operationId": "calcular_folego",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolegoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolegoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transicao/decisoes": {
+      "post": {
+        "tags": [
+          "transicao"
+        ],
+        "summary": "Comparar decisões com o mesmo critério (RF08, RF14)",
+        "description": "Para cada opção: parte do caixa, liquidez, risco e meses de fôlego depois dela. Não indica produto, instituição nem negócio, e não ordena as opções. Nada é guardado.",
+        "operationId": "comparar_decisoes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisoesEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrizSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/travas": {
@@ -5579,6 +5954,98 @@
         ]
       }
     },
+    "/lojas/verificacao": {
+      "post": {
+        "tags": [
+          "chat",
+          "protecao"
+        ],
+        "summary": "Conferir uma loja ou um anúncio antes de pagar (RF07)",
+        "description": "Envie ao menos um: `link`, `texto`, `cnpj` ou `arquivo` (print ou foto do anúncio). Confere quatro sinais: pagamento só por Pix para pessoa, CNPJ ausente ou divergente, site registrado há pouco tempo e desconto alto com pressa. Para as bases públicas (BrasilAPI e RDAP) vão só o CNPJ e o domínio. Nada é guardado.",
+        "operationId": "conferir_loja",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_conferir_loja"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConferenciaDeLojaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/chat/preparar": {
       "post": {
         "tags": [
@@ -5821,6 +6288,29 @@
   },
   "components": {
     "schemas": {
+      "AjusteEntrada": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Descricao"
+          },
+          "economia_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Economia Centavos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "descricao",
+          "economia_centavos"
+        ],
+        "title": "AjusteEntrada"
+      },
       "AlertaDivida": {
         "properties": {
           "tipo": {
@@ -5910,6 +6400,37 @@
         ],
         "title": "ApoioSaida",
         "description": "Alguém que escolheu você como contato de confiança."
+      },
+      "AssinaturaSaida": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos",
+            "description": "A cobrança mais recente."
+          },
+          "meses_vistos": {
+            "type": "integer",
+            "title": "Meses Vistos",
+            "description": "Em quantos meses do extrato ela apareceu."
+          },
+          "ultima": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultima"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos",
+          "meses_vistos",
+          "ultima"
+        ],
+        "title": "AssinaturaSaida"
       },
       "AvisoDoAgregador": {
         "properties": {
@@ -6170,6 +6691,173 @@
         },
         "type": "object",
         "title": "Body_conferir_documento"
+      },
+      "Body_conferir_loja": {
+        "properties": {
+          "arquivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arquivo"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 8000,
+            "title": "Texto",
+            "default": ""
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "sem_cnpj": {
+            "type": "boolean",
+            "title": "Sem Cnpj",
+            "description": "Procurou no site e não achou CNPJ.",
+            "default": false
+          },
+          "pagamento": {
+            "$ref": "#/components/schemas/Pagamento",
+            "default": "nao_sei"
+          },
+          "desconto_percentual": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desconto Percentual"
+          },
+          "pressa": {
+            "type": "boolean",
+            "title": "Pressa",
+            "description": "Há contagem regressiva ou aviso de que acaba logo.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Body_conferir_loja"
+      },
+      "Body_conferir_rescisao": {
+        "properties": {
+          "trct": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trct",
+            "description": "Termo de rescisão (TRCT) em PDF."
+          },
+          "fgts": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fgts",
+            "description": "Extrato do FGTS em PDF."
+          },
+          "salario_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salario Centavos"
+          },
+          "admissao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admissao"
+          },
+          "afastamento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Afastamento"
+          },
+          "causa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CausaDaSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saque_aniversario": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saque Aniversario"
+          }
+        },
+        "type": "object",
+        "title": "Body_conferir_rescisao"
       },
       "Body_enviar_extrato": {
         "properties": {
@@ -6526,6 +7214,16 @@
         ],
         "title": "CausaContada"
       },
+      "CausaDaSaida": {
+        "type": "string",
+        "enum": [
+          "sem_justa_causa",
+          "justa_causa",
+          "pedido_de_demissao",
+          "nao_identificada"
+        ],
+        "title": "CausaDaSaida"
+      },
       "CausaDoHumor": {
         "type": "string",
         "enum": [
@@ -6784,6 +7482,16 @@
           "codigo"
         ],
         "title": "CodigoDeConvite"
+      },
+      "CodigoDoSinal": {
+        "type": "string",
+        "enum": [
+          "pagamento",
+          "cnpj",
+          "dominio",
+          "desconto"
+        ],
+        "title": "CodigoDoSinal"
       },
       "CofreDoBeneficioSaida": {
         "properties": {
@@ -7359,6 +8067,198 @@
           "transacoes_importadas"
         ],
         "title": "ConexaoSaida"
+      },
+      "ConferenciaDaRescisaoSaida": {
+        "properties": {
+          "causa": {
+            "$ref": "#/components/schemas/CausaDaSaida"
+          },
+          "salario_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salario Centavos"
+          },
+          "admissao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admissao"
+          },
+          "afastamento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Afastamento"
+          },
+          "anos_completos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anos Completos"
+          },
+          "aviso_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso Dias"
+          },
+          "contrato_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contrato Ate"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDaRescisaoSaida"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "a_menor_centavos": {
+            "type": "integer",
+            "title": "A Menor Centavos",
+            "description": "Soma do que aparece abaixo do esperado."
+          },
+          "recebe_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recebe Centavos",
+            "description": "Líquido da rescisão mais a multa do FGTS."
+          },
+          "fgts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FgtsDaRescisaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "causa",
+          "salario_centavos",
+          "admissao",
+          "afastamento",
+          "anos_completos",
+          "aviso_dias",
+          "contrato_ate",
+          "itens",
+          "a_menor_centavos",
+          "recebe_centavos",
+          "fgts",
+          "avisos",
+          "calculo"
+        ],
+        "title": "ConferenciaDaRescisaoSaida"
+      },
+      "ConferenciaDeLojaSaida": {
+        "properties": {
+          "risco": {
+            "$ref": "#/components/schemas/RiscoDaLoja"
+          },
+          "veredito": {
+            "type": "string",
+            "title": "Veredito"
+          },
+          "conselho": {
+            "type": "string",
+            "title": "Conselho"
+          },
+          "sinais": {
+            "items": {
+              "$ref": "#/components/schemas/SinalDaLojaSaida"
+            },
+            "type": "array",
+            "title": "Sinais"
+          },
+          "cnpj_consultado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj Consultado"
+          },
+          "dominio_consultado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominio Consultado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "risco",
+          "veredito",
+          "conselho",
+          "sinais",
+          "cnpj_consultado",
+          "dominio_consultado"
+        ],
+        "title": "ConferenciaDeLojaSaida",
+        "description": "Quatro sinais objetivos de loja falsa. Não achar sinal não é um aval."
       },
       "ConferenciaSaida": {
         "properties": {
@@ -8062,6 +8962,50 @@
         ],
         "title": "CustoDoVermelhoSaida"
       },
+      "DadosDaTransicaoSaida": {
+        "properties": {
+          "caixa_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caixa Centavos",
+            "description": "Saldo mais reserva informados no perfil."
+          },
+          "essencial_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essencial Centavos"
+          },
+          "seguro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeguroNoExtratoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "caixa_centavos",
+          "essencial_centavos",
+          "seguro"
+        ],
+        "title": "DadosDaTransicaoSaida"
+      },
       "Decisao": {
         "type": "string",
         "enum": [
@@ -8082,6 +9026,67 @@
           "decisao"
         ],
         "title": "DecisaoDaCompra"
+      },
+      "DecisoesEntrada": {
+        "properties": {
+          "caixa_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Caixa Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Essencial Centavos"
+          },
+          "parcela_do_seguro_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Parcela Do Seguro Centavos",
+            "default": 0
+          },
+          "parcelas_do_seguro": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Parcelas Do Seguro",
+            "description": "As que ainda vão entrar.",
+            "default": 0
+          },
+          "opcoes": {
+            "items": {
+              "$ref": "#/components/schemas/OpcaoEntrada"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Opcoes"
+          },
+          "saida": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saida",
+            "description": "Quando saiu do emprego, para a regra dos 60 dias."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "caixa_centavos",
+          "essencial_centavos",
+          "opcoes"
+        ],
+        "title": "DecisoesEntrada"
       },
       "DegrauDaReserva": {
         "properties": {
@@ -8789,6 +9794,40 @@
         ],
         "title": "DividasNoPrazo"
       },
+      "DivisaoSaida": {
+        "properties": {
+          "renda_centavos": {
+            "type": "integer",
+            "title": "Renda Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "title": "Essencial Centavos"
+          },
+          "desejos_centavos": {
+            "type": "integer",
+            "title": "Desejos Centavos"
+          },
+          "guardar_centavos": {
+            "type": "integer",
+            "title": "Guardar Centavos"
+          },
+          "essencial_medido_centavos": {
+            "type": "integer",
+            "title": "Essencial Medido Centavos",
+            "description": "O Mínimo Existencial medido ou informado, para comparar."
+          }
+        },
+        "type": "object",
+        "required": [
+          "renda_centavos",
+          "essencial_centavos",
+          "desejos_centavos",
+          "guardar_centavos",
+          "essencial_medido_centavos"
+        ],
+        "title": "DivisaoSaida"
+      },
       "EmprestimoNovoSaida": {
         "properties": {
           "valor_centavos": {
@@ -9031,6 +10070,98 @@
         ],
         "title": "ExtratoSaida"
       },
+      "FgtsDaRescisaoSaida": {
+        "properties": {
+          "saque_aniversario": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saque Aniversario"
+          },
+          "saldo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Centavos"
+          },
+          "alienado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alienado Centavos",
+            "description": "Comprometido com a antecipação do saque-aniversário."
+          },
+          "livre_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Livre Centavos",
+            "description": "Saldo menos o comprometido. Continua na conta."
+          },
+          "multa_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Multa Centavos"
+          },
+          "volta_valeria_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Valeria Em",
+            "description": "Quando valeria a volta ao saque-rescisão pedida neste mês."
+          },
+          "paragrafos": {
+            "items": {
+              "$ref": "#/components/schemas/ParagrafoSaida"
+            },
+            "type": "array",
+            "title": "Paragrafos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "saque_aniversario",
+          "saldo_centavos",
+          "alienado_centavos",
+          "livre_centavos",
+          "multa_centavos",
+          "volta_valeria_em",
+          "paragrafos"
+        ],
+        "title": "FgtsDaRescisaoSaida"
+      },
       "Finalidade": {
         "type": "string",
         "enum": [
@@ -9041,6 +10172,124 @@
         ],
         "title": "Finalidade",
         "description": "Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I)."
+      },
+      "FolegoEntrada": {
+        "properties": {
+          "caixa_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Caixa Centavos"
+          },
+          "essencial_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Essencial Centavos"
+          },
+          "parcela_do_seguro_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Parcela Do Seguro Centavos",
+            "default": 0
+          },
+          "parcelas_do_seguro": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Parcelas Do Seguro",
+            "description": "As que ainda vão entrar.",
+            "default": 0
+          },
+          "ajustes": {
+            "items": {
+              "$ref": "#/components/schemas/AjusteEntrada"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Ajustes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "caixa_centavos",
+          "essencial_centavos"
+        ],
+        "title": "FolegoEntrada"
+      },
+      "FolegoSaida": {
+        "properties": {
+          "meses": {
+            "type": "string",
+            "title": "Meses",
+            "description": "Sem cortes."
+          },
+          "meses_com_ajustes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses Com Ajustes"
+          },
+          "essencial_com_ajustes_centavos": {
+            "type": "integer",
+            "title": "Essencial Com Ajustes Centavos"
+          },
+          "passa_do_teto": {
+            "type": "boolean",
+            "title": "Passa Do Teto",
+            "description": "O dinheiro dura 10 anos ou mais."
+          },
+          "reavaliar_no_mes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reavaliar No Mes",
+            "description": "Primeiro mês sem seguro-desemprego."
+          },
+          "sai_do_guardado_antes_centavos": {
+            "type": "integer",
+            "title": "Sai Do Guardado Antes Centavos"
+          },
+          "sai_do_guardado_depois_centavos": {
+            "type": "integer",
+            "title": "Sai Do Guardado Depois Centavos"
+          },
+          "linha": {
+            "items": {
+              "$ref": "#/components/schemas/MesDoFolegoSaida"
+            },
+            "type": "array",
+            "title": "Linha"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses",
+          "meses_com_ajustes",
+          "essencial_com_ajustes_centavos",
+          "passa_do_teto",
+          "reavaliar_no_mes",
+          "sai_do_guardado_antes_centavos",
+          "sai_do_guardado_depois_centavos",
+          "linha",
+          "calculo"
+        ],
+        "title": "FolegoSaida"
       },
       "FormaPagamento": {
         "type": "string",
@@ -9265,6 +10514,68 @@
           "calculo"
         ],
         "title": "ImpulsoSaida"
+      },
+      "ItemDaRescisaoSaida": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoItem"
+          },
+          "no_documento_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Documento Centavos"
+          },
+          "esperado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esperado Centavos",
+            "description": "O que dá para calcular do salário e das datas."
+          },
+          "explicacao": {
+            "type": "string",
+            "title": "Explicacao"
+          },
+          "base_legal": {
+            "type": "string",
+            "title": "Base Legal"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "titulo",
+          "situacao",
+          "no_documento_centavos",
+          "esperado_centavos",
+          "explicacao",
+          "base_legal",
+          "link"
+        ],
+        "title": "ItemDaRescisaoSaida"
       },
       "ItemPlano": {
         "properties": {
@@ -9500,6 +10811,184 @@
         ],
         "title": "LicaoSaida"
       },
+      "LinhaDaMatrizSaida": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeDecisao"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "percentual_do_caixa": {
+            "type": "string",
+            "title": "Percentual Do Caixa"
+          },
+          "liquidez": {
+            "type": "string",
+            "title": "Liquidez"
+          },
+          "risco": {
+            "type": "string",
+            "title": "Risco"
+          },
+          "meses_depois": {
+            "type": "string",
+            "title": "Meses Depois"
+          },
+          "reducao_na_parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reducao Na Parcela Centavos"
+          },
+          "reducao_estimada": {
+            "type": "boolean",
+            "title": "Reducao Estimada"
+          },
+          "pede_espera": {
+            "type": "boolean",
+            "title": "Pede Espera"
+          },
+          "alertas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alertas"
+          },
+          "perguntas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Perguntas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "descricao",
+          "valor_centavos",
+          "percentual_do_caixa",
+          "liquidez",
+          "risco",
+          "meses_depois",
+          "reducao_na_parcela_centavos",
+          "reducao_estimada",
+          "pede_espera",
+          "alertas",
+          "perguntas"
+        ],
+        "title": "LinhaDaMatrizSaida"
+      },
+      "MatrizSaida": {
+        "properties": {
+          "meses_hoje": {
+            "type": "string",
+            "title": "Meses Hoje"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaMatrizSaida"
+            },
+            "type": "array",
+            "title": "Linhas",
+            "description": "Na ordem enviada: nenhuma é apontada como melhor."
+          },
+          "espera_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Espera Ate"
+          },
+          "principio": {
+            "type": "string",
+            "title": "Principio"
+          },
+          "sem_indicacao": {
+            "type": "string",
+            "title": "Sem Indicacao"
+          },
+          "criterios_para_guardar": {
+            "type": "string",
+            "title": "Criterios Para Guardar"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses_hoje",
+          "linhas",
+          "espera_ate",
+          "principio",
+          "sem_indicacao",
+          "criterios_para_guardar",
+          "calculo"
+        ],
+        "title": "MatrizSaida"
+      },
+      "MesDaLinhaSaida": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "quantas": {
+            "type": "integer",
+            "title": "Quantas"
+          },
+          "percentual_da_renda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentual Da Renda"
+          },
+          "terminam": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terminam",
+            "description": "Compras cuja última parcela cai neste mês."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "total_centavos",
+          "quantas",
+          "percentual_da_renda",
+          "terminam"
+        ],
+        "title": "MesDaLinhaSaida"
+      },
       "MesDeApostasSaida": {
         "properties": {
           "mes": {
@@ -9527,6 +11016,34 @@
           "perda_centavos"
         ],
         "title": "MesDeApostasSaida"
+      },
+      "MesDoFolegoSaida": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "entra_centavos": {
+            "type": "integer",
+            "title": "Entra Centavos"
+          },
+          "sai_centavos": {
+            "type": "integer",
+            "title": "Sai Centavos"
+          },
+          "sobra_no_fim_centavos": {
+            "type": "integer",
+            "title": "Sobra No Fim Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "entra_centavos",
+          "sai_centavos",
+          "sobra_no_fim_centavos"
+        ],
+        "title": "MesDoFolegoSaida"
       },
       "MesNoVermelhoSaida": {
         "properties": {
@@ -9862,6 +11379,114 @@
         ],
         "title": "MinhaMetaNoPainel"
       },
+      "MinimoEntrada": {
+        "properties": {
+          "fatura_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Fatura Centavos"
+          },
+          "minimo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo Centavos",
+            "description": "O pagamento mínimo escrito na fatura. Padrão: 15%."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fatura_centavos"
+        ],
+        "title": "MinimoEntrada"
+      },
+      "MinimoSaida": {
+        "properties": {
+          "fatura_centavos": {
+            "type": "integer",
+            "title": "Fatura Centavos"
+          },
+          "minimo_centavos": {
+            "type": "integer",
+            "title": "Minimo Centavos"
+          },
+          "minimo_informado": {
+            "type": "boolean",
+            "title": "Minimo Informado"
+          },
+          "taxa_anual_pct": {
+            "type": "string",
+            "title": "Taxa Anual Pct"
+          },
+          "referencia": {
+            "type": "string",
+            "format": "date",
+            "title": "Referencia",
+            "description": "Mês da taxa média do rotativo no Banco Central."
+          },
+          "no_rotativo_centavos": {
+            "type": "integer",
+            "title": "No Rotativo Centavos"
+          },
+          "juros_do_mes_centavos": {
+            "type": "integer",
+            "title": "Juros Do Mes Centavos"
+          },
+          "proxima_centavos": {
+            "type": "integer",
+            "title": "Proxima Centavos",
+            "description": "A parte não paga um mês depois, sem compras novas, IOF ou multa."
+          },
+          "teto_dos_juros_centavos": {
+            "type": "integer",
+            "title": "Teto Dos Juros Centavos",
+            "description": "Lei 14.690/2023: juros não passam do valor no rotativo."
+          },
+          "maximo_total_centavos": {
+            "type": "integer",
+            "title": "Maximo Total Centavos"
+          },
+          "meses_ate_o_teto": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses Ate O Teto"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fatura_centavos",
+          "minimo_centavos",
+          "minimo_informado",
+          "taxa_anual_pct",
+          "referencia",
+          "no_rotativo_centavos",
+          "juros_do_mes_centavos",
+          "proxima_centavos",
+          "teto_dos_juros_centavos",
+          "maximo_total_centavos",
+          "meses_ate_o_teto",
+          "calculo"
+        ],
+        "title": "MinimoSaida"
+      },
       "Modalidade": {
         "type": "string",
         "enum": [
@@ -9994,6 +11619,101 @@
         ],
         "title": "NegocioDoMesSaida"
       },
+      "OpcaoEntrada": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeDecisao"
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Valor Centavos"
+          },
+          "carencia_meses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carencia Meses"
+          },
+          "reducao_na_parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reducao Na Parcela Centavos",
+            "description": "Informada pelo banco."
+          },
+          "juros_ao_mes_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Ao Mes Pct",
+            "description": "Do contrato, para estimar a redução."
+          },
+          "parcelas_restantes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 600.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcelas Restantes"
+          },
+          "prazo_da_oferta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazo Da Oferta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo",
+          "descricao",
+          "valor_centavos"
+        ],
+        "title": "OpcaoEntrada"
+      },
       "OpcaoSuitability": {
         "properties": {
           "id": {
@@ -10112,6 +11832,16 @@
           "voz"
         ],
         "title": "OrigemDoRegistro"
+      },
+      "Pagamento": {
+        "type": "string",
+        "enum": [
+          "so_pix_pessoa",
+          "so_pix_empresa",
+          "aceita_cartao",
+          "nao_sei"
+        ],
+        "title": "Pagamento"
       },
       "PagandoOMesmoSaida": {
         "properties": {
@@ -10282,6 +12012,29 @@
           "calculo"
         ],
         "title": "PainelDoCasalSaida"
+      },
+      "ParagrafoSaida": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "base_legal": {
+            "type": "string",
+            "title": "Base Legal"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto",
+          "base_legal",
+          "link"
+        ],
+        "title": "ParagrafoSaida"
       },
       "ParcelaSaida": {
         "properties": {
@@ -11123,6 +12876,60 @@
           "calculo"
         ],
         "title": "Previsao"
+      },
+      "PrimeiraFaturaSaida": {
+        "properties": {
+          "renda_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renda Centavos"
+          },
+          "assinaturas": {
+            "items": {
+              "$ref": "#/components/schemas/AssinaturaSaida"
+            },
+            "type": "array",
+            "title": "Assinaturas",
+            "description": "Da mais cara para a mais barata."
+          },
+          "linha": {
+            "items": {
+              "$ref": "#/components/schemas/MesDaLinhaSaida"
+            },
+            "type": "array",
+            "title": "Linha",
+            "description": "Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança."
+          },
+          "divisao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DivisaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "50/30/20 sobre a renda: um ponto de partida."
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renda_centavos",
+          "assinaturas",
+          "linha",
+          "divisao",
+          "calculo"
+        ],
+        "title": "PrimeiraFaturaSaida"
       },
       "Problema": {
         "properties": {
@@ -12026,6 +13833,16 @@
         ],
         "title": "ResumoSemanalSaida"
       },
+      "RiscoDaLoja": {
+        "type": "string",
+        "enum": [
+          "alto",
+          "medio",
+          "atencao",
+          "sem_sinais"
+        ],
+        "title": "RiscoDaLoja"
+      },
       "SaidaVigiadaSaida": {
         "properties": {
           "data_hora": {
@@ -12190,6 +14007,54 @@
           "divida_total_centavos"
         ],
         "title": "SeOLimiteVoltarSaida"
+      },
+      "SeguroNoExtratoSaida": {
+        "properties": {
+          "parcela_centavos": {
+            "type": "integer",
+            "title": "Parcela Centavos"
+          },
+          "recebidas": {
+            "type": "integer",
+            "title": "Recebidas"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restantes"
+          },
+          "ultima": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultima"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parcela_centavos",
+          "recebidas",
+          "total",
+          "restantes",
+          "ultima"
+        ],
+        "title": "SeguroNoExtratoSaida"
       },
       "SemanaDeComprasSaida": {
         "properties": {
@@ -12447,6 +14312,37 @@
         ],
         "title": "SimulacaoSaida"
       },
+      "SinalDaLojaSaida": {
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/CodigoDoSinal"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoSinal"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "detalhe": {
+            "type": "string",
+            "title": "Detalhe"
+          },
+          "porque": {
+            "type": "string",
+            "title": "Porque"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "situacao",
+          "titulo",
+          "detalhe",
+          "porque"
+        ],
+        "title": "SinalDaLojaSaida"
+      },
       "SituacaoDaEspera": {
         "type": "string",
         "enum": [
@@ -12491,6 +14387,15 @@
         ],
         "title": "SituacaoDoCalendarioSaida"
       },
+      "SituacaoDoItem": {
+        "type": "string",
+        "enum": [
+          "confere",
+          "diferente",
+          "nao_conferido"
+        ],
+        "title": "SituacaoDoItem"
+      },
       "SituacaoDoPainel": {
         "type": "string",
         "enum": [
@@ -12520,6 +14425,15 @@
           "aviso"
         ],
         "title": "SituacaoDoRepasse"
+      },
+      "SituacaoDoSinal": {
+        "type": "string",
+        "enum": [
+          "encontrado",
+          "nao_encontrado",
+          "nao_conferido"
+        ],
+        "title": "SituacaoDoSinal"
       },
       "SituacaoTrava": {
         "type": "string",
@@ -12750,6 +14664,16 @@
           "pedido_de_ajuda"
         ],
         "title": "TipoAviso"
+      },
+      "TipoDeDecisao": {
+        "type": "string",
+        "enum": [
+          "guardar",
+          "amortizar",
+          "com_carencia",
+          "negocio"
+        ],
+        "title": "TipoDeDecisao"
       },
       "TipoDeEspera": {
         "type": "string",
@@ -13483,6 +15407,10 @@
     {
       "name": "protecao",
       "description": "Apostas, lançamentos atípicos, travas e conferência de documentos."
+    },
+    {
+      "name": "transicao",
+      "description": "Saída do emprego: rescisão, FGTS, fôlego sem salário e decisões."
     },
     {
       "name": "perfil",

@@ -7,6 +7,13 @@ from uuid import UUID
 from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.pessoa import Reserva
+from pandora_api.dominio.cartao import (
+    SERIE_DO_ROTATIVO,
+    PedidoDeMinimo,
+    SimulacaoDoMinimo,
+    pedido_de_minimo,
+    simular_minimo,
+)
 from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, SimulacaoPedida, TipoDeAnexo
 from pandora_api.dominio.crise import detecta_crise
 from pandora_api.dominio.erros import (
@@ -15,6 +22,7 @@ from pandora_api.dominio.erros import (
     RespostaInvalida,
     TaxasIndisponiveis,
 )
+from pandora_api.dominio.folego import pergunta_de_folego
 from pandora_api.dominio.pedido_de_simulacao import PedidoDeSimulacao, pedido_de_simulacao
 from pandora_api.dominio.pedido_de_troca import pede_troca
 from pandora_api.dominio.troca import PedidoDeTroca, Troca, simular_troca
@@ -43,6 +51,14 @@ def _trocar(contexto: ContextoDaPessoa) -> Troca | None:
         return None
 
 
+def _pagando_o_minimo(contexto: ContextoDaPessoa, pedido: PedidoDeMinimo | None) -> SimulacaoDoMinimo | None:
+    """Só com o valor da fatura que a própria mensagem traz, e com a taxa média do Banco Central."""
+    taxa = next((s for s in contexto.taxas if s.codigo == SERIE_DO_ROTATIVO), None)
+    if pedido is None or pedido.fatura_centavos is None or taxa is None:
+        return None
+    return simular_minimo(pedido.fatura_centavos, taxa.valor, taxa.data, pedido.minimo_centavos)
+
+
 class Chat:
     def __init__(
         self, assistente: AssistenteElpis, contexto: ContextoDaConversa, reserva: Reserva, contatos: Contatos
@@ -67,7 +83,7 @@ class Chat:
             # Em crise, a prioridade é o acolhimento e os contatos: nada de buscar fontes nem chamar o modelo.
             return _acolhimento()
         base = self._contexto.montar(usuario_id)
-        contexto = self._com_contas(base, mensagem)
+        contexto = self._com_contas(usuario_id, base, mensagem)
         pedido = PedidoDeConversa(mensagem, contexto, anexo, gerar_audio=gerar_audio, audio=audio)
         resposta = self._assistente.conversar(pedido)
         # A mensagem falada só é conhecida depois da transcrição: confere de novo.
@@ -77,7 +93,7 @@ class Chat:
         if contexto == base and falada and not resposta.crise:
             # O pedido veio na fala: só agora há o que calcular, e a resposta é refeita com os números.
             escrito = f"{mensagem.strip()} {falada}".strip()
-            contexto = self._com_contas(base, escrito)
+            contexto = self._com_contas(usuario_id, base, escrito)
             if contexto != base:
                 arquivo = None if anexo is not None and anexo.tipo == TipoDeAnexo.AUDIO else anexo
                 resposta = self._assistente.conversar(
@@ -97,12 +113,19 @@ class Chat:
             return resposta
         return replace(resposta, contatos_avisados=self._contatos.avisar_sem_falhar(usuario_id, TipoAviso.GOLPE))
 
-    def _com_contas(self, contexto: ContextoDaPessoa, texto: str) -> ContextoDaPessoa:
+    def _com_contas(self, usuario_id: UUID, contexto: ContextoDaPessoa, texto: str) -> ContextoDaPessoa:
         """O que a mensagem pede para calcular. A conta é dos motores: o modelo só repete os números."""
+        minimo = pedido_de_minimo(texto)
+        pede_folego = pergunta_de_folego(texto)
+        folego = self._contexto.folego(usuario_id) if pede_folego else None
         return replace(
             contexto,
             simulacao=self._simular(pedido_de_simulacao(texto)),
             troca=_trocar(contexto) if pede_troca(texto) else None,
+            minimo=_pagando_o_minimo(contexto, minimo),
+            minimo_sem_valor=minimo is not None and minimo.fatura_centavos is None,
+            folego=folego,
+            folego_sem_dados=pede_folego and folego is None,
         )
 
     def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:

@@ -11,6 +11,8 @@ from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 from pandora_rag.agents import secoes_fixas
 from pandora_rag.agents.models import (
     EstadoMultiagente,
+    FolegoContexto,
+    MinimoContexto,
     SimulacaoContexto,
     TaxaReferencia,
     TrocaContexto,
@@ -36,6 +38,8 @@ def _acervo():
         *secoes_fixas._PROTECAO_DAS_APOSTAS[1],
         *secoes_fixas._CRITERIOS_DE_INVESTIMENTO[1],
         *secoes_fixas._EMPRESTIMO_INFORMAL[1],
+        *secoes_fixas._LOJA_FALSA[1],
+        Paragrafo("", (("lei-14690", "§ 1º Se os limites referidos no caput deste artigo não forem aprovados"),)),
         Paragrafo("", (("investidor-titulos-bancarios", "Rentabilidade: O rendimento é definido por lei"),)),
         Paragrafo("", (("investidor-titulos-bancarios", "Diferente da poupança, aqui incide"),)),
         Paragrafo("", (("cmn-5057", "O valor e o prazo da operação na instituição proponente"),)),
@@ -154,6 +158,41 @@ def test_a_conta_da_troca_vai_na_conversa_com_a_fonte_da_portabilidade():
     )
     assert titulos == ["TROCA DE DÍVIDA, NA CONTA"]
     assert "portabilidade" in texto and set(fontes(citacoes)) == {"cmn-5057"}
+
+
+MINIMO = {
+    "fatura": 480.0, "minimo": 72.0, "taxa_anual_pct": 445.99, "referencia": "10/2026", "no_rotativo": 408.0,
+    "juros_do_mes": 62.07, "proxima": 470.07, "teto_juros": 408.0, "maximo_total": 888.0, "meses_ate_teto": 5,
+}
+
+
+def test_o_minimo_mostra_a_conta_recebida_com_o_teto_da_lei():
+    titulos, texto, citacoes, resumo = montar(
+        "Minha fatura veio 480, posso pagar só o mínimo?", intencoes=("dividas",), contexto={"minimo": MINIMO}
+    )
+    assert titulos == ["SE PAGAR SÓ O MÍNIMO"]
+    assert "R$ 408,00 vão para o rotativo" in texto and "445,99% ao ano" in texto
+    assert "cerca de R$ 62,07: ela viraria R$ 470,07" in texto
+    assert "R$ 408,00 podem virar no máximo R$ 816,00" in texto and "cerca de 5 meses" in texto
+    assert "Usei 15% da fatura" in texto and "[1]" in texto
+    assert fontes(citacoes) == ["lei-14690"] and "R$ 408,00" in resumo
+
+
+def test_o_minimo_informado_nao_fala_dos_15_por_cento_e_sem_a_lei_a_conta_fica():
+    secao, _ = secoes_fixas.minimo(MinimoContexto.model_validate(MINIMO | {"minimo_informado": True}))
+    assert "15%" not in "\n".join(p.texto for p in secao[1])
+    sem_a_lei = [r for r in ACERVO if r.fonte_id != "lei-14690"]
+    consulta = "posso pagar só o mínimo?"
+    secoes, citacoes, _ = secoes_fixas.montar(estado(consulta, (), {"minimo": MINIMO}), consulta, sem_a_lei)
+    assert "rotativo" in secoes[0][1] and "art. 28" not in secoes[0][1] and citacoes == []
+
+
+def test_sem_o_valor_da_fatura_a_conversa_pede_o_valor_e_cita_o_teto():
+    consulta = "Se eu pagar só o mínimo esse mês, qual o problema?"
+    titulos, texto, citacoes, _ = montar(consulta, ("dividas",), {"minimo_sem_valor": True})
+    assert titulos == ["SE PAGAR SÓ O MÍNIMO"]
+    assert "pergunte com o valor" in texto and "pode dobrar" in texto and "R$" not in texto
+    assert fontes(citacoes) == ["lei-14690"]
 
 
 def test_crise_com_apostas_traz_a_protecao_e_nada_de_investimento():
@@ -342,3 +381,126 @@ def test_quem_avisa_que_vai_mandar_o_extrato_aprende_onde():
 @pytest.mark.parametrize("consulta", ["Quanto gastei no extrato?", "Vou mandar dinheiro para minha mãe."])
 def test_outras_frases_nao_ensinam_a_mandar_extrato(consulta):
     assert montar(consulta) == ([], "", [], "")
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Paguei R$ 389 no Pix num tênis há 2 dias e a loja sumiu. O que faço?",
+        "Fiz o Pix pra uma loja do Instagram e o perfil me bloqueou",
+        "Caí num golpe de uma loja falsa",
+    ],
+)
+def test_quem_pagou_uma_loja_que_sumiu_recebe_o_que_fazer_sem_julgamento(consulta):
+    titulos, texto, citacoes, _ = montar(consulta, ["fraude"])
+    assert titulos == ["A LOJA ERA FALSA"]
+    assert "CDC, art. 49" in texto and "Contar em casa é escolha sua" in texto
+    assert fontes(citacoes) == ["cdc"]
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Paguei uma taxa VIP para liberar o saque de uma tarefa de curtir vídeos",
+        "Me chamaram para uma tarefa paga no WhatsApp. É confiável?",
+    ],
+)
+def test_tarefa_paga_e_explicada(consulta):
+    titulos, texto, *_ = montar(consulta, ["fraude"])
+    assert titulos == ["TAREFA PAGA É GOLPE"] and "Pagar para começar a ganhar é golpe" in texto
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Paguei a fatura do cartão e o limite sumiu do aplicativo",
+        "Como saber se uma loja é falsa antes de pagar?",
+        "Paguei o curso e as aulas são ótimas",
+    ],
+)
+def test_sem_relato_de_golpe_nao_ha_secao_de_loja(consulta):
+    assert "A LOJA ERA FALSA" not in montar(consulta)[0]
+
+
+
+FOLEGO = {
+    "caixa": 42500.0, "essencial": 5590.0, "parcela_do_seguro": 2500.0, "parcelas_do_seguro": 5, "meses": 9.8,
+    "reavaliar_no_mes": 6, "sai_antes": 3090.0, "sai_depois": 5590.0,
+}
+
+
+def test_o_folego_repete_a_conta_recebida_e_marca_a_reavaliacao():
+    titulos, texto, citacoes, resumo = montar("Quantos meses eu aguento sem emprego?", (), {"folego": FOLEGO})
+
+    assert titulos == ["QUANTO TEMPO O DINHEIRO DURA"] and not citacoes
+    assert "R$ 42.500,00" in texto and "5 parcelas de R$ 2.500,00" in texto and "cerca de 9,8 meses" in texto
+    assert "R$ 3.090,00" in texto and "mês 6" in texto and "Saí do emprego" in texto
+    assert resumo == "O seu dinheiro dura cerca de 9,8 meses, sem nenhum corte."
+
+
+@pytest.mark.parametrize(
+    "mudanca, trecho",
+    [
+        ({"parcelas_do_seguro": 0, "parcela_do_seguro": 0, "reavaliar_no_mes": None, "meses": 1.0},
+         "dura cerca de 1 mês, sem nenhum corte"),
+        ({"passa_do_teto": True, "meses": 120}, "dura mais de 10 anos"),
+    ],
+)
+def test_o_folego_sem_seguro_ou_longo_demais(mudanca, trecho):
+    secao, _ = secoes_fixas.folego(FolegoContexto.model_validate(FOLEGO | mudanca))
+
+    assert trecho in " ".join(p.texto for p in secao[1])
+
+
+def test_sem_dados_o_folego_diz_o_que_falta():
+    titulos, texto, _, resumo = montar("Quantos meses eu aguento sem emprego?", (), {"folego_sem_dados": True})
+
+    assert titulos == ["QUANTO TEMPO O DINHEIRO DURA"] and "aba Fôlego" in texto and not resumo
+
+
+def test_a_decisao_grande_vem_com_a_mesma_regua_e_os_criterios():
+    pergunta = (
+        "É melhor usar a multa do FGTS para abater o financiamento, colocar na previdência que o gerente "
+        "ofereceu ou entrar na franquia?"
+    )
+
+    titulos, texto, citacoes, resumo = montar(pergunta)
+
+    assert titulos == ["COMPARE ANTES DE DECIDIR", "DE ONDE VÊM OS CRITÉRIOS"]
+    assert "Primeiro, garanta o dinheiro" in texto and "60 dias" in texto and "aba Decisões" in texto
+    assert "Circular de Oferta" in texto and "carregamento" in texto and "Abater o financiamento" in texto
+    assert citacoes and resumo.startswith("Compare as opções")
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Devo usar a rescisão para quitar o apartamento?",
+        "Vale a pena entrar numa franquia com o dinheiro da demissão?",
+        "Quito o financiamento ou abro um negócio?",
+    ],
+)
+def test_duas_opcoes_ou_o_dinheiro_da_saida_pedem_comparacao(consulta):
+    assert secoes_fixas.comparacao_de_decisoes(consulta)
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Posso usar a multa do FGTS para amortizar o financiamento?",
+        "Como funciona a previdência social ou o INSS?",
+        "Vale a pena quitar o financiamento?",
+        "Devo pagar a franquia do seguro do carro com a rescisão?",
+        "A rescisão paga previdência?",
+    ],
+)
+def test_perguntas_sobre_regra_seguem_sem_a_comparacao(consulta):
+    assert secoes_fixas.comparacao_de_decisoes(consulta) is None
+
+
+def test_em_crise_nao_ha_comparacao_de_decisoes():
+    consulta = "Quero me matar, devo colocar a rescisão na franquia ou na previdência?"
+
+    titulos, *_ = montar(consulta, ("crise",), {"folego": FOLEGO})
+
+    assert "COMPARE ANTES DE DECIDIR" not in titulos and "QUANTO TEMPO O DINHEIRO DURA" not in titulos

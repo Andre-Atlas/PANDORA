@@ -263,6 +263,23 @@ def test_saque_aniversario_na_demissao_diz_o_que_nao_sai_e_o_que_sai():
 @pytest.mark.parametrize(
     "pergunta",
     [
+        "Me pagaram tudo certo? E por que não consigo sacar o FGTS?",
+        "Saiu a rescisão, mas o FGTS está bloqueado. Por quê?",
+        "Fui demitida e não consigo sacar meu FGTS",
+    ],
+)
+def test_fgts_preso_depois_da_saida_explica_a_regra_e_aponta_a_conferencia(pergunta):
+    r = resposta_revisada(_acervo(FGTS), pergunta)
+    assert r is not None and not r.abstencao
+    assert "saque-aniversário" in r.texto and "Saí do emprego" in r.texto
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Posso usar o FGTS bloqueado como garantia?",
+        "Não consigo sacar o FGTS inativo de um emprego antigo",
+        "Fui demitido por justa causa e não consigo sacar o FGTS",
         "Como funciona o saque-aniversário?",
         "Fui demitida sem justa causa, posso sacar o FGTS?",
         "Estou no saque aniversário e fui demitido por justa causa. E agora?",
@@ -383,3 +400,48 @@ def test_sem_a_regra_do_limite_no_acervo_ha_abstencao():
     assert resposta_revisada(_acervo(USO_DA_CONTA[1:]), pergunta).abstencao
     so_o_limite = resposta_revisada(_acervo(USO_DA_CONTA[:1]), pergunta)
     assert not so_o_limite.abstencao and "SUS" not in so_o_limite.texto and len(so_o_limite.citacoes) == 1
+
+
+ARREPENDIMENTO = registro("cdc", "Art. 49. O consumidor pode desistir do contrato, no prazo de 7 dias", "Art. 49")
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Essa loja é confiável?",
+        "Como saber se uma loja da internet é verdadeira?",
+        "Vi um anúncio de tênis no Instagram. É golpe?",
+        "Essa promoção é golpe?",
+        "É seguro comprar nesse site?",
+        "Posso confiar nesse vendedor?",
+        "Essa loja só aceita Pix, dá para confiar?",
+    ],
+)
+def test_pergunta_sobre_loja_recebe_o_checklist(pergunta):
+    r = resposta_revisada(SimpleNamespace(registros=[ARREPENDIMENTO]), pergunta)
+    assert r is not None and not r.abstencao and r.modelo == "revisada"
+    assert "Conferir loja" in r.texto and "não pague por Pix" in r.texto
+    assert "(CDC, art. 49) [1]" in r.texto and [c.n for c in r.citacoes] == [1]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Paguei numa loja e não entregaram. É golpe?",
+        "Caí num golpe de uma loja falsa, o que faço?",
+        "Esse site de aposta é confiável?",
+        "Essa oferta de empréstimo é golpe?",
+        "Essa oferta de emprego é golpe?",
+        "Qual é o seguro que a loja é obrigada a oferecer?",
+        "Posso comprar na loja parcelado sem juros?",
+        "O banco é seguro?",
+    ],
+)
+def test_outras_perguntas_nao_recebem_o_checklist_da_loja(pergunta):
+    r = resposta_revisada(SimpleNamespace(registros=[ARREPENDIMENTO]), pergunta)
+    assert r is None or "Conferir loja" not in r.texto
+
+
+def test_sem_o_artigo_no_acervo_o_checklist_sai_sem_a_afirmacao_legal():
+    r = resposta_revisada(SimpleNamespace(registros=[]), "Essa loja é confiável?")
+    assert not r.abstencao and "art. 49" not in r.texto and "Conferir loja" in r.texto and r.citacoes == []

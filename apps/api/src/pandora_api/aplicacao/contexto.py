@@ -12,6 +12,7 @@ from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import ContextoDaPessoa
 from pandora_api.dominio.erros import ConsentimentoNecessario, DadosInsuficientes
+from pandora_api.dominio.folego import Folego, calcular
 from pandora_api.dominio.plano import Metodo, montar_plano
 from pandora_api.dominio.reserva import SERIE_CDI, SERIE_IPCA, SERIE_SELIC
 from pandora_api.portas.motores import TaxasBCB
@@ -31,6 +32,14 @@ class ContextoDaConversa:
         self._dividas = dividas
         self._taxas = taxas
         self._consentimentos = consentimentos
+
+    def folego(self, usuario_id: UUID) -> Folego | None:
+        """Quanto o dinheiro dura sem salário, quando já se sabe o bastante e há consentimento."""
+        if not self._consentimentos.ativo(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO):
+            return None
+        partida = _tentar("fôlego", lambda: self._diagnostico.ponto_de_partida(usuario_id))
+        situacao = partida.situacao() if partida else None
+        return _tentar("fôlego", lambda: calcular(situacao)) if situacao else None
 
     def montar(self, usuario_id: UUID) -> ContextoDaPessoa:
         """Sem consentimento para o diagnóstico, nada sobre a pessoa sai daqui.

@@ -13,6 +13,15 @@ PADROES: list[tuple[str, re.Pattern]] = [
 ]
 
 
+def mascarar_menos_cnpj(texto: str) -> str:
+    """Máscara para anúncio de loja: o CNPJ é de empresa, público, e precisa chegar a quem vai conferi-lo."""
+    cnpj = dict(PADROES)["CNPJ"]
+    guardados = cnpj.findall(texto)
+    # O marcador não é dígito nem espaço: nenhum outro padrão o alcança nem junta o que está em volta.
+    partes = mascarar(cnpj.sub("\x00", texto.replace("\x00", " ")))[0].split("\x00")
+    return partes[0] + "".join(numero + resto for numero, resto in zip(guardados, partes[1:], strict=True))
+
+
 def mascarar(texto: str) -> tuple[str, dict[str, int]]:
     """Devolve o texto mascarado e a contagem por tipo."""
     contagem: dict[str, int] = {}

@@ -18,6 +18,7 @@ from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.diario import Diario
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.aplicacao.importacao import Importador
+from pandora_api.aplicacao.loja import VerificadorDeLoja
 from pandora_api.aplicacao.open_finance import OpenFinance
 from pandora_api.aplicacao.pessoa import (
     ContestacaoDePix,
@@ -30,10 +31,22 @@ from pandora_api.aplicacao.pessoa import (
 )
 from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
+from pandora_api.aplicacao.transicao import Transicao
 from pandora_api.aplicacao.trilha import Trilha
 from pandora_api.portas.assistente import AssistenteElpis
-from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr
-from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie, TaxasBCB
+from pandora_api.portas.ingestao import (
+    ClassificadorTransacoes,
+    LeitorDeDocumento,
+    LeitorExtrato,
+    LeitorOcr,
+)
+from pandora_api.portas.motores import (
+    ConsultaDeLoja,
+    DetectorDeAnomalias,
+    DetectorDeApostas,
+    GeradorDeDossie,
+    TaxasBCB,
+)
 from pandora_api.portas.open_finance import BancoAberto
 from pandora_api.portas.repositorios import (
     RepositorioAvisos,
@@ -80,6 +93,8 @@ class Conteiner:
     contatos: Contatos
     diario: Diario
     casal: PainelDoCasal
+    loja: VerificadorDeLoja
+    transicao: Transicao
     relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
@@ -93,6 +108,7 @@ class Financeiro:
     transacoes: RepositorioTransacoes
     leitor: LeitorExtrato
     classificador: ClassificadorTransacoes
+    documentos: LeitorDeDocumento
     ocr: LeitorOcr | None = None
     agendador: Agendador | None = None
 
@@ -132,6 +148,7 @@ class Motores:
     detector_apostas: DetectorDeApostas
     detector_anomalias: DetectorDeAnomalias
     gerador_dossie: GeradorDeDossie
+    lojas: ConsultaDeLoja
 
 
 def montar(
@@ -247,6 +264,8 @@ def montar(
             relogio,
         ),
         casal=PainelDoCasal(apoio.casais, metas, diagnostico, casos_consentimento, relogio),
+        loja=VerificadorDeLoja(motores.lojas, assistente, relogio),
+        transicao=Transicao(financeiro.documentos, diagnostico, casos_consentimento),
         relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

@@ -11,6 +11,7 @@ import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { ResumoDaSemana } from "@/components/ResumoDaSemana";
 import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
+import { LinkTransicao } from "@/components/transicao/LinkTransicao";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
 import { CATEGORIAS, NOME_DA_CATEGORIA } from "@/lib/api/categorias";
 import {
@@ -142,6 +143,7 @@ export function Inicio() {
           descricao="Próximos 30, 60 e 90 dias"
           onClick={() => router.push(ROTA_METAS)}
         />
+        <LinkTransicao />
         <LinkCartao
           icone="pessoas"
           titulo="Minha conta e dados"

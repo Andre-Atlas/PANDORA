@@ -356,18 +356,26 @@ def test_roteamento_por_regras_reconhece_o_assunto(frase, intencao):
         "Caí num golpe do Pix, e agora?",
         "Transferi dinheiro para um golpista, tem volta?",
         "Fui vítima de fraude no banco",
+        "Paguei R$ 389 no Pix num tênis há 2 dias e a loja sumiu. O que faço?",
+        "Paguei uma taxa VIP para liberar o saque das tarefas",
     ],
 )
 def test_relato_de_pagamento_a_golpista_traz_o_roteiro_do_med(relato):
     inspecao = aplicar_relato_de_golpe(inspecionar_fraudes([]), relato)
     assert inspecao.fraude_detectada
     roteiro = " ".join(inspecao.roteiro_med_pix)
-    assert "80 dias" in roteiro and "Boletim de Ocorrência" in roteiro
+    assert "80 dias" in roteiro and "Boletim de Ocorrência" in roteiro and "denuncie o anúncio" in roteiro
 
 
 @pytest.mark.parametrize(
     "pergunta",
-    ["Como evitar cair em golpe do Pix?", "Ainda não caí em golpe, como me proteger?", "Como funciona o MED do Pix?"],
+    [
+        "Como evitar cair em golpe do Pix?",
+        "Ainda não caí em golpe, como me proteger?",
+        "Como funciona o MED do Pix?",
+        "Essa loja é falsa? Ainda não paguei nada",
+        "Paguei a fatura do cartão e o limite sumiu",
+    ],
 )
 def test_pergunta_sobre_golpe_nao_vira_relato(pergunta):
     assert not aplicar_relato_de_golpe(inspecionar_fraudes([]), pergunta).fraude_detectada

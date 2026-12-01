@@ -10,11 +10,17 @@ O tema 14 é a resposta fixa de quando alguém de casa mexe no dinheiro (`revisa
 
 O tema 15 é a troca de dívida: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/TrocaDeDivida.tsx`).
 
+Os temas 16 e 17 são sobre loja falsa: a resposta fixa da conversa (`revisadas.py`) e os textos da tela “Conferir loja” (`apps/api/src/pandora_api/dominio/loja.py`).
+
+O tema 18 reúne o que se diz depois de um golpe (seções de `secoes_fixas.py` e o roteiro de devolução em `agents/tools.py`). O tema 19 é o pagamento mínimo da fatura: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/MinhaFatura.tsx`).
+
+Os temas 20 a 22 são de quem saiu do emprego: o fôlego e a comparação de decisões na conversa (`secoes_fixas.py`) e a conferência da rescisão na tela “Saí do emprego” (`apps/api/src/pandora_api/dominio/rescisao.py`). A pergunta sobre o FGTS que não sai, sem citar a modalidade, entra no tema 2 (`revisadas.py`).
+
 O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
 
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
 
-Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4 e 14) e com o código sobre o acervo coletado (temas 5 a 8, 10 e 11). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
+Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4 e 14) e com o código sobre o acervo coletado (temas 5 a 8, 10, 11 e 20 a 22). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
 
 ## 1. Apostas: é permitido apostar?
 
@@ -703,6 +709,192 @@ O valor e o prazo da operação na instituição proponente não podem ser super
 § 1º Na hipótese de o valor da prestação da operação de crédito objeto da portabilidade na instituição proponente ser maior do que o valor da prestação 
 ```
 
+## 16. Essa loja é confiável? (conversa)
+
+- **Quando responde:** A pergunta fala de loja, vendedor, anúncio, promoção ou compra num site e pergunta se é confiável, segura ou golpe. Quem conta que já pagou recebe o roteiro de devolução do Pix.
+- **Pergunta usada:** Essa loja é confiável?
+- **Revisão:** pendente
+
+### Texto
+
+> Antes de pagar, confira:
+> - Pedem só Pix, no nome de uma pessoa? O dinheiro sai na hora e é difícil de reaver.
+> - Mostram um CNPJ que existe e está ativo? Sem ele, não dá para saber quem vende.
+> - O site foi criado há pouco tempo? Loja falsa costuma durar poucas semanas.
+> - O desconto passa da metade do preço e há pressa? A pressa faz pagar antes de conferir.
+>
+> Se aparecer algum sinal, não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito, que permite contestar a compra.
+>
+> No PANDORA, em Guardião, abra “Conferir loja” e mande o link, o print ou o CNPJ. Não achar sinais não prova que a loja é confiável.
+>
+> Em loja de verdade, compra feita pela internet pode ser desfeita em 7 dias (CDC, art. 49) [1]. Isso não resolve golpe: quem vende some.
+
+### Trechos citados
+
+**[1] Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 49** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm))
+
+```text
+Art. 49. O consumidor pode desistir do contrato, no prazo de 7 dias a contar de sua assinatura ou do ato de recebimento do produto ou serviço, sempre que a contratação de fornecimento de produtos e serviços ocorrer fora do estabelecimento comercial, especialmente por telefone ou a domicílio.
+```
+
+## 17. Conferir loja (tela)
+
+- **Quando aparece:** No resultado da conferência de loja. Os sinais são calculados pela API; os textos abaixo são fixos.
+- **Revisão:** pendente
+
+### Textos
+
+| Sinal | Por que importa |
+|---|---|
+| Só Pix, para uma pessoa | Loja de verdade costuma receber no nome da empresa. No Pix para uma pessoa o dinheiro sai na hora e é difícil de recuperar. |
+| CNPJ ausente ou que não confere | Sem um CNPJ que exista e esteja ativo, não dá para saber quem responde pela venda. |
+| Site registrado há pouco tempo | Loja falsa costuma usar um endereço criado há dias, que some depois das primeiras reclamações. |
+| Desconto alto com pressa | Preço muito baixo com relógio correndo faz pagar antes de conferir. |
+
+Com algum sinal:
+
+> Não pague por Pix. Se mesmo assim quiser comprar, use o cartão de crédito: dá para contestar a compra com o banco do cartão. No Pix para uma pessoa, recuperar o dinheiro é bem mais difícil.
+
+Sem sinal nenhum:
+
+> Não achar sinais não prova que a loja é confiável. Pesquise reclamações e, na dúvida, prefira o cartão de crédito, que permite contestar a compra.
+
+## 18. Depois do golpe (conversa)
+
+- **Quando aparece:** A pessoa conta que pagou uma loja, perfil ou vendedor que sumiu, ou fala em pagar uma taxa para começar a ganhar com tarefas. Em crise, nenhuma das duas seções entra.
+- **Revisão:** pendente
+
+### Textos
+
+Loja falsa:
+
+> - O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [1]. Num golpe não há para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.
+> - Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede onde apareceram.
+> - Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.
+
+Tarefa paga:
+
+> - Pagar para começar a ganhar é golpe.
+> - Mostram um saldo que só sai depois de uma taxa. Paga a primeira, pedem outra, e o saldo nunca é seu.
+> - Não pague mais nada, mesmo que prometam devolver tudo. Se pagou por Pix, peça a devolução no app do banco e registre boletim de ocorrência.
+
+Terceiro passo do roteiro de devolução do Pix:
+
+> Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.
+
+### Trechos citados
+
+**[1] Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 49**: o mesmo trecho do tema 16.
+
+## 19. Pagamento mínimo da fatura (conversa e tela)
+
+- **Quando aparece:** Na conversa, quando a pergunta fala em pagar o mínimo e traz o valor da fatura. Na tela “Minha fatura”, depois que a pessoa informa o valor. A conta é da API, com a taxa média do rotativo no Banco Central (série 22022).
+- **Pergunta usada:** Minha fatura veio 480 reais, posso pagar só o mínimo?
+- **Revisão:** pendente
+
+### Texto
+
+> - Pagando R$ 72,00 de uma fatura de R$ 480,00, R$ 408,00 vão para o rotativo, o crédito mais caro do cartão.
+> - Usei 15% da fatura como mínimo: confira o valor escrito na sua.
+> - A taxa média do rotativo no Banco Central (mês de referência) é de (taxa) ao ano. Em um mês, os juros sobre essa parte seriam de cerca de (juros): ela viraria (total), sem contar compras novas.
+> - Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, § 1º) [1]: R$ 408,00 podem virar no máximo R$ 816,00. Sem pagar nada, esse limite chega em cerca de (prazo).
+> - Pagando a fatura inteira até o vencimento, nada vai para o rotativo. A conta não inclui IOF nem multa.
+
+Sem o valor da fatura na pergunta:
+
+> - O que não for pago vai para o rotativo, o crédito mais caro do cartão. Pagando a fatura inteira até o vencimento, nada vai para ele.
+> - Os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28, § 1º) [1]: ainda assim ela pode dobrar.
+> - Para ver os seus números, pergunte com o valor (“e se eu pagar o mínimo de uma fatura de 600 reais?”) ou abra Dívidas e depois Minha fatura.
+
+### Trechos citados
+
+**[1] Lei 14.690/2023, art. 28, § 1º** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14690.htm))
+
+```text
+§ 1º Se os limites referidos no caput deste artigo não forem aprovados no prazo máximo de 90 (noventa) dias, contado da data da publicação desta Lei, o total cobrado em cada caso a título de juros e encargos financeiros não poderá exceder o valor original da dívida.
+```
+
+## 20. Quanto tempo o dinheiro dura (conversa)
+
+- **Quando aparece:** Na conversa, quando a pergunta é sobre quanto tempo o dinheiro dura sem salário (por exemplo, depois de sair do emprego). A conta é da API, com o que a pessoa informou em “Saí do emprego” ou, na falta, o que o extrato mostra.
+- **Pergunta usada:** Fui demitido e tenho R$ 42.500. Quanto tempo isso dura?
+- **Revisão:** pendente
+
+### Texto
+
+> - Com R$ 42.500,00 disponíveis e despesas essenciais de R$ 5.590,00 por mês, mais 5 parcelas de R$ 2.500,00 do seguro-desemprego, o dinheiro dura cerca de 9,8 meses, sem nenhum corte e sem contar rendimento.
+> - Enquanto o seguro entra, saem R$ 3.090,00 por mês do que está guardado. Depois dele, R$ 5.590,00.
+> - Marque o mês 6 para rever o plano: é o primeiro sem o seguro-desemprego.
+> - Os valores vieram do seu perfil e do seu extrato: confira. Em Início, “Saí do emprego”, aba Fôlego, dá para corrigir e testar cortes.
+
+Sem o dinheiro disponível ou o custo do mês:
+
+> - Para fazer a conta, preciso de quanto você tem disponível hoje e de quanto custa um mês das despesas essenciais.
+> - Abra Início, depois “Saí do emprego” e a aba Fôlego: preencha os dois valores e o seguro-desemprego, se houver.
+
+Sem seguro-desemprego, a seção diz: “Não contei seguro-desemprego. Se você for receber, informe as parcelas na tela.” Quando o prazo passa de 10 anos, aparece “mais de 10 anos”.
+
+### Trechos citados
+
+Nenhum: a seção é só conta, sem citação. O prazo não inclui rendimento, 13º, férias nem imposto.
+
+## 21. Comparar decisões com o dinheiro da saída (conversa)
+
+- **Quando aparece:** Na conversa, quando a pessoa compara duas ou mais opções para um dinheiro grande (amortizar o financiamento, previdência, negócio ou franquia) com uma palavra de escolha (“melhor”, “devo”, “vale a pena”, “compensa”, “ou”). Também com uma opção só, se a pergunta fala da rescisão ou da multa do FGTS e pede opinião. Junto vem sempre o texto de critérios de investimento do tema 6.
+- **Pergunta usada:** Recebi a rescisão. Vale a pena pôr R$ 30 mil numa franquia ou na previdência?
+- **Revisão:** pendente
+
+### Texto
+
+> - Primeiro, garanta o dinheiro do tempo sem salário. O que vira parcela antecipada, plano com carência ou negócio pode não voltar quando você precisar.
+> - Faça as mesmas perguntas para cada opção: quanto do seu dinheiro vai nela? Quando ele volta? Dá para perder? Quais são as taxas? Com quantos meses de fôlego você fica?
+> - Na previdência, peça por escrito a carência para resgatar, as taxas de administração e de carregamento e o imposto cobrado se tirar antes.
+> - No negócio, faça a conta supondo que o dinheiro não volta. Se for franquia, peça a Circular de Oferta de Franquia, fale com quem já tem uma unidade e leia com calma antes de pagar qualquer valor.
+> - Uma regra que protege: nenhuma decisão acima de R$ 5.000,00 nos primeiros 60 dias depois da saída. Oferta que vence em poucos dias é motivo para parar.
+> - No PANDORA, em Início, abra “Saí do emprego” e a aba Decisões: as opções passam pela mesma conta, com os seus números.
+
+Para quem pergunta sobre abater o financiamento:
+
+> Abater o financiamento diminui a parcela ou o prazo, mas o dinheiro entregue ao banco não paga o mercado do mês. Em geral, é decisão para depois de voltar a ter renda. Peça as contas por escrito.
+
+### Trechos citados
+
+Nenhum nesta seção. O texto de critérios (tema 6) traz os trechos do acervo.
+
+## 22. Conferência da rescisão (tela “Saí do emprego”)
+
+- **Quando aparece:** Na tela, depois que a pessoa envia o termo de rescisão (e, se quiser, o extrato do FGTS) em PDF com texto, ou digita os valores. A conta é da API; o app só confere demissão sem justa causa.
+- **Revisão:** pendente
+
+### Texto
+
+Cada item mostra o que está no documento, o que a conta dá e a diferença, com a explicação e a base legal ao lado (os links levam ao Planalto):
+
+> - **Dias trabalhados no último mês:** o salário dos dias que você trabalhou no mês da saída (CLT, art. 457).
+> - **Aviso prévio:** pago em dinheiro, 30 dias, mais 3 por ano completo na empresa, até 90 (Lei 12.506/2011, art. 1º e parágrafo único). Se o termo não traz o aviso em dinheiro: “Se você trabalhou o aviso, ele já está no salário; se não trabalhou nem recebeu, peça explicação.” (CLT, art. 487, § 1º).
+> - **13º proporcional:** 1/12 do salário para cada mês do ano com 15 dias ou mais de trabalho; o aviso em dinheiro conta como tempo de casa (Lei 4.090/1962, art. 1º, §§ 1º e 2º, e art. 3º; CLT, art. 487, § 1º).
+> - **Férias proporcionais:** 1/12 do salário por mês, ou fração de 15 dias ou mais, desde o último aniversário na empresa (CLT, art. 146, parágrafo único, ou art. 147 antes de um ano). Férias vencidas não são conferidas (CLT, art. 146).
+> - **Um terço de férias:** toda férias paga tem um terço a mais, também na saída (Constituição Federal, art. 7º, XVII).
+> - **Multa de 40% do FGTS:** 40% de tudo o que a empresa depositou durante o contrato, com a correção (Lei 8.036/1990, art. 18, § 1º). O saldo de hoje não serve de base.
+> - **Valor líquido:** verbas menos descontos. O app não confere cada desconto (INSS, imposto de renda, adiantamentos).
+
+Avisos:
+
+> - O pagamento deve sair em até 10 dias do fim do contrato; com atraso, há multa de um salário (CLT, art. 477, §§ 6º e 8º).
+> - Esta conferência vale para demissão sem justa causa. Para outro motivo, os direitos mudam: leve o termo ao sindicato ou à Defensoria.
+
+Parágrafos sobre o FGTS (Lei 8.036/1990):
+
+> - No saque-rescisão, a demissão sem justa causa libera o saldo da conta e a multa (art. 20, I, e art. 18, § 1º).
+> - No saque-aniversário, nesta demissão sai a multa de 40%, mas o saldo da conta não: ele continua no FGTS, no nome da pessoa (art. 20-A, § 2º, II, e art. 20-D, § 7º).
+> - O valor comprometido com a antecipação do saque-aniversário fica reservado para pagar quem antecipou (art. 20-D, §§ 3º a 5º).
+> - Dá para pedir a volta ao saque-rescisão; ela vale no primeiro dia do 25º mês depois do pedido, só sem antecipação ativa, e não libera o saldo desta demissão (art. 20-C, § 1º, I, e § 2º).
+> - O saldo ainda pode sair em outras situações da lei, como aposentadoria, três anos seguidos fora do regime do FGTS ou financiamento da casa própria (art. 20, III, V, VI e VIII).
+
+### Trechos citados
+
+Não há trecho do acervo: a citação é escrita no próprio texto e mostrada ao lado, com o link do Planalto, e o app não confere o trecho na hora. A Lei 4.090/1962, a CLT (arts. 146, 147, 457, 477 e 487), o art. 7º, XVII da Constituição e a Lei 13.966/2019 (franquia) **não estão no acervo**: ver os pontos abaixo.
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -716,4 +908,11 @@ O valor e o prazo da operação na instituição proponente não podem ser super
 - **Resolução CMN 4.292/2013.** As fichas de Rafael citam essa norma para portabilidade, mas ela foi revogada pela Resolução CMN 5.057/2022, que é a que está no acervo.
 - **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.
 - **Teto do rotativo (tema 10).** O app compara o saldo com o valor original informado, sem olhar a data da dívida. O limite do art. 28 da Lei 14.690 depende do § 1º e vale para dívidas contratadas a partir de janeiro de 2024 (conferir na Resolução CMN 5.112/2023). Decidir se o app deve pedir a data.
+- **Loja falsa (temas 16 e 17).** Confirmar a afirmação de que o cartão permite contestar a compra (não há trecho do acervo para ela). O Decreto 7.962/2013, que obriga a loja a mostrar o CNPJ, ficou fora do acervo: a trava do golden barrou a reindexação (artigo_top3 caiu de 0,815 para 0,804).
+- **Pagamento mínimo (tema 19).** O mínimo de 15% é um padrão do app quando a pessoa não informa o da fatura. A frase do teto supõe que o Conselho Monetário Nacional não aprovou limites próprios no prazo do § 1º, e trata a parte não paga como o valor original da dívida. Confirmar as duas leituras.
+- **Depois do golpe (tema 18).** As orientações de denúncia, boletim de ocorrência e golpe de tarefa paga não têm trecho do acervo.
 - **Troca de dívida (tema 15).** A conta usa só os juros informados, sem IOF, seguro ou tarifas. A condição de reduzir o limite do cheque especial, com R$ 500,00 de padrão, vem da ficha do Rafael. Confirmar a conduta.
+- **Leis fora do acervo (temas 21 e 22).** A conferência da rescisão cita a Lei 4.090/1962, a CLT (arts. 146, 147, 457, 477 e 487) e o art. 7º, XVII da Constituição só na tela, com link do Planalto. A conversa não as cita, porque a regra é responder com trecho do acervo. Decidir se entram no acervo (o golden barrou outras leis desse tipo antes) e conferir os artigos e as contas com um profissional de pessoal ou contador.
+- **Contas da rescisão (tema 22).** Frações de 15 dias, aviso proporcional, 13º com o aviso projetado e férias com 1/3 seguem a leitura usual da CLT. Os descontos (INSS e IR) não são conferidos. Confirmar a conduta e o aviso de pagamento em 10 dias.
+- **Fôlego (tema 20).** A conta usa só o que a pessoa informou, sem rendimento, imposto ou 13º. A parcela do seguro-desemprego vem do extrato ou da tela; o app não consulta o governo.
+- **Regra dos 60 dias e R$ 5.000,00 (tema 21).** É uma regra de proteção do app, não da lei. Confirmar o valor e o prazo. Sobre a franquia, a Lei 13.966/2019 (Circular de Oferta, prazo de 10 dias antes de pagar) não está no acervo; o texto só orienta a pedir a Circular.

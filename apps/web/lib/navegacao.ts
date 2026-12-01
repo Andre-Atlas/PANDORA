@@ -10,11 +10,18 @@ export const ABAS = [
 /** Mapa de dívidas e plano. */
 export const ROTA_DIVIDAS = "/dividas";
 
+/** Pagamento mínimo, assinaturas e parcelas da fatura, aberta pela aba Dívidas (RF06, RF13). */
+export const ROTA_MINHA_FATURA = "/dividas/fatura";
+
 /** Metas e previsão (tela 7), aberta pelo Início. */
 export const ROTA_METAS = "/inicio/metas";
+export const ROTA_TRANSICAO = "/inicio/transicao";
 
 /** Passo a passo para proteger a conta e o benefício, aberto pelo Guardião (RF11). */
 export const ROTA_PROTEGER_CONTA = "/guardiao/proteger-conta";
+
+/** Conferência de loja antes de pagar (RF07). Recebe o que é compartilhado de outro app. */
+export const ROTA_CONFERIR_LOJA = "/guardiao/loja";
 
 /** Conta, autorização e dados da pessoa, aberta pelo Início. */
 export const ROTA_CONTA = "/inicio/conta";

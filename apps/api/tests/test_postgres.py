@@ -11,11 +11,12 @@ from uuid import uuid4
 
 import psycopg
 import pytest
-from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, TaxasFalsas, lancamento
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, ConsultaFalsa, TaxasFalsas, lancamento
 
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
 from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
 from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
+from pandora_api.adaptadores.ingestao.documento import LeitorDePdf
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
@@ -106,7 +107,7 @@ def test_fluxo_completo_e_exclusao(banco):
 
     usuarios, sessoes, consentimentos = UsuariosPostgres(banco), SessoesPostgres(banco), ConsentimentosPostgres(banco)
     extratos, transacoes = ExtratosPostgres(banco), TransacoesPostgres(banco)
-    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso())
+    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), LeitorDePdf())
     conexoes = ConexoesPostgres(banco)
     agregador = BancoFalso()
     fila = AgendadorNaMao()
@@ -132,6 +133,7 @@ def test_fluxo_completo_e_exclusao(banco):
             DetectorSpa(),
             AnomaliasIsolationForest(),
             DossiePdf(),
+            ConsultaFalsa(),
         ),
         Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
     )

@@ -333,10 +333,17 @@ body {
   display: block;
 }
 /* Envolve o app para a trava do PIN escondê-lo sem desmontar; fora isso, não muda o desenho. */
-.app-trava {
+.app-portao {
   display: contents;
 }
-.app-trava[hidden] {
+.app-portao[hidden] {
+  display: none;
+}
+/* Painel de uma aba que continua montado quando escondido: os filhos entram direto no corpo da tela. */
+.app-painel {
+  display: contents;
+}
+.app-painel[hidden] {
   display: none;
 }
 /* Dentro de `.app-conexao`, que quebra linha: o bloco ocupa a largura toda, acima dos botões. */

@@ -76,6 +76,22 @@ export type Calendario = Esquemas["CalendarioSaida"];
 export type PedidoDoCalendario = Partial<Esquemas["CalendarioEntrada"]>;
 export type MudancaDeData = Esquemas["MudancaDeDataSaida"];
 export type Troca = Esquemas["TrocaSaida"];
+export type PrimeiraFatura = Esquemas["PrimeiraFaturaSaida"];
+export type PagamentoMinimo = Esquemas["MinimoSaida"];
+export type ConferenciaDaRescisao = Esquemas["ConferenciaDaRescisaoSaida"];
+export type ItemDaRescisao = Esquemas["ItemDaRescisaoSaida"];
+export type CausaDaSaida = Esquemas["CausaDaSaida"];
+export type DadosDaTransicao = Esquemas["DadosDaTransicaoSaida"];
+export type PedidoDeFolego = Esquemas["FolegoEntrada"];
+export type SituacaoDoCaixa = Pick<
+  PedidoDeFolego,
+  "caixa_centavos" | "essencial_centavos" | "parcela_do_seguro_centavos" | "parcelas_do_seguro"
+>;
+export type Folego = Esquemas["FolegoSaida"];
+export type OpcaoDeDecisao = Esquemas["OpcaoEntrada"];
+export type TipoDeDecisao = OpcaoDeDecisao["tipo"];
+export type PedidoDeDecisoes = Esquemas["DecisoesEntrada"];
+export type MatrizDeDecisoes = Esquemas["MatrizSaida"];
 export type PedidoDeTroca = Partial<Esquemas["TrocaEntrada"]>;
 export type RaioXDoCheque = Esquemas["RaioXDoChequeSaida"];
 export type SaldoDoDia = Esquemas["SaldoDoDiaSaida"];
@@ -101,6 +117,9 @@ export type RespostaChat = Esquemas["RespostaChat"];
 export type Citacao = Esquemas["CitacaoSaida"];
 export type Verificacao = Esquemas["VerificacaoSaida"];
 export type Conferencia = Esquemas["ConferenciaSaida"];
+export type ConferenciaDeLoja = Esquemas["ConferenciaDeLojaSaida"];
+export type SinalDaLoja = Esquemas["SinalDaLojaSaida"];
+export type PagamentoDaLoja = Esquemas["Pagamento"];
 export type PixParaContestar = Esquemas["PixParaContestarSaida"];
 export type DadosParaContestar = Esquemas["ContestacaoDePixSaida"];
 
