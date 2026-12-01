@@ -4,6 +4,7 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Decisão numerada:** pergunta sobre penhora que cita súmula, tema ou enunciado que o acervo não tem recebe a recusa padrão, e não o texto revisado.
 - **Resposta revisada também para a casa própria** (Lei 8.009/1990, arts. 1º e 3º). A exclusão do consignado passa a valer só na frase em que ele aparece.
 - **Renovação de empréstimo:** a resposta aponta o simulador da tela Dívidas.
 - **Guardrails ampliados** depois da medição de homologação: mais formulações de crise (inclusive a transcrição "não o consigo parar") e de pedido de escolha de investimento, sem recusar perguntas de estudo.
