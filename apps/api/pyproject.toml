@@ -10,6 +10,8 @@ dependencies = [
   "pydantic[email]>=2.7",
   "psycopg[binary,pool]>=3.2",
   "python-multipart>=0.0.9",
+  "pandora-ingestion",
+  "pandora-ml",
 ]
 
 [dependency-groups]
@@ -18,6 +20,10 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
+
+[tool.uv.sources]
+pandora-ingestion = { path = "../../workers/ingestion", editable = true }
+pandora-ml = { path = "../../services/ml", editable = true }
 
 [build-system]
 requires = ["hatchling"]

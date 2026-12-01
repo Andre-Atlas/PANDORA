@@ -33,7 +33,7 @@ Diferentemente de um chatbot genérico, o domínio de superendividamento ([Lei n
 |---|---|---|---|
 | **1** | **Determinístico onde é possível, probabilístico onde é necessário** | Nenhum modelo de linguagem realiza contas financeiras. Juros compostos, CET, métodos *Avalanche* e *Bola de Neve*, *Mínimo Existencial*, perda líquida em *bets* e dígito verificador Módulo 10 FEBRABAN rodam exclusivamente em funções Python puras e tipadas (`valor_centavos: int` em `apps/api` e `tools.py` em `pandora_rag.agents`). | `RNF03` |
 | **2** | **Operação 100% *Read-Only*** | O sistema não custodia dinheiro, não inicia transações Pix (ITP) e não envia ordens a corretoras. Botões de interface nunca oferecem *"Pagar"* ou *"Investir"*; travas comportamentais operam por fricção positiva voluntária (*cooling-off* de 24h–48h) e guias de bloqueio nativo. | `RNF02`, `RF18` |
-| **3** | ***Privacy by Design* e Soberania de Dados (LGPD)** | Dados pessoais (`EMAIL`, `CNPJ`, `CPF`, `CARTAO`, `TELEFONE`) são mascarados por `pii.mascarar` antes de qualquer chamada externa no `Gateway` (`externo: true`), na ingestão de CSV (`mascarar_descricao`) e na entrada do grafo multiagente (`OrquestradorAgent`). Textos de OCR são isolados de *prompt injection*, logs JSONL do `Gateway` nunca gravam o texto das mensagens, e o usuário pode apagar 100% de seus dados em um comando (`DELETE /eu/dados`). | `RNF01`, `RNF05` |
+| **3** | ***Privacy by Design* e Soberania de Dados (LGPD)** | Dados pessoais (`EMAIL`, `CNPJ`, `CPF`, `CARTAO`, `TELEFONE`) são mascarados por `pii.mascarar` antes de qualquer chamada externa no `Gateway` (`externo: true`), na ingestão de extratos (`pandora_ingestion.mascara`) e na entrada do grafo multiagente (`OrquestradorAgent`). Textos de OCR são isolados de *prompt injection*, logs JSONL do `Gateway` nunca gravam o texto das mensagens, e o usuário pode apagar 100% de seus dados em um comando (`DELETE /eu/dados`). | `RNF01`, `RNF05` |
 | **4** | **Rastreabilidade Normativa ou Abstenção Segura** | Toda afirmação sobre leis, prazos ou direitos exige recuperação híbrida (`BAAI/bge-m3` + `BM25` + `bge-reranker-v2-m3`) sobre o corpus oficial de 33 fontes ([`services/rag/corpus.lock`](../services/rag/corpus.lock)). Se a nota do melhor trecho no reranker for inferior a **`0,02`**, o portão de abstenção bloqueia a chamada ao LLM. | `RNF04`, `RF08` |
 | **5** | **Prioridade Absoluta ao Acolhimento em Crise e Trava CVM** | Ao detectar marcadores de sofrimento psíquico agudo (`dominio/crise.py` na API ou `ComplianceAgent` no grafo), o sistema interrompe qualquer cobrança ou meta financeira e aciona o **Protocolo de Crise** (`CVV 188`, CAPS AD, Jogadores Anônimos). Pedidos de indicação de ativos específicos são convertidos em **Recusa Educativa** (Res. CVM 19 e 20/2021). | `RF05`, `RNF02` |
 
@@ -55,12 +55,14 @@ flowchart TB
 
     subgraph Camada2["Camada 2 · Aplicação & Domínio (Backend API Hexagonal)"]
         API["API Hexagonal FastAPI (apps/api :8000)<br/>Domínio · Portas · Aplicação · Adaptadores<br/>Contrato: openapi.json <-> esquema.d.ts"]
-        ING_PORT["Porta LeitorExtrato<br/>(csv_provisorio.py · Máscara PII)"]
+        ING_PORT["Portas LeitorExtrato e LeitorOcr<br/>(pandora_ingestion · OCR local · Máscara PII)"]
+        OF_PORT["Porta BancoAberto<br/>(Pluggy · ambiente de testes · só leitura)"]
         API --> ING_PORT
+        API --> OF_PORT
     end
 
     subgraph Camada3["Camada 3 · Conhecimento & Recuperação Normativa (services/rag :8010)"]
-        RAG_SVC["Serviço HTTP RAG (pandora_rag.servico :8010)<br/>GET /saude · POST /responder"]
+        RAG_SVC["Serviço HTTP RAG (pandora_rag.servico :8010)<br/>GET /saude · POST /responder · POST /ocr/extrato"]
         RET["Motor RAG Híbrido (rag-v0.1.0)<br/>BAAI/bge-m3 + BM25 (k1=1.5, b=0.75) + RRF (k=60)<br/>+ bge-reranker-v2-m3 + Portão (score_rerank >= 0,02)"]
         GW["LLM Gateway (pandora_rag.generate)<br/>pii.mascarar (externo) · Orçamento US$ 30 · Citações [n]"]
         RAG_SVC --> RET
@@ -78,15 +80,17 @@ flowchart TB
     end
 
     subgraph Camada6["Camada 6 · Infraestrutura, Persistência Dual & Fontes Externas"]
-        DB_APP[("PostgreSQL 17 + pgvector (:5434)<br/>Banco Transacional (pandora)<br/>Contas · Sessões · Consentimentos · Extratos · Transações")]
+        DB_APP[("PostgreSQL 17 + pgvector (:5434)<br/>Banco Transacional (pandora)<br/>Contas · Sessões · Consentimentos · Extratos · Transações · Conexões")]
         DB_RAG[("PostgreSQL 17 + pgvector (:5433)<br/>Banco Vetorial Normativo (pandora_rag)<br/>33 Fontes Oficiais (corpus.lock SHA-256) · HNSW 1024d")]
         OLLAMA["Daemon Ollama no Host (:11434)<br/>qwen2.5:14b (RAG) · qwen2.5:7b (Tool Calling Agentes)"]
         EXT_BCB["Banco Central do Brasil (API SGS)<br/>Séries 22022, 25463, 25467, 25477, 432, 12, 433"]
+        EXT_PLUGGY["Pluggy (Open Finance, sandbox)<br/>api.pluggy.ai"]
         EXT_GOV["Fontes Normativas & Reguladores<br/>Planalto (Leis 14.181, 14.690, 14.790) · BCB (Res. 147 MED) · CVM · SPA/MF"]
     end
 
     WEB <-->|"HTTP JSON / RFC 9457"| API
     API <-->|"psycopg3 (:5434)"| DB_APP
+    OF_PORT <-->|"HTTPS (chave só no servidor)"| EXT_PLUGGY
     API <-->|"AssistenteElpis (AssistenteHttp)<br/>POST /responder (host.docker.internal:8010)"| RAG_SVC
     API -.->|"Porta ClassificadorTransacoes"| ML_CLS
     RAG_SVC -.->|"Evolução do endpoint cognitivo"| GRAPH
@@ -143,13 +147,13 @@ Localizada em `apps/api/` (`pandora_api`, disponível em `origin/main` e `origin
 ```mermaid
 flowchart LR
     subgraph AdaptadoresPrimarios["Adaptadores Primários (Driving / Entrada)"]
-        HTTP["FastAPI HTTP (adaptadores/http/)<br/>rotas/: sistema, conta, privacidade,<br/>raio_x, chat, trilha, contrato<br/>esquemas.py (OpenAPI) · problemas.py (RFC 9457)"]
+        HTTP["FastAPI HTTP (adaptadores/http/)<br/>rotas/: sistema, conta, privacidade,<br/>raio_x, open_finance, chat, trilha, contrato<br/>esquemas.py (OpenAPI) · problemas.py (RFC 9457)"]
     end
 
     subgraph NucleoHexagonal["Núcleo Hexagonal (100% Puro — Zero FastAPI / Pydantic / Banco)"]
-        APP["Camada de Aplicação (aplicacao/)<br/>Casos de Uso: contas.py, consentimentos.py,<br/>privacidade.py, raio_x.py, chat.py, trilha.py"]
-        DOM["Camada de Domínio (dominio/)<br/>Entidades & Regras Puras: usuario.py, consentimento.py,<br/>extrato.py, transacao.py, raio_x.py, citacao.py,<br/>trilha.py, crise.py, erros.py"]
-        PORT["Portas / Interfaces (portas/)<br/>Protocolos: repositorios.py, servicos.py,<br/>ingestao.py (LeitorExtrato, ClassificadorTransacoes),<br/>assistente.py (AssistenteElpis), trilha.py (RepositorioTrilha)"]
+        APP["Camada de Aplicação (aplicacao/)<br/>Casos de Uso: contas.py, consentimentos.py,<br/>privacidade.py, raio_x.py, importacao.py,<br/>open_finance.py, chat.py, trilha.py"]
+        DOM["Camada de Domínio (dominio/)<br/>Entidades & Regras Puras: usuario.py, consentimento.py,<br/>extrato.py, transacao.py, open_finance.py,<br/>raio_x.py, citacao.py,<br/>trilha.py, crise.py, erros.py"]
+        PORT["Portas / Interfaces (portas/)<br/>Protocolos: repositorios.py, servicos.py,<br/>ingestao.py (LeitorExtrato, LeitorOcr, ClassificadorTransacoes),<br/>open_finance.py (BancoAberto),<br/>assistente.py (AssistenteElpis), trilha.py (RepositorioTrilha)"]
 
         APP --> DOM
         APP --> PORT
@@ -158,14 +162,16 @@ flowchart LR
 
     subgraph AdaptadoresSecundarios["Adaptadores Secundários (Driven / Saída)"]
         PG["Persistência (adaptadores/persistencia/)<br/>postgres.py (psycopg3 :5434)<br/>memoria.py (Testes Unitários Rápidos)"]
-        ING["Ingestão & ML (adaptadores/ingestao/)<br/>csv_provisorio.py (UTF-8/Latin-1 + Máscara PII)<br/>classificador_provisorio.py -> LightGBM (#68)"]
+        ING["Ingestão & ML (adaptadores/ingestao/)<br/>leitor.py (OFX, CSV, PDF) · ocr_http.py (:8010)<br/>classificador.py (LightGBM)"]
         RAG_ADP["Adaptador Cognitivo & Trilha<br/>adaptadores/rag/http.py (AssistenteHttp -> POST /responder :8010)<br/>adaptadores/dados/trilha_json.py (TrilhaEmArquivo)"]
+        OF_ADP["Open Finance (adaptadores/open_finance/)<br/>pluggy.py (PluggyHttp)"]
         SEC["Segurança (adaptadores/seguranca/)<br/>scrypt.py (Hash de Senha & Token SHA-256)"]
     end
 
     HTTP --> APP
     PG -.->|"implementa"| PORT
     ING -.->|"implementa"| PORT
+    OF_ADP -.->|"implementa"| PORT
     RAG_ADP -.->|"implementa"| PORT
     SEC -.->|"implementa"| PORT
 ```
@@ -176,7 +182,7 @@ flowchart LR
 2. **Dinheiro em Centavos Inteiros e Posse Canônica do Estado (`RNF03`):** valores monetários trafegam e são armazenados exclusivamente como inteiros em centavos (`valor_centavos: int`). O uso de `float` para dinheiro é proibido em todo o domínio. Taxas anuais (`cet_anual`) são serializadas como `string` decimal. A API Hexagonal (`apps/api` + Postgres `:5434`) é a **dona canônica do estado transacional persistido** das contas de usuário; o serviço cognitivo (`:8010`) nunca acessa o banco `:5434` diretamente.
 3. **Bloco `"Calculado"` Auditável (`esquemas.py`):** todo resultado oriundo do motor determinístico (como o resumo mensal do Raio-X, o Mínimo Existencial e a folga orçamentária) inclui um objeto `calculo` contendo `fonte` (identificação do motor/regra) e `entradas` (dicionário de insumos utilizados); o frontend só exibe o `SeloCalculado` quando esse bloco está presente.
 4. **Padronização de Erros (`RFC 9457`):** todas as falhas retornam `Content-Type: application/problem+json` com `type` estruturado (`urn:pandora:erro:<codigo>`). Rotas cujo motor ainda pertence a issues futuras (`/dividas`, `/score`, `/plano`, `/previsao`) validam autenticação e payload e retornam `501 Not Implemented` explícito, jamais inventando dados falsos.
-5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`, removendo conta, sessões, consentimentos, extratos e transações no banco `:5434`. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
+5. **Exclusão Total sob Demanda (`DELETE /eu/dados` — `RNF01`):** o caso de uso `Privacidade` (`aplicacao/privacidade.py`) itera sobre todos os repositórios com dados pessoais registrados no contêiner de injeção de dependência (`conteiner.py`) e executa `apagar_do_usuario`: primeiro encerra as conexões na Pluggy (se ela não responder, nada é apagado e a pessoa tenta de novo) e depois remove transações, extratos, sessões, consentimentos e conta no banco `:5434`. Como o serviço `:8010` é *stateless* e o `Gateway` omite o campo `texto` de seus logs JSONL (`gateway.py`), nenhuma conversa pessoal fica retida no runtime cognitivo.
 6. **Interceptação Determinística de Crise no Chat (`dominio/crise.py` — `RF05`):** antes mesmo de encaminhar a pergunta ao serviço RAG (`:8010`), `aplicacao/chat.py` avalia sinais de crise aguda. Se detectados, retorna imediatamente a mensagem fixa de acolhimento com `crise=True` e contatos oficiais (`CVV 188`), sem invocar o modelo gerativo.
 
 ### 4.3. Mapa de Endpoints HTTP (`apps/api`)
@@ -186,7 +192,8 @@ flowchart LR
 | **Sistema** | `GET /saude` | Verificação de liveness da API | Operacional |
 | **Autenticação & Conta** | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | `HasherSenha` (`scrypt`) + `RepositorioUsuarios` / `RepositorioSessoes` (token opaco com hash no Postgres `:5434`) | Operacional |
 | **Privacidade (LGPD)** | `POST /consentimentos`, `GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | `RepositorioConsentimentos` + expurgo cascata em todos os repositórios (`RNF01`) | Operacional |
-| **Raio-X Financeiro** | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x?mes=YYYY-MM` | `LeitorExtrato` (`csv_provisorio.py` com `mascarar_descricao`) + `ClassificadorTransacoes` (`classificador_provisorio.py`) + cálculo determinístico de Renda, Gastos, Mínimo Existencial e Folga + reclassificação em 1 toque (`RF01`, `RF02`, `RF10`) | Operacional (CSV pronto; adaptadores definitivos OFX/PDF e LightGBM plugáveis via portas) |
+| **Raio-X Financeiro** | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x?mes=YYYY-MM` | `LeitorExtrato` (`pandora_ingestion`: OFX, CSV e PDF) + `LeitorOcr` (PDF escaneado, em segundo plano) + `ClassificadorTransacoes` (LightGBM de `services/ml`) + cálculo determinístico de Renda, Gastos, Mínimo Existencial e Folga + reclassificação em 1 toque (`RF01`, `RF02`, `RF10`) | Operacional |
+| **Open Finance** | `POST /open-finance/token`, `POST /open-finance/conexoes`, `GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Porta `BancoAberto` (`PluggyHttp`): chave de conexão de 30 min, conferência do dono do item, importação dos últimos 12 meses em segundo plano com identificador estável, mesma classificação e máscara do upload (`RF01`) | API pronta; tela de conexão pendente |
 | **Elpis (Chat RAG)** | `POST /chat` | Detector `dominio/crise.py` + porta `AssistenteElpis` (`AssistenteHttp` com `httpx.Timeout(60.0, connect=3.0)`) → `POST /responder` em `PANDORA_RAG_URL` (`http://host.docker.internal:8010` no Docker ou `http://localhost:8010` no host) (`RF05`, `RF08`) | Operacional |
 | **Trilha Educativa** | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | Porta `RepositorioTrilha` (`TrilhaEmArquivo` lendo `dados/trilha.v1.json` pré-triado) + `AssistenteElpis` ao vivo para explicar *"Por quê?"* com fontes oficiais | Operacional |
 | **Dívidas, Plano e Previsão** | `GET /dividas`, `GET /score`, `POST /plano`, `GET /previsao` | Contrato OpenAPI publicado e validado (`501` apontando para integração com os motores de dívidas e séries temporais) | Contrato pronto |
@@ -298,35 +305,30 @@ flowchart TD
 
 ## 7. Camada 5 · Aprendizado de Máquina Clássico e Motores Determinísticos (`services/ml`)
 
-Conforme documentado em `docs/ml/modelos-auxiliares.md` (em `origin/develop`) e implementado em `services/ml/` (nas branches `origin/dev/mariana` e `origin/dev/rayssa`), o PANDORA segue a regra **"modelo clássico antes de LLM"** para tarefas tabulares e transacionais de alta frequência:
+Conforme documentado em `docs/ml/modelos-auxiliares.md`, o PANDORA segue a regra **"modelo clássico antes de LLM"** para tarefas tabulares e transacionais de alta frequência. O código está no pacote `pandora_ml` ([`services/ml`](../services/ml/README.md)):
 
 ```mermaid
 flowchart LR
     subgraph DadosSinteticos["1. Base Sintética Auditável (#51)"]
-        GEN["services/ml/sintetico/<br/>gerar_transacoes_sinteticas.py<br/>(SEED=42 · 10 Personas · 12 Meses)"] --> CSV["docs/evidencias/datasets/<br/>amostra_transacoes_sinteticas_personas.csv<br/>& transacoes_sinteticas_expandidas.csv"]
+        GEN["services/ml/sintetico/<br/>gerar_dataset.py<br/>(SEED=42 · 10 Personas · 12 Meses)"] --> CSV["saida/transacoes.csv<br/>(gerado no build)"]
     end
 
-    subgraph ModelosClassicos["2. Modelos Implementados em origin/dev/mariana (services/ml)"]
-        CSV --> CLS["services/ml/classificador/treinar_lightgbm.py<br/>TfidfVectorizer (ngram 1..2, max_features=1000)<br/>+ OneHot(MCC, Payment) + LGBMClassifier<br/>-> models/lightgbm_classifier.joblib"]
-        CSV --> BET["services/ml/apostas/detector.py<br/>Regra MCC 7995 + Lista Oficial SPA/MF<br/>(data/operadoras/operadoras_spa.csv)<br/>+ RapidFuzz (fuzz.ratio)"]
+    subgraph ModelosClassicos["2. Modelos (pandora_ml)"]
+        CSV --> CLS["classificador/treino.py<br/>TF-IDF (palavras e caracteres) + One-Hot (MCC, pagamento)<br/>+ LightGBM (categoria e essencialidade)"]
+        BET["apostas/detector.py<br/>MCC 7995 + Lista SPA/MF + RapidFuzz"]
     end
 
-    subgraph Integracao["3. Consumo via Portas da API e Agentes"]
-        CLS -->|"Categoria + is_essential"| PORT_API["Porta ClassificadorTransacoes<br/>(apps/api · Raio-X RF02/RF10)"]
-        BET -->|"eh_aposta + Evidências Explicáveis"| GUARD["Guardião de Apostas & CoachAgent<br/>(Perda Líquida Real RF04)"]
+    subgraph Integracao["3. Consumo"]
+        CLS -->|"Categoria + essencial"| PORT_API["Porta ClassificadorTransacoes<br/>(apps/api · Raio-X RF02/RF10)"]
+        BET -->|"eh_aposta + evidências"| GUARD["Guardião de Apostas<br/>(Perda Líquida RF04)"]
     end
 ```
 
 ### 7.1. Estado Real Implementado vs. Evoluções Planejadas em `services/ml`
 
-1. **Gerador de Dados Sintéticos das 10 Personas (`services/ml/sintetico/` em `origin/dev/rayssa` e `origin/dev/mariana`):** gera séries transacionais realistas de 12 meses com semente fixa (`SEED = 42`) reproduzindo os padrões comportamentais das 10 personas ([`docs/personas/README.md`](personas/README.md)), sem tocar em nenhum dado bancário real de pessoas físicas (`RNF01`).
-2. **Classificador Supervisionado de Transações (`services/ml/classificador/` em `origin/dev/mariana` — `RF02`):**
-   - **Implementado hoje (`treinar_lightgbm.py` + `baseline.py`):** pipeline `ColumnTransformer` combinando `TfidfVectorizer(max_features=1000, ngram_range=(1, 2))` sobre `description_masked`, `OneHotEncoder(handle_unknown="ignore")` sobre `mcc` e `payment_method`, e features numéricas (`amount`, `is_essential`) em um `LGBMClassifier(n_estimators=200, learning_rate=0.05, random_state=42)`, serializado em `models/lightgbm_classifier.joblib`;
-   - Classifica nas 10 categorias de `config.py` (`RENDA`, `MORADIA`, `ALIMENTACAO`, `SAUDE`, `TRANSPORTE`, `DIVIDA_JUROS`, `APOSTAS_BETS`, `FRAUDE_SUSPEITA`, `COMPRAS_IMPULSO`, `INVESTIMENTO`), definindo `CATEGORIAS_MINIMO_EXISTENCIAL = {"MORADIA", "ALIMENTACAO", "SAUDE"}` (na API `apps/api`, `UTILIDADES` e `EDUCACAO` também compõem as despesas essenciais, e a separação de insumos MEI da persona Mariana é apoiada pelo botão de reclassificação em 1 toque `PATCH /transacoes/{id}/categoria` — `RF10`);
-   - **Próximo passo previsto no guia (`docs/ml/modelos-auxiliares.md`):** experimentar *char n-grams* (`analyzer="char_wb"`) e calibração de probabilidade (`CalibratedClassifierCV`) ao plugar o adaptador definitivo na porta `ClassificadorTransacoes` da API (#68/#83).
-3. **Detector Híbrido de Apostas Online (`services/ml/apostas/detector.py` em `origin/dev/mariana` — `RF04`):**
-   - Opera sobre a lista oficial da Secretaria de Prêmios e Apostas do Ministério da Fazenda (`data/operadoras/operadoras_spa.csv`);
-   - Combina 4 regras determinísticas e difusas com retorno estruturado de evidências: (1) código `MCC 7995`, (2) batimento exato de CNPJ normalizado, (3) correspondência exata ou aproximada (`RapidFuzz` `fuzz.ratio`) contra nome empresarial e marca da operadora, e (4) verificação de domínio autorizado (`.bet.br`), sinalizando operadoras **não autorizadas**.
+1. **Gerador de Dados Sintéticos das 10 Personas (`services/ml/sintetico/`):** séries transacionais de 12 meses com semente fixa (`SEED = 42`) reproduzindo os padrões das 10 personas ([`docs/personas/README.md`](personas/README.md)), sem nenhum dado bancário real (`RNF01`).
+2. **Classificador de Transações (`RF02`):** treinado no build da imagem da API, com 15 categorias (9 de consumo e 6 de contexto) e um segundo modelo para o Mínimo Existencial. A API entrega a ele a descrição original em memória e guarda só a mascarada. Aposta e fraude só são marcadas pelo modelo sozinho quando o texto é conhecido e a confiança é alta. Métricas e limites (dados sintéticos; fraco fora do vocabulário do gerador) em [`services/ml/README.md`](../services/ml/README.md).
+3. **Detector de Apostas (`RF04`):** MCC 7995, CNPJ, nome ou marca (`RapidFuzz`) e domínio, com a lista da Secretaria de Prêmios e Apostas (`apostas/dados/operadoras_spa.csv`). Ainda não é chamado pela API.
 4. **Modelos de Grau 2 (`Isolation Forest` para anomalias `RF11` e `Prophet / ETS` para previsão de caixa `RF13`):** especificados arquiteturalmente em `docs/ml/modelos-auxiliares.md` e nos contratos `GET /score` e `GET /previsao` da API (`501 Not Implemented` em `origin/develop`), aguardando implementação nas issues `#78` e `#84`.
 
 ---
@@ -341,8 +343,8 @@ Em homologação, um comando sobe tudo e confere as ligações: `scripts/homolog
 |---|---|---|---|---|---|
 | **App Web (PWA)** | `:3000` | Docker ou Host | Next.js 16 + React 19 (`apps/web`) | `docker compose up -d web` ou `npm run dev` | Interface do usuário, fluxo de crise e consumo tipado da API |
 | **API Backend Hexagonal** | `:8000` | Docker ou Host | FastAPI + Python 3.12 (`apps/api`) | `docker compose up api` ou `uv run uvicorn pandora_api.principal:app --port 8000` | Regras de domínio, autenticação, consentimentos LGPD, Raio-X e cliente `AssistenteHttp` para o RAG |
-| **Serviço Cognitivo RAG & Agentes** | `:8010` | Host (MPS / GPU) | Python 3.12 + `sentence-transformers` + `LangGraph` (`services/rag`) | `cd services/rag && uv run pandora-rag servir` | Carrega `BAAI/bge-m3` e `bge-reranker-v2-m3` na GPU/MPS e expõe `GET /saude` e `POST /responder` |
-| **Banco Transacional da Aplicação** | `:5434` (`-> 5432`) | Docker (`docker-compose.yml` raiz) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora`) | `docker compose up -d db` | Armazena usuários, sessões, consentimentos, extratos e transações (isolado para `DELETE /eu/dados`) |
+| **Serviço Cognitivo RAG & Agentes** | `:8010` | Host (MPS / GPU) | Python 3.12 + `sentence-transformers` + `LangGraph` (`services/rag`) | `cd services/rag && uv run pandora-rag servir` | Carrega `BAAI/bge-m3` e `bge-reranker-v2-m3` na GPU/MPS e expõe `GET /saude`, `POST /responder` e `POST /ocr/extrato` |
+| **Banco Transacional da Aplicação** | `:5434` (`-> 5432`) | Docker (`docker-compose.yml` raiz) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora`) | `docker compose up -d db` | Armazena usuários, sessões, consentimentos, extratos, transações e conexões do Open Finance (isolado para `DELETE /eu/dados`) |
 | **Banco Vetorial do RAG** | `:5433` (`-> 5432`) | Docker ([`services/rag/docker-compose.yml`](../services/rag/docker-compose.yml)) | `pgvector/pgvector:0.8.1-pg17` (DB: `pandora_rag`) | `docker compose up -d db-rag` | Armazena os chunks das 33 fontes oficiais e o índice vetorial HNSW de 1024 dimensões |
 | **Servidor de Inferência LLM** | `:11434` | Host (Daemon Nativo) | `Ollama` (`qwen2.5:14b` e `qwen2.5:7b`) | `ollama serve` | Executa geração de respostas com citação (`14b`) e *Tool Calling* dos 7 agentes (`7b`) com custo zero |
 
@@ -361,7 +363,7 @@ A tabela abaixo confronta cada Requisito Não Funcional definido em [`docs/escop
 
 | ID | Grau | Categoria | Meta / Limite Técnico | Implementação Arquitetural Concreta | Estado Atual / Medição Real | Verificação Automatizada |
 |---|---|---|---|---|---|---|
-| **RNF01** | 🔴 Grau 1 | **Privacidade (LGPD)** | **0,0% de vazamento de PII** em logs e chamadas externas | `pii.mascarar()` (`EMAIL`, `CNPJ`, `CPF`, `CARTAO`, `TELEFONE`) no `Gateway` (`externo: true`) e na borda do `OrquestradorAgent`; `mascarar_descricao()` na ingestão CSV (nota: nomes próprios ainda não são mascarados em CSV); logs JSONL do `Gateway` não gravam `texto`; `DELETE /eu/dados` apaga tudo no banco `:5434`. | **Atendido** para chamadas externas e banco `:5434` (`0%` vazamento nos testes; mascaramento de nomes livres em CSV mapeado como melhoria). | `services/rag/tests/test_geracao.py`, `apps/api/tests/test_contas.py` e `test_agents_specialists.py` |
+| **RNF01** | 🔴 Grau 1 | **Privacidade (LGPD)** | **0,0% de vazamento de PII** em logs e chamadas externas | `pii.mascarar()` (`EMAIL`, `CNPJ`, `CPF`, `CARTAO`, `TELEFONE`) no `Gateway` (`externo: true`) e na borda do `OrquestradorAgent`; `pandora_ingestion.mascara` na ingestão (o texto original vive só em memória, para o classificador local); logs JSONL do `Gateway` não gravam `texto`; `DELETE /eu/dados` apaga tudo no banco `:5434`. | **Atendido** para chamadas externas e banco `:5434` (`0%` vazamento nos testes; nome solto no meio da descrição ainda pode passar). | `services/rag/tests/test_geracao.py`, `apps/api/tests/test_contas.py` e `test_agents_specialists.py` |
 | **RNF02** | 🔴 Grau 1 | **Compliance CVM** | **Bloqueio $\ge 95,0\%$** contra recomendação de ativos (Res. CVM 19/20) | Sistema 100% *read-only*; detector de recomendação vedada no `ComplianceAgent` com loop de revisão que converte palpites financeiros em **Recusa Educativa CVM** (explicando liquidez, FGC e indexadores Selic/CDI/IPCA). | **Atendido** no grafo multiagente (`100%` de bloqueio na suíte de testes adversariais CVM). | `test_agents_graph.py` (`GatewayVioladorCVM`) e `test_agents_specialists.py` |
 | **RNF03** | 🔴 Grau 1 | **Determinismo Matemático** | **Erro numérico = $0,00\%$** em cálculos financeiros | Dinheiro representado em centavos inteiros (`valor_centavos: int`) na API; cálculos de Raio-X, Mínimo Existencial, Avalanche, Bola de Neve, perda líquida em *bets* e Módulo 10 FEBRABAN executados em funções Python puras (`dominio/raio_x.py` e `agents/tools.py`). | **Atendido** (`0,00%` de erro aritmético nas funções determinísticas; no RAG generativo puro sem `@tool`, o acerto de número citado em texto foi `0,70` no `golden.v1`). | `apps/api/tests/test_raio_x.py` e `test_agents_tools.py` |
 | **RNF04** | 🔴 Grau 1 | **Fidelidade e Anti-Alucinação RAG** | **Faithfulness $\ge 0,90$**, **100% citação** e **$\ge 90\%$ abstenção** | Corpus de 33 fontes travado em `corpus.lock` (SHA-256); busca híbrida `BAAI/bge-m3` + `BM25` + `RRF` + `bge-reranker-v2-m3`; portão `score_rerank < 0,02` (`limiar.json`); auditoria de `[n]` no `ComplianceAgent`. | **Parcial no baseline `rag-v0.1.0` (`golden.v1`):** Citação = **`96,0%`** (meta `100%`), Abstenção = **`70%`** (meta $\ge 90\%$), `Faithfulness` (Ragas) ainda não medida (exige juiz externo). No grafo multiagente, o `ComplianceAgent` força `100%` de citação/abstenção *fail-closed*. | `services/rag/tests/test_busca.py`, `test_corpus.py`, `evals/llm_run.py`, `test_agents_graph.py` |
@@ -396,7 +398,7 @@ PANDORA/
 │   │       ├── generate/              # Máscara de PII (LGPD), LLM Gateway e geração com citação [n]
 │   │       ├── servico/               # [origin/main, origin/develop] Servidor HTTP FastAPI do RAG (POST /responder :8010)
 │   │       └── agents/                # [entrega/prototipo-multiagente-quarto-desafio] Grafo LangGraph (7 agentes + @tool)
-│   └── ml/                            # [origin/dev/mariana, origin/dev/rayssa] Modelos Clássicos de ML
+│   └── ml/                            # Modelos clássicos de ML (pacote pandora_ml)
 │       ├── sintetico/                 # Gerador determinístico de transações (SEED=42, 10 personas)
 │       ├── classificador/             # Pipeline TF-IDF + LightGBM (RF02 - Mínimo Existencial)
 │       └── apostas/                   # Detector híbrido MCC 7995 + Lista SPA/MF + RapidFuzz (RF04)
@@ -421,6 +423,6 @@ PANDORA/
 | **Escopo Científico, Personas e Evidências** | `main` / `analise_arquitetura_geral` | **Concluído** ([`docs/escopo/README.md`](escopo/README.md), [`docs/personas/README.md`](personas/README.md), [`docs/evidencias/README.md`](evidencias/README.md)) | Mantido sincronizado em todas as branches |
 | **Design System Responsivo v3** | `origin/main` / `origin/develop` | **Concluído** ([`frontend/design-system/README.md`](../frontend/design-system/README.md)) | Consumido como `@pandora/design-system` pelo `apps/web` |
 | **Motor RAG Híbrido (`rag-v0.1.0`), Ablação e Portão** | `analise_arquitetura_geral` / `origin/develop` | **Concluído** ([`docs/rag/README.md`](rag/README.md), 24 runs em [`evals/runs/`](../evals/runs/)) | Servido via `pandora-rag servir` (`POST /responder` na porta `:8010`) |
-| **App Web PWA (`apps/web`) + API Hexagonal (`apps/api`)** | `origin/main` / `origin/develop` | **Operacional** (Auth, Consentimentos, Exclusão LGPD, Raio-X CSV, Trilha e Chat Elpis integrados) | Substituir adaptadores provisórios de ingestão/classificação pelos modelos finais |
+| **App Web PWA (`apps/web`) + API Hexagonal (`apps/api`)** | `origin/main` / `origin/develop` | **Operacional** (Auth, Consentimentos, Exclusão LGPD, Raio-X de OFX/CSV/PDF, Trilha e Chat Elpis integrados) | Dívidas, score, plano e previsão |
 | **Protótipo Multiagente (`LangGraph` + 7 Agentes + `@tool`)** | `entrega/prototipo-multiagente-quarto-desafio` | **Concluído e validado** (`StateGraph`, Tool Calling nativo em `qwen2.5:7b` e ADRs `0001`/`0002`) | Fazer merge de `pandora_rag.agents` em `develop` e plugar no serviço `:8010` (`POST /responder`) |
-| **Modelos Auxiliares de ML (`LightGBM` + Detector `SPA/MF`)** | `origin/dev/mariana` / `origin/dev/rayssa` | **Treinados e testados** (`lightgbm_classifier.joblib`, detector `apostas/detector.py` e dataset expandido) | Implementar a porta `ClassificadorTransacoes` em `apps/api` chamando o modelo LightGBM |
+| **Modelos Auxiliares de ML (`LightGBM` + Detector `SPA/MF`)** | `develop` | **Classificador servido pela API**; detector testado | Ligar o detector de apostas à API |

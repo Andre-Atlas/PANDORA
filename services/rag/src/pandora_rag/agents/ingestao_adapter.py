@@ -7,7 +7,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 import httpx
@@ -50,7 +50,9 @@ _RE_FRAUDE = re.compile(r"\b(?:falsa central|golpe|fraude|suspeita)\b", re.IGNOR
 SYSTEM_EXTRATOR_EXTRATO_VLM = (
     "Você é um extrator documental financeiro em quarentena (sem ferramentas).\n"
     "Extraia APENAS os lançamentos visíveis na tabela deste extrato ou fatura bancária.\n"
-    "NUNCA invente datas, valores ou descrições. Copie os números exatos em reais (ex: '1.250,00').\n"
+    "NUNCA invente datas, valores ou descrições. Copie os números exatos em reais (ex: '1.250,00'), "
+    "com o sinal '-' quando estiver impresso.\n"
+    "Em `natureza`, use 'C' para dinheiro que entra (crédito, salário, depósito, recebimento) e 'D' para o que sai.\n"
     "Mapeie 'SALDO ANTERIOR' ou 'SALDO INICIAL' para `saldo_inicial_brl` e "
     "'SALDO FINAL', 'SALDO ATUAL' ou 'TOTAL DA FATURA' para `saldo_final_ou_total_brl` sempre que impressos (ex: '1.000,00', '300,00')."
 )
@@ -129,35 +131,41 @@ def converter_para_transacoes_persona(
     return convertidas
 
 
-def extrair_extrato_vlm_ollama(
-    pdf_bytes: bytes,
-    modelo_vlm: str = "qwen2.5vl:7b",
-    ollama_url: str = OLLAMA_URL,
-) -> ExtratoDocumentalVLM:
-    """Estágio 2: renderiza páginas do PDF via PyMuPDF e extrai tabela via VLM em quarentena."""
-    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    imagens_b64: list[str] = []
-    try:
-        for pag in list(doc)[:3]:
+def _paginas_em_jpeg(pdf_bytes: bytes, maximo: int, lado: int) -> tuple[list[str], int]:
+    """Renderiza as primeiras páginas em JPEG (base64). Devolve também o total de páginas do arquivo."""
+    imagens: list[str] = []
+    with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
+        total = doc.page_count
+        for pag in list(doc)[:maximo]:
             pix = pag.get_pixmap(dpi=150)
             with Image.open(io.BytesIO(pix.tobytes("png"))) as im:
-                im.thumbnail((768, 768), Image.Resampling.LANCZOS)
+                im.thumbnail((lado, lado), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
                 im.convert("RGB").save(buf, format="JPEG", quality=85)
-                imagens_b64.append(base64.b64encode(buf.getvalue()).decode("ascii"))
-    finally:
-        doc.close()
+                imagens.append(base64.b64encode(buf.getvalue()).decode("ascii"))
+    return imagens, total
 
-    if not imagens_b64:
-        return ExtratoDocumentalVLM()
 
+def _extrair_das_imagens(
+    imagens_b64: list[str],
+    modelo_vlm: str,
+    ollama_url: str,
+    num_ctx: int,
+    num_predict: int,
+    timeout: float,
+    exigir_todos_os_campos: bool = False,
+) -> ExtratoDocumentalVLM:
+    esquema = ExtratoDocumentalVLM.model_json_schema()
+    if exigir_todos_os_campos:  # campo opcional o modelo costuma pular, mesmo estando impresso
+        for objeto in (esquema, *esquema.get("$defs", {}).values()):
+            objeto["required"] = list(objeto.get("properties", {}))
     resp = httpx.post(
         f"{ollama_url}/api/chat",
         json={
             "model": modelo_vlm,
             "stream": False,
             "keep_alive": "30m",
-            "format": ExtratoDocumentalVLM.model_json_schema(),
+            "format": esquema,
             "messages": [
                 {"role": "system", "content": SYSTEM_EXTRATOR_EXTRATO_VLM},
                 {
@@ -166,13 +174,85 @@ def extrair_extrato_vlm_ollama(
                     "images": imagens_b64,
                 },
             ],
-            "options": {"temperature": 0, "num_ctx": 2048, "num_predict": 512},
+            "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": num_predict},
         },
-        timeout=90.0,
+        timeout=timeout,
     )
     resp.raise_for_status()
     conteudo = resp.json()["message"]["content"]
     return ExtratoDocumentalVLM.model_validate(json.loads(conteudo))
+
+
+def extrair_extrato_vlm_ollama(
+    pdf_bytes: bytes,
+    modelo_vlm: str = "qwen2.5vl:7b",
+    ollama_url: str = OLLAMA_URL,
+) -> ExtratoDocumentalVLM:
+    """Estágio 2: renderiza páginas do PDF via PyMuPDF e extrai tabela via VLM em quarentena."""
+    imagens, _ = _paginas_em_jpeg(pdf_bytes, maximo=3, lado=768)
+    if not imagens:
+        return ExtratoDocumentalVLM()
+    return _extrair_das_imagens(imagens, modelo_vlm, ollama_url, num_ctx=2048, num_predict=512, timeout=90.0)
+
+
+MAXIMO_PAGINAS_OCR = 10
+# Página inteira, uma por chamada: abaixo disso os dígitos de um extrato em A4 ficam ilegíveis.
+_LADO_OCR = 1400
+
+
+def extrair_pagina_ollama(
+    imagem_b64: str,
+    modelo_vlm: str = "qwen2.5vl:7b",
+    ollama_url: str = OLLAMA_URL,
+) -> ExtratoDocumentalVLM:
+    return _extrair_das_imagens(
+        [imagem_b64],
+        modelo_vlm,
+        ollama_url,
+        num_ctx=8192,
+        num_predict=3072,
+        timeout=300.0,
+        exigir_todos_os_campos=True,
+    )
+
+
+def ler_pdf_escaneado(
+    conteudo: bytes,
+    nomes: tuple[str, ...] = (),
+    extrair_pagina: Callable[[str], ExtratoDocumentalVLM] = extrair_pagina_ollama,
+) -> Leitura:
+    """PDF sem texto: o modelo visual em quarentena transcreve página a página e o código confere.
+
+    O que o modelo devolve é só dado: passa pelas mesmas conversões determinísticas (datas, centavos,
+    máscara de PII) e pela conferência de saldos. Levanta `ArquivoIlegivel` se nada se aproveita.
+    """
+    try:
+        imagens, total = _paginas_em_jpeg(conteudo, MAXIMO_PAGINAS_OCR, _LADO_OCR)
+    except Exception:  # o PyMuPDF levanta vários tipos
+        raise ArquivoIlegivel("Não foi possível abrir o PDF.") from None
+    paginas: list[ExtratoDocumentalVLM] = []
+    ilegiveis: list[int] = []
+    for numero, imagem in enumerate(imagens, start=1):
+        try:
+            paginas.append(extrair_pagina(imagem))
+        except ValueError:  # JSON cortado ou fora do esquema; falha de rede segue para quem chamou
+            ilegiveis.append(numero)
+    junto = ExtratoDocumentalVLM(
+        lancamentos=[item for p in paginas for item in p.lancamentos],
+        saldo_inicial_brl=next((p.saldo_inicial_brl for p in paginas if p.saldo_inicial_brl), None),
+        saldo_final_ou_total_brl=next(
+            (p.saldo_final_ou_total_brl for p in reversed(paginas) if p.saldo_final_ou_total_brl), None
+        ),
+        eh_fatura_cartao=any(p.eh_fatura_cartao for p in paginas),
+    )
+    if not junto.lancamentos:
+        raise ArquivoIlegivel("Nenhum lançamento legível na imagem.")
+    leitura = _converter_extrato_vlm_para_leitura(junto, nomes)
+    avisos = list(leitura.avisos)
+    avisos += [f"A página {n} não pôde ser lida." for n in ilegiveis]
+    if total > MAXIMO_PAGINAS_OCR:
+        avisos.append(f"Só as {MAXIMO_PAGINAS_OCR} primeiras páginas foram lidas, de {total}.")
+    return replace(leitura, avisos=tuple(avisos))
 
 
 def _completar_saldos_ancora_pdf(conteudo: bytes, extrato: ExtratoDocumentalVLM) -> ExtratoDocumentalVLM:
@@ -208,21 +288,28 @@ def _completar_saldos_ancora_pdf(conteudo: bytes, extrato: ExtratoDocumentalVLM)
     )
 
 
+def _negativo(valor_brl: str) -> bool:
+    try:
+        return centavos(valor_brl) < 0
+    except ValueError:
+        return False
+
+
 def _converter_extrato_vlm_para_leitura(
     extrato: ExtratoDocumentalVLM,
     nomes: tuple[str, ...] = (),
 ) -> Leitura:
     transacoes: list[Transacao] = []
     avisos: list[str] = []
+    # Num extrato que imprime o sinal nas saídas, valor sem sinal é entrada, diga o modelo o que disser.
+    com_sinal = any(_negativo(item.valor_brl) for item in extrato.lancamentos)
     for idx, item in enumerate(extrato.lancamentos, start=1):
         try:
             dt = data_do_texto(item.data)
             val = centavos(item.valor_brl)
             if extrato.eh_fatura_cartao:
                 val = abs(val) if item.natureza == "C" else -abs(val)
-            elif val < 0:
-                val = -abs(val)
-            else:
+            elif not com_sinal:
                 val = aplicar_natureza(val, item.natureza)
             desc = mascarar_extrato(item.descricao, nomes)
             if not desc:
@@ -235,6 +322,7 @@ def _converter_extrato_vlm_para_leitura(
                     valor_centavos=val,
                     forma_pagamento=forma,
                     descricao_mascarada=desc,
+                    descricao_original=item.descricao,
                     origem=Origem.PDF,
                     parcela=parcela_da_descricao(desc),
                 )

@@ -1,0 +1,150 @@
+"""Classifica e guarda lançamentos lidos de um arquivo ou do Open Finance, sem duplicar (RF01, RF02)."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
+
+from pandora_api.dominio.transacao import (
+    Categoria,
+    FormaPagamento,
+    OrigemCategoria,
+    Transacao,
+    TransacaoLida,
+    mes_local,
+)
+from pandora_api.portas.ingestao import Classificacao, ClassificadorTransacoes
+from pandora_api.portas.repositorios import RepositorioTransacoes
+
+PREFIXO_OPEN_FINANCE = "openfinance:"
+
+
+@dataclass(frozen=True)
+class Resultado:
+    novas: int
+    repetidas: int = 0
+    atualizadas: int = 0
+    parecidas_com_arquivo: int = 0
+    """Vieram do banco e batem em dia e valor com algo que a pessoa já tinha enviado em arquivo."""
+
+
+class Importador:
+    def __init__(self, transacoes: RepositorioTransacoes, classificador: ClassificadorTransacoes) -> None:
+        self._transacoes = transacoes
+        self._classificador = classificador
+
+    def de_arquivo(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
+        """Arquivo não tem identificador confiável: descarta o que já foi importado, contando repetições.
+
+        Dois cafés iguais no mesmo dia são duas transações. Se o mesmo extrato
+        vier de novo, as duas já existem e nenhuma entra outra vez.
+        """
+        ja_importadas = Counter(_chave(t) for t in self._dos_meses(usuario_id, lidas))
+        novas: list[TransacaoLida] = []
+        for lida in lidas:
+            chave = _chave(lida)
+            if ja_importadas[chave] > 0:
+                ja_importadas[chave] -= 1
+            else:
+                novas.append(lida)
+        self._guardar_novas(usuario_id, novas, [uuid4() for _ in novas])
+        return Resultado(len(novas), repetidas=len(lidas) - len(novas))
+
+    def do_open_finance(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
+        """O banco dá um identificador por lançamento: o que mudou é atualizado no lugar."""
+        por_id = {_id_estavel(usuario_id, lida): lida for lida in lidas}
+        existentes = {t.id: t for t in self._transacoes.por_ids(usuario_id, list(por_id))}
+        novas = {i: lida for i, lida in por_id.items() if i not in existentes}
+        mudadas = {i: lida for i, lida in por_id.items() if i in existentes and _mudou(existentes[i], lida)}
+
+        parecidas = self._parecidas_com_arquivo(usuario_id, list(novas.values()))
+        self._guardar_novas(usuario_id, list(novas.values()), list(novas))
+        classificacoes = self._classificador.classificar(list(mudadas.values()))
+        for (i, lida), classificacao in zip(mudadas.items(), classificacoes, strict=True):
+            self._transacoes.atualizar(usuario_id, _atualizada(existentes[i], lida, classificacao))
+        return Resultado(len(novas), atualizadas=len(mudadas), parecidas_com_arquivo=parecidas)
+
+    def esquecer_contas(self, usuario_id: UUID, prefixo: str) -> int:
+        return self._transacoes.remover_das_contas(usuario_id, prefixo)
+
+    def _guardar_novas(self, usuario_id: UUID, lidas: list[TransacaoLida], ids: list[UUID]) -> None:
+        classificacoes = self._classificador.classificar(lidas)
+        self._transacoes.adicionar(
+            usuario_id,
+            [_transacao(i, lida, c) for i, lida, c in zip(ids, lidas, classificacoes, strict=True)],
+        )
+
+    def _dos_meses(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> list[Transacao]:
+        meses = {mes_local(t.data_hora) for t in lidas}
+        return [t for mes in meses for t in self._transacoes.do_mes(usuario_id, mes)]
+
+    def _parecidas_com_arquivo(self, usuario_id: UUID, lidas: list[TransacaoLida]) -> int:
+        de_arquivo = Counter(
+            _dia_e_valor(t)
+            for t in self._dos_meses(usuario_id, lidas)
+            if not t.conta_id.startswith(PREFIXO_OPEN_FINANCE)
+        )
+        return sum((de_arquivo & Counter(_dia_e_valor(t) for t in lidas)).values())
+
+
+def _chave(t: Transacao | TransacaoLida) -> tuple:
+    return (t.conta_id, t.data_hora, t.valor_centavos, t.descricao_mascarada)
+
+
+def _dia_e_valor(t: Transacao | TransacaoLida) -> tuple:
+    return (t.data_hora.date(), t.valor_centavos)
+
+
+def _id_estavel(usuario_id: UUID, lida: TransacaoLida) -> UUID:
+    if not lida.id_externo:
+        raise ValueError("lançamento do Open Finance sem identificador")
+    return uuid5(NAMESPACE_URL, f"pandora:transacao:{usuario_id}:{lida.id_externo}")
+
+
+def _mudou(atual: Transacao, lida: TransacaoLida) -> bool:
+    return _chave(atual) != _chave(lida) or atual.mcc != lida.mcc or atual.parcela != lida.parcela
+
+
+def _categoria(lida: TransacaoLida, categoria: Categoria) -> Categoria:
+    # Entrada no cartão de crédito é pagamento de fatura ou estorno, nunca renda.
+    if (
+        lida.forma_pagamento == FormaPagamento.CARTAO_CREDITO
+        and lida.valor_centavos > 0
+        and categoria == Categoria.RENDA
+    ):
+        return Categoria.TRANSFERENCIA
+    return categoria
+
+
+def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
+    return Transacao(
+        id=id_,
+        conta_id=lida.conta_id,
+        data_hora=lida.data_hora,
+        valor_centavos=lida.valor_centavos,
+        forma_pagamento=lida.forma_pagamento,
+        descricao_mascarada=lida.descricao_mascarada,
+        mcc=lida.mcc,
+        categoria=_categoria(lida, c.categoria),
+        origem_categoria=OrigemCategoria.MODELO,
+        confianca_categoria=c.confianca,
+        versao_modelo=c.versao_modelo,
+        essencial=c.essencial,
+        parcela=lida.parcela,
+    )
+
+
+def _atualizada(atual: Transacao, lida: TransacaoLida, c: Classificacao) -> Transacao:
+    nova = _transacao(atual.id, lida, c)
+    if atual.origem_categoria == OrigemCategoria.PESSOA:  # a correção da pessoa vence (RF10)
+        return replace(
+            nova,
+            categoria=atual.categoria,
+            origem_categoria=OrigemCategoria.PESSOA,
+            confianca_categoria=None,
+            versao_modelo=atual.versao_modelo,
+            essencial=atual.essencial,
+        )
+    return nova

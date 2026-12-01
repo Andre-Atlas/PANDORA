@@ -3,13 +3,14 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, OcrFalso
 from fastapi.testclient import TestClient
 
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Conteiner, Financeiro, montar
-from pandora_api.adaptadores.ingestao.classificador_provisorio import ClassificadorProvisorio
-from pandora_api.adaptadores.ingestao.csv_provisorio import LeitorCsvProvisorio
+from pandora_api.adaptadores.http.conteiner import Agregador, Conteiner, Financeiro, montar
+from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.persistencia.memoria import (
+    ConexoesEmMemoria,
     ConsentimentosEmMemoria,
     ExtratosEmMemoria,
     SessoesEmMemoria,
@@ -88,13 +89,29 @@ def repos():
         ConsentimentosEmMemoria(),
         ExtratosEmMemoria(),
         TransacoesEmMemoria(),
+        ConexoesEmMemoria(),
     )
 
 
 @pytest.fixture
-def conteiner(repos, relogio, assistente) -> Conteiner:
-    usuarios, sessoes, consentimentos, extratos, transacoes = repos
-    financeiro = Financeiro(extratos, transacoes, LeitorCsvProvisorio(), ClassificadorProvisorio())
+def ocr() -> OcrFalso:
+    return OcrFalso()
+
+
+@pytest.fixture
+def agendador() -> AgendadorNaMao:
+    return AgendadorNaMao()
+
+
+@pytest.fixture
+def banco() -> BancoFalso:
+    return BancoFalso()
+
+
+@pytest.fixture
+def conteiner(repos, relogio, assistente, ocr, agendador, banco) -> Conteiner:
+    usuarios, sessoes, consentimentos, extratos, transacoes, conexoes = repos
+    financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
     return montar(
         usuarios,
         sessoes,
@@ -105,6 +122,7 @@ def conteiner(repos, relogio, assistente) -> Conteiner:
         assistente,
         TrilhaFalsa(),
         financeiro,
+        Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
     )
 
 

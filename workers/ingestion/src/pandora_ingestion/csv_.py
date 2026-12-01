@@ -104,6 +104,7 @@ def _transacao(linha: list[str], i: dict[str, int | None], nomes: tuple[str, ...
         valor_centavos=valor,
         forma_pagamento=forma,
         descricao_mascarada=descricao,
+        descricao_original=bruta,
         origem=Origem.CSV,
         mcc=mcc_valido(_celula(linha, i["mcc"])),
         parcela=parcela_da_descricao(descricao),

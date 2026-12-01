@@ -1,0 +1,140 @@
+"""Leitura de extrato escaneado: o modelo visual transcreve, o código confere. Sem modelos de verdade."""
+import base64
+import json
+
+import httpx
+import pymupdf
+import pytest
+from fastapi.testclient import TestClient
+from pandora_ingestion.erros import ArquivoIlegivel
+
+from pandora_rag.agents.ingestao_adapter import MAXIMO_PAGINAS_OCR, ler_pdf_escaneado
+from pandora_rag.agents.models import ExtratoDocumentalVLM
+from pandora_rag.servico.app import criar_app
+
+
+def pdf_em_branco(paginas: int = 1) -> bytes:
+    with pymupdf.open() as doc:
+        for _ in range(paginas):
+            doc.new_page()
+        return doc.tobytes()
+
+
+def extrato(*lancamentos, **campos) -> ExtratoDocumentalVLM:
+    itens = [{"data": d, "descricao": t, "valor_brl": v, "natureza": n} for d, t, v, n in lancamentos]
+    return ExtratoDocumentalVLM.model_validate({"lancamentos": itens, **campos})
+
+
+def paginas(*respostas):
+    fila = list(respostas)
+
+    def extrair(_imagem: str):
+        resposta = fila.pop(0)
+        if isinstance(resposta, Exception):
+            raise resposta
+        return resposta
+
+    return extrair
+
+
+def test_junta_as_paginas_e_confere_o_saldo_em_centavos():
+    leitura = ler_pdf_escaneado(
+        pdf_em_branco(2),
+        extrair_pagina=paginas(
+            extrato(("05/10/2026", "SUPERMERCADO", "100,00", "D"), saldo_inicial_brl="1.000,00"),
+            extrato(("06/10/2026", "PIX 123.456.789-09", "50,00", "C"), saldo_final_ou_total_brl="950,00"),
+        ),
+    )
+    assert [t.valor_centavos for t in leitura.transacoes] == [-10000, 5000]
+    assert leitura.reconciliado is True and leitura.usou_ocr is True and leitura.avisos == ()
+    assert "123.456.789-09" not in leitura.transacoes[1].descricao_mascarada
+
+
+def test_avisa_pagina_ilegivel_saldo_que_nao_fecha_e_paginas_demais():
+    boa = extrato(("05/10/2026", "LOJA", "10,00", "D"), saldo_inicial_brl="100,00", saldo_final_ou_total_brl="50,00")
+    vazia = extrato()
+    leitura = ler_pdf_escaneado(
+        pdf_em_branco(MAXIMO_PAGINAS_OCR + 2),
+        extrair_pagina=paginas(boa, ValueError("json cortado"), *[vazia] * (MAXIMO_PAGINAS_OCR - 2)),
+    )
+    assert leitura.reconciliado is False and leitura.divergencia_centavos == -4000
+    assert "A página 2 não pôde ser lida." in leitura.avisos
+    assert any(f"de {MAXIMO_PAGINAS_OCR + 2}" in a for a in leitura.avisos)
+
+
+def test_nada_legivel_ou_arquivo_quebrado_e_arquivo_ilegivel():
+    with pytest.raises(ArquivoIlegivel):
+        ler_pdf_escaneado(pdf_em_branco(), extrair_pagina=paginas(extrato()))
+    with pytest.raises(ArquivoIlegivel):
+        ler_pdf_escaneado(b"nao sou pdf", extrair_pagina=paginas())
+
+
+def test_modelo_fora_do_ar_nao_vira_arquivo_ilegivel():
+    with pytest.raises(httpx.ConnectError):
+        ler_pdf_escaneado(pdf_em_branco(), extrair_pagina=paginas(httpx.ConnectError("recusado")))
+
+
+def cliente(ler):
+    return TestClient(criar_app(lambda: None, lambda: None, "x", None, ler_escaneado=ler))
+
+
+def corpo(conteudo: bytes = b"%PDF") -> dict:
+    return {"conteudo_base64": base64.b64encode(conteudo).decode()}
+
+
+def test_endpoint_devolve_o_formato_que_a_api_espera():
+    recebido = []
+
+    def ler(conteudo: bytes):
+        recebido.append(conteudo)
+        return ler_pdf_escaneado(
+            pdf_em_branco(),
+            extrair_pagina=paginas(extrato(("05/10/2026", "LOJA PARC 02/03", "10,00", "D"))),
+        )
+
+    r = cliente(ler).post("/ocr/extrato", json=corpo(b"%PDF dados"))
+    assert r.status_code == 200 and recebido == [b"%PDF dados"]
+    d = r.json()
+    assert set(d) == {"transacoes", "avisos", "reconciliado", "divergencia_centavos"}
+    (t,) = d["transacoes"]
+    assert (t["valor_centavos"], t["data_hora"], t["parcela"]) == (
+        -1000,
+        "2026-10-05T00:00:00-03:00",
+        {"numero": 2, "total": 3},
+    )
+    json.dumps(d)
+
+
+@pytest.mark.parametrize(
+    ("erro", "status"),
+    [(ArquivoIlegivel("nada legível"), 422), (httpx.ConnectError("recusado"), 502)],
+)
+def test_endpoint_separa_arquivo_ruim_de_modelo_fora(erro, status):
+    def ler(_):
+        raise erro
+
+    assert cliente(ler).post("/ocr/extrato", json=corpo()).status_code == status
+
+
+def test_endpoint_sem_leitor_ou_com_base64_ruim():
+    assert cliente(None).post("/ocr/extrato", json=corpo()).status_code == 501
+    assert cliente(lambda _: None).post("/ocr/extrato", json={"conteudo_base64": "%%%"}).status_code == 422
+
+
+def test_em_extrato_com_sinal_o_valor_sem_sinal_e_entrada():
+    leitura = ler_pdf_escaneado(
+        pdf_em_branco(),
+        extrair_pagina=paginas(
+            extrato(("03/08/2026", "MERCADO", "-150,35", "D"), ("05/08/2026", "CREDITO SALARIO", "2.000,00", "D"))
+        ),
+    )
+    assert [t.valor_centavos for t in leitura.transacoes] == [-15035, 200000]
+
+
+def test_original_volta_so_para_a_api_classificar():
+    def ler(_):
+        item = ("05/10/2026", "PIX ENVIADO JOAO PEREIRA", "-10,00", "D")
+        return ler_pdf_escaneado(pdf_em_branco(), extrair_pagina=paginas(extrato(item)))
+
+    (t,) = cliente(ler).post("/ocr/extrato", json=corpo()).json()["transacoes"]
+    assert t["descricao_mascarada"] == "PIX ENVIADO ***" and t["descricao_original"] == "PIX ENVIADO JOAO PEREIRA"

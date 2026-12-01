@@ -3,7 +3,7 @@ import unicodedata
 
 from rapidfuzz import fuzz, process
 
-from services.ml.apostas.operadoras import (
+from pandora_ml.apostas.operadoras import (
     carregar_operadoras,
     normalizar_cnpj,
     normalizar_dominio,

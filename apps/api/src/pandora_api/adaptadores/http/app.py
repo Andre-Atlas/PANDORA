@@ -6,7 +6,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pandora_api import __version__
 from pandora_api.adaptadores.http.conteiner import Conteiner
 from pandora_api.adaptadores.http.problemas import registrar_tratadores
-from pandora_api.adaptadores.http.rotas import chat, conta, contrato, privacidade, raio_x, sistema, trilha
+from pandora_api.adaptadores.http.rotas import (
+    chat,
+    conta,
+    contrato,
+    open_finance,
+    privacidade,
+    raio_x,
+    sistema,
+    trilha,
+)
 
 DESCRICAO = """
 API do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.
@@ -15,10 +24,11 @@ API do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.
 - **Erros** em `application/problem+json`.
 - **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.
 - Recursos que ainda não existem respondem **501** com a issue que vai implementá-los.
-- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`. Não guardam dado pessoal.
+- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso
+  da Pluggy em `/webhooks/pluggy`.
 - **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.
 - **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).
-- **Extrato**: por enquanto só CSV, com leitor e classificador provisórios (#57 e #68 trazem os de verdade).
+- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.
 """
 
 TAGS = [
@@ -26,6 +36,7 @@ TAGS = [
     {"name": "conta", "description": "Cadastro e sessão."},
     {"name": "privacidade", "description": "Consentimento e exclusão total (LGPD)."},
     {"name": "raio-x", "description": "Extratos, transações e Raio-X (#72)."},
+    {"name": "open-finance", "description": "Conexão com bancos pelo agregador (Pluggy, ambiente de testes)."},
     {"name": "dividas", "description": "Mapa de dívidas, score e plano (#65, #71, #72)."},
     {"name": "previsao", "description": "Previsão de caixa (#84)."},
     {"name": "chat", "description": "Elpis, com RAG (#85). Pública: o app ainda não tem login."},
@@ -55,6 +66,7 @@ def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan
     app.include_router(sistema.router)
     app.include_router(conta.router)
     app.include_router(privacidade.router)
-    for router in (raio_x.router, contrato.dividas, contrato.previsao, chat.router, trilha.router):
+    routers = (raio_x.router, open_finance.router, contrato.dividas, contrato.previsao, chat.router, trilha.router)
+    for router in routers:
         app.include_router(router)
     return app

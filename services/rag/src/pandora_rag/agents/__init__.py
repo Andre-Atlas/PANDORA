@@ -1,7 +1,6 @@
 """Pacote do sistema multiagente PANDORA (7 agentes especializados + PerceiverNode multimodal)."""
 
 from pandora_rag.agents.artifact_store import ArtifactStore
-from pandora_rag.agents.demo_multimodal import executar_demonstracao_multimodal
 from pandora_rag.agents.graph import GrafoPandora, construir_retriever_padrao
 from pandora_rag.agents.models import (
     AnaliseCompulsao,
@@ -59,5 +58,4 @@ __all__ = [
     "VereditoCompliance",
     "construir_retriever_padrao",
     "executar_demonstracao",
-    "executar_demonstracao_multimodal",
 ]

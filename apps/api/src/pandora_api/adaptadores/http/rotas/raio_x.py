@@ -95,8 +95,9 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
     summary="Enviar extrato ou fatura (OFX, CSV ou PDF)",
     description=(
         "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. "
-        f"Até {TAMANHO_MAXIMO_BYTES // (1024 * 1024)} MB. Hoje só CSV é lido: OFX (#57) e PDF (#66) voltam com "
-        "`status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo."
+        f"Até {TAMANHO_MAXIMO_BYTES // (1024 * 1024)} MB. PDF escaneado volta com `status = processando` e é lido "
+        "em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em "
+        "`avisos`. Linhas já importadas não entram de novo."
     ),
     responses=respostas(403, 413),
 )

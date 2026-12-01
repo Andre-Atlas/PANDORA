@@ -1,4 +1,4 @@
-from services.ml.apostas.operadoras import carregar_operadoras, verificar_operadora_autorizada
+from pandora_ml.apostas.operadoras import carregar_operadoras, verificar_operadora_autorizada
 
 def test_carregar_operadoras():
     operadoras = carregar_operadoras()

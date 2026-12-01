@@ -82,6 +82,7 @@ def _transacao(trecho: str, conta: str, cartao: bool, nomes: tuple[str, ...]) ->
         valor_centavos=centavos(valor),
         forma_pagamento=forma,
         descricao_mascarada=descricao,
+        descricao_original=bruta,
         origem=Origem.OFX,
         parcela=parcela_da_descricao(descricao),
         id_externo=_campo(trecho, "FITID"),

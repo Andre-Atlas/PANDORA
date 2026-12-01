@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PANDORA API",
-    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- Recursos que ainda não existem respondem **501** com a issue que vai implementá-los.\n- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`. Não guardam dado pessoal.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: por enquanto só CSV, com leitor e classificador provisórios (#57 e #68 trazem os de verdade).\n",
+    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- Recursos que ainda não existem respondem **501** com a issue que vai implementá-los.\n- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso\n  da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -424,7 +424,7 @@
           "raio-x"
         ],
         "summary": "Enviar extrato ou fatura (OFX, CSV ou PDF)",
-        "description": "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. Hoje só CSV é lido: OFX (#57) e PDF (#66) voltam com `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.",
+        "description": "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado volta com `status = processando` e é lido em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.",
         "operationId": "enviar_extrato",
         "requestBody": {
           "content": {
@@ -806,6 +806,362 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/open-finance/token": {
+      "post": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Chave para abrir a tela de conexão com o banco",
+        "description": "Exige consentimento ativo para `diagnostico_financeiro`. A senha do banco é digitada na tela do agregador: o PANDORA não a recebe.",
+        "operationId": "criar_token_open_finance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TokenOpenFinanceEntrada"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Dados"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOpenFinanceSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/open-finance/conexoes": {
+      "get": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Listar os bancos conectados",
+        "operationId": "listar_conexoes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConexaoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Conexoes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Registrar a conexão e importar os lançamentos",
+        "description": "Chame depois do `onSuccess` da tela de conexão. A importação (últimos 12 meses) roda em segundo plano: consulte `GET /open-finance/conexoes` até o status sair de `sincronizando`. Chamar de novo com o mesmo `item_id` atualiza os dados sem duplicar.",
+        "operationId": "conectar_banco",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConexaoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConexaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/open-finance/conexoes/{conexao_id}": {
+      "delete": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Desconectar um banco",
+        "description": "Encerra o compartilhamento no agregador e apaga os lançamentos que vieram por esta conexão.",
+        "operationId": "desconectar_banco",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conexao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conexao Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/pluggy": {
+      "post": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Aviso da Pluggy de que uma conexão mudou",
+        "description": "Só existe quando `PLUGGY_WEBHOOK_URL` está configurada (senão, 404). Responde na hora e relê os dados em segundo plano. Nada do corpo é guardado ou tratado como verdade: um aviso falso só faz a API consultar de novo uma conexão que já existe.",
+        "operationId": "receber_aviso_pluggy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvisoDoAgregador"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisoRecebido"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1342,6 +1698,45 @@
         ],
         "title": "AlertaDivida"
       },
+      "AvisoDoAgregador": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Event"
+          },
+          "itemId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itemid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event"
+        ],
+        "title": "AvisoDoAgregador",
+        "description": "O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados."
+      },
+      "AvisoRecebido": {
+        "properties": {
+          "recebido": {
+            "type": "boolean",
+            "const": true,
+            "title": "Recebido",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AvisoRecebido"
+      },
       "Body_enviar_extrato": {
         "properties": {
           "arquivo": {
@@ -1538,6 +1933,96 @@
           "peso"
         ],
         "title": "ComponenteScore"
+      },
+      "ConexaoEntrada": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id",
+            "description": "O `item.id` que a tela de conexão devolve em `onSuccess`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id"
+        ],
+        "title": "ConexaoEntrada"
+      },
+      "ConexaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "instituicao": {
+            "type": "string",
+            "title": "Instituicao"
+          },
+          "ambiente_de_testes": {
+            "type": "boolean",
+            "title": "Ambiente De Testes",
+            "description": "Banco de mentira do sandbox: os dados não são reais."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusConexao"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "sincronizada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sincronizada Em",
+            "description": "Última importação concluída."
+          },
+          "transacoes_importadas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transacoes Importadas",
+            "description": "Quantas entraram na última importação."
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "item_id",
+          "instituicao",
+          "ambiente_de_testes",
+          "status",
+          "criada_em",
+          "sincronizada_em",
+          "transacoes_importadas"
+        ],
+        "title": "ConexaoSaida"
       },
       "ConsentimentoEntrada": {
         "properties": {
@@ -2503,6 +2988,16 @@
         ],
         "title": "SessaoSaida"
       },
+      "StatusConexao": {
+        "type": "string",
+        "enum": [
+          "sincronizando",
+          "atualizada",
+          "aguardando_pessoa",
+          "falhou"
+        ],
+        "title": "StatusConexao"
+      },
       "StatusExtrato": {
         "type": "string",
         "enum": [
@@ -2512,6 +3007,39 @@
           "falhou"
         ],
         "title": "StatusExtrato"
+      },
+      "TokenOpenFinanceEntrada": {
+        "properties": {
+          "conexao_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conexao Id",
+            "description": "Para reabrir uma conexão existente (ex.: o banco pediu um código)."
+          }
+        },
+        "type": "object",
+        "title": "TokenOpenFinanceEntrada"
+      },
+      "TokenOpenFinanceSaida": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Chave da tela de conexão (Pluggy Connect). Vale 30 minutos."
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "TokenOpenFinanceSaida"
       },
       "TransacaoSaida": {
         "properties": {
@@ -2613,7 +3141,7 @@
           "essencial"
         ],
         "title": "TransacaoSaida",
-        "description": "RASCUNHO: segue o dataset sintético da #51; falta fechar com a ingestão (#57).\n\nEnquanto o classificador da #68 não é servido, `versao_modelo` começa com `provisorio-`."
+        "description": "`versao_modelo` diz quem categorizou: `lightgbm-…` (modelo) ou `regras-…` (descrição desconhecida)."
       },
       "UsuarioSaida": {
         "properties": {
@@ -2705,6 +3233,10 @@
     {
       "name": "raio-x",
       "description": "Extratos, transações e Raio-X (#72)."
+    },
+    {
+      "name": "open-finance",
+      "description": "Conexão com bancos pelo agregador (Pluggy, ambiente de testes)."
     },
     {
       "name": "dividas",

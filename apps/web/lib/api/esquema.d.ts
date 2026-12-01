@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar extrato ou fatura (OFX, CSV ou PDF)
-         * @description Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. Hoje só CSV é lido: OFX (#57) e PDF (#66) voltam com `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.
+         * @description Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado volta com `status = processando` e é lido em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.
          */
         post: operations["enviar_extrato"];
         delete?: never;
@@ -232,6 +232,87 @@ export interface paths {
         get: operations["obter_raio_x"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open-finance/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chave para abrir a tela de conexão com o banco
+         * @description Exige consentimento ativo para `diagnostico_financeiro`. A senha do banco é digitada na tela do agregador: o PANDORA não a recebe.
+         */
+        post: operations["criar_token_open_finance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open-finance/conexoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar os bancos conectados */
+        get: operations["listar_conexoes"];
+        put?: never;
+        /**
+         * Registrar a conexão e importar os lançamentos
+         * @description Chame depois do `onSuccess` da tela de conexão. A importação (últimos 12 meses) roda em segundo plano: consulte `GET /open-finance/conexoes` até o status sair de `sincronizando`. Chamar de novo com o mesmo `item_id` atualiza os dados sem duplicar.
+         */
+        post: operations["conectar_banco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open-finance/conexoes/{conexao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Desconectar um banco
+         * @description Encerra o compartilhamento no agregador e apaga os lançamentos que vieram por esta conexão.
+         */
+        delete: operations["desconectar_banco"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/pluggy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aviso da Pluggy de que uma conexão mudou
+         * @description Só existe quando `PLUGGY_WEBHOOK_URL` está configurada (senão, 404). Responde na hora e relê os dados em segundo plano. Nada do corpo é guardado ou tratado como verdade: um aviso falso só faz a API consultar de novo uma conexão que já existe.
+         */
+        post: operations["receber_aviso_pluggy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -394,6 +475,25 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /**
+         * AvisoDoAgregador
+         * @description O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados.
+         */
+        AvisoDoAgregador: {
+            /** Event */
+            event: string;
+            /** Itemid */
+            itemId?: string | null;
+        };
+        /** AvisoRecebido */
+        AvisoRecebido: {
+            /**
+             * Recebido
+             * @default true
+             * @constant
+             */
+            recebido: true;
+        };
         /** Body_enviar_extrato */
         Body_enviar_extrato: {
             /** Arquivo */
@@ -479,6 +579,53 @@ export interface components {
             valor: number;
             /** Peso */
             peso: string;
+        };
+        /** ConexaoEntrada */
+        ConexaoEntrada: {
+            /**
+             * Item Id
+             * Format: uuid
+             * @description O `item.id` que a tela de conexão devolve em `onSuccess`.
+             */
+            item_id: string;
+        };
+        /** ConexaoSaida */
+        ConexaoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Instituicao */
+            instituicao: string;
+            /**
+             * Ambiente De Testes
+             * @description Banco de mentira do sandbox: os dados não são reais.
+             */
+            ambiente_de_testes: boolean;
+            status: components["schemas"]["StatusConexao"];
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            /**
+             * Sincronizada Em
+             * @description Última importação concluída.
+             */
+            sincronizada_em: string | null;
+            /**
+             * Transacoes Importadas
+             * @description Quantas entraram na última importação.
+             */
+            transacoes_importadas: number | null;
+            /** Avisos */
+            avisos?: string[];
         };
         /** ConsentimentoEntrada */
         ConsentimentoEntrada: {
@@ -918,15 +1065,34 @@ export interface components {
             expira_em: string;
         };
         /**
+         * StatusConexao
+         * @enum {string}
+         */
+        StatusConexao: "sincronizando" | "atualizada" | "aguardando_pessoa" | "falhou";
+        /**
          * StatusExtrato
          * @enum {string}
          */
         StatusExtrato: "recebido" | "processando" | "concluido" | "falhou";
+        /** TokenOpenFinanceEntrada */
+        TokenOpenFinanceEntrada: {
+            /**
+             * Conexao Id
+             * @description Para reabrir uma conexão existente (ex.: o banco pediu um código).
+             */
+            conexao_id?: string | null;
+        };
+        /** TokenOpenFinanceSaida */
+        TokenOpenFinanceSaida: {
+            /**
+             * Token
+             * @description Chave da tela de conexão (Pluggy Connect). Vale 30 minutos.
+             */
+            token: string;
+        };
         /**
          * TransacaoSaida
-         * @description RASCUNHO: segue o dataset sintético da #51; falta fechar com a ingestão (#57).
-         *
-         *     Enquanto o classificador da #68 não é servido, `versao_modelo` começa com `provisorio-`.
+         * @description `versao_modelo` diz quem categorizou: `lightgbm-…` (modelo) ou `regras-…` (descrição desconhecida).
          */
         TransacaoSaida: {
             /**
@@ -1579,6 +1745,284 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_token_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TokenOpenFinanceEntrada"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOpenFinanceSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_conexoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConexaoSaida"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    conectar_banco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConexaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConexaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    desconectar_banco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conexao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    receber_aviso_pluggy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvisoDoAgregador"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisoRecebido"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
