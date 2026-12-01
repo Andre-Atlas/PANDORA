@@ -100,10 +100,10 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 | Conta | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | Conta e sessão |
 | Privacidade | `POST/GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | Consentimento e exclusão total |
 | Raio-X | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x` | OFX, CSV e PDF (com ou sem texto), classificados pelo LightGBM |
-| Open Finance | `POST /open-finance/token`, `POST/GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Pluggy, ambiente de testes. Falta a tela de conexão no web |
-| Dívidas | `GET/POST /dividas`, `PATCH/DELETE /dividas/{id}`, `GET /score`, `POST /plano`, `POST /dossie` | RF03, RF06, RF10, RF12 |
+| Open Finance | `POST /open-finance/token`, `POST/GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Pluggy, ambiente de testes; a tela do banco é a da Pluggy |
+| Dívidas | `GET/POST /dividas`, `PATCH/DELETE /dividas/{id}`, `POST /dividas/{id}/renovacao`, `GET /score`, `POST /plano`, `POST /dossie` | RF03, RF06, RF10, RF12. A renovação com troco só calcula, não grava |
 | Previsão | `GET /previsao`, `GET /orcamento/piso` | RF13 |
-| Proteção | `GET /apostas`, `GET /atipicos`, `GET/POST /travas`, `POST/DELETE /travas/{id}/desligamento`, `DELETE /travas/{id}` | RF04, RF11 |
+| Proteção | `GET /apostas`, `GET /apostas/repasse`, `GET /atipicos`, `GET/POST /travas`, `POST/DELETE /travas/{id}/desligamento`, `DELETE /travas/{id}` | RF04, RF11 |
 | Perfil | `GET/PATCH /perfil`, `GET/POST /metas`, `PATCH/DELETE /metas/{id}` | Respostas da abertura e metas |
 | Reserva | `GET /reserva`, `POST /reserva/simulacao`, `GET /suitability/perguntas`, `GET/POST /suitability` | RF14 |
 | Elpis | `POST /chat`, `POST /chat/anexos` | Pede conta. A pergunta (com foto, PDF ou áudio, se houver) passa pelos agentes do RAG, que recebem os números da pessoa. Em crise, mensagem fixa de apoio e `crise=true`. 503 se o RAG estiver fora (RF05, RF07, RF09) |
@@ -187,7 +187,6 @@ O RAG roda como serviço próprio na máquina (MPS e Ollama não existem no cont
 ## Pendências
 
 - **Correções não retreinam o modelo.** A categoria corrigida pela pessoa fica na transação, mas ainda não volta como rótulo de treino.
-- **Telas**: dívidas, plano, previsão, apostas, travas, reserva, verificação e os anexos da Elpis já estão na API, mas o web ainda mostra a demonstração neles.
-- **Metas de qualidade**: erro da previsão ainda não medido; recall do detector de apostas por regras abaixo da meta.
+- **Metas de qualidade**: erro da previsão e recall do detector de apostas por regras abaixo da meta ([relatório de homologação](../../docs/entregas/06-homologacao/README.md)).
 - **Leitura em segundo plano no próprio processo.** Vale para uma instância da API; com várias, precisa de fila.
 - **Chat sem streaming nem histórico.** Cada pergunta é independente e a resposta chega inteira. Se o chat passar a usar streaming, o contrato de `POST /chat` muda.

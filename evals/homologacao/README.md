@@ -14,6 +14,8 @@ Roteiros e resultados usados no [relatório de homologação](../../docs/entrega
 
 Arquivos `*_antes.json` são a primeira medição, antes das correções de 01/12/2026. As correções foram escritas olhando as falhas, inclusive as dos conjuntos reserva: os números "depois" mostram que os casos conhecidos passaram, e não estimam o acerto em frases novas.
 
+`resultado_jornadas.json` é a medição de depois do aviso do repasse e da simulação de renovação (12 de 15); a de antes dessas duas funções marcou 10 de 15 e está no histórico do git.
+
 Em `resultado_jornadas_antes.json` aparecem 7 de 15: a jornada `mariana2` falhou ali por um erro do roteiro (`dias=365` em uma rota que aceita até 90), não do app.
 
 `resultado_latencias_e2e.json` traz os tempos do teste de ponta a ponta do web.

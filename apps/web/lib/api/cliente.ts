@@ -1,8 +1,8 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
   Categoria,
-  Conferencia,
   ConexaoOpenFinance,
+  Conferencia,
   Consentimento,
   Divida,
   DividaEntrada,
@@ -22,6 +22,7 @@ import type {
   Plano,
   Previsao,
   Problema,
+  PropostaDeRenovacao,
   RaioX,
   Reserva,
   RespostaChat,
@@ -29,6 +30,8 @@ import type {
   Score,
   Sessao,
   Simulacao,
+  SimulacaoDeRenovacao,
+  SituacaoDoRepasse,
   Suitability,
   Transacao,
   Trava,
@@ -264,6 +267,9 @@ export const criarDivida = (dados: DividaEntrada) => pedir<Divida>("/dividas", p
 export const alterarDivida = (dividaId: string, dados: Partial<DividaEntrada>) =>
   pedir<Divida>(`/dividas/${id(dividaId)}`, patch(dados));
 
+export const simularRenovacao = (dividaId: string, proposta: PropostaDeRenovacao) =>
+  pedir<SimulacaoDeRenovacao>(`/dividas/${id(dividaId)}/renovacao`, post(proposta));
+
 export const removerDivida = (dividaId: string) => pedir<void>(`/dividas/${id(dividaId)}`, APAGAR);
 
 export const calcularPlano = (metodo: MetodoPlano, sinal?: AbortSignal) =>
@@ -316,6 +322,9 @@ export const responderSuitability = (respostas: Record<string, string>) =>
 /* Apostas, lançamentos atípicos e travas (RF04, RF11). */
 
 export const obterApostas = (sinal?: AbortSignal) => pedir<ResumoApostas>("/apostas", {}, sinal);
+
+export const obterAvisoDoRepasse = (sinal?: AbortSignal) =>
+  pedir<SituacaoDoRepasse>("/apostas/repasse", {}, sinal);
 
 export const listarAtipicos = (sinal?: AbortSignal) => pedir<LancamentoAtipico[]>("/atipicos", {}, sinal);
 

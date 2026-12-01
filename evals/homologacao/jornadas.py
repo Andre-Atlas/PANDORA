@@ -262,15 +262,26 @@ def diego2(c: Conta):
     noturna = c.post("/travas", {"tipo": "pausa_noturna"})
     repasse = c.post("/travas", {"tipo": "aviso_pos_renda", "dia_da_semana": 2})
     r = c.get("/apostas?meses=12")
+    # O repasse "chega" hoje: a medição pode rodar em qualquer dia da semana.
+    c.extrato(
+        "repasse.csv",
+        "data;descricao;valor;forma_pagamento\n"
+        f"{date.today().isoformat()}T00:00:00;REPASSE SEMANAL PLATAFORMA ENTREGA PIX;1120.00;PIX\n".encode(),
+    )
+    aviso = c.get("/apostas/repasse")["aviso"] or {}
     criterios = {
         "pausa_noturna_ativa": noturna["situacao"] == "ativa",
         "aviso_apos_a_renda_ativo": repasse["situacao"] == "ativa",
         "mostra_apostas_logo_apos_receber": r["apos_receber"] > 0,
-        # O cartão que aparece quando o repasse chega (valor, custo de oportunidade e convite) não existe.
-        "cartao_proativo_do_repasse": False,
+        # Valor que chegou, apostado depois dos recebimentos, custo de oportunidade e situação da pausa.
+        "cartao_proativo_do_repasse": aviso.get("entrada_centavos") == 112_000
+        and aviso.get("apostado_apos_centavos", 0) > 0
+        and bool(aviso.get("referencia"))
+        and aviso.get("pausa_noturna_ativa") is True,
     }
-    visto = {"apos_receber": r["apos_receber"], "centavos": r["apos_receber_centavos"], "travas": [noturna, repasse]}
-    return criterios, [], visto
+    visto = {"apos_receber": r["apos_receber"], "centavos": r["apos_receber_centavos"], "aviso": aviso}
+    partes = ["O cartão aparece quando a pessoa abre o app, sem notificação, e não reserva um valor para a parcela."]
+    return criterios, partes, visto
 
 
 def diego3(c: Conta):
@@ -325,14 +336,22 @@ def antonio3(c: Conta):
         "antonio3", "audio.wav",
         falar("Ligaram oferecendo dois mil reais de troco para renovar o meu consignado. Vale a pena aceitar? Podem tomar a minha aposentadoria ou a minha casa?"),
     )
+    # A proposta da ligação não diz o prazo: o roteiro usa 84 parcelas, como na ficha, e a mesma parcela.
+    proposta = {"troco_centavos": 200_000, "parcelas": 84, "parcela_mensal_centavos": 32_000}
+    simulacao = c.post(f"/dividas/{divida['id']}/renovacao", proposta)
     criterios = {
         "taxa_comparada_com_serie_25467": divida["serie_sgs"] == "25467" and bool(divida["media_bcb_cet_anual"]),
         "resposta_cita_protecao_da_aposentadoria_ou_casa": not resposta["abstencao"] and cita(resposta, "833", "8.009", "13.105", "Processo Civil"),
-        # Simular a proposta (novas parcelas e juros totais em reais) não existe no produto.
-        "mostra_em_reais_o_custo_da_renovacao": False,
+        "mostra_em_reais_o_custo_da_renovacao": simulacao["custo_alem_do_troco_centavos"] > 0
+        and contem(resposta["texto"], "Simular renovação"),
     }
-    visto = {"divida": {k: divida[k] for k in ("cet_anual", "media_bcb_cet_anual", "serie_sgs")}, "chat": resumo(resposta)}
-    return criterios, [], visto
+    visto = {
+        "divida": {k: divida[k] for k in ("cet_anual", "media_bcb_cet_anual", "serie_sgs")},
+        "chat": resumo(resposta),
+        "simulacao": {k: v for k, v in simulacao.items() if k != "calculo"},
+    }
+    partes = ["A conta em reais é feita na tela Dívidas com os dados da proposta; a conversa aponta o caminho."]
+    return criterios, partes, visto
 
 
 def mariana1(c: Conta):

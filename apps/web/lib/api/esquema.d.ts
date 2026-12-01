@@ -361,6 +361,26 @@ export interface paths {
         patch: operations["alterar_divida"];
         trace?: never;
     };
+    "/dividas/{divida_id}/renovacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simular a renovação de um empréstimo com troco, em reais
+         * @description Compara o que falta pagar com a proposta recebida. Nada é gravado.
+         */
+        post: operations["simular_renovacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/score": {
         parameters: {
             query?: never;
@@ -461,6 +481,26 @@ export interface paths {
         };
         /** Apostas nos lançamentos: perda líquida e horários (RF04) */
         get: operations["obter_apostas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apostas/repasse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aviso de quando o dinheiro entra: o que separar antes (RF11)
+         * @description Há aviso quando entrou dinheiro hoje ou ontem e a pessoa costuma apostar logo depois de receber, ou quando ela pediu o aviso. A comparação usa só os números dela.
+         */
+        get: operations["obter_aviso_do_repasse"];
         put?: never;
         post?: never;
         delete?: never;
@@ -804,6 +844,32 @@ export interface components {
             event: string;
             /** Itemid */
             itemId?: string | null;
+        };
+        /** AvisoDoRepasseSaida */
+        AvisoDoRepasseSaida: {
+            /**
+             * Data Da Entrada
+             * @description Nulo no dia escolhido pela pessoa sem o valor no extrato.
+             */
+            data_da_entrada: string | null;
+            /** Entrada Centavos */
+            entrada_centavos: number | null;
+            /** Entradas Comparadas */
+            entradas_comparadas: number;
+            /**
+             * Apostado Apos Centavos
+             * @description Até 24 h depois dos últimos recebimentos comparados.
+             */
+            apostado_apos_centavos: number;
+            referencia: components["schemas"]["ReferenciaDoRepasse"] | null;
+            /**
+             * Proporcao Pct
+             * @description Apostado como percentual do valor de referência.
+             */
+            proporcao_pct: number | null;
+            /** Pausa Noturna Ativa */
+            pausa_noturna_ativa: boolean;
+            calculo: components["schemas"]["Calculo"];
         };
         /** AvisoRecebido */
         AvisoRecebido: {
@@ -1726,6 +1792,18 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** PropostaDeRenovacao */
+        PropostaDeRenovacao: {
+            /**
+             * Troco Centavos
+             * @description O dinheiro que cairia na conta.
+             */
+            troco_centavos: number;
+            /** Parcelas */
+            parcelas: number;
+            /** Parcela Mensal Centavos */
+            parcela_mensal_centavos: number;
+        };
         /** RaioX */
         RaioX: {
             /**
@@ -1751,6 +1829,19 @@ export interface components {
              */
             gastos: components["schemas"]["GastoPorCategoria"][];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** ReferenciaDoRepasse */
+        ReferenciaDoRepasse: {
+            tipo: components["schemas"]["TipoReferencia"];
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Credor
+             * @description Quando a comparação é com a parcela de uma dívida.
+             */
+            credor: string | null;
+            /** @description Quando é com o gasto mensal em uma categoria essencial. */
+            categoria: components["schemas"]["Categoria"] | null;
         };
         /** ReservaSaida */
         ReservaSaida: {
@@ -1939,6 +2030,39 @@ export interface components {
              */
             expira_em: string;
         };
+        /** SimulacaoDeRenovacao */
+        SimulacaoDeRenovacao: {
+            /** Parcelas Atuais */
+            parcelas_atuais: number;
+            /** Parcela Atual Centavos */
+            parcela_atual_centavos: number;
+            /** Falta Pagar Centavos */
+            falta_pagar_centavos: number;
+            /** Pagaria Centavos */
+            pagaria_centavos: number;
+            /**
+             * A Mais Centavos
+             * @description Negativo quando a proposta sai mais barata no total.
+             */
+            a_mais_centavos: number;
+            /**
+             * Custo Alem Do Troco Centavos
+             * @description Pago a mais, descontado o dinheiro recebido.
+             */
+            custo_alem_do_troco_centavos: number;
+            /** Meses A Mais */
+            meses_a_mais: number;
+            /**
+             * Cet Do Troco Anual
+             * @description Em % ao ano. Nulo sem troco ou quando algum mês fica mais barato que hoje.
+             */
+            cet_do_troco_anual: string | null;
+            /** Media Bcb Cet Anual */
+            media_bcb_cet_anual: string | null;
+            /** Serie Sgs */
+            serie_sgs: string | null;
+            calculo: components["schemas"]["Calculo"];
+        };
         /** SimulacaoEntrada */
         SimulacaoEntrada: {
             /** Aporte Mensal Centavos */
@@ -1964,6 +2088,11 @@ export interface components {
             /** Avisos */
             avisos: string[];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** SituacaoDoRepasse */
+        SituacaoDoRepasse: {
+            /** @description Nulo quando não há o que avisar agora. */
+            aviso: components["schemas"]["AvisoDoRepasseSaida"] | null;
         };
         /**
          * SituacaoTrava
@@ -2012,6 +2141,11 @@ export interface components {
          * @enum {string}
          */
         TipoAlerta: "risco_corte" | "teto_rotativo" | "teto_cheque_especial" | "acima_media_bcb" | "taxa_estimada" | "taxa_nao_informada";
+        /**
+         * TipoReferencia
+         * @enum {string}
+         */
+        TipoReferencia: "parcela" | "gasto_mensal";
         /**
          * TipoRenda
          * @enum {string}
@@ -3276,6 +3410,72 @@ export interface operations {
             };
         };
     };
+    simular_renovacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                divida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropostaDeRenovacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoDeRenovacao"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
     obter_score: {
         parameters: {
             query?: never;
@@ -3541,6 +3741,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_aviso_do_repasse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoRepasse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };

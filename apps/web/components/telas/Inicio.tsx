@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
+import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
 import { CATEGORIAS, NOME_DA_CATEGORIA } from "@/lib/api/categorias";
@@ -12,6 +13,7 @@ import {
   enviarExtrato,
   listarTransacoes,
   listarTravas,
+  obterAvisoDoRepasse,
   obterRaioX,
   obterScore,
   situacaoExtrato,
@@ -78,7 +80,7 @@ export function Inicio() {
   return (
     <>
       <CabecalhoMito titulo="Olá">
-        {raioX ? (
+        {raioX && raioX.minimo_existencial_centavos > 0 ? (
           <>
             <p className="pd-mito-sub" style={{ fontWeight: 700 }}>
               Protegido em {nomeDoMes(raioX.mes)}
@@ -88,13 +90,23 @@ export function Inicio() {
               Seu mínimo existencial: aluguel, mercado, contas e transporte. Nenhum plano mexe nesse valor.
             </p>
           </>
+        ) : raioX ? (
+          // Mês que acabou de começar: um "R$ 0,00 protegido" diria que não há nada a proteger.
+          <>
+            <p className="pd-mito-sub" style={{ fontWeight: 700 }}>
+              Ainda sem gasto essencial em {nomeDoMes(raioX.mes)}
+            </p>
+            <p className="pd-mito-sub">
+              O seu mínimo existencial aparece aqui quando aluguel, mercado, contas ou transporte entrarem no extrato.
+            </p>
+          </>
         ) : (
           <p className="pd-mito-sub">O seu Raio-X aparece aqui depois do primeiro extrato.</p>
         )}
       </CabecalhoMito>
 
       <div className="pd-corpo">
-        <TravaValendo />
+        <Lembretes key={`lembretes-${dados}`} />
 
         {carga.tipo === "carregando" ? <Carregando texto="Carregando o seu mês…" /> : null}
         {carga.tipo === "erro" ? (
@@ -115,7 +127,7 @@ export function Inicio() {
             <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
           </>
         ) : null}
-        {mes ? <CartaoScore key={dados} /> : null}
+        {mes ? <CartaoScore key={`score-${dados}`} /> : null}
 
         <LinkCartao
           icone="alvo"
@@ -134,19 +146,39 @@ export function Inicio() {
   );
 }
 
-/** O lembrete de uma trava voluntária que está valendo neste momento (RF11). */
-function TravaValendo() {
+/** Lembretes do momento: a trava que está valendo e o aviso de quando o dinheiro entra (RF11). */
+function Lembretes() {
   const { Cartao } = usePandora();
-  const { carga } = useCarregar(listarTravas);
+  const travas = useCarregar(listarTravas);
+  const repasse = useCarregar(obterAvisoDoRepasse);
+
   // Sem resposta, o lembrete não aparece: a tela do Guardião mostra o erro.
-  if (carga.tipo !== "pronto" || !carga.dados.some((t) => t.valendo_agora)) return null;
-  const noturna = carga.dados.some((t) => t.valendo_agora && t.tipo === "pausa_noturna");
+  const valendo = travas.carga.tipo === "pronto" ? travas.carga.dados.filter((t) => t.valendo_agora) : [];
+  const noturna = valendo.some((t) => t.tipo === "pausa_noturna");
+  const aviso = repasse.carga.tipo === "pronto" ? repasse.carga.dados.aviso : null;
+  // Se o aviso detalhado falhar, o lembrete do dia escolhido continua aparecendo.
+  const soODia = repasse.carga.tipo === "erro" && valendo.some((t) => t.tipo === "aviso_pos_renda");
+
   return (
-    <Cartao tom="alerta" titulo={noturna ? "Sua pausa noturna está valendo" : "Hoje é dia de entrar dinheiro"}>
-      <p>
-        Você pediu este lembrete. Se for decidir algo sobre dinheiro agora, dá para esperar e olhar de novo com calma.
-      </p>
-    </Cartao>
+    <>
+      {noturna || soODia ? (
+        <Cartao tom="alerta" titulo={noturna ? "Sua pausa noturna está valendo" : "Hoje é dia de entrar dinheiro"}>
+          <p>
+            Você pediu este lembrete. Se for decidir algo sobre dinheiro agora, dá para esperar e olhar de novo com
+            calma.
+          </p>
+        </Cartao>
+      ) : null}
+      {aviso ? (
+        <CartaoDoRepasse
+          aviso={aviso}
+          onPausaLigada={() => {
+            travas.recarregar();
+            repasse.recarregar();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -154,36 +186,43 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
   const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
   const protegido = raioX.minimo_existencial_centavos;
   const folga = raioX.folga_centavos;
-  const temValores = protegido > 0 || folga > 0;
 
   return (
     <Cartao sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`} titulo={`Renda de ${reais(raioX.renda_centavos)}`}>
       <SeloCalculado />
-      {temValores ? (
-        <Trilho
-          partes={[
-            { valor: protegido / 100, tom: "ok" },
-            { valor: Math.max(folga, 0) / 100, tom: "vaso" },
-          ]}
-          rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de folga real`}
-        />
-      ) : null}
-      <div className="pd-legenda">
-        <div className="pd-legenda-item">
-          <span className="pd-apoio">
-            <i className="pd-legenda-marca pd-tom-ok" />
-            Protegido
-          </span>
-          <strong className="pd-num">{reais(protegido)}</strong>
-        </div>
-        <div className="pd-legenda-item">
-          <span className="pd-apoio">
-            <i className="pd-legenda-marca pd-tom-vaso" />
-            Folga real
-          </span>
-          <strong className="pd-num">{reais(folga)}</strong>
-        </div>
-      </div>
+      {protegido > 0 ? (
+        <>
+          <Trilho
+            partes={[
+              { valor: protegido / 100, tom: "ok" },
+              { valor: Math.max(folga, 0) / 100, tom: "vaso" },
+            ]}
+            rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de folga real`}
+          />
+          <div className="pd-legenda">
+            <div className="pd-legenda-item">
+              <span className="pd-apoio">
+                <i className="pd-legenda-marca pd-tom-ok" />
+                Protegido
+              </span>
+              <strong className="pd-num">{reais(protegido)}</strong>
+            </div>
+            <div className="pd-legenda-item">
+              <span className="pd-apoio">
+                <i className="pd-legenda-marca pd-tom-vaso" />
+                Folga real
+              </span>
+              <strong className="pd-num">{reais(folga)}</strong>
+            </div>
+          </div>
+        </>
+      ) : (
+        // Sem o essencial, a "folga" seria a renda inteira, e parte dela já tem destino.
+        <p className="pd-apoio">
+          Nenhum gasto essencial identificado neste mês, então ainda não dá para dizer quanto é folga. Se algum já está
+          na lista, corrija a categoria.
+        </p>
+      )}
       {folga < 0 ? (
         <p className="pd-apoio">
           O essencial passou da renda em {reais(-folga)}. Não é falha sua: é o ponto de partida do plano.

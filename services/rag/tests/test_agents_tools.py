@@ -15,7 +15,11 @@ from pandora_rag.agents.sinteticos import (
     contexto_persona,
     perfil_persona,
 )
-from pandora_rag.agents.specialists import OrquestradorAgent
+from pandora_rag.agents.specialists import (
+    _RE_RENOVACAO,
+    OrquestradorAgent,
+    _normalizar_texto,
+)
 from pandora_rag.agents.tools import (
     analisar_compulsao_bets,
     aplicar_relato_de_golpe,
@@ -414,3 +418,16 @@ def test_contexto_vazio_nao_calcula_nada_sobre_a_pessoa():
     assert not ContextoPessoa().tem_dados
     assert contexto_persona(None) is None
     assert contexto_persona("../../etc") is None
+
+
+@pytest.mark.parametrize(
+    ("consulta", "esperado"),
+    [
+        ("Ligaram oferecendo troco para renovar o meu consignado", True),
+        ("Vale a pena refinanciar meu empréstimo?", True),
+        ("O que é consignado?", False),
+        ("Esqueci o troco no mercado", False),
+    ],
+)
+def test_pergunta_de_renovacao_aponta_o_simulador(consulta, esperado):
+    assert bool(_RE_RENOVACAO.search(_normalizar_texto(consulta))) is esperado

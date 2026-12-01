@@ -107,6 +107,45 @@ describe("Dívidas", () => {
     expect(enviado).not.toHaveProperty("modalidade");
   });
 
+  it("simula a renovação com troco e mostra o custo em reais", async () => {
+    const consignado = {
+      ...DIVIDA,
+      credor: "Banco do Consignado",
+      modalidade: "consignado_inss" as const,
+      parcela_mensal_centavos: 32_000,
+      parcelas_restantes: 60,
+    };
+    const api = simularApi({
+      "GET /dividas": () => json([consignado]),
+      "POST /plano": plano,
+      [`POST /dividas/${consignado.id}/renovacao`]: () =>
+        json({
+          parcelas_atuais: 60,
+          parcela_atual_centavos: 32_000,
+          falta_pagar_centavos: 1_920_000,
+          pagaria_centavos: 2_688_000,
+          a_mais_centavos: 768_000,
+          custo_alem_do_troco_centavos: 568_000,
+          meses_a_mais: 24,
+          cet_do_troco_anual: "23.50",
+          media_bcb_cet_anual: "23.43",
+          serie_sgs: "25467",
+          calculo: { fonte: "motor_deterministico", entradas: [] },
+        }),
+    });
+    await renderizar(<Dividas />);
+    await userEvent.click(await screen.findByText("Simular renovação com troco: Banco do Consignado"));
+    const formulario = screen.getByRole("form", { name: "Renovação de Banco do Consignado" });
+    await userEvent.type(within(formulario).getByLabelText("Troco oferecido (R$)"), "2.000,00");
+    await userEvent.type(within(formulario).getByLabelText("Parcelas da proposta"), "84");
+    await userEvent.click(within(formulario).getByRole("button", { name: "Ver quanto custa" }));
+
+    expect(await screen.findByText(/você pagaria R\$\s7\.680,00 a mais/)).toBeInTheDocument();
+    expect(screen.getByText(/são R\$\s5\.680,00 de juros e encargos/)).toBeInTheDocument();
+    expect(screen.getByText(/terminaria 24 meses depois/)).toBeInTheDocument();
+    expect(api.chamadas.at(-1)?.corpo).toEqual({ troco_centavos: 200_000, parcelas: 84, parcela_mensal_centavos: 32_000 });
+  });
+
   it("baixa o dossiê em PDF que a API gerou", async () => {
     const clique = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     URL.createObjectURL = vi.fn(() => "blob:dossie");

@@ -1439,6 +1439,99 @@
         }
       }
     },
+    "/dividas/{divida_id}/renovacao": {
+      "post": {
+        "tags": [
+          "dividas"
+        ],
+        "summary": "Simular a renovação de um empréstimo com troco, em reais",
+        "description": "Compara o que falta pagar com a proposta recebida. Nada é gravado.",
+        "operationId": "simular_renovacao",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "divida_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Divida Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropostaDeRenovacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoDeRenovacao"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/score": {
       "get": {
         "tags": [
@@ -1805,6 +1898,44 @@
             }
           }
         }
+      }
+    },
+    "/apostas/repasse": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Aviso de quando o dinheiro entra: o que separar antes (RF11)",
+        "description": "Há aviso quando entrou dinheiro hoje ou ontem e a pessoa costuma apostar logo depois de receber, ou quando ela pediu o aviso. A comparação usa só os números dela.",
+        "operationId": "obter_aviso_do_repasse",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoRepasse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/atipicos": {
@@ -3348,6 +3479,84 @@
         ],
         "title": "AvisoDoAgregador",
         "description": "O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados."
+      },
+      "AvisoDoRepasseSaida": {
+        "properties": {
+          "data_da_entrada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Da Entrada",
+            "description": "Nulo no dia escolhido pela pessoa sem o valor no extrato."
+          },
+          "entrada_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entrada Centavos"
+          },
+          "entradas_comparadas": {
+            "type": "integer",
+            "title": "Entradas Comparadas"
+          },
+          "apostado_apos_centavos": {
+            "type": "integer",
+            "title": "Apostado Apos Centavos",
+            "description": "Até 24 h depois dos últimos recebimentos comparados."
+          },
+          "referencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenciaDoRepasse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proporcao_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proporcao Pct",
+            "description": "Apostado como percentual do valor de referência."
+          },
+          "pausa_noturna_ativa": {
+            "type": "boolean",
+            "title": "Pausa Noturna Ativa"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_da_entrada",
+          "entrada_centavos",
+          "entradas_comparadas",
+          "apostado_apos_centavos",
+          "referencia",
+          "proporcao_pct",
+          "pausa_noturna_ativa",
+          "calculo"
+        ],
+        "title": "AvisoDoRepasseSaida"
       },
       "AvisoRecebido": {
         "properties": {
@@ -5786,6 +5995,37 @@
         ],
         "title": "Problema"
       },
+      "PropostaDeRenovacao": {
+        "properties": {
+          "troco_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "minimum": 0.0,
+            "title": "Troco Centavos",
+            "description": "O dinheiro que cairia na conta."
+          },
+          "parcelas": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Parcelas"
+          },
+          "parcela_mensal_centavos": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Parcela Mensal Centavos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "troco_centavos",
+          "parcelas",
+          "parcela_mensal_centavos"
+        ],
+        "title": "PropostaDeRenovacao"
+      },
       "RaioX": {
         "properties": {
           "mes": {
@@ -5832,6 +6072,48 @@
           "calculo"
         ],
         "title": "RaioX"
+      },
+      "ReferenciaDoRepasse": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoReferencia"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "credor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credor",
+            "description": "Quando a comparação é com a parcela de uma dívida."
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Categoria"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando é com o gasto mensal em uma categoria essencial."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "valor_centavos",
+          "credor",
+          "categoria"
+        ],
+        "title": "ReferenciaDoRepasse"
       },
       "ReservaSaida": {
         "properties": {
@@ -6238,6 +6520,92 @@
         ],
         "title": "SessaoSaida"
       },
+      "SimulacaoDeRenovacao": {
+        "properties": {
+          "parcelas_atuais": {
+            "type": "integer",
+            "title": "Parcelas Atuais"
+          },
+          "parcela_atual_centavos": {
+            "type": "integer",
+            "title": "Parcela Atual Centavos"
+          },
+          "falta_pagar_centavos": {
+            "type": "integer",
+            "title": "Falta Pagar Centavos"
+          },
+          "pagaria_centavos": {
+            "type": "integer",
+            "title": "Pagaria Centavos"
+          },
+          "a_mais_centavos": {
+            "type": "integer",
+            "title": "A Mais Centavos",
+            "description": "Negativo quando a proposta sai mais barata no total."
+          },
+          "custo_alem_do_troco_centavos": {
+            "type": "integer",
+            "title": "Custo Alem Do Troco Centavos",
+            "description": "Pago a mais, descontado o dinheiro recebido."
+          },
+          "meses_a_mais": {
+            "type": "integer",
+            "title": "Meses A Mais"
+          },
+          "cet_do_troco_anual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cet Do Troco Anual",
+            "description": "Em % ao ano. Nulo sem troco ou quando algum mês fica mais barato que hoje."
+          },
+          "media_bcb_cet_anual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Bcb Cet Anual"
+          },
+          "serie_sgs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serie Sgs"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parcelas_atuais",
+          "parcela_atual_centavos",
+          "falta_pagar_centavos",
+          "pagaria_centavos",
+          "a_mais_centavos",
+          "custo_alem_do_troco_centavos",
+          "meses_a_mais",
+          "cet_do_troco_anual",
+          "media_bcb_cet_anual",
+          "serie_sgs",
+          "calculo"
+        ],
+        "title": "SimulacaoDeRenovacao"
+      },
       "SimulacaoEntrada": {
         "properties": {
           "aporte_mensal_centavos": {
@@ -6316,6 +6684,26 @@
           "calculo"
         ],
         "title": "SimulacaoSaida"
+      },
+      "SituacaoDoRepasse": {
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvisoDoRepasseSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo quando não há o que avisar agora."
+          }
+        },
+        "type": "object",
+        "required": [
+          "aviso"
+        ],
+        "title": "SituacaoDoRepasse"
       },
       "SituacaoTrava": {
         "type": "string",
@@ -6416,6 +6804,14 @@
           "taxa_nao_informada"
         ],
         "title": "TipoAlerta"
+      },
+      "TipoReferencia": {
+        "type": "string",
+        "enum": [
+          "parcela",
+          "gasto_mensal"
+        ],
+        "title": "TipoReferencia"
       },
       "TipoRenda": {
         "type": "string",

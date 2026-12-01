@@ -65,6 +65,7 @@ function apiComMes(transacoes = TRANSACOES, extras: Parameters<typeof simularApi
     "GET /raio-x": () => json(RAIO_X),
     "GET /score": SEM_DADOS,
     "GET /travas": () => json([]),
+    "GET /apostas/repasse": () => json({ aviso: null }),
     "GET /open-finance/conexoes": () => json([]),
     ...extras,
   });
@@ -98,6 +99,20 @@ describe("Início", () => {
     );
     const autorizacao = (api.pedidos[0].init?.headers as Record<string, string>).Authorization;
     expect(autorizacao).toBe("Bearer token-de-teste");
+  });
+
+  it("em mês sem gasto essencial, explica o que falta em vez de mostrar R$ 0,00 protegido", async () => {
+    apiComMes(TRANSACOES, {
+      "GET /raio-x": () =>
+        json({ ...RAIO_X, minimo_existencial_centavos: 0, folga_centavos: RAIO_X.renda_centavos, gastos: [] }),
+    });
+    await renderizar();
+
+    expect(await screen.findByText("Ainda sem gasto essencial em outubro de 2026")).toBeInTheDocument();
+    expect(screen.getByText(/ainda não dá para dizer quanto é folga/)).toBeInTheDocument();
+    expect(screen.queryByText("Protegido em outubro de 2026")).not.toBeInTheDocument();
+    expect(screen.queryByText("Folga real")).not.toBeInTheDocument();
+    expect(screen.queryByText(/R\$\s0,00/)).not.toBeInTheDocument();
   });
 
   it("sem transações, pede o primeiro extrato e mostra o Raio-X depois do envio", async () => {
@@ -187,12 +202,43 @@ describe("Início", () => {
     simularApi({
       "GET /transacoes": () => json({ title: "x", status: 401 }, 401),
       "GET /travas": () => json([]),
+      "GET /apostas/repasse": () => json({ aviso: null }),
     });
     await renderizar();
     const cartao = (await screen.findByText("Não consegui abrir o seu mês")).closest("section") as HTMLElement;
     await userEvent.click(within(cartao).getByRole("button", { name: "Entrar de novo" }));
     expect(navegacao.replace).toHaveBeenCalledWith(ROTA_ENTRAR);
     expect(lerToken()).toBeNull();
+  });
+
+  it("mostra o aviso de quando o dinheiro entra e liga a pausa noturna", async () => {
+    const aviso = {
+      data_da_entrada: "2026-11-11",
+      entrada_centavos: 112_000,
+      entradas_comparadas: 4,
+      apostado_apos_centavos: 32_000,
+      referencia: { tipo: "parcela", valor_centavos: 45_000, credor: "Moto", categoria: null },
+      proporcao_pct: 71,
+      pausa_noturna_ativa: false,
+      calculo: { fonte: "motor_deterministico", entradas: [{ nome: "Entrou em 11/11/2026", valor: "R$ 1.120,00" }] },
+    };
+    let ligada = false;
+    const api = apiComMes(TRANSACOES, {
+      "GET /apostas/repasse": () => json({ aviso: { ...aviso, pausa_noturna_ativa: ligada } }),
+      "POST /travas": () => {
+        ligada = true;
+        return json(TRAVA, 201);
+      },
+    });
+    await renderizar();
+
+    expect(await screen.findByRole("heading", { name: /Chegaram R\$\s1\.120,00/ })).toBeInTheDocument();
+    expect(screen.getByText(/Nas últimas 4 vezes/)).toHaveTextContent(/71% da parcela de R\$\s450,00 \(Moto\)/);
+    await userEvent.click(screen.getByRole("button", { name: "Ligar a pausa noturna" }));
+
+    expect(await screen.findByText("Sua pausa noturna já está ligada.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ligar a pausa noturna" })).not.toBeInTheDocument();
+    expect(api.chamadas.filter((c) => c.rota === "POST /travas")).toHaveLength(1);
   });
 
   it("lembra a trava que está valendo e abre Metas e a conta", async () => {

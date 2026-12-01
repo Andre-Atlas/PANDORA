@@ -7,6 +7,9 @@ export const ABAS = [
   { id: "guardiao", rotulo: "Guardião", rota: "/guardiao" },
 ] as const;
 
+/** Mapa de dívidas e plano. */
+export const ROTA_DIVIDAS = "/dividas";
+
 /** Metas e previsão (tela 7), aberta pelo Início. */
 export const ROTA_METAS = "/inicio/metas";
 

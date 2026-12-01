@@ -28,6 +28,26 @@ _RE_PENHORA_DE_SALARIO = re.compile(
 # Desconto autorizado e bloqueio do INSS por cadastro são outros assuntos.
 _RE_OUTRO_ASSUNTO = re.compile(r"\bconsignad\w+|\bprova\s+de\s+vida\b")
 
+_MORADIA = r"(?:casa(?!\s+(?:de|das|loterica)\b)|imovel|apartamento|moradia)"
+_ARTIGOS = r"(?:(?:o|a|meu|minha|nosso|nossa|do|da|ate)\s+){0,3}"
+# Com "penhorar", só a moradia da própria pessoa: perguntas de estudo sobre a lei seguem para a busca.
+_DA_PESSOA = (
+    rf"(?:(?:minha|meu|nossa|nosso)\s+(?:propri[oa]\s+)?{_MORADIA}\b|"
+    rf"\b{_MORADIA}\s+(?:propri[oa]\b|onde\s+(?:\w+\s+)?mor\w+))"
+)
+_RE_PENHORA_DE_CASA = re.compile(
+    rf"\b(?:im)?penhor\w*\b[^.?!]{{0,60}}?{_DA_PESSOA}|{_DA_PESSOA}[^.?!]{{0,60}}?\b(?:im)?penhor\w*|"
+    # "tomar", "perder" e "leiloar" só quando o objeto é a própria moradia (ou ela vem depois da renda)
+    r"\b(?:tomar|tomam|toma|tomaram|pegar|pegam|pega|pegaram|perder|perco|leiloar|leiloam|leiloaram)\s+"
+    rf"(?:{_ARTIGOS}{_PROTEGIDO}\s+(?:ou|e|nem)\s+)?{_ARTIGOS}{_MORADIA}\b|"
+    rf"\b{_MORADIA}\b[^.?!]{{0,40}}?\b(?:tomad[oa]|leiload[oa]|a\s+leilao)\b"
+)
+# Despejo é outra regra, e quem tem mais de um imóvel precisa de outro artigo da lei.
+_RE_OUTRO_CASO_DE_CASA = re.compile(
+    r"\balug\w+|\bdespej\w+|\binquilin\w+|\bmais\s+de\s+uma?\b|\b(?:dois|varios)\s+imoveis\b|\bduas\s+casas\b"
+)
+_FRASES = re.compile(r"[.?!;]+")
+
 _REGRA = (
     "A regra é que salário, aposentadoria e pensão não podem ser penhorados "
     "(Código de Processo Civil, art. 833, IV) [1].\n\n"
@@ -37,6 +57,25 @@ _REGRA = (
 _DECISAO = (
     "Há decisão judicial que autorizou bloquear parte do salário por outra dívida, preservando o sustento "
     "da pessoa, em um caso julgado ainda sob o código anterior [3]. Cada caso é analisado pela Justiça."
+)
+_CASA = (
+    "A casa própria onde a família mora {tambem}não pode ser penhorada para pagar dívida "
+    "(Lei 8.009/1990, art. 1º) [{n}]."
+)
+_EXCECOES_DA_CASA = (
+    "A lei abre exceções: o financiamento usado para comprar ou construir o imóvel; pensão alimentícia; "
+    "impostos, taxas e contribuições do próprio imóvel; hipoteca da casa dada como garantia; fiança em contrato "
+    "de aluguel; e imóvel comprado com dinheiro de crime ou cobrança de condenação criminal (art. 3º) [{n}]."
+)
+_ANTES_DA_GARANTIA = "Antes de dar a casa como garantia de um empréstimo, procure a Defensoria Pública."
+_ORIENTACAO_COM_CASA = (
+    "Isso trata de penhora pela Justiça. Desconto que você autorizou, como o consignado, segue outras regras. "
+    f"{_ANTES_DA_GARANTIA}\n\n"
+    "Se bloquearam seu dinheiro ou citaram a sua casa em um processo, procure a Defensoria Pública ou um advogado."
+)
+_ORIENTACAO_DA_CASA = (
+    f"Isso trata de penhora pela Justiça. {_ANTES_DA_GARANTIA}\n\n"
+    "Se citaram a sua casa em um processo, procure a Defensoria Pública ou um advogado."
 )
 _ORIENTACAO = (
     "Isso trata de penhora pela Justiça. Desconto que você autorizou, como o consignado, segue outras regras.\n\n"
@@ -51,8 +90,19 @@ def _normalizar(texto: str) -> str:
 
 
 def pergunta_sobre_penhora_de_salario(pergunta: str) -> bool:
-    norm = _normalizar(pergunta)
-    return bool(_RE_PENHORA_DE_SALARIO.search(norm)) and not _RE_OUTRO_ASSUNTO.search(norm)
+    """Vale frase a frase: citar o consignado numa frase não esconde a pergunta feita em outra."""
+    return any(
+        _RE_PENHORA_DE_SALARIO.search(f) and (not _RE_OUTRO_ASSUNTO.search(f) or _pergunta_da_casa(f))
+        for f in _FRASES.split(_normalizar(pergunta))
+    )
+
+
+def pergunta_sobre_penhora_de_casa(pergunta: str) -> bool:
+    return any(_pergunta_da_casa(f) for f in _FRASES.split(_normalizar(pergunta)))
+
+
+def _pergunta_da_casa(frase: str) -> bool:
+    return bool(_RE_PENHORA_DE_CASA.search(frase)) and not _RE_OUTRO_CASO_DE_CASA.search(frase)
 
 
 def _achar(registros: Iterable, fonte: str, marca: str):
@@ -67,16 +117,33 @@ def _achar(registros: Iterable, fonte: str, marca: str):
 
 def resposta_revisada(retriever, pergunta: str) -> Resposta | None:
     """A resposta fixa do tema, ou None quando a pergunta segue o caminho comum (busca e modelo)."""
-    if not pergunta_sobre_penhora_de_salario(pergunta):
+    salario = pergunta_sobre_penhora_de_salario(pergunta)
+    casa = pergunta_sobre_penhora_de_casa(pergunta)
+    if not salario and not casa:
         return None
     registros = getattr(retriever, "registros", None) or []
-    regra = _achar(registros, "cpc", "IV - os vencimentos")
-    excecao = _achar(registros, "cpc", "§ 2º O disposto nos incisos IV")
-    if regra is None or excecao is None:
-        return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO)
-    decisao = _achar(registros, "mj-produto-2", "tornou-se legal o bloqueio")
-    achados = [a for a in (regra, excecao, decisao) if a is not None]
-    paragrafos = [_REGRA, *([_DECISAO] if decisao else []), _ORIENTACAO]
+    achados: list = []
+    paragrafos: list[str] = []
+    if salario:
+        regra = _achar(registros, "cpc", "IV - os vencimentos")
+        excecao = _achar(registros, "cpc", "§ 2º O disposto nos incisos IV")
+        if regra is None or excecao is None:
+            return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO)
+        decisao = _achar(registros, "mj-produto-2", "tornou-se legal o bloqueio")
+        achados += [a for a in (regra, excecao, decisao) if a is not None]
+        paragrafos += [_REGRA, *([_DECISAO] if decisao else [])]
+    if casa:
+        protecao = _achar(registros, "lei-8009", "Art. 1º O imóvel residencial")
+        ressalvas = _achar(registros, "lei-8009", "Art. 3º A impenhorabilidade")
+        if protecao is None or ressalvas is None:
+            return Resposta(MENSAGEM_ABSTENCAO, True, modelo=MODELO_REVISADO)
+        n = len(achados) + 1
+        achados += [protecao, ressalvas]
+        paragrafos += [_CASA.format(tambem="também " if salario else "", n=n), _EXCECOES_DA_CASA.format(n=n + 1)]
+    if salario:
+        paragrafos.append(_ORIENTACAO_COM_CASA if casa else _ORIENTACAO)
+    else:
+        paragrafos.append(_ORIENTACAO_DA_CASA)
     citacoes = [
         Citacao(n, r.norma, r.artigo, r.link, r.texto[inicio : inicio + 400], r.pagina, r.ressalva)
         for n, (r, inicio) in enumerate(achados, start=1)

@@ -17,8 +17,10 @@ from pandora_api.dominio.orcamento import Orcamento, PisoDeRenda, montar_orcamen
 from pandora_api.dominio.plano import Metodo, PlanoCalculado, montar_plano
 from pandora_api.dominio.previsao import HISTORICO_MINIMO_DIAS, PrevisaoDeCaixa, prever
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
+from pandora_api.dominio.repasse import AvisoDoRepasse, avisar
 from pandora_api.dominio.score import ScoreCalculado, calcular_score
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Transacao
+from pandora_api.dominio.travas import Trava
 from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie
 from pandora_api.portas.repositorios import RepositorioPerfis, RepositorioTransacoes, RepositorioUsuarios
 from pandora_api.portas.servicos import Relogio
@@ -71,6 +73,16 @@ class Diagnostico:
         if not self._transacoes.dos_meses(usuario_id, _meses_ate(self.hoje(), meses)):
             return None
         return self.apostas(usuario_id, meses)
+
+    def aviso_do_repasse(self, usuario_id: UUID, travas: list[Trava]) -> AvisoDoRepasse | None:
+        """O que mostrar quando o dinheiro entra; `None` quando não há por que avisar."""
+        return avisar(
+            self._historico(usuario_id),
+            self._detector_apostas,
+            travas,
+            [a.divida for a in self._dividas.mapa(usuario_id)],
+            self._relogio.agora(),
+        )
 
     def atipicas(self, usuario_id: UUID, dias: int) -> list[tuple[Transacao, Atipica]]:
         """Saídas recentes fora do padrão da própria pessoa, da mais nova para a mais antiga."""

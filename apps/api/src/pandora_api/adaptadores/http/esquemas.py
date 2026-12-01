@@ -17,6 +17,7 @@ from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.open_finance import StatusConexao
 from pandora_api.dominio.perfil import Preocupacao, TipoRenda
 from pandora_api.dominio.plano import Metodo as MetodoPlano
+from pandora_api.dominio.repasse import TipoReferencia
 from pandora_api.dominio.reserva import Classe
 from pandora_api.dominio.score import Componente
 from pandora_api.dominio.suitability import PerfilDeInvestidor
@@ -255,6 +256,30 @@ class DividaAlteracao(Esquema):
     dias_atraso: int | None = Field(None, ge=0, le=36_500)
 
 
+class PropostaDeRenovacao(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    troco_centavos: Centavos = Field(description="O dinheiro que cairia na conta.")
+    parcelas: int = Field(ge=1, le=600)
+    parcela_mensal_centavos: int = Field(gt=0, le=100_000_000_000)
+
+
+class SimulacaoDeRenovacao(Esquema):
+    parcelas_atuais: int
+    parcela_atual_centavos: int
+    falta_pagar_centavos: int
+    pagaria_centavos: int
+    a_mais_centavos: int = Field(description="Negativo quando a proposta sai mais barata no total.")
+    custo_alem_do_troco_centavos: int = Field(description="Pago a mais, descontado o dinheiro recebido.")
+    meses_a_mais: int
+    cet_do_troco_anual: Decimal | None = Field(
+        description="Em % ao ano. Nulo sem troco ou quando algum mês fica mais barato que hoje."
+    )
+    media_bcb_cet_anual: Decimal | None
+    serie_sgs: str | None
+    calculo: Calculo
+
+
 class DividaSaida(Esquema):
     id: UUID
     credor: str
@@ -416,6 +441,28 @@ class LancamentoAtipico(Esquema):
 
 
 # --- Travas voluntárias ----------------------------------------------------
+
+
+class ReferenciaDoRepasse(Esquema):
+    tipo: TipoReferencia
+    valor_centavos: int
+    credor: str | None = Field(description="Quando a comparação é com a parcela de uma dívida.")
+    categoria: Categoria | None = Field(description="Quando é com o gasto mensal em uma categoria essencial.")
+
+
+class AvisoDoRepasseSaida(Esquema):
+    data_da_entrada: date | None = Field(description="Nulo no dia escolhido pela pessoa sem o valor no extrato.")
+    entrada_centavos: int | None
+    entradas_comparadas: int
+    apostado_apos_centavos: int = Field(description="Até 24 h depois dos últimos recebimentos comparados.")
+    referencia: ReferenciaDoRepasse | None
+    proporcao_pct: int | None = Field(description="Apostado como percentual do valor de referência.")
+    pausa_noturna_ativa: bool
+    calculo: Calculo
+
+
+class SituacaoDoRepasse(Esquema):
+    aviso: AvisoDoRepasseSaida | None = Field(description="Nulo quando não há o que avisar agora.")
 
 
 class TravaEntrada(Esquema):

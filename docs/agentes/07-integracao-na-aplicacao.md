@@ -60,7 +60,9 @@ Crise, pedido de recomendação de investimento (recusa educativa, CVM) e análi
 
 Pergunta que a conta da própria pessoa responde sozinha ("quanto sobra no meu mês?", "quanto eu gastei?", "como estou?") recebe só os números calculados pela API, sem consultar o acervo. Se a pergunta também pedir uma regra ou um caminho ("como pago?", "o que diz a lei?"), o acervo volta a ser consultado.
 
-Perguntas sobre bloqueio ou penhora de salário e aposentadoria recebem um texto revisado (`generate/revisadas.py`), em `/agente` e em `/responder`. Na homologação, o modelo de 14B concluiu errado sobre o tema mesmo com o art. 833 do CPC entre as fontes. O texto cita a regra, as duas exceções do § 2º e uma decisão julgada sob o código anterior; sem os trechos da lei no acervo, o serviço se abstém.
+Perguntas sobre bloqueio ou penhora de salário, aposentadoria ou da casa própria recebem um texto revisado (`generate/revisadas.py`), em `/agente` e em `/responder`. Na homologação, o modelo de 14B concluiu errado sobre o tema mesmo com o art. 833 do CPC entre as fontes. O texto do salário cita a regra, as duas exceções do § 2º e uma decisão julgada sob o código anterior; o da casa cita os arts. 1º e 3º da Lei 8.009/1990. Sem os trechos da lei no acervo, o serviço se abstém.
+
+Quando a pergunta é sobre renovar um empréstimo, a resposta aponta o simulador da tela Dívidas, que faz a conta em reais na API (`POST /dividas/{id}/renovacao`).
 
 ## Crise, investimento e golpe contado por texto
 

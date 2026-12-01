@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.divida import SERIES_DA_MODALIDADE, Divida, DividaAnalisada, OrigemDivida, analisar
 from pandora_api.dominio.erros import DividaNaoEncontrada, RespostaInvalida
+from pandora_api.dominio.renovacao import Proposta, Renovacao, simular
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.open_finance import DividaNoBanco
 from pandora_api.portas.repositorios import RepositorioDividas
@@ -66,6 +67,10 @@ class Dividas:
             self._repo.remover(usuario_id, divida.id)
         else:
             self._repo.salvar(replace(divida, ignorada=True, atualizada_em=self._relogio.agora()))
+
+    def simular_renovacao(self, usuario_id: UUID, divida_id: UUID, proposta: Proposta) -> Renovacao:
+        """Só faz a conta: nada é gravado."""
+        return simular(self._analisar([self._da_pessoa(usuario_id, divida_id)])[0], proposta)
 
     def sincronizar_do_banco(self, usuario_id: UUID, prefixo: str, lidas: Sequence[DividaNoBanco]) -> None:
         agora = self._relogio.agora()
