@@ -1,14 +1,22 @@
 """Leitura de extrato escaneado: o modelo visual transcreve, o código confere. Sem modelos de verdade."""
 import base64
+import io
 import json
+from datetime import date
 
 import httpx
 import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from pandora_ingestion.erros import ArquivoIlegivel
+from PIL import Image
 
-from pandora_rag.agents.ingestao_adapter import MAXIMO_PAGINAS_OCR, ler_pdf_escaneado
+from pandora_rag.agents.ingestao_adapter import (
+    AVISO_SEM_ANO,
+    MAXIMO_PAGINAS_OCR,
+    _converter_extrato_vlm_para_leitura,
+    ler_documento_escaneado,
+)
 from pandora_rag.agents.models import ExtratoDocumentalVLM
 from pandora_rag.servico.app import criar_app
 
@@ -38,7 +46,7 @@ def paginas(*respostas):
 
 
 def test_junta_as_paginas_e_confere_o_saldo_em_centavos():
-    leitura = ler_pdf_escaneado(
+    leitura = ler_documento_escaneado(
         pdf_em_branco(2),
         extrair_pagina=paginas(
             extrato(("05/10/2026", "SUPERMERCADO", "100,00", "D"), saldo_inicial_brl="1.000,00"),
@@ -53,7 +61,7 @@ def test_junta_as_paginas_e_confere_o_saldo_em_centavos():
 def test_avisa_pagina_ilegivel_saldo_que_nao_fecha_e_paginas_demais():
     boa = extrato(("05/10/2026", "LOJA", "10,00", "D"), saldo_inicial_brl="100,00", saldo_final_ou_total_brl="50,00")
     vazia = extrato()
-    leitura = ler_pdf_escaneado(
+    leitura = ler_documento_escaneado(
         pdf_em_branco(MAXIMO_PAGINAS_OCR + 2),
         extrair_pagina=paginas(boa, ValueError("json cortado"), *[vazia] * (MAXIMO_PAGINAS_OCR - 2)),
     )
@@ -64,14 +72,14 @@ def test_avisa_pagina_ilegivel_saldo_que_nao_fecha_e_paginas_demais():
 
 def test_nada_legivel_ou_arquivo_quebrado_e_arquivo_ilegivel():
     with pytest.raises(ArquivoIlegivel):
-        ler_pdf_escaneado(pdf_em_branco(), extrair_pagina=paginas(extrato()))
+        ler_documento_escaneado(pdf_em_branco(), extrair_pagina=paginas(extrato()))
     with pytest.raises(ArquivoIlegivel):
-        ler_pdf_escaneado(b"nao sou pdf", extrair_pagina=paginas())
+        ler_documento_escaneado(b"nao sou pdf", extrair_pagina=paginas())
 
 
 def test_modelo_fora_do_ar_nao_vira_arquivo_ilegivel():
     with pytest.raises(httpx.ConnectError):
-        ler_pdf_escaneado(pdf_em_branco(), extrair_pagina=paginas(httpx.ConnectError("recusado")))
+        ler_documento_escaneado(pdf_em_branco(), extrair_pagina=paginas(httpx.ConnectError("recusado")))
 
 
 def cliente(ler):
@@ -87,7 +95,7 @@ def test_endpoint_devolve_o_formato_que_a_api_espera():
 
     def ler(conteudo: bytes):
         recebido.append(conteudo)
-        return ler_pdf_escaneado(
+        return ler_documento_escaneado(
             pdf_em_branco(),
             extrair_pagina=paginas(extrato(("05/10/2026", "LOJA PARC 02/03", "10,00", "D"))),
         )
@@ -122,7 +130,7 @@ def test_endpoint_sem_leitor_ou_com_base64_ruim():
 
 
 def test_em_extrato_com_sinal_o_valor_sem_sinal_e_entrada():
-    leitura = ler_pdf_escaneado(
+    leitura = ler_documento_escaneado(
         pdf_em_branco(),
         extrair_pagina=paginas(
             extrato(("03/08/2026", "MERCADO", "-150,35", "D"), ("05/08/2026", "CREDITO SALARIO", "2.000,00", "D"))
@@ -134,7 +142,74 @@ def test_em_extrato_com_sinal_o_valor_sem_sinal_e_entrada():
 def test_original_volta_so_para_a_api_classificar():
     def ler(_):
         item = ("05/10/2026", "PIX ENVIADO JOAO PEREIRA", "-10,00", "D")
-        return ler_pdf_escaneado(pdf_em_branco(), extrair_pagina=paginas(extrato(item)))
+        return ler_documento_escaneado(pdf_em_branco(), extrair_pagina=paginas(extrato(item)))
 
     (t,) = cliente(ler).post("/ocr/extrato", json=corpo()).json()["transacoes"]
     assert t["descricao_mascarada"] == "PIX ENVIADO ***" and t["descricao_original"] == "PIX ENVIADO JOAO PEREIRA"
+
+
+def imagem(formato: str, tamanho=(1080, 2400)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", tamanho, "white").save(buf, format=formato)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("formato", ["PNG", "JPEG", "WEBP"])
+def test_print_e_foto_vao_inteiros_ao_modelo_reduzidos(formato):
+    recebidas = []
+
+    def extrair(base):
+        recebidas.append(Image.open(io.BytesIO(base64.b64decode(base))).size)
+        return extrato(("05/10/2026", "LOJA", "10,00", "D"))
+
+    leitura = ler_documento_escaneado(imagem(formato), extrair_pagina=extrair)
+
+    assert recebidas == [(810, 1800)]
+    assert [t.valor_centavos for t in leitura.transacoes] == [-1000]
+
+
+def test_imagem_enorme_ou_cortada_e_arquivo_ilegivel():
+    with pytest.raises(ArquivoIlegivel, match="grande demais"):
+        ler_documento_escaneado(imagem("PNG", (8000, 6000)), extrair_pagina=paginas())
+    with pytest.raises(ArquivoIlegivel, match="abrir"):
+        ler_documento_escaneado(imagem("PNG")[:40], extrair_pagina=paginas())
+
+
+@pytest.mark.parametrize(
+    ("impressa", "esperada"),
+    [
+        ("17/10", date(2026, 10, 17)),
+        ("17 OUT", date(2026, 10, 17)),
+        ("sexta-feira, 17 de outubro", date(2026, 10, 17)),
+        ("Sáb, 3 de out.", date(2026, 10, 3)),
+        ("02/12", date(2026, 12, 2)),  # amanhã: o relógio do banco pode estar à frente
+        ("20/12", date(2025, 12, 20)),  # ainda não chegou neste ano
+        ("17 de out de 2024", date(2024, 10, 17)),
+    ],
+)
+def test_data_sem_ano_vale_a_ocorrencia_mais_recente(impressa, esperada):
+    leitura = _converter_extrato_vlm_para_leitura(extrato((impressa, "LOJA", "10,00", "D")), hoje=date(2026, 12, 1))
+
+    assert leitura.transacoes[0].data_hora.date() == esperada
+    assert (AVISO_SEM_ANO in leitura.avisos) is ("2024" not in impressa)
+
+
+@pytest.mark.parametrize("impressa", ["ontem", "31/02", "17 de brumário", ""])
+def test_data_que_nao_da_para_saber_fica_de_fora(impressa):
+    boa = ("05/10/2026", "LOJA", "10,00", "D")
+    leitura = _converter_extrato_vlm_para_leitura(
+        extrato(boa, (impressa, "OUTRA", "5,00", "D")), hoje=date(2026, 12, 1)
+    )
+
+    assert len(leitura.transacoes) == 1 and any("data inválida" in a for a in leitura.avisos)
+
+
+@pytest.mark.parametrize(
+    ("hora", "esperado"), [("23:12", (23, 12)), ("02h05", (2, 5)), ("", (0, 0)), (None, (0, 0)), ("99:99", (0, 0))]
+)
+def test_horario_copiado_da_linha_entra_na_data(hora, esperado):
+    item = {"data": "17/10/2026", "hora": hora, "descricao": "PIX", "valor_brl": "-120,00"}
+    leitura = _converter_extrato_vlm_para_leitura(ExtratoDocumentalVLM.model_validate({"lancamentos": [item]}))
+
+    momento = leitura.transacoes[0].data_hora
+    assert (momento.hour, momento.minute) == esperado

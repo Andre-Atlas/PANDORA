@@ -1,4 +1,6 @@
-"""Leitor de OFX, CSV e PDF: o pacote `pandora_ingestion` (workers/ingestion), que mascara a PII."""
+"""Leitor de OFX, CSV e PDF: o pacote `pandora_ingestion` (workers/ingestion), que mascara a PII.
+
+Print e foto de extrato seguem para a leitura de imagem, como o PDF sem texto."""
 
 from __future__ import annotations
 
@@ -15,8 +17,17 @@ from pandora_api.dominio.transacao import Categoria, FormaPagamento, Parcela, Tr
 from pandora_api.portas.ingestao import LeituraExtrato
 
 
+def _eh_imagem(conteudo: bytes) -> bool:
+    """JPEG, PNG ou WEBP, pelo começo do arquivo: o nome não é confiável."""
+    return conteudo.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")) or (
+        conteudo[:4] == b"RIFF" and conteudo[8:12] == b"WEBP"
+    )
+
+
 class LeitorPandora:
     def ler(self, nome_arquivo: str, conteudo: bytes) -> LeituraExtrato:
+        if _eh_imagem(conteudo):
+            raise PrecisaDeOcr("Esta é uma imagem, e a leitura de imagem não está disponível.")
         try:
             leitura = ler(nome_arquivo, conteudo)
         except PdfSemTexto as erro:

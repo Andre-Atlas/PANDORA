@@ -511,3 +511,8 @@ body {
   border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--acao) 75%, var(--cartao));
 }
+
+.app-pergunta-apostas {
+  display: grid;
+  gap: var(--espaco-2);
+}

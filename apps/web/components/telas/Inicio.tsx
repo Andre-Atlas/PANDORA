@@ -1,25 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AvisosRecebidos } from "@/components/apoio/AvisosRecebidos";
 import { CampoPerguntaApp } from "@/components/Controlados";
-import { Carregando, Erro, Falha } from "@/components/Estados";
+import { Carregando, Falha } from "@/components/Estados";
 import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
+import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
 import { CATEGORIAS, NOME_DA_CATEGORIA } from "@/lib/api/categorias";
 import {
   corrigirCategoria,
-  enviarExtrato,
   listarTransacoes,
   listarTravas,
   obterAvisoDoRepasse,
   obterRaioX,
   obterScore,
-  situacaoExtrato,
 } from "@/lib/api/cliente";
-import type { Categoria, Extrato, RaioX, Score, Transacao } from "@/lib/api/tipos";
+import type { Categoria, RaioX, Score, Transacao } from "@/lib/api/tipos";
 import { retirarPedidoDeBanco } from "@/lib/conta/sessao";
 import { entregarAElpis } from "@/lib/elpis/entrega";
 import { diaEMes, mesDaData, nomeDoMes, reais } from "@/lib/formato";
@@ -287,106 +286,6 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
         <BlocoCalculado linhas={raioX.calculo.entradas.map((e): [string, string] => [e.nome, e.valor])} />
       </details>
     </Cartao>
-  );
-}
-
-type EstadoEnvio =
-  | { tipo: "parado" }
-  | { tipo: "enviando"; nome: string }
-  | { tipo: "pronto"; extrato: Extrato }
-  | { tipo: "erro"; mensagem: string };
-
-/** Quantas vezes perguntar pela situação de um extrato ainda em processamento, uma por segundo. */
-const CONSULTAS_DO_EXTRATO = 10;
-const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
-
-function EnvioExtrato({ primeiro, onConcluido }: { primeiro: boolean; onConcluido: () => void }) {
-  const { Cartao, Botao } = usePandora();
-  const entrada = useRef<HTMLInputElement>(null);
-  const idEntrada = useId();
-  const [estado, setEstado] = useState<EstadoEnvio>({ tipo: "parado" });
-
-  async function enviar(arquivo: File) {
-    setEstado({ tipo: "enviando", nome: arquivo.name });
-    try {
-      let extrato = await enviarExtrato(arquivo);
-      for (let i = 0; i < CONSULTAS_DO_EXTRATO && (extrato.status === "recebido" || extrato.status === "processando"); i++) {
-        await esperar(1000);
-        extrato = await situacaoExtrato(extrato.id);
-      }
-      if (extrato.status === "falhou") {
-        setEstado({ tipo: "erro", mensagem: extrato.avisos?.[0] ?? "Não consegui ler esse arquivo." });
-        return;
-      }
-      setEstado({ tipo: "pronto", extrato });
-      if (extrato.status === "concluido") onConcluido();
-    } catch (erro) {
-      setEstado({ tipo: "erro", mensagem: mensagem(erro) });
-    } finally {
-      // Permite enviar o mesmo arquivo de novo.
-      if (entrada.current) entrada.current.value = "";
-    }
-  }
-
-  return (
-    <Cartao
-      sobre={primeiro ? "Para começar" : "Mais um mês"}
-      titulo={primeiro ? "Envie um extrato ou fatura" : "Enviar outro extrato"}
-    >
-      <p>Em CSV, OFX ou PDF. Nome, CPF e conta são mascarados antes de qualquer análise.</p>
-      <label htmlFor={idEntrada} className="pd-oculto">
-        Extrato ou fatura
-      </label>
-      <input
-        id={idEntrada}
-        ref={entrada}
-        className="pd-oculto"
-        type="file"
-        accept=".csv,.ofx,.pdf,text/csv,application/pdf,application/x-ofx"
-        tabIndex={-1}
-        onChange={(e) => {
-          const arquivo = e.target.files?.[0];
-          if (arquivo) void enviar(arquivo);
-        }}
-      />
-      <Botao
-        variante={primeiro ? "primario" : "secundario"}
-        icone="upload"
-        desativado={estado.tipo === "enviando"}
-        onClick={() => entrada.current?.click()}
-      >
-        {estado.tipo === "enviando" ? "Enviando…" : "Escolher arquivo"}
-      </Botao>
-      <div role="status" aria-live="polite">
-        {estado.tipo === "enviando" ? <p className="pd-apoio app-consultando">Lendo {estado.nome}…</p> : null}
-        {estado.tipo === "pronto" ? <ResultadoExtrato extrato={estado.extrato} /> : null}
-      </div>
-      <Erro>{estado.tipo === "erro" ? estado.mensagem : null}</Erro>
-    </Cartao>
-  );
-}
-
-function ResultadoExtrato({ extrato }: { extrato: Extrato }) {
-  if (extrato.status !== "concluido") {
-    return <p className="pd-apoio">{extrato.nome_arquivo} ainda está sendo lido. Volte em instantes.</p>;
-  }
-  const n = extrato.transacoes_importadas ?? 0;
-  const avisos = extrato.avisos ?? [];
-  return (
-    <>
-      <p className="pd-apoio">
-        {extrato.nome_arquivo}: {n} {n === 1 ? "transação lida" : "transações lidas"}.
-      </p>
-      {avisos.length > 0 ? (
-        <ul className="pd-lista">
-          {avisos.map((aviso) => (
-            <li key={aviso}>
-              <span className="pd-lista-texto pd-apoio">{aviso}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
   );
 }
 

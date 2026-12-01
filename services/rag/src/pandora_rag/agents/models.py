@@ -278,9 +278,10 @@ class ExtracaoVisualQuarantinada(BaseModel):
 
 
 class LancamentoExtratoVLM(BaseModel):
-    """Lançamento estruturado extraído pelo VLM no Estágio 2 de extratos PDF."""
+    """Lançamento estruturado extraído pelo VLM de um extrato em PDF ou de um print."""
 
     data: str
+    hora: str | None = None
     descricao: str
     valor_brl: str
     natureza: Literal["D", "C"] = "D"

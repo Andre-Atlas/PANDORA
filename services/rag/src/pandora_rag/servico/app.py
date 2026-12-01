@@ -441,7 +441,8 @@ def criar_app(
 
     @app.post("/ocr/extrato", response_model=OcrSaida)
     async def ler_extrato_escaneado(entrada: OcrEntrada) -> OcrSaida:
-        """PDF sem texto: transcrito pelo modelo visual em quarentena. Nada do arquivo é guardado ou registrado."""
+        """PDF sem texto, print ou foto de extrato: transcrito pelo modelo visual em quarentena. Nada do arquivo é
+        guardado ou registrado."""
         if ler_escaneado is None:
             raise HTTPException(501, "leitura de imagem não configurada")
         try:
@@ -478,7 +479,7 @@ def app_padrao() -> FastAPI:
     import os
 
     from pandora_rag.agents import classificadores
-    from pandora_rag.agents.ingestao_adapter import ler_pdf_escaneado
+    from pandora_rag.agents.ingestao_adapter import ler_documento_escaneado
     from pandora_rag.agents.perceiver import MODELO_VLM_PADRAO
     from pandora_rag.agents.voz import TranscritorVoz
     from pandora_rag.config import LIMIAR_ABSTENCAO
@@ -501,7 +502,7 @@ def app_padrao() -> FastAPI:
     consulta = ConsultaMonitorada(cfg) if cfg.ligada else None
     return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
                      token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
-                     consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado,
+                     consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_documento_escaneado,
                      llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
                      vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO,
                      ligar_classificadores=lambda r: sorted(classificadores.ativar(r.embedder.consultas).modelos),

@@ -154,8 +154,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Enviar extrato ou fatura (OFX, CSV ou PDF)
-         * @description Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado volta com `status = processando` e é lido em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo.
+         * Enviar extrato ou fatura (OFX, CSV, PDF, print ou foto)
+         * @description Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado, print e foto (PNG, JPG ou WEBP) voltam com `status = processando` e são lidos em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo; envie um print por vez.
          */
         post: operations["enviar_extrato"];
         delete?: never;

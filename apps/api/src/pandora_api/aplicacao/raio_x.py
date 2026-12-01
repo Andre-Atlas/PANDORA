@@ -29,7 +29,7 @@ from pandora_api.portas.servicos import Agendador, Relogio
 
 logger = logging.getLogger("pandora.extratos")
 
-AVISO_LENDO_IMAGEM = "Este PDF é uma imagem. A leitura leva alguns minutos."
+AVISO_LENDO_IMAGEM = "Estamos lendo a imagem. Pode levar alguns minutos."
 AVISO_FALHA_NA_IMAGEM = "Não conseguimos ler a imagem agora. Tente de novo mais tarde ou envie o OFX ou CSV do banco."
 AVISO_CONSENTIMENTO_REVOGADO = "O consentimento foi revogado durante a leitura. Nada foi importado."
 AVISO_INTERROMPIDO = "A leitura foi interrompida. Envie o arquivo de novo."
@@ -62,7 +62,7 @@ class Extratos:
         self._agendador = agendador
 
     def enviar(self, usuario_id: UUID, nome_arquivo: str, conteudo: bytes) -> Extrato:
-        """Lê, classifica e guarda. PDF escaneado fica `processando` e termina depois."""
+        """Lê, classifica e guarda. PDF escaneado, print e foto ficam `processando` e terminam depois."""
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
         if len(conteudo) > TAMANHO_MAXIMO_BYTES:
             raise ArquivoGrandeDemais(TAMANHO_MAXIMO_BYTES)
