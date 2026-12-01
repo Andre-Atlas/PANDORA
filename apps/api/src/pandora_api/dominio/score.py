@@ -72,16 +72,24 @@ def calcular_score(
     dividas: Sequence[DividaAnalisada],
     perfil: Perfil | None,
     apostas: ResumoDeApostas | None,
+    paga_dividas_no_extrato: bool = False,
 ) -> ScoreCalculado | None:
-    """`None` quando não há nenhum componente para calcular."""
+    """`None` quando não há nenhum componente para calcular.
+
+    Sem dívida cadastrada, mas com parcelas ou juros no extrato, os dois componentes de dívida ficam
+    de fora: a falta do cadastro não pode valer nota máxima.
+    """
     notas: list[tuple[Componente, Decimal, str]] = []
     ausentes: list[str] = []
     entradas: list[Entrada] = []
     ativas = [a for a in dividas if a.divida.saldo_centavos > 0]
+    sem_cadastro = paga_dividas_no_extrato and not dividas
+    if sem_cadastro:
+        ausentes.append("As suas dívidas: o extrato tem parcelas ou juros, mas nenhuma está cadastrada.")
 
     if orcamento is None:
         ausentes.append("Sua renda: envie um extrato, conecte o banco ou informe no perfil.")
-    else:
+    elif not sem_cadastro or orcamento.folga_centavos < 0:
         compromisso = sum(_compromisso_mensal(a) for a in ativas)
         proporcao = Decimal(compromisso) / orcamento.renda_centavos
         nota = max(Decimal(0), 100 - proporcao * 200)
@@ -98,7 +106,9 @@ def calcular_score(
         ]
 
     com_taxa = [(a.divida.saldo_centavos, a.cet_usado) for a in ativas if a.cet_usado is not None]
-    if not ativas:
+    if sem_cadastro:
+        pass
+    elif not ativas:
         notas.append((Componente.CUSTO_MEDIO_DIVIDA, Decimal(100), "Nenhuma dívida cadastrada."))
     elif com_taxa:
         total = sum(saldo for saldo, _ in com_taxa)

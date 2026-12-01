@@ -13,13 +13,19 @@ from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
 from pandora_api.dominio.dossie import montar_dossie
 from pandora_api.dominio.erros import DadosInsuficientes
-from pandora_api.dominio.orcamento import Orcamento, PisoDeRenda, montar_orcamento, montar_piso
+from pandora_api.dominio.orcamento import (
+    MESES_NA_MEDIA,
+    Orcamento,
+    PisoDeRenda,
+    montar_orcamento,
+    montar_piso,
+)
 from pandora_api.dominio.plano import Metodo, PlanoCalculado, montar_plano
 from pandora_api.dominio.previsao import HISTORICO_MINIMO_DIAS, PrevisaoDeCaixa, prever
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
 from pandora_api.dominio.repasse import AvisoDoRepasse, avisar
 from pandora_api.dominio.score import ScoreCalculado, calcular_score
-from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Transacao
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, Transacao
 from pandora_api.dominio.travas import Trava
 from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie
 from pandora_api.portas.repositorios import RepositorioPerfis, RepositorioTransacoes, RepositorioUsuarios
@@ -107,11 +113,16 @@ class Diagnostico:
         hoje = self.hoje()
         desde = date.fromisoformat(f"{_meses_ate(hoje, 6)[0]}-01")
         apostas = resumir(historico, self._detector_apostas, desde, hoje) if historico else None
+        recentes = set(_meses_ate(hoje, MESES_NA_MEDIA + 1))
+        paga_dividas = any(
+            t.categoria == Categoria.DIVIDA_JUROS and t.valor_centavos < 0 and t.mes in recentes for t in historico
+        )
         score = calcular_score(
             self._orcamento(usuario_id, self._raios_x(historico)),
             self._dividas.mapa(usuario_id),
             self._perfis.do_usuario(usuario_id),
             apostas,
+            paga_dividas,
         )
         if score is None:
             raise DadosInsuficientes(SEM_RENDA)
