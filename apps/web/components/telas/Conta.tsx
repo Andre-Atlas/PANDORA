@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ContatoDeConfianca } from "@/components/apoio/ContatoDeConfianca";
 import { BotaoConfirmado, Campo, Selecao } from "@/components/Campos";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { BotaoEnviar, CabecalhoMitoVoltar } from "@/components/Controlados";
@@ -49,6 +50,7 @@ export function Conta() {
       <div className="pd-corpo">
         <MeusNumeros />
         <Autorizacao />
+        <ContatoDeConfianca />
         <SeletorTema />
         <ApagarTudo />
         <Botao variante="fantasma" onClick={() => void sairDaConta()}>
@@ -150,7 +152,10 @@ function Autorizacao() {
   const acao = useAcao();
 
   if (carga.tipo === "erro") return <Falha erro={carga.erro} titulo="Autorização" onTentar={tentarDeNovo} />;
-  const ativo = carga.tipo === "pronto" ? carga.dados.find((c) => c.ativo) : undefined;
+  const ativo =
+    carga.tipo === "pronto"
+      ? carga.dados.find((c) => c.ativo && c.finalidade === "diagnostico_financeiro")
+      : undefined;
 
   return (
     <Cartao titulo="Uso dos seus dados">
@@ -203,7 +208,7 @@ function ApagarTudo() {
   const acao = useAcao();
   return (
     <Cartao titulo="Apagar meus dados">
-      <p>Remove a conta, extratos, conexões, dívidas, metas e travas. Não dá para desfazer.</p>
+      <p>Remove a conta, extratos, conexões, dívidas, metas, travas, contatos e avisos. Não dá para desfazer.</p>
       <Erro>{acao.erro}</Erro>
       <BotaoConfirmado
         rotulo="Apagar minha conta e meus dados"

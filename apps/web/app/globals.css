@@ -394,6 +394,46 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Contato de confiança: uma pessoa por item, com o que ela recebe. */
+.app-contatos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-contatos li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+.app-contatos p,
+.app-convite p {
+  margin: 0;
+}
+.app-escolhas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.app-escolhas legend {
+  padding: 0;
+}
+.app-convite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+.app-convite .app-codigo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
 /* Barras da simulação pedida na conversa: uma só cor, mesma escala, base em zero. */
 .app-grafico {
   display: flex;

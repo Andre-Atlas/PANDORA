@@ -54,7 +54,11 @@ def saida_do_chat(r: RespostaElpis) -> RespostaChat:
         transcricao=r.transcricao,
         resumo_falado=r.resumo_falado,
         audio_wav_base64=base64.b64encode(r.audio_wav).decode("ascii") if r.audio_wav else None,
-        verificacao=VerificacaoSaida(**_campos_da_verificacao(r.verificacao)) if r.verificacao else None,
+        verificacao=VerificacaoSaida(
+            **_campos_da_verificacao(r.verificacao), contatos_avisados=r.contatos_avisados
+        )
+        if r.verificacao
+        else None,
         pode_contestar_pix=r.pode_contestar_pix,
         simulacao=_simulacao_na_conversa(r.simulacao) if r.simulacao else None,
     )
@@ -133,7 +137,8 @@ def perguntar_com_anexo(
     summary="Conferir um boleto, print ou código Pix (RF08)",
     description=(
         f"Envie ao menos um: `arquivo` (foto, print ou PDF, até {_LIMITE_MB} MB), `linha_digitavel` ou `qrcode_pix`. "
-        "Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. Nada é guardado."
+        "Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. O documento não é guardado. "
+        "Com sinal de golpe, os contatos de confiança escolhidos para esse aviso ficam sabendo, sem ver o documento."
     ),
     responses=respostas(413, 422),
 )
@@ -147,8 +152,12 @@ def conferir_documento(
     anexo = _anexo(arquivo) if arquivo is not None else None
     if anexo is not None and anexo.tipo == TipoDeAnexo.AUDIO:
         raise RespostaInvalida("Para conferir um documento, envie uma foto, um print ou um PDF.")
-    resposta = c.chat.verificar(anexo, linha_digitavel, qrcode_pix)
-    return ConferenciaSaida(**_campos_da_verificacao(resposta.verificacao), explicacao=resposta.texto)
+    resposta = c.chat.verificar(usuario.id, anexo, linha_digitavel, qrcode_pix)
+    return ConferenciaSaida(
+        **_campos_da_verificacao(resposta.verificacao),
+        contatos_avisados=resposta.contatos_avisados,
+        explicacao=resposta.texto,
+    )
 
 
 @preparo.post(

@@ -32,6 +32,7 @@ from pandora_api.dominio.transacao import (
 )
 from pandora_api.dominio.travas import TipoTrava, Trava
 from pandora_api.dominio.usuario import Sessao, Usuario
+from pandora_api.dominio.vinculo import Aviso, TipoAviso, Vinculo
 
 # Chave da trava que impede duas instâncias de migrarem ao mesmo tempo.
 _TRAVA_MIGRACAO = 7_261_903
@@ -534,3 +535,62 @@ class SuitabilityPostgres(_UmPorPessoa):
         return ResultadoSuitability(
             **{**linha, "perfil": PerfilDeInvestidor(linha["perfil"]), "motivos": tuple(linha["motivos"])}
         )
+
+
+class VinculosPostgres(_TabelaDaPessoa):
+    tabela, tipo, colunas = "vinculos", Vinculo, _colunas(Vinculo)
+
+    def _para_o_banco(self, campo: str, valor):
+        if campo == "avisos":
+            return [str(t) for t in valor]
+        return super()._para_o_banco(campo, valor)
+
+    def _de_linha(self, linha: dict) -> Vinculo:
+        return Vinculo(**{**linha, "avisos": tuple(TipoAviso(t) for t in linha["avisos"])})
+
+    def por_id(self, vinculo_id: UUID) -> Vinculo | None:
+        return next(iter(self._buscar("id = %s", (vinculo_id,))), None)
+
+    def por_codigo(self, codigo_hash: str) -> Vinculo | None:
+        return next(iter(self._buscar("codigo_hash = %s", (codigo_hash,))), None)
+
+    def do_titular(self, titular_id: UUID) -> list[Vinculo]:
+        return self._buscar("titular_id = %s", (titular_id,))
+
+    def do_contato(self, contato_id: UUID) -> list[Vinculo]:
+        return self._buscar("contato_id = %s", (contato_id,))
+
+    def remover(self, vinculo_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM vinculos WHERE id = %s", (vinculo_id,))
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM vinculos WHERE titular_id = %s", (usuario_id,))
+
+
+class AvisosPostgres(_TabelaDaPessoa):
+    tabela, tipo, colunas = "avisos_de_contato", Aviso, _colunas(Aviso)
+
+    def _de_linha(self, linha: dict) -> Aviso:
+        return Aviso(**{**linha, "tipo": TipoAviso(linha["tipo"])})
+
+    def por_id(self, destinatario_id: UUID, aviso_id: UUID) -> Aviso | None:
+        return next(iter(self._buscar("id = %s AND destinatario_id = %s", (aviso_id, destinatario_id))), None)
+
+    def recebidos(self, destinatario_id: UUID) -> list[Aviso]:
+        return self._buscar("destinatario_id = %s", (destinatario_id,))
+
+    def do_vinculo(self, vinculo_id: UUID) -> list[Aviso]:
+        return self._buscar("vinculo_id = %s", (vinculo_id,))
+
+    def remover_do_vinculo(self, vinculo_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM avisos_de_contato WHERE vinculo_id = %s", (vinculo_id,))
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "DELETE FROM avisos_de_contato WHERE titular_id = %s OR destinatario_id = %s",
+                (usuario_id, usuario_id),
+            )

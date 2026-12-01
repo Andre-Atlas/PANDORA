@@ -292,6 +292,7 @@ export const TRAVA: Trava = {
   situacao: "ativa",
   desliga_em: null,
   valendo_agora: false,
+  contatos_avisados: 0,
 };
 
 export const CONEXAO: ConexaoOpenFinance = {
@@ -316,6 +317,7 @@ export const CONFERENCIA: Conferencia = {
   instrucao_oculta_bloqueada: false,
   roteiro_med: ["1. Acione o MED no seu banco."],
   prazo_med_dias: 80,
+  contatos_avisados: 0,
   explicacao: "Os dígitos verificadores não conferem.",
 };
 

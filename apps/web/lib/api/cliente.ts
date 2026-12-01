@@ -1,5 +1,10 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
+  AvisoDoContato,
+  Contato,
+  Contatos,
+  ConviteCriado,
+  ConvitePrevia,
   Contraproposta,
   Categoria,
   CompraEmEspera,
@@ -22,6 +27,7 @@ import type {
   MetaEntrada,
   MetodoPlano,
   PaginaTransacoes,
+  PedidoDeAjuda,
   Perfil,
   PerfilEntrada,
   PerguntaSuitability,
@@ -40,6 +46,7 @@ import type {
   SimulacaoDeRenovacao,
   SituacaoDoRepasse,
   Suitability,
+  TipoAviso,
   Transacao,
   Trava,
   TravaEntrada,
@@ -225,6 +232,34 @@ export const listarConsentimentos = (sinal?: AbortSignal) => pedir<Consentimento
 
 export const registrarConsentimento = (versaoTermo: string = VERSAO_TERMO) =>
   pedir<Consentimento>("/consentimentos", post({ finalidade: "diagnostico_financeiro", versao_termo: versaoTermo }));
+
+/** Autorização à parte: contar a quem a pessoa escolher que algo aconteceu (RF16). */
+export const autorizarAvisos = () =>
+  pedir<Consentimento>("/consentimentos", post({ finalidade: "contato_de_confianca", versao_termo: VERSAO_TERMO }));
+
+/* Contato de confiança e avisos dentro do app (RF16). */
+
+export const listarContatos = (sinal?: AbortSignal) => pedir<Contatos>("/contatos", {}, sinal);
+
+export const convidarContato = (seuNome: string, nomeDoContato: string, avisos: TipoAviso[]) =>
+  pedir<ConviteCriado>("/contatos", post({ seu_nome: seuNome, nome_do_contato: nomeDoContato, avisos }));
+
+export const consultarConvite = (codigo: string) =>
+  pedir<ConvitePrevia>("/contatos/convites/consulta", post({ codigo }));
+
+export const aceitarConvite = (codigo: string) => pedir<unknown>("/contatos/convites/aceite", post({ codigo }));
+
+export const alterarContato = (contatoId: string, avisos: TipoAviso[]) =>
+  pedir<Contato>(`/contatos/${id(contatoId)}`, patch({ avisos }));
+
+export const encerrarContato = (contatoId: string) => pedir<void>(`/contatos/${id(contatoId)}`, APAGAR);
+
+export const pedirContato = () => pedir<PedidoDeAjuda>("/contatos/pedidos-de-ajuda", { method: "POST" });
+
+export const listarAvisos = (sinal?: AbortSignal) => pedir<AvisoDoContato[]>("/avisos", {}, sinal);
+
+export const marcarAvisoComoLido = (avisoId: string) =>
+  pedir<AvisoDoContato>(`/avisos/${id(avisoId)}/leitura`, { method: "POST" });
 
 /* Extrato, transações e Raio-X (#72). */
 

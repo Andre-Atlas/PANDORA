@@ -11,6 +11,8 @@ class Finalidade(StrEnum):
 
     DIAGNOSTICO_FINANCEIRO = "diagnostico_financeiro"
     """Ler extratos e faturas para montar o Raio-X. Exigido antes de qualquer upload."""
+    CONTATO_DE_CONFIANCA = "contato_de_confianca"
+    """Contar a uma pessoa escolhida que algo aconteceu, sem valores nem documentos (RF16)."""
 
 
 @dataclass(frozen=True)

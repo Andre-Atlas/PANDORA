@@ -11,6 +11,7 @@ from pandora_api.adaptadores.http.limite import Limite, Limites
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
+from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.dividas import Dividas
@@ -33,6 +34,7 @@ from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, 
 from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie, TaxasBCB
 from pandora_api.portas.open_finance import BancoAberto
 from pandora_api.portas.repositorios import (
+    RepositorioAvisos,
     RepositorioConexoes,
     RepositorioConsentimentos,
     RepositorioDividas,
@@ -45,6 +47,7 @@ from pandora_api.portas.repositorios import (
     RepositorioTransacoes,
     RepositorioTravas,
     RepositorioUsuarios,
+    RepositorioVinculos,
 )
 from pandora_api.portas.servicos import Agendador, HasherSenha, Relogio
 from pandora_api.portas.trilha import RepositorioTrilha
@@ -70,6 +73,7 @@ class Conteiner:
     reserva: Reserva
     suitability: Suitability
     contestacao: ContestacaoDePix
+    contatos: Contatos
     relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
@@ -96,6 +100,14 @@ class Agregador:
     agendador: Agendador | None = None
     aceita_webhook: bool = False
     esperar: Callable[[float], None] = time.sleep
+
+
+@dataclass(frozen=True)
+class Apoio:
+    """Repositórios do apoio de quem a pessoa escolhe (RF16)."""
+
+    vinculos: RepositorioVinculos
+    avisos: RepositorioAvisos
 
 
 @dataclass(frozen=True)
@@ -126,6 +138,7 @@ def montar(
     financeiro: Financeiro,
     agregador: Agregador,
     motores: Motores,
+    apoio: Apoio,
     limite_auth_por_minuto: int = 10,
     limite_chat_por_minuto: int = 20,
     limite_preparo_por_minuto: int = 60,
@@ -154,6 +167,7 @@ def montar(
     )
     metas = Metas(motores.metas, casos_consentimento, relogio)
     reserva = Reserva(diagnostico, motores.perfis, motores.taxas)
+    contatos = Contatos(apoio.vinculos, apoio.avisos, casos_consentimento, relogio)
     return Conteiner(
         contas=Contas(usuarios, sessoes, hasher, relogio, duracao_sessao),
         consentimentos=casos_consentimento,
@@ -162,6 +176,9 @@ def montar(
         privacidade=Privacidade(
             [
                 open_finance,
+                contatos,
+                apoio.avisos,
+                apoio.vinculos,
                 motores.dividas,
                 motores.perfis,
                 motores.travas,
@@ -175,7 +192,12 @@ def montar(
                 usuarios,
             ]
         ),
-        chat=Chat(assistente, ContextoDaConversa(diagnostico, dividas, motores.taxas, casos_consentimento), reserva),
+        chat=Chat(
+            assistente,
+            ContextoDaConversa(diagnostico, dividas, motores.taxas, casos_consentimento),
+            reserva,
+            contatos,
+        ),
         trilha=Trilha(repositorio_trilha, assistente),
         extratos=Extratos(
             financeiro.extratos,
@@ -192,6 +214,7 @@ def montar(
             Limite(limite_auth_por_minuto, relogio),
             Limite(limite_chat_por_minuto, relogio),
             Limite(limite_preparo_por_minuto, relogio),
+            Limite(limite_auth_por_minuto, relogio),
         ),
         open_finance=open_finance,
         dividas=dividas,
@@ -199,10 +222,11 @@ def montar(
         perfis=Perfis(motores.perfis, casos_consentimento, relogio),
         metas=metas,
         esperas=Esperas(motores.esperas, diagnostico, dividas, metas, casos_consentimento, relogio),
-        travas=Travas(motores.travas, relogio),
+        travas=Travas(motores.travas, relogio, contatos),
         reserva=reserva,
         suitability=Suitability(motores.suitability, casos_consentimento, relogio),
         contestacao=ContestacaoDePix(financeiro.transacoes, casos_consentimento, relogio),
+        contatos=contatos,
         relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

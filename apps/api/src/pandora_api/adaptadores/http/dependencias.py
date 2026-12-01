@@ -42,6 +42,12 @@ def limite_de_preparo(request: Request, c: Annotated[Conteiner, Depends(conteine
     c.limites.preparo.registrar(_origem(request))
 
 
+def limite_de_convite(
+    token: Annotated[str, Depends(token_atual)], c: Annotated[Conteiner, Depends(conteiner)]
+) -> None:
+    c.limites.convite.registrar(str(c.contas.usuario_da_sessao(token).id))
+
+
 ConteinerDep = Annotated[Conteiner, Depends(conteiner)]
 UsuarioDep = Annotated[Usuario, Depends(usuario_atual)]
 TokenDep = Annotated[str, Depends(token_atual)]

@@ -636,7 +636,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pedir para desligar: vale depois da espera */
+        /**
+         * Pedir para desligar: vale depois da espera
+         * @description Na pausa noturna, avisa os contatos de confiança escolhidos para isso (RF16). A trava continua valendo até o fim da espera.
+         */
         post: operations["pedir_desligamento_da_trava"];
         /** Desistir de desligar */
         delete: operations["manter_trava"];
@@ -702,6 +705,136 @@ export interface paths {
          * @description Desistir vale a qualquer hora; `comprou` só depois das 48 horas.
          */
         patch: operations["decidir_compra"];
+        trace?: never;
+    };
+    "/contatos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meus contatos de confiança e de quem sou contato (RF16) */
+        get: operations["listar_contatos"];
+        put?: never;
+        /**
+         * Convidar um contato de confiança
+         * @description Pede consentimento para `contato_de_confianca`. Devolve um código de uso único, válido por 7 dias; só o resumo dele é guardado. A outra pessoa precisa ter conta e aceitar.
+         */
+        post: operations["convidar_contato"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contatos/convites/consulta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver o que um convite pede, antes de aceitar */
+        post: operations["consultar_convite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contatos/convites/aceite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aceitar ser contato de confiança */
+        post: operations["aceitar_convite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contatos/pedidos-de-ajuda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir que meus contatos me chamem
+         * @description O aviso aparece quando o contato abre o app: não é um chamado de emergência. Em risco imediato, use o CVV (188) ou o SAMU (192).
+         */
+        post: operations["pedir_ajuda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contatos/{contato_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Encerrar, por qualquer um dos dois
+         * @description Apaga os avisos daquele vínculo. Quem convidou apaga o contato; quem é contato sai.
+         */
+        delete: operations["encerrar_contato"];
+        options?: never;
+        head?: never;
+        /** Mudar o que um contato recebe */
+        patch: operations["alterar_contato"];
+        trace?: never;
+    };
+    "/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avisos que recebi como contato de confiança */
+        get: operations["listar_avisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/avisos/{aviso_id}/leitura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar um aviso como lido */
+        post: operations["ler_aviso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/perfil": {
@@ -881,7 +1014,7 @@ export interface paths {
         put?: never;
         /**
          * Conferir um boleto, print ou código Pix (RF08)
-         * @description Envie ao menos um: `arquivo` (foto, print ou PDF, até 5 MB), `linha_digitavel` ou `qrcode_pix`. Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. Nada é guardado.
+         * @description Envie ao menos um: `arquivo` (foto, print ou PDF, até 5 MB), `linha_digitavel` ou `qrcode_pix`. Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. O documento não é guardado. Com sinal de golpe, os contatos de confiança escolhidos para esse aviso ficam sabendo, sem ver o documento.
          */
         post: operations["conferir_documento"];
         delete?: never;
@@ -975,6 +1108,26 @@ export interface components {
             mensagem: string;
         };
         /**
+         * ApoioSaida
+         * @description Alguém que escolheu você como contato de confiança.
+         */
+        ApoioSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Avisos */
+            avisos: components["schemas"]["TipoAviso"][];
+            /**
+             * Aceito Em
+             * Format: date-time
+             */
+            aceito_em: string;
+        };
+        /**
          * AvisoDoAgregador
          * @description O corpo do webhook da Pluggy. Só o identificador é usado, e apenas como sinal para reler os dados.
          */
@@ -983,6 +1136,26 @@ export interface components {
             event: string;
             /** Itemid */
             itemId?: string | null;
+        };
+        /** AvisoDoContato */
+        AvisoDoContato: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            tipo: components["schemas"]["TipoAviso"];
+            /** De */
+            de: string;
+            /** Texto */
+            texto: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Lido Em */
+            lido_em: string | null;
         };
         /** AvisoDoRepasseSaida */
         AvisoDoRepasseSaida: {
@@ -1015,6 +1188,20 @@ export interface components {
             pausa_noturna_ativa: boolean;
             calculo: components["schemas"]["Calculo"];
         };
+        /** AvisoEnviado */
+        AvisoEnviado: {
+            tipo: components["schemas"]["TipoAviso"];
+            /**
+             * Texto
+             * @description Exatamente o que o contato leu.
+             */
+            texto: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+        };
         /** AvisoRecebido */
         AvisoRecebido: {
             /**
@@ -1023,6 +1210,11 @@ export interface components {
              * @constant
              */
             recebido: true;
+        };
+        /** AvisosDoContato */
+        AvisosDoContato: {
+            /** Avisos */
+            avisos: components["schemas"]["TipoAviso"][];
         };
         /** Body_conferir_documento */
         Body_conferir_documento: {
@@ -1168,6 +1360,11 @@ export interface components {
              * @description Em reais de hoje, pelo IPCA dos últimos 12 meses.
              */
             poder_de_compra_centavos: number | null;
+        };
+        /** CodigoDeConvite */
+        CodigoDeConvite: {
+            /** Codigo */
+            codigo: string;
         };
         /**
          * Componente
@@ -1368,6 +1565,12 @@ export interface components {
              */
             id_fim_a_fim?: string | null;
             /**
+             * Contatos Avisados
+             * @description Contatos de confiança com o aviso de golpe na última hora (RF16). Eles não veem o documento nem valores.
+             * @default 0
+             */
+            contatos_avisados: number;
+            /**
              * Explicacao
              * @description O mesmo resultado em texto corrido.
              */
@@ -1418,6 +1621,65 @@ export interface components {
              */
             data: string;
         };
+        /** ContatoEntrada */
+        ContatoEntrada: {
+            /**
+             * Seu Nome
+             * @description Como você aparece nos avisos.
+             */
+            seu_nome: string;
+            /** Nome Do Contato */
+            nome_do_contato: string;
+            /**
+             * Avisos
+             * @description `trava_noturna` e `golpe`. O pedido de ajuda não é escolhido: só sai quando você toca no botão.
+             */
+            avisos?: components["schemas"]["TipoAviso"][];
+        };
+        /** ContatoSaida */
+        ContatoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Seu Nome */
+            seu_nome: string;
+            /** Avisos */
+            avisos: components["schemas"]["TipoAviso"][];
+            situacao: components["schemas"]["SituacaoVinculo"];
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /**
+             * Expira Em
+             * Format: date-time
+             * @description Até quando o código vale, enquanto o convite está pendente.
+             */
+            expira_em: string;
+            /** Aceito Em */
+            aceito_em: string | null;
+            /** Avisos Enviados */
+            avisos_enviados: components["schemas"]["AvisoEnviado"][];
+        };
+        /** ContatosSaida */
+        ContatosSaida: {
+            /** Contatos */
+            contatos: components["schemas"]["ContatoSaida"][];
+            /** Sou Contato De */
+            sou_contato_de: components["schemas"]["ApoioSaida"][];
+            /**
+             * Consentimento Ativo
+             * @description Sem `contato_de_confianca` ativo, nenhum aviso sai e convites em aberto não podem ser aceitos.
+             */
+            consentimento_ativo: boolean;
+            /** Maximo */
+            maximo: number;
+        };
         /** ContestacaoDePixSaida */
         ContestacaoDePixSaida: {
             /**
@@ -1465,6 +1727,30 @@ export interface components {
             /** Observacoes */
             observacoes: string[];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** ConviteCriado */
+        ConviteCriado: {
+            contato: components["schemas"]["ContatoSaida"];
+            /**
+             * Codigo
+             * @description Aparece só agora: entregue à pessoa por onde preferir. Vale uma vez.
+             */
+            codigo: string;
+        };
+        /**
+         * ConvitePrevia
+         * @description O que a pessoa vai receber, antes de aceitar.
+         */
+        ConvitePrevia: {
+            /** De */
+            de: string;
+            /** Avisos */
+            avisos: components["schemas"]["TipoAviso"][];
+            /**
+             * Exemplos
+             * @description Os textos que podem chegar. Nada além deles é mostrado.
+             */
+            exemplos: string[];
         };
         /** CorrecaoCategoria */
         CorrecaoCategoria: {
@@ -1705,7 +1991,7 @@ export interface components {
          * @description Para que a pessoa autoriza o uso dos dados (LGPD, art. 7º, I).
          * @enum {string}
          */
-        Finalidade: "diagnostico_financeiro";
+        Finalidade: "diagnostico_financeiro" | "contato_de_confianca";
         /**
          * FormaPagamento
          * @enum {string}
@@ -1956,6 +2242,19 @@ export interface components {
             numero: number;
             /** Total */
             total: number;
+        };
+        /** PedidoDeAjudaSaida */
+        PedidoDeAjudaSaida: {
+            /**
+             * Avisados
+             * @description Contatos que receberam o aviso agora.
+             */
+            avisados: number;
+            /**
+             * Ja Avisados
+             * @description Contatos que já tinham o pedido há menos de uma hora.
+             */
+            ja_avisados: number;
         };
         /**
          * PerfilDeInvestidor
@@ -2605,6 +2904,11 @@ export interface components {
          * @enum {string}
          */
         SituacaoTrava: "ativa" | "desligando" | "desligada";
+        /**
+         * SituacaoVinculo
+         * @enum {string}
+         */
+        SituacaoVinculo: "pendente" | "ativo" | "expirado" | "encerrado";
         /** SobraDoMesSaida */
         SobraDoMesSaida: {
             /**
@@ -2664,6 +2968,11 @@ export interface components {
          * @enum {string}
          */
         TipoAlerta: "risco_corte" | "teto_rotativo" | "teto_cheque_especial" | "acima_media_bcb" | "taxa_estimada" | "taxa_nao_informada";
+        /**
+         * TipoAviso
+         * @enum {string}
+         */
+        TipoAviso: "trava_noturna" | "golpe" | "pedido_de_ajuda";
         /**
          * TipoReferencia
          * @enum {string}
@@ -2790,6 +3099,12 @@ export interface components {
             desliga_em: string | null;
             /** Valendo Agora */
             valendo_agora: boolean;
+            /**
+             * Contatos Avisados
+             * @description Só na resposta do pedido de desligamento: contatos de confiança que ficaram sabendo (RF16).
+             * @default 0
+             */
+            contatos_avisados: number;
         };
         /** UsuarioSaida */
         UsuarioSaida: {
@@ -2860,6 +3175,12 @@ export interface components {
              * @description Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação.
              */
             id_fim_a_fim?: string | null;
+            /**
+             * Contatos Avisados
+             * @description Contatos de confiança com o aviso de golpe na última hora (RF16). Eles não veem o documento nem valores.
+             * @default 0
+             */
+            contatos_avisados: number;
         };
     };
     responses: never;
@@ -4979,6 +5300,464 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_contatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContatosSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    convidar_contato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContatoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteCriado"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    consultar_convite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvitePrevia"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aceitar_convite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApoioSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    pedir_ajuda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDeAjudaSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    encerrar_contato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contato_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alterar_contato: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contato_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvisosDoContato"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContatoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_avisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisoDoContato"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ler_aviso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aviso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisoDoContato"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

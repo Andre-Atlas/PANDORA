@@ -10,12 +10,13 @@ from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmAr
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
 from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, Motores, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.classificador import ClassificadorLightGBM
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.ingestao.ocr_http import OcrHttp
 from pandora_api.adaptadores.open_finance.pluggy import PluggyHttp
 from pandora_api.adaptadores.persistencia.postgres import (
+    AvisosPostgres,
     BancoPostgres,
     ConexoesPostgres,
     ConsentimentosPostgres,
@@ -29,6 +30,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
     TransacoesPostgres,
     TravasPostgres,
     UsuariosPostgres,
+    VinculosPostgres,
 )
 from pandora_api.adaptadores.rag.http import AssistenteHttp
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
@@ -92,6 +94,7 @@ def criar_app_padrao():
             AnomaliasIsolationForest(),
             DossiePdf(),
         ),
+        Apoio(VinculosPostgres(banco), AvisosPostgres(banco)),
         config.limite_auth_por_minuto,
         config.limite_chat_por_minuto,
         config.limite_preparo_por_minuto,

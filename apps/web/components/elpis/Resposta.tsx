@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ContatosAvisados } from "@/components/apoio/ContatosAvisados";
 import { CartoesDeFonte, TextoComCitacoes } from "@/components/CitacoesResposta";
 import { useCrise } from "@/components/crise/CriseProvider";
 import { DadosDoMed } from "@/components/DadosDoMed";
@@ -84,6 +85,7 @@ export function RespostaElpis({
           {resposta.aviso}
         </p>
       ) : null}
+      <ContatosAvisados quantos={resposta.verificacao?.contatos_avisados} />
       {resposta.simulacao ? <GraficoDaSimulacao simulacao={resposta.simulacao} /> : null}
       <CartoesDeFonte citacoes={resposta.citacoes} base={base} />
       {resposta.pode_contestar_pix ? <DadosDoMed idFimAFim={resposta.verificacao?.id_fim_a_fim} /> : null}

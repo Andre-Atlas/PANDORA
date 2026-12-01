@@ -8,6 +8,7 @@ from datetime import time, timedelta
 from threading import Lock
 from uuid import UUID, uuid4
 
+from pandora_api.aplicacao.contatos import Contatos
 from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.consentimento import Finalidade
@@ -41,6 +42,7 @@ from pandora_api.dominio.reserva import (
 from pandora_api.dominio.suitability import ResultadoSuitability, avaliar
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA
 from pandora_api.dominio.travas import HORAS_DE_RESFRIAMENTO, SituacaoTrava, TipoTrava, Trava
+from pandora_api.dominio.vinculo import TipoAviso
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.repositorios import (
     RepositorioEsperas,
@@ -174,9 +176,10 @@ class Esperas:
 class Travas:
     """Não exige consentimento: proteger-se não depende de compartilhar dados."""
 
-    def __init__(self, repositorio: RepositorioTravas, relogio: Relogio) -> None:
+    def __init__(self, repositorio: RepositorioTravas, relogio: Relogio, contatos: Contatos) -> None:
         self._repo = repositorio
         self._relogio = relogio
+        self._contatos = contatos
         self._trava = Lock()
 
     def listar(self, usuario_id: UUID) -> list[Trava]:
@@ -214,10 +217,14 @@ class Travas:
             self._repo.salvar(trava)
         return trava
 
-    def pedir_desligamento(self, usuario_id: UUID, trava_id: UUID) -> Trava:
-        trava = self._da_pessoa(usuario_id, trava_id).pedir_desligamento(self._relogio.agora())
+    def pedir_desligamento(self, usuario_id: UUID, trava_id: UUID) -> tuple[Trava, int]:
+        """A trava e quantos contatos de confiança ficaram sabendo (só o pedido da pausa noturna avisa)."""
+        antes = self._da_pessoa(usuario_id, trava_id)
+        trava = antes.pedir_desligamento(self._relogio.agora())
         self._repo.salvar(trava)
-        return trava
+        # Repetir o pedido não muda a espera nem gera aviso novo.
+        avisar = trava.tipo == TipoTrava.PAUSA_NOTURNA and trava != antes
+        return trava, self._contatos.avisar_sem_falhar(usuario_id, TipoAviso.TRAVA) if avisar else 0
 
     def manter(self, usuario_id: UUID, trava_id: UUID) -> Trava:
         """Desiste de desligar. Depois que a espera acabou, é preciso ligar de novo."""
