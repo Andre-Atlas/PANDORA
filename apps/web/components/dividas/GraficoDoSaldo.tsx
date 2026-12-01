@@ -13,7 +13,13 @@ const FOLGA_DO_EIXO = 14;
  * O saldo no fim de cada dia, sem o limite do banco. Abaixo da linha do zero a área é pintada: são os dias no
  * cheque especial. O desenho em degraus é o saldo como ele é: não muda entre um lançamento e outro.
  */
-export function GraficoDoSaldo({ dias }: { dias: SaldoDoDia[] }) {
+export function GraficoDoSaldo({
+  dias,
+  titulo = "Saldo no fim de cada dia, sem o limite",
+}: {
+  dias: SaldoDoDia[];
+  titulo?: string;
+}) {
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const saldos = dias.map((d) => d.saldo_centavos);
   const maior = Math.max(0, ...saldos);
@@ -54,7 +60,7 @@ export function GraficoDoSaldo({ dias }: { dias: SaldoDoDia[] }) {
 
   return (
     <figure className="app-saldo">
-      <figcaption>Saldo no fim de cada dia, sem o limite</figcaption>
+      <figcaption>{titulo}</figcaption>
       <p className="app-saldo-leitura pd-num" aria-hidden="true">
         {atual === null ? "Pior dia, " : ""}
         <strong>{frase(dias[mostrado])}</strong>

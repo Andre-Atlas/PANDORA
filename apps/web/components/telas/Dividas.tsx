@@ -7,6 +7,7 @@ import { Envelopes } from "@/components/dividas/Envelopes";
 import { RaioXDoChequeEspecial } from "@/components/dividas/RaioXDoChequeEspecial";
 import { FormularioDivida } from "@/components/dividas/FormularioDivida";
 import { JurosPagos } from "@/components/dividas/JurosPagos";
+import { PlanoDoVermelho } from "@/components/dividas/PlanoDoVermelho";
 import { podeRenovar, SimularRenovacao } from "@/components/dividas/SimularRenovacao";
 import { TrocaDeDivida } from "@/components/dividas/TrocaDeDivida";
 import { Carregando, Erro, Falha } from "@/components/Estados";
@@ -77,7 +78,10 @@ export function Dividas() {
         {lista ? <Envelopes key={versao} onMudanca={plano.recarregar} /> : null}
 
         {lista ? (
-          <RaioXDoChequeEspecial temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
+          <>
+            <RaioXDoChequeEspecial temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
+            <PlanoDoVermelho temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
+          </>
         ) : null}
 
         {lista && lista.length > 0 ? (

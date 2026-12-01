@@ -114,6 +114,29 @@ describe("Início", () => {
     expect(navegacao.push).toHaveBeenCalledWith(ROTA_PROTEGER_CONTA);
   });
 
+  it("avisa quando o saldo deve ficar negativo em poucos dias e leva ao plano", async () => {
+    apiComMes(TRANSACOES, {
+      "POST /cheque-especial/calendario": () =>
+        json({
+          contas: [],
+          saldo_do_perfil: true,
+          calendario: {
+            dias: [],
+            saldo_inicial_centavos: 14_000,
+            situacao: { dias_no_vermelho: 3, juros_centavos: 900 },
+            proximo_vermelho: { data: "2026-12-16", falta_centavos: 219_000, em_dias: 2, avisar: true },
+            mudancas: [],
+            com_as_mudancas: null,
+          },
+        }),
+    });
+    await renderizar();
+
+    expect(await screen.findByText("Seu saldo deve ficar negativo em breve")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Ver o plano em Dívidas/ }));
+    expect(navegacao.push).toHaveBeenCalledWith("/dividas");
+  });
+
   it("separa os encargos e o dinheiro do MEI", async () => {
     apiComMes(TRANSACOES, {
       "GET /raio-x": () =>

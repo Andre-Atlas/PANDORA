@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AvisosRecebidos } from "@/components/apoio/AvisosRecebidos";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Falha } from "@/components/Estados";
+import { fraseDaMudanca, frasesDoCalendario } from "@/components/dividas/PlanoDoVermelho";
 import { CartaoDoRepasse } from "@/components/guardiao/AvisoDoRepasse";
 import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
@@ -16,6 +17,7 @@ import {
   corrigirCategoria,
   listarTransacoes,
   listarTravas,
+  montarCalendario,
   obterAvisoDoRepasse,
   obterCofre,
   obterRaioX,
@@ -25,7 +27,7 @@ import type { Categoria, RaioX, Score, Transacao } from "@/lib/api/tipos";
 import { retirarPedidoDeBanco } from "@/lib/conta/sessao";
 import { entregarAElpis } from "@/lib/elpis/entrega";
 import { diaEMes, mesDaData, nomeDoMes, reais } from "@/lib/formato";
-import { ROTA_CONTA, ROTA_METAS } from "@/lib/navegacao";
+import { ROTA_CONTA, ROTA_DIVIDAS, ROTA_METAS } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 type Mes = { tipo: "vazio" } | { tipo: "pronto"; raioX: RaioX; transacoes: Transacao[] };
@@ -151,6 +153,37 @@ export function Inicio() {
   );
 }
 
+/** Com o saldo guardado no perfil, avisa 5 dias antes de ele ficar negativo (RF13). */
+function AvisoDoVermelho() {
+  const { Cartao, LinkCartao } = usePandora();
+  const router = useRouter();
+  const buscar = useCallback((sinal: AbortSignal) => montarCalendario({}, sinal), []);
+  const { carga } = useCarregar(buscar);
+  // Sem extrato, sem saldo ou longe do vermelho, não há o que avisar.
+  const k = carga.tipo === "pronto" ? carga.dados.calendario : null;
+  if (!k?.proximo_vermelho?.avisar) return null;
+  const sugestao = k.mudancas[0];
+  return (
+    <>
+      <Cartao tom="alerta" titulo="Seu saldo deve ficar negativo em breve">
+        {frasesDoCalendario(k)
+          .slice(0, 2)
+          .map((f) => (
+            <p key={f}>{f}</p>
+          ))}
+        {sugestao ? <p>{fraseDaMudanca(sugestao)}</p> : null}
+        <p className="pd-apoio">Pelo saldo guardado no seu perfil.</p>
+      </Cartao>
+      <LinkCartao
+        icone="balanca"
+        titulo="Ver o plano em Dívidas"
+        descricao="O saldo dia a dia e o que adiar"
+        onClick={() => router.push(ROTA_DIVIDAS)}
+      />
+    </>
+  );
+}
+
 /** Lembretes do momento: a trava que está valendo e o aviso de quando o dinheiro entra (RF11). */
 function Lembretes() {
   const { Cartao } = usePandora();
@@ -172,6 +205,7 @@ function Lembretes() {
 
   return (
     <>
+      <AvisoDoVermelho />
       {noturna || soODia ? (
         <Cartao tom="alerta" titulo={noturna ? "Sua pausa noturna está valendo" : "Hoje é dia de entrar dinheiro"}>
           <p>

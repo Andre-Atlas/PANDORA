@@ -592,6 +592,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cheque-especial/calendario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plano de Saída do Vermelho: o saldo previsto dia a dia e o que adiar (RF13)
+         * @description Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado, vale o do perfil quando todas as contas entram; sem nenhum, a resposta traz as contas e `calendario` nulo.
+         */
+        post: operations["montar_calendario_do_vermelho"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orcamento/piso": {
         parameters: {
             query?: never;
@@ -1290,6 +1310,20 @@ export interface components {
             mensagem: string;
         };
         /**
+         * AntecipacaoSaida
+         * @description Pagar mais cedo, logo depois do salário, quando isso custa mais.
+         */
+        AntecipacaoSaida: {
+            /** Descricoes */
+            descricoes: string[];
+            /** Ate Dia */
+            ate_dia: number;
+            /** Juros A Mais Centavos */
+            juros_a_mais_centavos: number | null;
+            /** Dias A Mais */
+            dias_a_mais: number;
+        };
+        /**
          * ApoioSaida
          * @description Alguém que escolheu você como contato de confiança.
          */
@@ -1481,6 +1515,51 @@ export interface components {
              * @description Valores usados no cálculo (#65).
              */
             entradas: components["schemas"]["EntradaCalculo"][];
+        };
+        /** CalendarioEntrada */
+        CalendarioEntrada: {
+            /**
+             * Contas
+             * @description Padrão: todas as contas do extrato, sem o cartão.
+             */
+            contas?: string[] | null;
+            /**
+             * Saldo Centavos
+             * @description Quanto há hoje somando as contas, sem o limite. Padrão: o saldo do perfil, com todas as contas.
+             */
+            saldo_centavos?: number | null;
+        };
+        /** CalendarioSaida */
+        CalendarioSaida: {
+            /** Dias */
+            dias: components["schemas"]["DiaDoCalendarioSaida"][];
+            /** Saldo Inicial Centavos */
+            saldo_inicial_centavos: number;
+            situacao: components["schemas"]["ResumoDoCalendarioSaida"];
+            /** Pior Saldo Centavos */
+            pior_saldo_centavos: number;
+            /**
+             * Volta Ao Azul
+             * @description Só quando o saldo informado é negativo.
+             */
+            volta_ao_azul: string | null;
+            proximo_vermelho: components["schemas"]["ProximoVermelhoSaida"] | null;
+            /**
+             * Mudancas
+             * @description Só as que diminuem o que fica negativo.
+             */
+            mudancas: components["schemas"]["MudancaDeDataSaida"][];
+            com_as_mudancas: components["schemas"]["ResumoDoCalendarioSaida"] | null;
+            antecipacao: components["schemas"]["AntecipacaoSaida"] | null;
+            taxa: components["schemas"]["TaxaDoChequeSaida"] | null;
+            /**
+             * Contas
+             * @description Nomes das contas que entraram na previsão.
+             */
+            contas: string[];
+            /** Observacoes */
+            observacoes: string[];
+            calculo: components["schemas"]["Calculo"];
         };
         /**
          * Categoria
@@ -2128,6 +2207,21 @@ export interface components {
              */
             percentual: string;
         };
+        /** DiaDoCalendarioSaida */
+        DiaDoCalendarioSaida: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Saldo Centavos */
+            saldo_centavos: number;
+            /**
+             * Movimentos
+             * @description Os lançamentos que se repetem; o resto do dinheiro entra no saldo pela média.
+             */
+            movimentos: components["schemas"]["MovimentoSaida"][];
+        };
         /** DiarioSaida */
         DiarioSaida: {
             /**
@@ -2716,6 +2810,43 @@ export interface components {
          * @enum {string}
          */
         Modalidade: "rotativo_cartao" | "cheque_especial" | "credito_pessoal" | "consignado_inss" | "consignado" | "financiamento" | "financiamento_imovel" | "servico_essencial" | "informal" | "outra";
+        /** MovimentoSaida */
+        MovimentoSaida: {
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+        };
+        /** MudancaDeDataSaida */
+        MudancaDeDataSaida: {
+            tipo: components["schemas"]["TipoDeMudanca"];
+            /** Descricao */
+            descricao: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * De
+             * Format: date
+             */
+            de: string;
+            /**
+             * Para
+             * Format: date
+             */
+            para: string;
+            /**
+             * Entrada
+             * @description O que entra na data nova.
+             */
+            entrada: string;
+            /**
+             * Economia Centavos
+             * @description Juros a menos no período; `null` sem a taxa.
+             */
+            economia_centavos: number | null;
+            /** Dias A Menos */
+            dias_a_menos: number;
+        };
         /** NegocioDoMesSaida */
         NegocioDoMesSaida: {
             /**
@@ -3149,6 +3280,28 @@ export interface components {
             /** Parcela Mensal Centavos */
             parcela_mensal_centavos: number;
         };
+        /** ProximoVermelhoSaida */
+        ProximoVermelhoSaida: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Falta Centavos
+             * @description O pior saldo até voltar ao positivo, sem o sinal.
+             */
+            falta_centavos: number;
+            /** Volta Ao Azul */
+            volta_ao_azul: string | null;
+            /** Em Dias */
+            em_dias: number;
+            /**
+             * Avisar
+             * @description Faltam 5 dias ou menos.
+             */
+            avisar: boolean;
+        };
         /** RaioX */
         RaioX: {
             /**
@@ -3439,6 +3592,16 @@ export interface components {
             aviso_legal: string;
             calculo: components["schemas"]["Calculo"];
         };
+        /** ResumoDoCalendarioSaida */
+        ResumoDoCalendarioSaida: {
+            /** Dias No Vermelho */
+            dias_no_vermelho: number;
+            /**
+             * Juros Centavos
+             * @description Estimativa, sem o IOF.
+             */
+            juros_centavos: number | null;
+        };
         /** ResumoSemanalSaida */
         ResumoSemanalSaida: {
             /**
@@ -3657,6 +3820,18 @@ export interface components {
          * @enum {string}
          */
         SituacaoDaEspera: "esperando" | "liberada" | "comprada" | "desistida";
+        /** SituacaoDoCalendarioSaida */
+        SituacaoDoCalendarioSaida: {
+            /** Contas */
+            contas: components["schemas"]["ContaDoExtratoSaida"][];
+            /**
+             * Saldo Do Perfil
+             * @description O saldo usado foi o guardado no perfil.
+             */
+            saldo_do_perfil: boolean;
+            /** @description `null` enquanto falta o saldo. */
+            calendario: components["schemas"]["CalendarioSaida"] | null;
+        };
         /** SituacaoDoRepasse */
         SituacaoDoRepasse: {
             /** @description Nulo quando não há o que avisar agora. */
@@ -3768,6 +3943,11 @@ export interface components {
          * @enum {string}
          */
         TipoAviso: "trava_noturna" | "golpe" | "pedido_de_ajuda";
+        /**
+         * TipoDeMudanca
+         * @enum {string}
+         */
+        TipoDeMudanca: "adiar_compra" | "mudar_vencimento";
         /**
          * TipoReferencia
          * @enum {string}
@@ -5711,6 +5891,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChequeEspecialSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    montar_calendario_do_vermelho: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarioEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoCalendarioSaida"];
                 };
             };
             /** @description Unauthorized */

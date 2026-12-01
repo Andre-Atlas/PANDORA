@@ -10,6 +10,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from pandora_api.dominio.calendario import TipoDeMudanca
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
@@ -613,6 +614,88 @@ class ChequeEspecialSaida(Esquema):
     conta_id: str
     saldo_do_perfil: bool = Field(description="O saldo usado foi o guardado no perfil.")
     analise: RaioXDoChequeSaida | None = Field(description="Nulo enquanto falta o saldo da conta.")
+
+
+class CalendarioEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    contas: list[Annotated[str, Field(max_length=200)]] | None = Field(
+        None, min_length=1, max_length=10, description="Padrão: todas as contas do extrato, sem o cartão."
+    )
+    saldo_centavos: int | None = Field(
+        None,
+        ge=-100_000_000_000,
+        le=100_000_000_000,
+        description="Quanto há hoje somando as contas, sem o limite. Padrão: o saldo do perfil, com todas as contas.",
+    )
+
+
+class MovimentoSaida(Esquema):
+    descricao: str
+    valor_centavos: int
+
+
+class DiaDoCalendarioSaida(Esquema):
+    data: date
+    saldo_centavos: int
+    movimentos: list[MovimentoSaida] = Field(
+        description="Os lançamentos que se repetem; o resto do dinheiro entra no saldo pela média."
+    )
+
+
+class ProximoVermelhoSaida(Esquema):
+    data: date
+    falta_centavos: int = Field(description="O pior saldo até voltar ao positivo, sem o sinal.")
+    volta_ao_azul: date | None
+    em_dias: int
+    avisar: bool = Field(description="Faltam 5 dias ou menos.")
+
+
+class MudancaDeDataSaida(Esquema):
+    tipo: TipoDeMudanca
+    descricao: str
+    valor_centavos: int
+    de: date
+    para: date
+    entrada: str = Field(description="O que entra na data nova.")
+    economia_centavos: int | None = Field(description="Juros a menos no período; `null` sem a taxa.")
+    dias_a_menos: int
+
+
+class AntecipacaoSaida(Esquema):
+    """Pagar mais cedo, logo depois do salário, quando isso custa mais."""
+
+    descricoes: list[str]
+    ate_dia: int
+    juros_a_mais_centavos: int | None
+    dias_a_mais: int
+
+
+class ResumoDoCalendarioSaida(Esquema):
+    dias_no_vermelho: int
+    juros_centavos: int | None = Field(description="Estimativa, sem o IOF.")
+
+
+class CalendarioSaida(Esquema):
+    dias: list[DiaDoCalendarioSaida]
+    saldo_inicial_centavos: int
+    situacao: ResumoDoCalendarioSaida
+    pior_saldo_centavos: int
+    volta_ao_azul: date | None = Field(description="Só quando o saldo informado é negativo.")
+    proximo_vermelho: ProximoVermelhoSaida | None
+    mudancas: list[MudancaDeDataSaida] = Field(description="Só as que diminuem o que fica negativo.")
+    com_as_mudancas: ResumoDoCalendarioSaida | None
+    antecipacao: AntecipacaoSaida | None
+    taxa: TaxaDoChequeSaida | None
+    contas: list[str] = Field(description="Nomes das contas que entraram na previsão.")
+    observacoes: list[str]
+    calculo: Calculo
+
+
+class SituacaoDoCalendarioSaida(Esquema):
+    contas: list[ContaDoExtratoSaida]
+    saldo_do_perfil: bool = Field(description="O saldo usado foi o guardado no perfil.")
+    calendario: CalendarioSaida | None = Field(description="`null` enquanto falta o saldo.")
 
 
 class Horizonte(IntEnum):

@@ -9,7 +9,10 @@ from fastapi import APIRouter, Query
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
+    AntecipacaoSaida,
     AvisoDoRepasseSaida,
+    CalendarioEntrada,
+    CalendarioSaida,
     ChequeEspecialEntrada,
     ChequeEspecialSaida,
     CofreDoBeneficioSaida,
@@ -22,6 +25,7 @@ from pandora_api.adaptadores.http.esquemas import (
     CreditoDeBeneficioSaida,
     CustoDoVermelhoSaida,
     DiaDaSemanaSaida,
+    DiaDoCalendarioSaida,
     DividaForaDoPlano,
     DividaNaSobra,
     EnvelopeSaida,
@@ -32,24 +36,30 @@ from pandora_api.adaptadores.http.esquemas import (
     LancamentoRecorrente,
     MesDeApostasSaida,
     MesNoVermelhoSaida,
+    MovimentoSaida,
+    MudancaDeDataSaida,
     OrcamentoEmEnvelopesSaida,
     PisoDeRendaSaida,
     PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
+    ProximoVermelhoSaida,
     RaioXDoChequeSaida,
     ReferenciaDoRepasse,
     ResumoApostas,
+    ResumoDoCalendarioSaida,
     ResumoSemanalSaida,
     SaidaVigiadaSaida,
     SaldoDoDiaSaida,
     SemanaDeComprasSaida,
+    SituacaoDoCalendarioSaida,
     SituacaoDoRepasse,
     TaxaDoChequeSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
+from pandora_api.dominio.calendario import Calendario
 from pandora_api.dominio.cheque_especial import RaioXDoCheque
 from pandora_api.dominio.cofre import HORAS_DE_VIGIA, LIMITE_CENTAVOS
 from pandora_api.dominio.divida import ORIENTACAO_INFORMAL, TETO_MENSAL_CHEQUE_ESPECIAL, Modalidade
@@ -247,6 +257,50 @@ def analisar_cheque_especial(
         conta_id=r.conta_id,
         saldo_do_perfil=r.saldo_do_perfil,
         analise=r.analise and _raio_x_do_cheque(r.analise),
+    )
+
+
+@previsao.post(
+    "/cheque-especial/calendario",
+    summary="Plano de Saída do Vermelho: o saldo previsto dia a dia e o que adiar (RF13)",
+    description=(
+        "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado, "
+        "vale o do perfil quando todas as contas entram; sem nenhum, a resposta traz as contas e `calendario` nulo."
+    ),
+)
+def montar_calendario_do_vermelho(
+    pedido: CalendarioEntrada, usuario: UsuarioDep, c: ConteinerDep
+) -> SituacaoDoCalendarioSaida:
+    r = c.diagnostico.calendario(usuario.id, pedido.contas, pedido.saldo_centavos)
+    return SituacaoDoCalendarioSaida(
+        contas=[ContaDoExtratoSaida.model_validate(x) for x in r.contas],
+        saldo_do_perfil=r.saldo_do_perfil,
+        calendario=r.calendario and _calendario(r.calendario),
+    )
+
+
+def _calendario(k: Calendario) -> CalendarioSaida:
+    return CalendarioSaida(
+        dias=[
+            DiaDoCalendarioSaida(
+                data=d.data,
+                saldo_centavos=d.saldo_centavos,
+                movimentos=[MovimentoSaida.model_validate(m) for m in d.movimentos],
+            )
+            for d in k.dias
+        ],
+        saldo_inicial_centavos=k.saldo_inicial_centavos,
+        situacao=ResumoDoCalendarioSaida.model_validate(k.situacao),
+        pior_saldo_centavos=k.pior_saldo_centavos,
+        volta_ao_azul=k.volta_ao_azul,
+        proximo_vermelho=k.proximo_vermelho and ProximoVermelhoSaida.model_validate(k.proximo_vermelho),
+        mudancas=[MudancaDeDataSaida.model_validate(m) for m in k.mudancas],
+        com_as_mudancas=k.com_as_mudancas and ResumoDoCalendarioSaida.model_validate(k.com_as_mudancas),
+        antecipacao=k.antecipacao and AntecipacaoSaida.model_validate(k.antecipacao),
+        taxa=k.taxa and TaxaDoChequeSaida.model_validate(k.taxa),
+        contas=list(k.contas),
+        observacoes=list(k.observacoes),
+        calculo=calculo(k.entradas),
     )
 
 

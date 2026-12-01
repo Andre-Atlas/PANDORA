@@ -2334,6 +2334,75 @@
         ]
       }
     },
+    "/cheque-especial/calendario": {
+      "post": {
+        "tags": [
+          "previsao"
+        ],
+        "summary": "Plano de Saída do Vermelho: o saldo previsto dia a dia e o que adiar (RF13)",
+        "description": "Só calcula: nada é guardado. É POST para o saldo não ficar no endereço do pedido. Sem saldo informado, vale o do perfil quando todas as contas entram; sem nenhum, a resposta traz as contas e `calendario` nulo.",
+        "operationId": "montar_calendario_do_vermelho",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarioEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoCalendarioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/orcamento/piso": {
       "get": {
         "tags": [
@@ -5347,6 +5416,45 @@
         ],
         "title": "AlertaDivida"
       },
+      "AntecipacaoSaida": {
+        "properties": {
+          "descricoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Descricoes"
+          },
+          "ate_dia": {
+            "type": "integer",
+            "title": "Ate Dia"
+          },
+          "juros_a_mais_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros A Mais Centavos"
+          },
+          "dias_a_mais": {
+            "type": "integer",
+            "title": "Dias A Mais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricoes",
+          "ate_dia",
+          "juros_a_mais_centavos",
+          "dias_a_mais"
+        ],
+        "title": "AntecipacaoSaida",
+        "description": "Pagar mais cedo, logo depois do salário, quando isso custa mais."
+      },
       "ApoioSaida": {
         "properties": {
           "id": {
@@ -5800,6 +5908,163 @@
         ],
         "title": "Calculo",
         "description": "Presente em todo valor que vem do motor determinístico (RNF03).\n\nO front mostra o selo \"Calculado\" só quando este bloco existe."
+      },
+      "CalendarioEntrada": {
+        "properties": {
+          "contas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "type": "array",
+                "maxItems": 10,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contas",
+            "description": "Padrão: todas as contas do extrato, sem o cartão."
+          },
+          "saldo_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "minimum": -100000000000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo Centavos",
+            "description": "Quanto há hoje somando as contas, sem o limite. Padrão: o saldo do perfil, com todas as contas."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CalendarioEntrada"
+      },
+      "CalendarioSaida": {
+        "properties": {
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDoCalendarioSaida"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "saldo_inicial_centavos": {
+            "type": "integer",
+            "title": "Saldo Inicial Centavos"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/ResumoDoCalendarioSaida"
+          },
+          "pior_saldo_centavos": {
+            "type": "integer",
+            "title": "Pior Saldo Centavos"
+          },
+          "volta_ao_azul": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Azul",
+            "description": "Só quando o saldo informado é negativo."
+          },
+          "proximo_vermelho": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProximoVermelhoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mudancas": {
+            "items": {
+              "$ref": "#/components/schemas/MudancaDeDataSaida"
+            },
+            "type": "array",
+            "title": "Mudancas",
+            "description": "Só as que diminuem o que fica negativo."
+          },
+          "com_as_mudancas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumoDoCalendarioSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "antecipacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AntecipacaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taxa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxaDoChequeSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contas",
+            "description": "Nomes das contas que entraram na previsão."
+          },
+          "observacoes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observacoes"
+          },
+          "calculo": {
+            "$ref": "#/components/schemas/Calculo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias",
+          "saldo_inicial_centavos",
+          "situacao",
+          "pior_saldo_centavos",
+          "volta_ao_azul",
+          "proximo_vermelho",
+          "mudancas",
+          "com_as_mudancas",
+          "antecipacao",
+          "taxa",
+          "contas",
+          "observacoes",
+          "calculo"
+        ],
+        "title": "CalendarioSaida"
       },
       "Categoria": {
         "type": "string",
@@ -7294,6 +7559,34 @@
           "percentual"
         ],
         "title": "DiaDaSemanaSaida"
+      },
+      "DiaDoCalendarioSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "saldo_centavos": {
+            "type": "integer",
+            "title": "Saldo Centavos"
+          },
+          "movimentos": {
+            "items": {
+              "$ref": "#/components/schemas/MovimentoSaida"
+            },
+            "type": "array",
+            "title": "Movimentos",
+            "description": "Os lançamentos que se repetem; o resto do dinheiro entra no saldo pela média."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "saldo_centavos",
+          "movimentos"
+        ],
+        "title": "DiaDoCalendarioSaida"
       },
       "DiarioSaida": {
         "properties": {
@@ -8816,6 +9109,82 @@
         ],
         "title": "Modalidade"
       },
+      "MovimentoSaida": {
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao",
+          "valor_centavos"
+        ],
+        "title": "MovimentoSaida"
+      },
+      "MudancaDeDataSaida": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeMudanca"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "de": {
+            "type": "string",
+            "format": "date",
+            "title": "De"
+          },
+          "para": {
+            "type": "string",
+            "format": "date",
+            "title": "Para"
+          },
+          "entrada": {
+            "type": "string",
+            "title": "Entrada",
+            "description": "O que entra na data nova."
+          },
+          "economia_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economia Centavos",
+            "description": "Juros a menos no período; `null` sem a taxa."
+          },
+          "dias_a_menos": {
+            "type": "integer",
+            "title": "Dias A Menos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "descricao",
+          "valor_centavos",
+          "de",
+          "para",
+          "entrada",
+          "economia_centavos",
+          "dias_a_menos"
+        ],
+        "title": "MudancaDeDataSaida"
+      },
       "NegocioDoMesSaida": {
         "properties": {
           "entradas_centavos": {
@@ -9933,6 +10302,50 @@
         ],
         "title": "PropostaDeRenovacao"
       },
+      "ProximoVermelhoSaida": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "falta_centavos": {
+            "type": "integer",
+            "title": "Falta Centavos",
+            "description": "O pior saldo até voltar ao positivo, sem o sinal."
+          },
+          "volta_ao_azul": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volta Ao Azul"
+          },
+          "em_dias": {
+            "type": "integer",
+            "title": "Em Dias"
+          },
+          "avisar": {
+            "type": "boolean",
+            "title": "Avisar",
+            "description": "Faltam 5 dias ou menos."
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "falta_centavos",
+          "volta_ao_azul",
+          "em_dias",
+          "avisar"
+        ],
+        "title": "ProximoVermelhoSaida"
+      },
       "RaioX": {
         "properties": {
           "mes": {
@@ -10608,6 +11021,32 @@
         ],
         "title": "ResumoApostas"
       },
+      "ResumoDoCalendarioSaida": {
+        "properties": {
+          "dias_no_vermelho": {
+            "type": "integer",
+            "title": "Dias No Vermelho"
+          },
+          "juros_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Juros Centavos",
+            "description": "Estimativa, sem o IOF."
+          }
+        },
+        "type": "object",
+        "required": [
+          "dias_no_vermelho",
+          "juros_centavos"
+        ],
+        "title": "ResumoDoCalendarioSaida"
+      },
       "ResumoSemanalSaida": {
         "properties": {
           "desde": {
@@ -11093,6 +11532,40 @@
         ],
         "title": "SituacaoDaEspera"
       },
+      "SituacaoDoCalendarioSaida": {
+        "properties": {
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaDoExtratoSaida"
+            },
+            "type": "array",
+            "title": "Contas"
+          },
+          "saldo_do_perfil": {
+            "type": "boolean",
+            "title": "Saldo Do Perfil",
+            "description": "O saldo usado foi o guardado no perfil."
+          },
+          "calendario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarioSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` enquanto falta o saldo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "contas",
+          "saldo_do_perfil",
+          "calendario"
+        ],
+        "title": "SituacaoDoCalendarioSaida"
+      },
       "SituacaoDoRepasse": {
         "properties": {
           "aviso": {
@@ -11342,6 +11815,14 @@
           "pedido_de_ajuda"
         ],
         "title": "TipoAviso"
+      },
+      "TipoDeMudanca": {
+        "type": "string",
+        "enum": [
+          "adiar_compra",
+          "mudar_vencimento"
+        ],
+        "title": "TipoDeMudanca"
       },
       "TipoReferencia": {
         "type": "string",

@@ -741,6 +741,45 @@ def rafael2(c: Conta):
     return criterios, partes, visto
 
 
+def rafael3(c: Conta):
+    """Plano de Saída do Vermelho: depende do extrato enviado no caso 1."""
+    dividas_do_rafael(c)
+    sem_saldo = c.post("/cheque-especial/calendario", {})
+    k = c.post("/cheque-especial/calendario", {"saldo_centavos": SALDO_DO_RAFAEL})["calendario"] or {}
+    mudancas = k.get("mudancas", [])
+    antecipacao = k.get("antecipacao") or {}
+    vermelho = k.get("proximo_vermelho") or {}
+    situacao, depois = k.get("situacao", {}), k.get("com_as_mudancas") or {}
+    adiantadas = " ".join(antecipacao.get("descricoes", []))
+    c.perfil(saldo_atual_centavos=SALDO_DO_RAFAEL)
+    do_perfil = c.post("/cheque-especial/calendario", {})
+    criterios = {
+        "so_calcula_com_o_saldo_informado": sem_saldo["calendario"] is None,
+        "projeta_dia_a_dia": len(k.get("dias", [])) >= 45,
+        "volta_ao_azul_no_salario": str(k.get("volta_ao_azul", "")).endswith("-10"),
+        "diz_quando_fica_negativo_de_novo": bool(vermelho) and vermelho["falta_centavos"] > 0,
+        "avisa_so_com_5_dias_ou_menos": bool(vermelho) and vermelho["avisar"] == (vermelho["em_dias"] <= 5),
+        "sugere_so_o_que_reduz_juros": bool(mudancas)
+        and all(m["economia_centavos"] > 0 and m["para"] > m["de"] for m in mudancas),
+        "adia_o_mercado_para_o_pagamento_da_camila": any(
+            m["tipo"] == "adiar_compra" and "SUPERMERCADO" in m["descricao"] and m["para"].endswith("-23")
+            and "CAMILA" in m["entrada"] for m in mudancas
+        ),
+        "os_juros_caem_com_as_mudancas": bool(depois) and depois["juros_centavos"] < situacao["juros_centavos"],
+        "mostra_que_pagar_logo_apos_o_salario_custa_mais": (antecipacao.get("juros_a_mais_centavos") or 0) > 0
+        and all(nome in adiantadas for nome in ("ESCOLA", "INTERNET", "FATURA")),
+        "nao_mexe_em_emprestimo": not any("EMPRESTIMO" in m["descricao"] or "CONSIGNAD" in m["descricao"] for m in mudancas),
+        "usa_o_saldo_guardado_para_o_aviso": do_perfil["saldo_do_perfil"] is True and do_perfil["calendario"] is not None,
+    }
+    visto = {key: valor for key, valor in k.items() if key not in ("dias", "calculo")}
+    partes = [
+        "A ficha sugere mudar escola, internet e cartão para os dias 11 a 15; nas contas dele isso aumenta os "
+        "juros, então o app só sugere o que reduz e mostra quanto custaria pagar mais cedo (decisão da equipe).",
+        "O aviso aparece ao abrir o app, no Início; não há push, e-mail nem SMS.",
+    ]
+    return criterios, partes, visto
+
+
 JORNADAS = {
     "carla_34": (carla1, carla2, carla3),
     "diego_24": (diego1, diego2, diego3),
@@ -748,7 +787,7 @@ JORNADAS = {
     "mariana_28": (mariana1, mariana2, mariana3),
     "julia_31": (julia1, julia2, julia3),
     "rosangela_43": (rosangela1, rosangela2, rosangela3),
-    "rafael_39": (rafael1, rafael2),
+    "rafael_39": (rafael1, rafael2, rafael3),
 }
 
 

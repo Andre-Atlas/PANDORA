@@ -11,6 +11,7 @@ from uuid import UUID
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.anomalia import LIMIAR, Atipica
 from pandora_api.dominio.apostas import ResumoDeApostas, resumir
+from pandora_api.dominio.calendario import SituacaoDoCalendario, montar_calendario
 from pandora_api.dominio.cheque_especial import (
     CODIGO_SGS,
     SituacaoDoCheque,
@@ -119,6 +120,36 @@ class Diagnostico:
             do_perfil = saldo_centavos is not None
         if saldo_centavos is None:
             return SituacaoDoCheque(contas, conta, False, None)
+        taxa, media = self._taxas_do_cheque(usuario_id)
+        analise = analisar_cheque(historico, conta, saldo_centavos, meses, hoje, taxa, media)
+        return SituacaoDoCheque(contas, conta, do_perfil, analise)
+
+    def calendario(
+        self, usuario_id: UUID, contas_pedidas: list[str] | None, saldo_centavos: int | None
+    ) -> SituacaoDoCalendario:
+        """Plano de Saída do Vermelho (RF13): as contas somadas, dia a dia, e o que adiar."""
+        historico = self._historico(usuario_id)
+        hoje = self.hoje()
+        contas = contas_do_extrato(historico, hoje)
+        if not contas:
+            raise DadosInsuficientes("Envie um extrato ou conecte o banco para montar o calendário.")
+        usadas = [c for c in contas if contas_pedidas is None or c.conta_id in contas_pedidas]
+        if not usadas:
+            raise DadosInsuficientes("Nenhuma das contas pedidas aparece no extrato.")
+        do_perfil = False
+        if saldo_centavos is None and len(usadas) == len(contas):
+            # O saldo do perfil é o total: só serve quando todas as contas entram.
+            perfil = self._perfis.do_usuario(usuario_id)
+            saldo_centavos = perfil.saldo_atual_centavos if perfil else None
+            do_perfil = saldo_centavos is not None
+        if saldo_centavos is None:
+            return SituacaoDoCalendario(contas, False, None)
+        taxa, _ = self._taxas_do_cheque(usuario_id)
+        calendario = montar_calendario(historico, usadas, saldo_centavos, hoje, taxa)
+        return SituacaoDoCalendario(contas, do_perfil, calendario)
+
+    def _taxas_do_cheque(self, usuario_id: UUID) -> tuple[TaxaDoCheque | None, TaxaDoCheque | None]:
+        """A taxa a usar (a da dívida da pessoa, se houver) e a média do Banco Central."""
         serie = self._dividas.serie_do_bcb(CODIGO_SGS)
         media = TaxaDoCheque(serie.valor, "media_bcb", serie.data) if serie else None
         informada = next(
@@ -129,11 +160,9 @@ class Diagnostico:
             ),
             None,
         )
-        taxa = media
-        if informada is not None:
-            taxa = TaxaDoCheque(anual_para_mensal(informada / CEM) * CEM, "sua_divida")
-        analise = analisar_cheque(historico, conta, saldo_centavos, meses, hoje, taxa, media)
-        return SituacaoDoCheque(contas, conta, do_perfil, analise)
+        if informada is None:
+            return media, media
+        return TaxaDoCheque(anual_para_mensal(informada / CEM) * CEM, "sua_divida"), media
 
     def piso_de_renda(self, usuario_id: UUID) -> PisoDeRenda:
         piso = montar_piso(self._raios_x(self._historico(usuario_id)), f"{self.hoje():%Y-%m}")

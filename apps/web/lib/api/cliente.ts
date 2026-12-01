@@ -1,5 +1,7 @@
 import { apagarSessao, lerToken, VERSAO_TERMO } from "@/lib/conta/sessao";
 import type {
+  SituacaoDoCalendario,
+  PedidoDoCalendario,
   AvisoDoContato,
   Categoria,
   CompraEmEspera,
@@ -382,6 +384,9 @@ export const obterEnvelopes = (sinal?: AbortSignal) =>
 
 export const analisarChequeEspecial = (pedido: PedidoDoCheque, sinal?: AbortSignal) =>
   pedir<ChequeEspecial>("/cheque-especial", post(pedido), sinal);
+
+export const montarCalendario = (pedido: PedidoDoCalendario, sinal?: AbortSignal) =>
+  pedir<SituacaoDoCalendario>("/cheque-especial/calendario", post(pedido), sinal);
 
 export const simularTroca = (pedido: PedidoDeTroca) => pedir<Troca>("/dividas/troca", post(pedido));
 
