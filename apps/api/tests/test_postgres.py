@@ -22,7 +22,7 @@ from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSist
 from pandora_api.aplicacao.contas import hash_do_token
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.divida import Modalidade, OrigemDivida
-from pandora_api.dominio.espera import Decisao
+from pandora_api.dominio.espera import Decisao, TipoDeEspera
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
@@ -306,6 +306,11 @@ def _motores(c, usuario_id):
     assert c.esperas.listar(usuario_id) == [compra]
     desistida = c.esperas.decidir(usuario_id, compra.id, Decisao.DESISTIU)
     assert c.esperas.listar(usuario_id) == [desistida]
+    quitavel = c.dividas.mapa(usuario_id)[0].divida
+    oferta = c.esperas.anotar(
+        usuario_id, "Empréstimo", 900_000, TipoDeEspera.CREDITO, 98_000, 12, (quitavel.id,)
+    )
+    assert oferta in c.esperas.listar(usuario_id)
 
     meta = c.metas.criar(
         usuario_id, {"nome": "Moto", "alvo_centavos": 900_000, "guardado_centavos": 0, "prazo": date(2027, 6, 1)}

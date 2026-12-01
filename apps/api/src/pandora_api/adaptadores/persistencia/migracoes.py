@@ -265,6 +265,17 @@ ENVELOPES = Migracao(
     ("ALTER TABLE perfis ADD COLUMN envelopes JSONB",),
 )
 
+ESPERA_DE_CREDITO = Migracao(
+    8,
+    "oferta de crédito na espera",
+    (
+        "ALTER TABLE compras_em_espera ADD COLUMN tipo TEXT NOT NULL DEFAULT 'compra'",
+        "ALTER TABLE compras_em_espera ADD COLUMN parcela_centavos BIGINT",
+        "ALTER TABLE compras_em_espera ADD COLUMN meses INTEGER",
+        "ALTER TABLE compras_em_espera ADD COLUMN quita UUID[] NOT NULL DEFAULT '{}'",
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -273,4 +284,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     CONTATO_DE_CONFIANCA,
     DIARIO_DE_HUMOR,
     ENVELOPES,
+    ESPERA_DE_CREDITO,
 )

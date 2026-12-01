@@ -332,6 +332,10 @@ body {
 .app-linha-propria {
   display: block;
 }
+/* Dentro de `.app-conexao`, que quebra linha: o bloco ocupa a largura toda, acima dos botões. */
+.app-linha-inteira {
+  flex-basis: 100%;
+}
 .pd-lista li.app-conexao {
   flex-wrap: wrap;
 }

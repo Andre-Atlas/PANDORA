@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APOSTAS, comSessao, CONFERENCIA, json, simularApi, TRAVA } from "@/test/apiFalsa";
@@ -76,6 +76,32 @@ describe("Guardião", () => {
     situacao: "liberada",
     decidida_em: null,
     cabe_no_mes: true,
+    tipo: "compra",
+    parcela_centavos: null,
+    meses: null,
+    quita: [],
+    impacto: null,
+  };
+  const OFERTA: CompraEmEspera = {
+    ...COMPRA,
+    id: "c-2",
+    descricao: "Empréstimo no aplicativo",
+    valor_centavos: 300000,
+    cabe_no_mes: false,
+    tipo: "credito",
+    parcela_centavos: 95000,
+    meses: 4,
+    impacto: {
+      divida_hoje_centavos: 400000,
+      divida_depois_centavos: 700000,
+      parcelas_hoje_centavos: 20000,
+      parcelas_depois_centavos: 115000,
+      total_a_pagar_centavos: 380000,
+      custo_centavos: 80000,
+      juros_mensal_percentual: "10.12",
+      livre_no_mes_centavos: -15000,
+      quitado_centavos: 0,
+    },
   };
 
   it("anota uma compra, mostra a que já esperou 48 horas e registra a desistência", async () => {
@@ -122,6 +148,46 @@ describe("Guardião", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Desisti" }));
     expect(await screen.findByText(/você desistiu/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Comprei" })).not.toBeInTheDocument();
+  });
+
+  it("mostra como a dívida ficaria antes do crédito novo e anota outra oferta", async () => {
+    const divida = { id: "d-1", credor: "Banco A", saldo_centavos: 100000 };
+    const simulada = api({
+      "GET /impulso": () => json({ semana: null, noite: null, calculo: { fonte: "motor_deterministico", entradas: [] } }),
+      "GET /compras-em-espera": () =>
+        json({ itens: [OFERTA], sobra: SOBRA, calculo: { fonte: "motor_deterministico", entradas: [] } }),
+      "GET /dividas": () => json([divida]),
+      "POST /compras-em-espera": () => json(OFERTA, 201),
+    });
+    await renderizar(<Guardiao />);
+    await userEvent.click(screen.getByRole("radio", { name: "Compras" }));
+
+    const tabela = await screen.findByRole("table", { name: "Como fica com este crédito" });
+    const linha = (nome: RegExp) => within(tabela).getByRole("row", { name: nome }).textContent?.replace(/\u00a0/g, " ");
+    expect(linha(/Dívida total/)).toContain("R$ 4.000,00R$ 7.000,00");
+    expect(linha(/Parcelas por mês/)).toContain("R$ 200,00R$ 1.150,00");
+    expect(screen.getByText(/paga R\$\s3\.800,00 em 4 meses/)).toHaveTextContent(/R\$\s800,00 a mais/);
+    expect(screen.getByRole("note", { name: "Parcela acima do que sobra" })).toHaveTextContent(/R\$\s150,00/);
+    expect(screen.getByText(/o mês não comporta a parcela/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aceitei" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Comprei" })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Quem ofereceu ou para quê"), "Cartão da loja");
+    await userEvent.type(screen.getByLabelText("Quanto você receberia (R$)"), "1.500");
+    await userEvent.type(screen.getByLabelText("Valor da parcela (R$)"), "180");
+    await userEvent.type(screen.getByLabelText("Número de parcelas (meses)"), "10");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Banco A/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Esperar 24 horas" }));
+    await waitFor(() =>
+      expect(simulada.chamadas.find((c) => c.rota === "POST /compras-em-espera")?.corpo).toEqual({
+        descricao: "Cartão da loja",
+        tipo: "credito",
+        valor_centavos: 150000,
+        parcela_centavos: 18000,
+        meses: 10,
+        quita: ["d-1"],
+      }),
+    );
   });
 
   it("liga a trava na API e mostra a espera para desligar", async () => {

@@ -812,12 +812,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compras anotadas pela Regra das 48 Horas (RF11) */
+        /** Compras e ofertas de crédito em espera (RF11) */
         get: operations["listar_compras_em_espera"];
         put?: never;
         /**
-         * Anotar uma compra para decidir em 48 horas
-         * @description O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.
+         * Anotar uma compra (48 horas) ou uma oferta de crédito (24 horas) para decidir depois
+         * @description O PANDORA não bloqueia nada: guarda a anotação e conta o tempo. Na oferta de crédito, mostra como a dívida e as parcelas do mês ficariam.
          */
         post: operations["anotar_compra"];
         delete?: never;
@@ -842,7 +842,7 @@ export interface paths {
         head?: never;
         /**
          * Registrar a decisão sobre uma compra
-         * @description Desistir vale a qualquer hora; `comprou` só depois das 48 horas.
+         * @description Desistir vale a qualquer hora; `comprou` (ou aceitei) só depois do tempo de espera.
          */
         patch: operations["decidir_compra"];
         trace?: never;
@@ -1739,8 +1739,28 @@ export interface components {
         CompraEmEsperaEntrada: {
             /** Descricao */
             descricao: string;
-            /** Valor Centavos */
+            /**
+             * Valor Centavos
+             * @description Preço da compra, ou o dinheiro que o crédito entrega.
+             */
             valor_centavos: number;
+            /** @default compra */
+            tipo: components["schemas"]["TipoDeEspera"];
+            /**
+             * Parcela Centavos
+             * @description Só no crédito, onde é obrigatória.
+             */
+            parcela_centavos?: number | null;
+            /**
+             * Meses
+             * @description Só no crédito, onde é obrigatório.
+             */
+            meses?: number | null;
+            /**
+             * Quita
+             * @description Só no crédito: dívidas que o dinheiro quitaria.
+             */
+            quita?: string[];
         };
         /** CompraEmEsperaSaida */
         CompraEmEsperaSaida: {
@@ -1768,9 +1788,18 @@ export interface components {
             decidida_em: string | null;
             /**
              * Cabe No Mes
-             * @description Se o valor cabe no que sobra no mês. Nulo sem orçamento.
+             * @description Se o valor (no crédito, a parcela) cabe no que sobra no mês. Nulo sem orçamento.
              */
             cabe_no_mes: boolean | null;
+            tipo: components["schemas"]["TipoDeEspera"];
+            /** Parcela Centavos */
+            parcela_centavos: number | null;
+            /** Meses */
+            meses: number | null;
+            /** Quita */
+            quita: string[];
+            /** @description Só em oferta de crédito ainda sem decisão. */
+            impacto: components["schemas"]["ImpactoDoCreditoSaida"] | null;
         };
         /** ComprasANoiteSaida */
         ComprasANoiteSaida: {
@@ -2617,6 +2646,36 @@ export interface components {
             causa?: components["schemas"]["CausaDoHumor"] | null;
             /** @default toque */
             origem: components["schemas"]["OrigemDoRegistro"];
+        };
+        /** ImpactoDoCreditoSaida */
+        ImpactoDoCreditoSaida: {
+            /** Divida Hoje Centavos */
+            divida_hoje_centavos: number;
+            /** Divida Depois Centavos */
+            divida_depois_centavos: number;
+            /** Parcelas Hoje Centavos */
+            parcelas_hoje_centavos: number;
+            /** Parcelas Depois Centavos */
+            parcelas_depois_centavos: number;
+            /** Total A Pagar Centavos */
+            total_a_pagar_centavos: number;
+            /**
+             * Custo Centavos
+             * @description Quanto se paga além do que se recebe.
+             */
+            custo_centavos: number;
+            /** Juros Mensal Percentual */
+            juros_mensal_percentual: string;
+            /**
+             * Livre No Mes Centavos
+             * @description O que sobra no mês já com a parcela nova.
+             */
+            livre_no_mes_centavos: number | null;
+            /**
+             * Quitado Centavos
+             * @description Saldo das dívidas que o crédito quitaria, já descontado.
+             */
+            quitado_centavos: number;
         };
         /** ImpulsoSaida */
         ImpulsoSaida: {
@@ -3943,6 +4002,11 @@ export interface components {
          * @enum {string}
          */
         TipoAviso: "trava_noturna" | "golpe" | "pedido_de_ajuda";
+        /**
+         * TipoDeEspera
+         * @enum {string}
+         */
+        TipoDeEspera: "compra" | "credito";
         /**
          * TipoDeMudanca
          * @enum {string}

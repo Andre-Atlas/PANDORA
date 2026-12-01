@@ -39,6 +39,7 @@ export type Impulso = Esquemas["ImpulsoSaida"];
 export type DiaDaSemana = Esquemas["DiaDaSemanaSaida"];
 export type ComprasEmEspera = Esquemas["ComprasEmEsperaSaida"];
 export type CompraEmEspera = Esquemas["CompraEmEsperaSaida"];
+export type CompraEmEsperaEntrada = Esquemas["CompraEmEsperaEntrada"];
 export type Decisao = Esquemas["Decisao"];
 
 export type ConexaoOpenFinance = Esquemas["ConexaoSaida"];

@@ -15,6 +15,7 @@ from pandora_api.adaptadores.http.esquemas import (
     ComprasEmEsperaSaida,
     DecisaoDaCompra,
     DegrauDaReserva,
+    ImpactoDoCreditoSaida,
     MetaAlteracao,
     MetaEntrada,
     MetaSaida,
@@ -36,7 +37,7 @@ from pandora_api.adaptadores.http.rotas.comum import calculo, simulacao
 from pandora_api.dominio.calculo import Entrada
 from pandora_api.dominio.dinheiro import reais
 from pandora_api.dominio.erros import RespostaInvalida
-from pandora_api.dominio.espera import CompraEmEspera, SobraDoMes
+from pandora_api.dominio.espera import CompraEmEspera, ImpactoDoCredito, SobraDoMes, TipoDeEspera
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.suitability import PERGUNTAS, ResultadoSuitability
 from pandora_api.dominio.travas import Trava
@@ -255,7 +256,16 @@ def apagar_trava(trava_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Respon
 # --- Regra das 48 horas ------------------------------------------------------
 
 
-def _compra(compra: CompraEmEspera, sobra: SobraDoMes | None, c) -> CompraEmEsperaSaida:
+def _cabe(compra: CompraEmEspera, sobra: SobraDoMes | None, impacto: ImpactoDoCredito | None) -> bool | None:
+    """Na compra, o preço precisa caber no mês; no crédito, o mês com a parcela nova."""
+    if compra.tipo == TipoDeEspera.CREDITO:
+        return impacto.cabe_no_mes if impacto else None
+    return sobra.cabe(compra.valor_centavos) if sobra else None
+
+
+def _compra(
+    compra: CompraEmEspera, sobra: SobraDoMes | None, impacto: ImpactoDoCredito | None, c
+) -> CompraEmEsperaSaida:
     return CompraEmEsperaSaida(
         id=compra.id,
         descricao=compra.descricao,
@@ -264,11 +274,21 @@ def _compra(compra: CompraEmEspera, sobra: SobraDoMes | None, c) -> CompraEmEspe
         libera_em=compra.libera_em,
         situacao=compra.situacao(c.relogio.agora()),
         decidida_em=compra.decidida_em,
-        cabe_no_mes=sobra.cabe(compra.valor_centavos) if sobra else None,
+        cabe_no_mes=_cabe(compra, sobra, impacto),
+        tipo=compra.tipo,
+        parcela_centavos=compra.parcela_centavos,
+        meses=compra.meses,
+        quita=list(compra.quita),
+        impacto=impacto and ImpactoDoCreditoSaida.model_validate(impacto),
     )
 
 
-@travas.get("/compras-em-espera", summary="Compras anotadas pela Regra das 48 Horas (RF11)")
+def _uma_compra(compra: CompraEmEspera, usuario_id: UUID, c) -> CompraEmEsperaSaida:
+    sobra = c.esperas.sobra_do_mes(usuario_id)
+    return _compra(compra, sobra, c.esperas.impactos(usuario_id, [compra], sobra).get(compra.id), c)
+
+
+@travas.get("/compras-em-espera", summary="Compras e ofertas de crédito em espera (RF11)")
 def listar_compras_em_espera(usuario: UsuarioDep, c: ConteinerDep) -> ComprasEmEsperaSaida:
     sobra = c.esperas.sobra_do_mes(usuario.id)
     entradas = (
@@ -281,8 +301,10 @@ def listar_compras_em_espera(usuario: UsuarioDep, c: ConteinerDep) -> ComprasEmE
         if sobra
         else (Entrada("Livre no mês", "falta a renda: envie um extrato ou informe no perfil"),)
     )
+    itens = c.esperas.listar(usuario.id)
+    impactos = c.esperas.impactos(usuario.id, itens, sobra)
     return ComprasEmEsperaSaida(
-        itens=[_compra(x, sobra, c) for x in c.esperas.listar(usuario.id)],
+        itens=[_compra(x, sobra, impactos.get(x.id), c) for x in itens],
         sobra=sobra and SobraDoMesSaida.model_validate(sobra),
         calculo=calculo(entradas),
     )
@@ -291,29 +313,40 @@ def listar_compras_em_espera(usuario: UsuarioDep, c: ConteinerDep) -> ComprasEmE
 @travas.post(
     "/compras-em-espera",
     status_code=status.HTTP_201_CREATED,
-    summary="Anotar uma compra para decidir em 48 horas",
-    description="O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.",
+    summary="Anotar uma compra (48 horas) ou uma oferta de crédito (24 horas) para decidir depois",
+    description=(
+        "O PANDORA não bloqueia nada: guarda a anotação e conta o tempo. Na oferta de crédito, mostra como a dívida "
+        "e as parcelas do mês ficariam."
+    ),
     responses=_ESCRITA,
 )
 def anotar_compra(dados: CompraEmEsperaEntrada, usuario: UsuarioDep, c: ConteinerDep) -> CompraEmEsperaSaida:
     descricao = mascarar(" ".join(dados.descricao.split()))
     if not descricao:
-        raise RespostaInvalida("Diga o que você quer comprar.")
-    compra = c.esperas.anotar(usuario.id, descricao, dados.valor_centavos)
-    return _compra(compra, c.esperas.sobra_do_mes(usuario.id), c)
+        raise RespostaInvalida("Diga o que você quer comprar ou quem ofereceu o crédito.")
+    compra = c.esperas.anotar(
+        usuario.id,
+        descricao,
+        dados.valor_centavos,
+        dados.tipo,
+        dados.parcela_centavos,
+        dados.meses,
+        tuple(dados.quita),
+    )
+    return _uma_compra(compra, usuario.id, c)
 
 
 @travas.patch(
     "/compras-em-espera/{compra_id}",
     summary="Registrar a decisão sobre uma compra",
-    description="Desistir vale a qualquer hora; `comprou` só depois das 48 horas.",
+    description="Desistir vale a qualquer hora; `comprou` (ou aceitei) só depois do tempo de espera.",
     responses=_ESCRITA | respostas(404, 409),
 )
 def decidir_compra(
     compra_id: UUID, dados: DecisaoDaCompra, usuario: UsuarioDep, c: ConteinerDep
 ) -> CompraEmEsperaSaida:
     compra = c.esperas.decidir(usuario.id, compra_id, dados.decisao)
-    return _compra(compra, c.esperas.sobra_do_mes(usuario.id), c)
+    return _uma_compra(compra, usuario.id, c)
 
 
 @travas.delete(

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LinkApoio } from "@/components/crise/LinkApoio";
 import { ForaDoPadrao, RetratoDasApostas } from "@/components/guardiao/Apostas";
-import { ComprasDaSemana, RegraDas48Horas } from "@/components/guardiao/Compras";
+import { ComprasDaSemana, Esperas } from "@/components/guardiao/Compras";
 import { DiarioDeHumor } from "@/components/guardiao/Diario";
 import { LinkGuiaAutoexclusao } from "@/components/guardiao/LinkGuiaAutoexclusao";
 import { LinkProtegerConta } from "@/components/guardiao/LinkProtegerConta";
@@ -25,8 +25,8 @@ const PASSOS_MED = [
  * Telas 6a e 6b da galeria. Na aba Golpes, a conferência de documentos e o
  * roteiro do MED; na aba Apostas, os números da pessoa, as travas, o guia de
  * autoexclusão (MP nº 1.394/2026) e o apoio; na aba Compras, a Regra das 48
- * Horas, o resumo da semana e o que saiu do padrão; na aba Diário, como a
- * pessoa se sentiu (RF15).
+ * Horas, a espera de 24 horas antes de crédito novo, o resumo da semana e o
+ * que saiu do padrão; na aba Diário, como a pessoa se sentiu (RF15).
  */
 export function Guardiao() {
   const { CabecalhoMito, Segmento } = usePandora();
@@ -87,7 +87,7 @@ function Golpes() {
 function Compras() {
   return (
     <>
-      <RegraDas48Horas />
+      <Esperas />
       <ComprasDaSemana />
       <ForaDoPadrao />
     </>

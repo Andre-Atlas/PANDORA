@@ -5,6 +5,7 @@ import type {
   AvisoDoContato,
   Categoria,
   CompraEmEspera,
+  CompraEmEsperaEntrada,
   ComprasEmEspera,
   Comprometido,
   ConexaoOpenFinance,
@@ -401,6 +402,10 @@ export const listarComprasEmEspera = (sinal?: AbortSignal) =>
 
 export const anotarCompra = (descricao: string, valorCentavos: number) =>
   pedir<CompraEmEspera>("/compras-em-espera", post({ descricao, valor_centavos: valorCentavos }));
+
+/** Oferta de crédito: espera 24 horas e volta com o efeito na dívida e nas parcelas. */
+export const anotarCredito = (oferta: Omit<CompraEmEsperaEntrada, "tipo">) =>
+  pedir<CompraEmEspera>("/compras-em-espera", post({ ...oferta, tipo: "credito" }));
 
 export const decidirCompra = (compraId: string, decisao: Decisao) =>
   pedir<CompraEmEspera>(`/compras-em-espera/${id(compraId)}`, patch({ decisao }));

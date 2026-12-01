@@ -73,6 +73,30 @@ describe("troca de dívida", () => {
     });
   });
 
+  it("leva a oferta para a espera de 24 horas, com as dívidas que ela quitaria", async () => {
+    const quitadas = DIVIDAS.slice(0, 2).map((d) => ({ divida_id: d.id }));
+    const api = simularApi({
+      "POST /dividas/troca": () => json({ ...TROCA, dividas: quitadas }),
+      "POST /compras-em-espera": () => json({}, 201),
+    });
+    const usuario = userEvent.setup();
+    await renderizar(<TrocaDeDivida dividas={DIVIDAS} />);
+
+    await usuario.click(screen.getByRole("button", { name: "Ver a troca" }));
+    await usuario.click(await screen.findByRole("button", { name: "Esperar 24 horas antes de assinar" }));
+
+    expect(await screen.findByText(/Anotei a oferta/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir o Guardião" })).toHaveAttribute("href", "/guardiao");
+    expect(api.chamadas.find((c) => c.rota === "POST /compras-em-espera")?.corpo).toEqual({
+      descricao: "Empréstimo para trocar dívidas",
+      tipo: "credito",
+      valor_centavos: 860_000,
+      parcela_centavos: 32_933,
+      meses: 36,
+      quita: ["a", "b"],
+    });
+  });
+
   it("sem consignado pede a taxa antes de chamar a API", async () => {
     const api = simularApi({});
     const usuario = userEvent.setup();

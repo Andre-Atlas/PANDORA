@@ -3070,7 +3070,7 @@
         "tags": [
           "protecao"
         ],
-        "summary": "Compras anotadas pela Regra das 48 Horas (RF11)",
+        "summary": "Compras e ofertas de crédito em espera (RF11)",
         "operationId": "listar_compras_em_espera",
         "responses": {
           "200": {
@@ -3105,8 +3105,8 @@
         "tags": [
           "protecao"
         ],
-        "summary": "Anotar uma compra para decidir em 48 horas",
-        "description": "O PANDORA não bloqueia compra nenhuma: guarda a anotação e conta o tempo.",
+        "summary": "Anotar uma compra (48 horas) ou uma oferta de crédito (24 horas) para decidir depois",
+        "description": "O PANDORA não bloqueia nada: guarda a anotação e conta o tempo. Na oferta de crédito, mostra como a dívida e as parcelas do mês ficariam.",
         "operationId": "anotar_compra",
         "requestBody": {
           "content": {
@@ -3176,7 +3176,7 @@
           "protecao"
         ],
         "summary": "Registrar a decisão sobre uma compra",
-        "description": "Desistir vale a qualquer hora; `comprou` só depois das 48 horas.",
+        "description": "Desistir vale a qualquer hora; `comprou` (ou aceitei) só depois do tempo de espera.",
         "operationId": "decidir_compra",
         "security": [
           {
@@ -6490,7 +6490,50 @@
             "type": "integer",
             "maximum": 100000000000.0,
             "exclusiveMinimum": 0.0,
-            "title": "Valor Centavos"
+            "title": "Valor Centavos",
+            "description": "Preço da compra, ou o dinheiro que o crédito entrega."
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeEspera",
+            "default": "compra"
+          },
+          "parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Centavos",
+            "description": "Só no crédito, onde é obrigatória."
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 420.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses",
+            "description": "Só no crédito, onde é obrigatório."
+          },
+          "quita": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Quita",
+            "description": "Só no crédito: dívidas que o dinheiro quitaria."
           }
         },
         "additionalProperties": false,
@@ -6551,7 +6594,51 @@
               }
             ],
             "title": "Cabe No Mes",
-            "description": "Se o valor cabe no que sobra no mês. Nulo sem orçamento."
+            "description": "Se o valor (no crédito, a parcela) cabe no que sobra no mês. Nulo sem orçamento."
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeEspera"
+          },
+          "parcela_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcela Centavos"
+          },
+          "meses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meses"
+          },
+          "quita": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Quita"
+          },
+          "impacto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactoDoCreditoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Só em oferta de crédito ainda sem decisão."
           }
         },
         "type": "object",
@@ -6563,7 +6650,12 @@
           "libera_em",
           "situacao",
           "decidida_em",
-          "cabe_no_mes"
+          "cabe_no_mes",
+          "tipo",
+          "parcela_centavos",
+          "meses",
+          "quita",
+          "impacto"
         ],
         "title": "CompraEmEsperaSaida"
       },
@@ -8574,6 +8666,69 @@
         ],
         "title": "HumorEntrada",
         "description": "Sem texto livre: só o nível e, se quiser, o assunto."
+      },
+      "ImpactoDoCreditoSaida": {
+        "properties": {
+          "divida_hoje_centavos": {
+            "type": "integer",
+            "title": "Divida Hoje Centavos"
+          },
+          "divida_depois_centavos": {
+            "type": "integer",
+            "title": "Divida Depois Centavos"
+          },
+          "parcelas_hoje_centavos": {
+            "type": "integer",
+            "title": "Parcelas Hoje Centavos"
+          },
+          "parcelas_depois_centavos": {
+            "type": "integer",
+            "title": "Parcelas Depois Centavos"
+          },
+          "total_a_pagar_centavos": {
+            "type": "integer",
+            "title": "Total A Pagar Centavos"
+          },
+          "custo_centavos": {
+            "type": "integer",
+            "title": "Custo Centavos",
+            "description": "Quanto se paga além do que se recebe."
+          },
+          "juros_mensal_percentual": {
+            "type": "string",
+            "title": "Juros Mensal Percentual"
+          },
+          "livre_no_mes_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Livre No Mes Centavos",
+            "description": "O que sobra no mês já com a parcela nova."
+          },
+          "quitado_centavos": {
+            "type": "integer",
+            "title": "Quitado Centavos",
+            "description": "Saldo das dívidas que o crédito quitaria, já descontado."
+          }
+        },
+        "type": "object",
+        "required": [
+          "divida_hoje_centavos",
+          "divida_depois_centavos",
+          "parcelas_hoje_centavos",
+          "parcelas_depois_centavos",
+          "total_a_pagar_centavos",
+          "custo_centavos",
+          "juros_mensal_percentual",
+          "livre_no_mes_centavos",
+          "quitado_centavos"
+        ],
+        "title": "ImpactoDoCreditoSaida"
       },
       "ImpulsoSaida": {
         "properties": {
@@ -11815,6 +11970,14 @@
           "pedido_de_ajuda"
         ],
         "title": "TipoAviso"
+      },
+      "TipoDeEspera": {
+        "type": "string",
+        "enum": [
+          "compra",
+          "credito"
+        ],
+        "title": "TipoDeEspera"
       },
       "TipoDeMudanca": {
         "type": "string",

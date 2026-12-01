@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { BotaoLink } from "@/components/BotaoLink";
 import { Campo } from "@/components/Campos";
 import { BotaoEnviar, ConsentimentoControlado } from "@/components/Controlados";
 import { Erro } from "@/components/Estados";
 import { Ouvir } from "@/components/Ouvir";
 import { useAcao } from "@/components/useCarregar";
-import { simularTroca } from "@/lib/api/cliente";
+import { anotarCredito, simularTroca } from "@/lib/api/cliente";
 import type { Divida, PedidoDeTroca, Troca } from "@/lib/api/tipos";
 import { centavosDeTexto, porcento, reais, taxaDeTexto } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
@@ -167,6 +168,47 @@ export function TrocaDeDivida({ dividas }: { dividas: Divida[] }) {
   );
 }
 
+/** Antes de assinar (RF11): a oferta vai para a espera de 24 horas, quitando as dívidas simuladas. */
+function EsperarAntesDeAssinar({ t }: { t: Troca }) {
+  const { Botao } = usePandora();
+  const acao = useAcao();
+  const [anotada, setAnotada] = useState(false);
+
+  if (anotada) {
+    return (
+      <div role="status" className="app-resultado">
+        <p>Anotei a oferta. Daqui a 24 horas, decida no Guardião, na aba Compras.</p>
+        <BotaoLink href="/guardiao" variante="fantasma">
+          Abrir o Guardião
+        </BotaoLink>
+      </div>
+    );
+  }
+  return (
+    <>
+      <Botao
+        variante="secundario"
+        desativado={acao.enviando}
+        onClick={() =>
+          void acao.executar(async () => {
+            await anotarCredito({
+              descricao: "Empréstimo para trocar dívidas",
+              valor_centavos: t.novo.valor_centavos,
+              parcela_centavos: t.novo.parcela_centavos,
+              meses: t.novo.meses,
+              quita: t.dividas.map((d) => d.divida_id),
+            });
+            setAnotada(true);
+          })
+        }
+      >
+        Esperar 24 horas antes de assinar
+      </Botao>
+      <Erro>{acao.erro}</Erro>
+    </>
+  );
+}
+
 function Resultado({ t }: { t: Troca }) {
   const { CitacaoCartao, Selo, SeloCalculado, BlocoCalculado } = usePandora();
   const frases = frasesDaTroca(t);
@@ -259,6 +301,7 @@ function Resultado({ t }: { t: Troca }) {
           {a}
         </p>
       ))}
+      <EsperarAntesDeAssinar t={t} />
       <SeloCalculado />
       <details className="app-detalhes">
         <summary>Como foi calculado</summary>

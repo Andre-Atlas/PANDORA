@@ -8,13 +8,13 @@ from enum import IntEnum
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from pandora_api.dominio.calendario import TipoDeMudanca
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.conversa import Veredito
 from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
-from pandora_api.dominio.espera import Decisao, SituacaoDaEspera
+from pandora_api.dominio.espera import Decisao, SituacaoDaEspera, TipoDeEspera
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro
 from pandora_api.dominio.open_finance import StatusConexao
@@ -1016,13 +1016,47 @@ class CompraEmEsperaEntrada(Esquema):
     model_config = ConfigDict(extra="forbid")
 
     descricao: str = Field(min_length=1, max_length=80)
-    valor_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)]
+    valor_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)] = Field(
+        description="Preço da compra, ou o dinheiro que o crédito entrega."
+    )
+    tipo: TipoDeEspera = TipoDeEspera.COMPRA
+    parcela_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)] | None = Field(
+        None, description="Só no crédito, onde é obrigatória."
+    )
+    meses: Annotated[int, Field(ge=1, le=420)] | None = Field(None, description="Só no crédito, onde é obrigatório.")
+    quita: list[UUID] = Field(
+        default_factory=list, max_length=20, description="Só no crédito: dívidas que o dinheiro quitaria."
+    )
+
+    @model_validator(mode="after")
+    def _conferir_o_credito(self):
+        tem = (self.parcela_centavos is not None, self.meses is not None)
+        if self.tipo == TipoDeEspera.CREDITO:
+            if not all(tem):
+                raise ValueError("Informe o valor da parcela e em quantos meses.")
+            if self.parcela_centavos * self.meses < self.valor_centavos:
+                raise ValueError("As parcelas somam menos que o valor recebido. Confira os números.")
+        elif any(tem) or self.quita:
+            raise ValueError("Parcela, meses e dívidas quitadas são só para oferta de crédito.")
+        return self
 
 
 class DecisaoDaCompra(Esquema):
     model_config = ConfigDict(extra="forbid")
 
     decisao: Decisao
+
+
+class ImpactoDoCreditoSaida(Esquema):
+    divida_hoje_centavos: int
+    divida_depois_centavos: int
+    parcelas_hoje_centavos: int
+    parcelas_depois_centavos: int
+    total_a_pagar_centavos: int
+    custo_centavos: int = Field(description="Quanto se paga além do que se recebe.")
+    juros_mensal_percentual: Decimal
+    livre_no_mes_centavos: int | None = Field(description="O que sobra no mês já com a parcela nova.")
+    quitado_centavos: int = Field(description="Saldo das dívidas que o crédito quitaria, já descontado.")
 
 
 class CompraEmEsperaSaida(Esquema):
@@ -1033,7 +1067,14 @@ class CompraEmEsperaSaida(Esquema):
     libera_em: datetime
     situacao: SituacaoDaEspera
     decidida_em: datetime | None
-    cabe_no_mes: bool | None = Field(description="Se o valor cabe no que sobra no mês. Nulo sem orçamento.")
+    cabe_no_mes: bool | None = Field(
+        description="Se o valor (no crédito, a parcela) cabe no que sobra no mês. Nulo sem orçamento."
+    )
+    tipo: TipoDeEspera
+    parcela_centavos: int | None
+    meses: int | None
+    quita: list[UUID]
+    impacto: ImpactoDoCreditoSaida | None = Field(description="Só em oferta de crédito ainda sem decisão.")
 
 
 class SobraDoMesSaida(Esquema):

@@ -16,7 +16,7 @@ from psycopg_pool import ConnectionPool
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
-from pandora_api.dominio.espera import CompraEmEspera, Decisao
+from pandora_api.dominio.espera import CompraEmEspera, Decisao, TipoDeEspera
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro, RegistroDeHumor
 from pandora_api.dominio.meta import Meta
@@ -503,9 +503,19 @@ class MetasPostgres(_VariosPorPessoa):
 class EsperasPostgres(_VariosPorPessoa):
     tabela, tipo, colunas = "compras_em_espera", CompraEmEspera, _colunas(CompraEmEspera)
 
+    def _para_o_banco(self, campo: str, valor):
+        return list(valor) if campo == "quita" else super()._para_o_banco(campo, valor)
+
     def _de_linha(self, linha: dict) -> CompraEmEspera:
         decisao = linha["decisao"]
-        return CompraEmEspera(**{**linha, "decisao": Decisao(decisao) if decisao else None})
+        return CompraEmEspera(
+            **{
+                **linha,
+                "decisao": Decisao(decisao) if decisao else None,
+                "tipo": TipoDeEspera(linha["tipo"]),
+                "quita": tuple(linha["quita"]),
+            }
+        )
 
 
 class DiarioPostgres(_VariosPorPessoa):
