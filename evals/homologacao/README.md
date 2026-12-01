@@ -14,7 +14,7 @@ Roteiros e resultados usados no [relatório de homologação](../../docs/entrega
 
 Arquivos `*_antes.json` são a primeira medição, antes das correções de 01/12/2026. As correções foram escritas olhando as falhas, inclusive as dos conjuntos reserva: os números "depois" mostram que os casos conhecidos passaram, e não estimam o acerto em frases novas.
 
-`resultado_jornadas.json` é a medição de depois do aviso do repasse e da simulação de renovação (12 de 15); a de antes dessas duas funções marcou 10 de 15 e está no histórico do git.
+`resultado_jornadas.json` é a medição atual (13 de 15). No histórico do git estão a de antes do aviso do repasse e da simulação de renovação (10 de 15) e a de depois delas (12 de 15). Até esta última, a `diego1` comparava a perda com a coluna `is_bet`, que tem ruído de rótulo; agora usa `rotulos_verdadeiros.csv`.
 
 Em `resultado_jornadas_antes.json` aparecem 7 de 15: a jornada `mariana2` falhou ali por um erro do roteiro (`dias=365` em uma rota que aceita até 90), não do app.
 

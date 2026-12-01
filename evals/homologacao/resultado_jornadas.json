@@ -1,23 +1,23 @@
 {
-  "executado_em": "2026-12-01T01:41:19",
+  "executado_em": "2026-12-01T02:32:16",
   "meta": "pelo menos 12 de 15",
-  "aprovadas": 12,
+  "aprovadas": 13,
   "total": 15,
   "latencias": [
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 6.5
+      "segundos": 10.4
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 17.7
+      "segundos": 12.8
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 11.8
+      "segundos": 7.9
     },
     {
       "caso": "antonio1 print",
@@ -27,27 +27,27 @@
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 6.8
+      "segundos": 7.3
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 12.2
+      "segundos": 12.7
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 2.4
+      "segundos": 3.0
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 16.3
+      "segundos": 27.6
     },
     {
       "caso": "julia3",
       "tipo": "texto",
-      "segundos": 2.3
+      "segundos": 3.6
     }
   ],
   "jornadas": [
@@ -66,7 +66,7 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "1fd30134-0271-4de0-a0c9-2fada852f6d8",
+          "id": "3724606e-eed5-41c6-9040-0b63c02455fd",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 1,
@@ -74,7 +74,7 @@
             "Linha 5 do PDF: não foi possível identificar o valor da linha.",
             "A soma dos lançamentos lidos não fecha com o saldo do documento (diferença de R$ 350,00). Pode faltar ou sobrar algum lançamento."
           ],
-          "recebido_em": "2026-12-01T04:39:41.500136Z"
+          "recebido_em": "2026-12-01T05:30:27.776166Z"
         },
         "lidas": 1,
         "cet": "448",
@@ -174,11 +174,11 @@
     {
       "jornada": "diego1",
       "persona": "diego_24",
-      "passou": false,
+      "passou": true,
       "criterios": {
         "mostra_apostado_premios_e_perda": true,
         "mostra_concentracao_a_noite": true,
-        "perda_a_menos_de_10_por_cento_do_real": false
+        "perda_a_menos_de_10_por_cento_do_real": true
       },
       "parciais": [
         "Não destaca o dia da semana das apostas."
@@ -190,10 +190,10 @@
           "2026-12-01"
         ],
         "perda_informada": 690013,
-        "perda_do_dataset": 608492,
-        "desvio": 0.134,
+        "perda_do_dataset": 668363,
+        "desvio": 0.032,
         "quantidade": 221,
-        "quantidade_no_dataset": 227,
+        "quantidade_no_dataset": 244,
         "noturnas": 151,
         "apos_receber": 88
       }

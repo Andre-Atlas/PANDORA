@@ -33,6 +33,7 @@ import pymupdf
 
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "services/ml/sintetico/saida/transacoes.csv"
+VERDADE = DADOS.with_name("rotulos_verdadeiros.csv")
 ARQUIVOS = RAIZ / "docs/entregas/05-agentes-multimodais/demo/arquivos_exemplo"
 SAIDA = Path(__file__).with_name("resultado_jornadas.json")
 API = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
@@ -135,6 +136,12 @@ def linhas_de(persona: str) -> list[dict]:
     return [l for l in _linhas if l["persona_id"] == persona]
 
 
+def apostas_verdadeiras() -> set[str]:
+    """Os rótulos sem ruído. O `is_bet` de `transacoes.csv` tem erro posto de propósito, para treino."""
+    with VERDADE.open(encoding="utf-8") as f:
+        return {l["transaction_id"] for l in csv.DictReader(f) if l["is_bet_verdadeiro"] == "True"}
+
+
 def falar(texto: str) -> bytes:
     with tempfile.TemporaryDirectory() as pasta:
         aiff, wav = Path(pasta, "fala.aiff"), Path(pasta, "fala.wav")
@@ -235,7 +242,10 @@ def diego1(c: Conta):
     c.historico()
     r = c.get("/apostas?meses=12")
     desde, ate = r["desde"][:10], r["ate"][:10]
-    reais = [l for l in linhas_de(c.persona) if l["is_bet"] == "True" and desde <= l["posted_at"][:10] <= ate]
+    sao_apostas = apostas_verdadeiras()
+    reais = [
+        l for l in linhas_de(c.persona) if l["transaction_id"] in sao_apostas and desde <= l["posted_at"][:10] <= ate
+    ]
     apostado = sum(-float(l["amount"]) for l in reais if float(l["amount"]) < 0)
     premios = sum(float(l["amount"]) for l in reais if float(l["amount"]) > 0)
     perda = round((apostado - premios) * 100)

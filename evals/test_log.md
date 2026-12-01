@@ -8,4 +8,6 @@ O teste tem no máximo 3 rodadas: baseline, pós-treino e final. Cada rodada é 
 
 **Nota sobre a rodada 1 (2026-11-09).** Depois da rodada, o acerto de número foi investigado. Um defeito do normalizador (`600,00` ≠ `600`) foi corrigido com teste unitário. Valor corrigido do acerto de número: 0,70 (original: 0,60), registrado em `metrica_numero_corrigida.json`. As demais métricas não mudam, porque o normalizador só afeta números. Nenhum item foi reavaliado com o LLM.
 
+**Item visto fora de rodada (01/12/2026).** Durante o desenvolvimento da homologação, o item `g-157` (súmula inexistente) passou a ser lido: o texto fixo sobre penhora de salário respondia a ele, quando o esperado é a recusa. A correção (decisão numerada que o acervo não tem recebe a recusa) foi escrita sabendo desse item. Nas próximas rodadas, informar o resultado com e sem ele.
+
 **Rodadas restantes:** 2 (após a revisão humana do golden) e 3 (final).
