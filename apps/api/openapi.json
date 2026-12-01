@@ -6236,6 +6236,184 @@
         }
       }
     },
+    "/cartoes": {
+      "get": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Cartões com fechamento e vencimento informados (RF13)",
+        "operationId": "listar_cartoes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartoesSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Informar o fechamento e o vencimento de um cartão",
+        "operationId": "criar_cartao",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartaoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cartoes/{cartao_id}": {
+      "delete": {
+        "tags": [
+          "perfil"
+        ],
+        "summary": "Apagar um cartão",
+        "operationId": "apagar_cartao",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cartao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cartao Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reserva": {
       "get": {
         "tags": [
@@ -8195,6 +8373,111 @@
         ],
         "title": "CalendarioSaida"
       },
+      "CartaoEntrada": {
+        "properties": {
+          "apelido": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Apelido"
+          },
+          "conta_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Conta Id",
+            "description": "A conta do cartão, como aparece em `contas_para_cadastrar`."
+          },
+          "dia_fechamento": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Dia Fechamento",
+            "description": "Dia do mês em que a fatura fecha."
+          },
+          "dia_vencimento": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Dia Vencimento",
+            "description": "Dia do mês em que a fatura vence."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "apelido",
+          "conta_id",
+          "dia_fechamento",
+          "dia_vencimento"
+        ],
+        "title": "CartaoEntrada"
+      },
+      "CartaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "apelido": {
+            "type": "string",
+            "title": "Apelido"
+          },
+          "conta_id": {
+            "type": "string",
+            "title": "Conta Id"
+          },
+          "dia_fechamento": {
+            "type": "integer",
+            "title": "Dia Fechamento"
+          },
+          "dia_vencimento": {
+            "type": "integer",
+            "title": "Dia Vencimento"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "apelido",
+          "conta_id",
+          "dia_fechamento",
+          "dia_vencimento",
+          "criado_em"
+        ],
+        "title": "CartaoSaida"
+      },
+      "CartoesSaida": {
+        "properties": {
+          "cartoes": {
+            "items": {
+              "$ref": "#/components/schemas/CartaoSaida"
+            },
+            "type": "array",
+            "title": "Cartoes"
+          },
+          "contas_para_cadastrar": {
+            "items": {
+              "$ref": "#/components/schemas/ContaDeCartaoSaida"
+            },
+            "type": "array",
+            "title": "Contas Para Cadastrar",
+            "description": "Contas de cartão que aparecem nos lançamentos e ainda não têm fechamento e vencimento."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cartoes",
+          "contas_para_cadastrar"
+        ],
+        "title": "CartoesSaida"
+      },
       "Categoria": {
         "type": "string",
         "enum": [
@@ -9447,6 +9730,25 @@
           "ativo"
         ],
         "title": "ConsentimentoSaida"
+      },
+      "ContaDeCartaoSaida": {
+        "properties": {
+          "conta_id": {
+            "type": "string",
+            "title": "Conta Id"
+          },
+          "lancamentos": {
+            "type": "integer",
+            "title": "Lancamentos",
+            "description": "Quantos lançamentos de cartão de crédito há nesta conta."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conta_id",
+          "lancamentos"
+        ],
+        "title": "ContaDeCartaoSaida"
       },
       "ContaDoExtratoSaida": {
         "properties": {
@@ -11262,6 +11564,54 @@
           "recebido_em"
         ],
         "title": "ExtratoSaida"
+      },
+      "FaturaPrevistaSaida": {
+        "properties": {
+          "cartao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cartao Id"
+          },
+          "apelido": {
+            "type": "string",
+            "title": "Apelido"
+          },
+          "fechamento": {
+            "type": "string",
+            "format": "date",
+            "title": "Fechamento"
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date",
+            "title": "Vencimento"
+          },
+          "lancado_centavos": {
+            "type": "integer",
+            "title": "Lancado Centavos",
+            "description": "Compras do ciclo que já estão nos lançamentos."
+          },
+          "estimado_centavos": {
+            "type": "integer",
+            "title": "Estimado Centavos",
+            "description": "O que o ritmo dos últimos ciclos sugere até o fechamento."
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cartao_id",
+          "apelido",
+          "fechamento",
+          "vencimento",
+          "lancado_centavos",
+          "estimado_centavos",
+          "valor_centavos"
+        ],
+        "title": "FaturaPrevistaSaida"
       },
       "FgtsDaRescisaoSaida": {
         "properties": {
@@ -14348,6 +14698,14 @@
             },
             "type": "array",
             "title": "Recorrentes"
+          },
+          "faturas": {
+            "items": {
+              "$ref": "#/components/schemas/FaturaPrevistaSaida"
+            },
+            "type": "array",
+            "title": "Faturas",
+            "description": "Faturas de cartão que vencem no período, para os cartões cadastrados."
           },
           "observacoes": {
             "items": {

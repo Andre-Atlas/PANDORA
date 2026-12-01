@@ -97,6 +97,14 @@ class MetaNaoEncontrada(ErroDominio):
     pass
 
 
+class CartaoNaoEncontrado(ErroDominio):
+    pass
+
+
+class CartaoJaCadastrado(ErroDominio):
+    pass
+
+
 class CompraEmEsperaNaoEncontrada(ErroDominio):
     pass
 

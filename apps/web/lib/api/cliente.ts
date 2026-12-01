@@ -48,6 +48,8 @@ import type {
   LancamentoAtipico,
   LicaoTrilha,
   Meta,
+  Cartoes,
+  CartaoEntrada,
   MetaEntrada,
   MetodoPlano,
   OrcamentoEmEnvelopes,
@@ -569,6 +571,12 @@ export const apagarCompra = (compraId: string) => pedir<void>(`/compras-em-esper
 export const obterPerfil = (sinal?: AbortSignal) => pedir<Perfil>("/perfil", {}, sinal);
 
 export const atualizarPerfil = (mudancas: PerfilEntrada) => pedir<Perfil>("/perfil", patch(mudancas));
+
+export const obterCartoes = (sinal?: AbortSignal) => pedir<Cartoes>("/cartoes", {}, sinal);
+
+export const criarCartao = (dados: CartaoEntrada) => pedir<void>("/cartoes", post(dados));
+
+export const apagarCartao = (cartaoId: string) => pedir<void>(`/cartoes/${id(cartaoId)}`, APAGAR);
 
 export const listarMetas = (sinal?: AbortSignal) => pedir<Meta[]>("/metas", {}, sinal);
 

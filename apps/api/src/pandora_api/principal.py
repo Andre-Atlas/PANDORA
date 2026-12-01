@@ -20,6 +20,7 @@ from pandora_api.adaptadores.open_finance.pluggy import PluggyHttp
 from pandora_api.adaptadores.persistencia.postgres import (
     AvisosPostgres,
     BancoPostgres,
+    CartoesPostgres,
     CasaisPostgres,
     ConexoesPostgres,
     ConsentimentosPostgres,
@@ -102,6 +103,7 @@ def criar_app_padrao():
             DossiePdf(),
             ConsultaPublicaHttp(),
             DetectorDeContrapartes(),
+            CartoesPostgres(banco),
         ),
         Apoio(
             VinculosPostgres(banco),

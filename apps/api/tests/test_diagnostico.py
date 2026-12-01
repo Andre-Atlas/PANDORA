@@ -1,5 +1,6 @@
 """Previsão (RF13), apostas (RF04), score (RF10), atípicos (RF11) e dossiê (RF12)."""
 
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from io import BytesIO
@@ -475,3 +476,55 @@ def test_rota_do_repasse_comeca_sem_aviso(autenticado):
     aviso = autenticado.get("/apostas/repasse").json()["aviso"]
 
     assert (aviso["entrada_centavos"], aviso["apostado_apos_centavos"], aviso["referencia"]) == (None, 0, None)
+
+
+# --- cartões e faturas na previsão (RF13) --------------------------------------
+
+
+def _compras_do_cartao(conta="CARTAO-1"):
+    compras = []
+    for dia in (date(2026, 9, 20), date(2026, 10, 3), date(2026, 10, 18), date(2026, 11, 2), date(2026, 11, 8)):
+        t = mov(dia, -30_000, "LOJA ONLINE", Categoria.COMPRAS_IMPULSO, forma=FormaPagamento.CARTAO_CREDITO)
+        compras.append(replace(t, conta_id=conta))
+    return compras
+
+
+def test_cartao_cadastrado_poe_a_fatura_na_previsao(consentido, lancar):
+    lancar(mes_a_mes(meses=(8, 9, 10)))
+    lancar(_compras_do_cartao())
+    consentido.patch("/perfil", json={"saldo_atual_centavos": 500_000})
+
+    pendentes = consentido.get("/cartoes").json()["contas_para_cadastrar"]
+    assert pendentes == [{"conta_id": "CARTAO-1", "lancamentos": 5}]
+    criado = consentido.post(
+        "/cartoes", json={"apelido": "Roxinho", "conta_id": "CARTAO-1", "dia_fechamento": 1, "dia_vencimento": 15}
+    )
+    assert criado.status_code == 201, criado.text
+    assert consentido.get("/cartoes").json()["contas_para_cadastrar"] == []
+
+    previsao = consentido.get("/previsao", params={"horizonte": 30}).json()
+
+    (fatura,) = previsao["faturas"]
+    assert fatura["apelido"] == "Roxinho"
+    assert fatura["vencimento"] == "2026-11-15"
+    assert fatura["lancado_centavos"] >= 30_000
+
+
+def test_cartao_repetido_conflita_e_apagar_funciona(consentido, lancar):
+    lancar(_compras_do_cartao())
+    dados = {"apelido": "Roxinho", "conta_id": "CARTAO-1", "dia_fechamento": 1, "dia_vencimento": 15}
+    cartao = consentido.post("/cartoes", json=dados).json()
+
+    assert consentido.post("/cartoes", json=dados).status_code == 409
+    assert consentido.post("/cartoes", json=dados | {"conta_id": "OUTRO", "dia_vencimento": 1}).status_code == 422
+    assert consentido.delete(f"/cartoes/{cartao['id']}").status_code == 204
+    assert consentido.delete(f"/cartoes/{cartao['id']}").status_code == 404
+    assert consentido.get("/cartoes").json()["cartoes"] == []
+
+
+def test_cartao_pede_consentimento(autenticado):
+    resposta = autenticado.post(
+        "/cartoes", json={"apelido": "Roxinho", "conta_id": "CARTAO-1", "dia_fechamento": 1, "dia_vencimento": 15}
+    )
+
+    assert resposta.status_code == 403

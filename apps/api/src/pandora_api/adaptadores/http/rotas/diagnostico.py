@@ -31,6 +31,7 @@ from pandora_api.adaptadores.http.esquemas import (
     DividaNaSobra,
     DivisaoSaida,
     EnvelopeSaida,
+    FaturaPrevistaSaida,
     FuroDeCaixaSaida,
     Horizonte,
     ImpulsoSaida,
@@ -139,6 +140,18 @@ def obter_previsao(
                 proximas=list(r.proximas),
             )
             for r in p.recorrentes
+        ],
+        faturas=[
+            FaturaPrevistaSaida(
+                cartao_id=f.cartao_id,
+                apelido=f.apelido,
+                fechamento=f.fechamento,
+                vencimento=f.vencimento,
+                lancado_centavos=f.lancado_centavos,
+                estimado_centavos=f.estimado_centavos,
+                valor_centavos=f.valor_centavos,
+            )
+            for f in p.faturas
         ],
         observacoes=list(p.observacoes),
         calculo=calculo(p.entradas),

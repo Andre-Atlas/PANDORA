@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from pandora_api.adaptadores.http.limite import Limite, Limites
+from pandora_api.adaptadores.persistencia.memoria import CartoesEmMemoria
+from pandora_api.aplicacao.cartoes import Cartoes
 from pandora_api.aplicacao.casal import PainelDoCasal
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
@@ -52,6 +54,7 @@ from pandora_api.portas.motores import (
 from pandora_api.portas.open_finance import BancoAberto
 from pandora_api.portas.repositorios import (
     RepositorioAvisos,
+    RepositorioCartoes,
     RepositorioCasais,
     RepositorioConexoes,
     RepositorioConsentimentos,
@@ -89,6 +92,7 @@ class Conteiner:
     diagnostico: Diagnostico
     perfis: Perfis
     metas: Metas
+    cartoes: Cartoes
     esperas: Esperas
     travas: Travas
     reserva: Reserva
@@ -158,6 +162,8 @@ class Motores:
     gerador_dossie: GeradorDeDossie
     lojas: ConsultaDeLoja
     detector_contrapartes: DetectorDeContrapartes | None = None
+    cartoes: RepositorioCartoes | None = None
+    """Sem ele, o contêiner guarda os cartões em memória (testes e documentação)."""
 
 
 def montar(
@@ -179,6 +185,7 @@ def montar(
 ) -> Conteiner:
     casos_consentimento = Consentimentos(consentimentos, relogio)
     dividas = Dividas(motores.dividas, motores.taxas, casos_consentimento, relogio)
+    repositorio_de_cartoes = motores.cartoes or CartoesEmMemoria()
     diagnostico = Diagnostico(
         financeiro.transacoes,
         motores.perfis,
@@ -188,6 +195,7 @@ def montar(
         motores.detector_anomalias,
         motores.gerador_dossie,
         relogio,
+        repositorio_de_cartoes,
     )
     open_finance = OpenFinance(
         agregador.conexoes,
@@ -202,6 +210,7 @@ def montar(
         agregador.esperar,
     )
     metas = Metas(motores.metas, casos_consentimento, relogio)
+    cartoes = Cartoes(repositorio_de_cartoes, financeiro.transacoes, casos_consentimento, relogio)
     reserva = Reserva(diagnostico, motores.perfis, motores.taxas)
     contatos = Contatos(apoio.vinculos, apoio.avisos, casos_consentimento, relogio)
     cuidadora = AcessoDaCuidadora(apoio.delegacoes, diagnostico, casos_consentimento, relogio)
@@ -227,6 +236,7 @@ def montar(
                 motores.perfis,
                 motores.travas,
                 motores.metas,
+                repositorio_de_cartoes,
                 motores.esperas,
                 motores.suitability,
                 financeiro.transacoes,
@@ -268,6 +278,7 @@ def montar(
         diagnostico=diagnostico,
         perfis=Perfis(motores.perfis, casos_consentimento, relogio),
         metas=metas,
+        cartoes=cartoes,
         esperas=Esperas(motores.esperas, diagnostico, dividas, metas, casos_consentimento, relogio),
         travas=Travas(motores.travas, relogio, contatos),
         reserva=reserva,

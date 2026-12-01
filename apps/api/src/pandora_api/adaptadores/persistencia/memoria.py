@@ -219,6 +219,10 @@ class MetasEmMemoria(_PorId):
     pass
 
 
+class CartoesEmMemoria(_PorId):
+    pass
+
+
 class EsperasEmMemoria(_PorId):
     pass
 

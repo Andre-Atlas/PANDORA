@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CabecalhoMitoVoltar } from "@/components/Controlados";
+import { MeusCartoes } from "@/components/metas/MeusCartoes";
 import { MinhasMetas } from "@/components/metas/MinhasMetas";
 import { PainelDoCasal } from "@/components/metas/PainelDoCasal";
 import { PerfilDeInvestidor } from "@/components/metas/PerfilDeInvestidor";
@@ -15,6 +16,7 @@ import { Simulacao } from "@/components/metas/Simulacao";
 export function Metas() {
   const router = useRouter();
   const [guardado, setGuardado] = useState<string | null>(null);
+  const [versaoDosCartoes, setVersaoDosCartoes] = useState(0);
 
   return (
     <>
@@ -33,7 +35,8 @@ export function Metas() {
 
       <div className="pd-corpo">
         <Reserva onGuardado={setGuardado} />
-        <PrevisaoDeCaixa />
+        <PrevisaoDeCaixa versao={versaoDosCartoes} />
+        <MeusCartoes onMudou={() => setVersaoDosCartoes((v) => v + 1)} />
         <PisoDeRenda />
         <MinhasMetas />
         <PainelDoCasal />

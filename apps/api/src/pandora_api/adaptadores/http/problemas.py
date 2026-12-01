@@ -58,6 +58,8 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.TravaJaExiste, 409, "trava-ja-existe", "Já existe uma trava deste tipo."),
         (erros.TravaAindaAtiva, 409, "trava-ainda-ativa", "A trava ainda está valendo."),
         (erros.MetaNaoEncontrada, 404, "meta-nao-encontrada", "Meta não encontrada."),
+        (erros.CartaoNaoEncontrado, 404, "cartao-nao-encontrado", "Cartão não encontrado."),
+        (erros.CartaoJaCadastrado, 409, "cartao-ja-cadastrado", "Este cartão já está cadastrado."),
         (erros.CompraEmEsperaNaoEncontrada, 404, "compra-nao-encontrada", "Compra não encontrada."),
         (erros.AindaEsperando, 409, "ainda-esperando", "O tempo de espera ainda não passou."),
         (erros.CompraJaDecidida, 409, "compra-ja-decidida", "Essa compra já tem uma decisão."),

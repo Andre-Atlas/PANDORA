@@ -142,9 +142,24 @@ def resumo(casos: list[dict]) -> dict:
     }
 
 
+def piso_de_ruido(casos: list[dict]) -> dict:
+    """Erro de um previsor que já conhece o futuro: a média das saídas reais da própria persona nas 6 janelas.
+
+    Nenhum método que só vê o passado faz melhor do que isso de forma sustentada. Se o piso passa de 15%,
+    a meta não se atinge nestes dados por causa da variação do gerador, não do modelo.
+    """
+    erros = []
+    for persona in PERSONAS:
+        reais = [c["saidas_reais_centavos"] for c in casos if c["persona"] == persona]
+        media = sum(reais) / len(reais)
+        erros += [abs(media - r) * 100 / r for r in reais]
+    return {"mape_saidas_30d_pct": round(sum(erros) / len(erros), 2), "janelas": len(erros)}
+
+
 def main() -> None:
     casos = [avaliar(persona, origem) for persona in PERSONAS for origem in ORIGENS]
     saida = {
+        "piso_de_ruido_com_a_media_futura": piso_de_ruido(casos),
         "dados": str(DADOS.relative_to(RAIZ)),
         "recorte_do_escopo": resumo([c for c in casos if c["origem"] == ORIGEM_DO_ESCOPO.isoformat()]),
         "janela_deslizante": resumo(casos),

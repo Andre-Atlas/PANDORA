@@ -21,6 +21,7 @@ from pandora_api.dominio.cartao import (
     linha_do_tempo,
     simular_minimo,
 )
+from pandora_api.dominio.cartoes import faturas_previstas
 from pandora_api.dominio.cheque_especial import (
     CODIGO_SGS,
     SituacaoDoCheque,
@@ -55,7 +56,12 @@ from pandora_api.dominio.seguro_desemprego import seguro_no_extrato
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, Transacao
 from pandora_api.dominio.travas import Trava
 from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie
-from pandora_api.portas.repositorios import RepositorioPerfis, RepositorioTransacoes, RepositorioUsuarios
+from pandora_api.portas.repositorios import (
+    RepositorioCartoes,
+    RepositorioPerfis,
+    RepositorioTransacoes,
+    RepositorioUsuarios,
+)
 from pandora_api.portas.servicos import Relogio
 
 MESES_DE_HISTORICO = 13
@@ -80,6 +86,7 @@ class Diagnostico:
         detector_anomalias: DetectorDeAnomalias,
         gerador_dossie: GeradorDeDossie,
         relogio: Relogio,
+        cartoes: RepositorioCartoes | None = None,
     ) -> None:
         self._transacoes = transacoes
         self._perfis = perfis
@@ -89,6 +96,7 @@ class Diagnostico:
         self._detector_anomalias = detector_anomalias
         self._gerador_dossie = gerador_dossie
         self._relogio = relogio
+        self._cartoes = cartoes
 
     def hoje(self) -> date:
         return self._relogio.agora().astimezone(FUSO_DA_PESSOA).date()
@@ -325,7 +333,10 @@ class Diagnostico:
             perfil = self._perfis.do_usuario(usuario_id)
             saldo = perfil.saldo_atual_centavos if perfil else None
         quais = _meses_ate(inicio, MESES_DE_HISTORICO)
-        previsao = prever(self._transacoes.dos_meses(usuario_id, quais), inicio, horizonte, saldo)
+        historico = self._transacoes.dos_meses(usuario_id, quais)
+        cartoes = self._cartoes.do_usuario(usuario_id) if self._cartoes is not None else []
+        faturas = faturas_previstas(cartoes, historico, inicio, horizonte)
+        previsao = prever(historico, inicio, horizonte, saldo, faturas)
         if previsao is None:
             raise DadosInsuficientes(
                 f"A previsão precisa de pelo menos {HISTORICO_MINIMO_DIAS} dias de lançamentos. "
