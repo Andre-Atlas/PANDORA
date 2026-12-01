@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from pandora_rag.agents.graph import GrafoPandora
 from pandora_rag.generate.answer import Resposta, responder
+from pandora_rag.generate.revisadas import resposta_revisada
 from pandora_rag.ingest.consulta_web import faixa
 from pandora_rag.servico.agente import (
     AgenteEntrada,
@@ -217,6 +218,9 @@ def criar_app(
 
     def _buscar_e_gerar(p: PerguntaEntrada):
         """Recupera, consulta a web se preciso e redige. Quem chama segura a `trava`."""
+        revisada = resposta_revisada(estado["retriever"], p.pergunta)
+        if revisada is not None:
+            return revisada, None, "baixa" if revisada.abstencao else "alta", revisada.hits
         usar_web = consulta is not None and consulta.config.ligada
         c = None
         hits = estado["retriever"].buscar(p.pergunta, p.k)

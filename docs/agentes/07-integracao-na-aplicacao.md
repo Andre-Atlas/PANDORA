@@ -58,6 +58,8 @@ Por padrão (`PANDORA_LLM_AGENTES` vazio), os agentes escolhem as ferramentas po
 
 Crise, pedido de recomendação de investimento (recusa educativa, CVM) e análise de documento têm resposta determinística. Uma resposta do modelo sem citação válida não é entregue: vira abstenção.
 
+Perguntas sobre bloqueio ou penhora de salário e aposentadoria recebem um texto revisado (`generate/revisadas.py`), em `/agente` e em `/responder`. Na homologação, o modelo de 14B concluiu errado sobre o tema mesmo com o art. 833 do CPC entre as fontes. O texto cita a regra, as duas exceções do § 2º e uma decisão julgada sob o código anterior; sem os trechos da lei no acervo, o serviço se abstém.
+
 ## Privacidade
 
 A API não envia transações, e-mail nem identificadores da conta. Anexos ficam num diretório temporário durante o pedido e são apagados ao final. O serviço não registra o conteúdo de pedidos; em caso de erro, o log tem só o tipo.
