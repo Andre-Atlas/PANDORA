@@ -4,7 +4,9 @@ Respostas que o app escreve sem o modelo de linguagem, porque ele errava ou podi
 
 Os temas 5 a 8 acompanham outras respostas (crise, recusa de recomendação, simulação). Neles, o parágrafo sem o trecho citado fica de fora, e a seção some quando falta o trecho essencial. O código está em `services/rag/src/pandora_rag/agents/secoes_fixas.py`. O tema 9 é uma orientação da tela, sem citação.
 
-Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4) e com o código sobre o acervo coletado (temas 5 a 8). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
+Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
+
+Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4) e com o código sobre o acervo coletado (temas 5 a 8, 10 e 11). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
 
 ## 1. Apostas: é permitido apostar?
 
@@ -444,6 +446,102 @@ As Letras de Crédito Imobiliário (LCI) e as Letras de Crédito do Agronegócio
 >
 > Pix enviados nos últimos 80 dias. Escolha o do golpe.
 
+## 10. Carta de contraproposta ao credor
+
+- **Quando aparece:** em Dívidas, no botão da mensagem de contraproposta de uma dívida. A pessoa confere, copia e envia por conta própria.
+- **Sobre os valores:** parcela, prazo, taxa média e saldo vêm dos motores e das séries do Banco Central.
+- **Revisão:** pendente
+
+### Frases com base legal
+
+> Peço também a revisão do saldo: os juros e encargos do rotativo não podem passar do valor original da dívida (Lei 14.690/2023, art. 28). Pelos meus registros, o saldo passa desse limite em [valor].
+
+Só aparece em dívida de rotativo cujo saldo passa do dobro do valor original.
+
+> Peço também a conferência da taxa: os juros do cheque especial têm limite de 8% ao mês (Resolução CMN 4.765/2019, art. 3º).
+
+Só aparece quando a taxa informada passa do limite.
+
+> Peço resposta por escrito, com o saldo atualizado, o Custo Efetivo Total e a composição dos encargos (Código de Defesa do Consumidor, arts. 52 e 54-B).
+
+> Lembro que a lei prevê a repactuação das dívidas de quem não consegue pagar sem comprometer o mínimo existencial (Código de Defesa do Consumidor, arts. 104-A e 104-C, incluídos pela Lei 14.181/2021).
+
+Não aparece em dívida fora da repactuação. Para financiamento imobiliário, o app avisa a pessoa: “Financiamento imobiliário fica fora da repactuação (CDC, art. 104-A, § 1º): a negociação é direta.”
+
+### Trechos citados
+
+Começo de cada trecho, até 600 caracteres (900 no art. 104-A, para incluir o § 1º).
+
+**Lei 14.690/2023 (Teto de juros do rotativo), Art. 28** ([fonte](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14690.htm))
+
+```text
+Art. 28. Os emissores de cartão de crédito e de outros instrumentos de pagamento pós-pagos utilizados em arranjos abertos ou fechados, como medida de autorregulação, devem submeter à aprovação do Conselho Monetário Nacional, por intermédio do Banco Central do Brasil, de forma fundamentada e com periodicidade anual, limites para as taxas de juros e encargos financeiros cobrados no crédito rotativo e no parcelamento de saldo devedor das faturas de cartões de crédito e de outros instrumentos de pagamento pós-pagos.
+§ 1º Se os limites referidos no caput deste artigo não forem aprovados no prazo máximo de 90 (noventa) dias, contado da data da publicação desta Lei, o total cobrado em cada caso a título de juros e encargos financeiros não poderá exceder o valor original da dívida.
+§ 2º O limite previsto no § 1º deste artigo também será aplicável aos emissores de cartão de crédito e de outros in
+```
+
+**Resolução CMN 4.765/2019 (Cheque especial), Art. 3** ([fonte](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o&numero=4765))
+
+Ressalva: O art. 2º (tarifa pela disponibilização do limite) foi declarado inconstitucional pelo STF (ADI 6.407) e revogado pela Resolução CMN 4.962/2021. O teto de juros do art. 3º continua.
+
+```text
+Art. 3º As taxas de juros remuneratórios cobradas sobre o valor utilizado do cheque especial estão limitadas a, no máximo, 8% (oito por cento) ao mês.
+Parágrafo único. A cobrança de juros remuneratórios relativa à utilização do cheque especial de que trata o caput deve:
+I - descontar o valor da tarifa de que trata o art. 2º cobrada no mês, quando os juros apresentarem valor superior ao da referida tarifa; e
+II - ser igual a zero, quando os juros apresentarem valor igual ou inferior ao da tarifa de que trata o art. 2º.
+```
+
+**Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 52** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm))
+
+```text
+Art. 52. No fornecimento de produtos ou serviços que envolva outorga de crédito ou concessão de financiamento ao consumidor, o fornecedor deverá, entre outros requisitos, informá-lo prévia e adequadamente sobre:
+I - preço do produto ou serviço em moeda corrente nacional;
+II - montante dos juros de mora e da taxa efetiva anual de juros;
+III - acréscimos legalmente previstos;
+IV - número e periodicidade das prestações;
+V - soma total a pagar, com e sem financiamento.
+§ 1° As multas de mora decorrentes do inadimplemento de obrigações no seu termo não poderão ser superiores a dois por cento do val
+```
+
+**Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 54-B** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm))
+
+```text
+Art. 54-B. No fornecimento de crédito e na venda a prazo, além das informações obrigatórias previstas no art. 52 deste Código e na legislação aplicável à matéria, o fornecedor ou o intermediário deverá informar o consumidor, prévia e adequadamente, no momento da oferta, sobre:
+I - o custo efetivo total e a descrição dos elementos que o compõem;
+II - a taxa efetiva mensal de juros, bem como a taxa dos juros de mora e o total de encargos, de qualquer natureza, previstos para o atraso no pagamento;
+III - o montante das prestações e o prazo de validade da oferta, que deve ser, no mínimo, de 2 (doi
+```
+
+**Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 104-A** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm))
+
+```text
+Art. 104-A. A requerimento do consumidor superendividado pessoa natural, o juiz poderá instaurar processo de repactuação de dívidas, com vistas à realização de audiência conciliatória, presidida por ele ou por conciliador credenciado no juízo, com a presença de todos os credores de dívidas previstas no art. 54-A deste Código, na qual o consumidor apresentará proposta de plano de pagamento com prazo máximo de 5 (cinco) anos, preservados o mínimo existencial, nos termos da regulamentação, e as garantias e as formas de pagamento originalmente pactuadas.
+§ 1º Excluem-se do processo de repactuação as dívidas, ainda que decorrentes de relações de consumo, oriundas de contratos celebrados dolosamente sem o propósito de realizar pagamento, bem como as dívidas provenientes de contratos de crédito com garantia real, de financiamentos imobiliários e de crédito rural.
+§ 2º O não comparecimento injustificado de qualquer credor, ou de seu procurador com poderes especiais e plenos para transigir, à audiência de conciliação de que trata o caput deste artigo acarretará a suspensão da exigibilidade do débito e a interrupção dos encargos da mora, bem como a sujeição compulsória ao plano de pagamento 
+```
+
+**Código de Defesa do Consumidor (Lei 8.078/1990, compilado), Art. 104-C** ([fonte](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm))
+
+```text
+Art. 104-C. Compete concorrente e facultativamente aos órgãos públicos integrantes do Sistema Nacional de Defesa do Consumidor a fase conciliatória e preventiva do processo de repactuação de dívidas, nos moldes do art. 104-A deste Código, no que couber, com possibilidade de o processo ser regulado por convênios específicos celebrados entre os referidos órgãos e as instituições credoras ou suas associações.
+§ 1º Em caso de conciliação administrativa para prevenir o superendividamento do consumidor pessoa natural, os órgãos públicos poderão promover, nas reclamações individuais, audiência global
+```
+
+## 11. Avisos ao contato de confiança
+
+- **Quando aparece:** dentro do app, para a pessoa que aceitou o convite. O texto não leva valores, extratos nem documentos.
+- **Revisão:** pendente
+
+### Textos
+
+> **Pausa noturna:** [nome] pediu para desligar a pausa noturna. Ela continua ligada durante a espera. Que tal dar um oi, sem cobrança?
+>
+> **Sinais de golpe:** [nome] conferiu um documento com sinais de golpe. Converse antes de qualquer pagamento. Se o Pix já saiu, o banco recebe o pedido de devolução (MED).
+>
+> **Pedido de ajuda:** [nome] pediu para você entrar em contato.
+
+A menção ao MED não tem trecho próprio no aviso; a base é a Resolução BCB 147/2021, já citada na verificação de golpe.
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -455,3 +553,4 @@ As Letras de Crédito Imobiliário (LCI) e as Letras de Crédito do Agronegócio
 - **Prazo de 80 dias (tema 9).** A tela usa 80 dias a partir do Pix para listar os pagamentos; confirmar contra o regulamento do Pix em vigor.
 - **Resolução CMN 4.292/2013.** As fichas de Rafael citam essa norma para portabilidade, mas ela foi revogada pela Resolução CMN 5.057/2022, que é a que está no acervo.
 - **Fichas sobre apostas.** As menções a operadoras autorizadas e à autoexclusão nelas são anteriores à proibição. O app responde pela regra atual.
+- **Teto do rotativo (tema 10).** O app compara o saldo com o valor original informado, sem olhar a data da dívida. O limite do art. 28 da Lei 14.690 depende do § 1º e vale para dívidas contratadas a partir de janeiro de 2024 (conferir na Resolução CMN 5.112/2023). Decidir se o app deve pedir a data.
