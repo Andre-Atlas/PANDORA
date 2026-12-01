@@ -153,6 +153,10 @@ class PainelNaoEncontrado(ErroDominio):
     pass
 
 
+class DelegacaoNaoEncontrada(ErroDominio):
+    pass
+
+
 class RegistroNaoEncontrado(ErroDominio):
     pass
 

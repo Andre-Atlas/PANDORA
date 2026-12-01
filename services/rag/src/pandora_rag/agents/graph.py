@@ -30,6 +30,7 @@ from pandora_rag.agents.models import (
 from pandora_rag.agents.perceiver import MODELO_VLM_PADRAO, PerceiverAgent
 from pandora_rag.agents.specialists import (
     BLOCO_PROTOCOLO_CRISE,
+    bloco_de_crise,
     AnalistaAgent,
     CoachAgent,
     ComplianceAgent,
@@ -283,7 +284,7 @@ def _resposta_segura_fail_closed(estado: EstadoMultiagente) -> str:
     """Resposta fail-closed caso a validação final de compliance continue reprovada após revisão."""
     partes: list[str] = []
     if estado.veredito and estado.veredito.crise_acionada:
-        partes.append(BLOCO_PROTOCOLO_CRISE)
+        partes.append(bloco_de_crise(estado.consulta_mascarada or ""))
     if estado.veredito and estado.veredito.bloqueio_cvm_acionado:
         ctx = estado.contexto
         partes.append(

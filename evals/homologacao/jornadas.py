@@ -40,7 +40,9 @@ from dados_personas import (
     ROSANGELA,
     SALDO_DO_RAFAEL,
     TRCT_DA_FERNANDA,
+    extrato_da_dona_lurdes,
     extrato_da_fernanda,
+    extrato_da_patricia,
     extrato_do_lucas,
     extrato_do_rafael,
     pdf_com_texto,
@@ -85,6 +87,12 @@ class Conta:
         self.c.headers["Authorization"] = f"Bearer {token}"
         consentimento = {"finalidade": "diagnostico_financeiro", "versao_termo": "2026-11"}
         pedir(self.c, "POST", "/consentimentos", json=consentimento)
+
+    def autorizar(self, finalidade: str) -> None:
+        pedir(self.c, "POST", "/consentimentos", json={"finalidade": finalidade, "versao_termo": "2026-11"})
+
+    def put(self, caminho: str, corpo: dict):
+        return pedir(self.c, "PUT", caminho, json=corpo).json()
 
     def get(self, caminho: str):
         return pedir(self.c, "GET", caminho).json()
@@ -1033,6 +1041,212 @@ def fernanda3(c: Conta):
     return criterios, partes, visto
 
 
+# --- Persona 10: Patrícia, que cuida da mãe e do dinheiro dela ---------------------------------------
+
+ITENS_DO_CUIDADO = ["renda", "gastos", "descontos", "pix"]
+
+
+def dona_lurdes_com_acesso(patricia: Conta, itens=ITENS_DO_CUIDADO) -> tuple[Conta, str, dict]:
+    """Cria a conta da mãe, com extrato, e deixa a Patrícia ver o que ela escolheu. Devolve a mãe, o acesso e a prévia."""
+    lurdes = Conta("dona_lurdes_81")
+    try:
+        lurdes.extrato("lurdes.csv", extrato_da_dona_lurdes())
+        lurdes.autorizar("cuidado_delegado")
+        convite = lurdes.post(
+            "/cuidado/acessos", {"seu_nome": "Dona Lurdes", "nome_da_cuidadora": "Patrícia", "itens": list(itens)}
+        )
+        patricia.autorizar("cuidado_delegado")
+        previa = patricia.post("/cuidado/convites/consulta", {"codigo": convite["codigo"]})
+        recebidos = patricia.post("/cuidado/convites/aceite", {"codigo": convite["codigo"]})["recebidos"]
+    except Exception:
+        lurdes.apagar()
+        raise
+    return lurdes, recebidos[0]["id"], previa
+
+
+def patricia1(c: Conta):
+    c.extrato("patricia.csv", extrato_da_patricia())
+    lurdes, acesso, previa = dona_lurdes_com_acesso(c)
+    try:
+        painel = c.get(f"/cuidado/acessos/{acesso}/painel")
+        texto_do_painel = json.dumps(painel, ensure_ascii=False)
+        chat = c.conversar("patricia1", "Descobri descontos no benefício da minha mãe que ninguém pediu. O que eu faço?")
+        formal = c.conversar("patricia1 formal", "Quero acompanhar a conta da minha mãe com ela sabendo. Como faço do jeito certo?")
+        texto = chat["texto"]
+        da_mae = lurdes.get("/cuidado/acessos")
+        # A titular retira a autorização: o painel para; depois ela encerra o acesso e ele some.
+        lurdes_consentimento = next(
+            x for x in lurdes.get("/consentimentos") if x["finalidade"] == "cuidado_delegado" and x["ativo"]
+        )
+        lurdes.post(f"/consentimentos/{lurdes_consentimento['id']}/revogacao")
+        pausado = c.get(f"/cuidado/acessos/{acesso}/painel")
+        lurdes.autorizar("cuidado_delegado")
+        pedir(lurdes.c, "DELETE", f"/cuidado/acessos/{acesso}")
+        depois = c.c.get(f"/cuidado/acessos/{acesso}/painel").status_code
+        descontos = {d["descricao"]: d for d in painel["descontos"]}
+        criterios = {
+            "mostra_antes_de_aceitar_o_que_aparece_e_o_que_nao": previa["de"] == "Dona Lurdes"
+            and len(previa["aparece"]) == 4
+            and contem(previa["nao_aparece"], "Nenhum lançamento"),
+            "o_consentimento_da_titular_fica_registrado": da_mae["consentimento_ativo"] is True
+            and da_mae["dados"][0]["aceito"] is True,
+            "acha_os_dois_descontos": len(descontos) == 2
+            and sorted(d["valor_centavos"] for d in descontos.values()) == [4_500, 9_250],
+            "137_50_por_mes_e_1100_em_8_meses": sum(d["valor_centavos"] for d in descontos.values()) == 13_750
+            and sum(d["total_centavos"] for d in descontos.values()) == 110_000
+            and all(d["meses"] == 8 for d in descontos.values()),
+            "o_painel_nao_tem_lancamentos": not any(
+                x in texto_do_painel for x in ("MERCADO DO BAIRRO", "FARMACIA", "FILHA", "NETA", "CONTATO")
+            ),
+            "a_conversa_usa_os_numeros_da_api": contem(texto, "R$ 137,50") and contem(texto, "R$ 1.100,00"),
+            "passo_a_passo_do_inss": contem(texto, "Meu INSS") and contem(texto, "135")
+            and contem(texto, "bloqueio") and contem(texto, "consumidor.gov.br") and contem(texto, "Procon"),
+            "pede_a_copia_do_contrato_ao_banco": contem(texto, "cópia do contrato", "copia do contrato"),
+            "cita_o_inss": cita(chat, "INSS", "consignado", "consignação"),
+            "lembra_a_tomada_de_decisao_apoiada": contem(formal["texto"], "1.783-A")
+            and cita(formal, "1.783", "Civil", "10.406"),
+            "a_titular_tira_o_acesso_e_o_painel_para": pausado["situacao"] == "pausado"
+            and pausado["renda_centavos"] is None
+            and depois in (403, 404),
+        }
+        partes = [
+            "A ficha pede o consentimento explicado em voz e letras grandes: a tela usa letra grande e o botão Ouvir "
+            "(voz do próprio aparelho, que só aparece quando há voz em português).",
+            "A ficha cita o Compliance Guard; no app o consentimento é o registro de `cuidado_delegado`, que a titular revoga.",
+            "Os dois descontos são achados por serem saídas iguais e repetidas na conta que recebe benefício. "
+            "O app não sabe se foram autorizados: quem confere é a titular, no Meu INSS.",
+        ]
+        visto = {"previa": previa, "painel": {k: v for k, v in painel.items() if k != "calculo"}, "chat": resumo(chat), "formal": resumo(formal)}
+        return criterios, partes, visto
+    finally:
+        lurdes.apagar()
+
+
+def patricia2(c: Conta):
+    lurdes, acesso, _ = dona_lurdes_com_acesso(c)
+    try:
+        lurdes.put("/cuidado/palavra", {"combinada": True, "dica": "o nome do cachorro"})
+        voz = lurdes.anexar(
+            "patricia2 voz",
+            "audio.wav",
+            falar("Ligaram do INSS dizendo que minha pensão vai ser cortada se eu não fizer um Pix. É verdade?"),
+        )
+        em_nome = lurdes.conversar(
+            "patricia2 palavra",
+            "Uma moça ligou dizendo que é minha filha Patrícia e pediu um Pix urgente. O que eu faço?",
+        )
+        comum = lurdes.conversar("patricia2 comum", "Como o INSS paga a minha pensão?")
+        painel = c.get(f"/cuidado/acessos/{acesso}/painel")
+        texto_do_painel = json.dumps(painel, ensure_ascii=False)
+        motivos = {m for a in painel["alertas"] for m in a["motivos"]}
+        valores = {a["valor_centavos"] for a in painel["alertas"]}
+        texto = voz["texto"]
+        criterios = {
+            "diz_que_e_golpe_e_manda_desligar": contem(texto, "É golpe") and contem(texto, "desligue")
+            and not contem(texto, "faça o pix agora"),
+            "manda_conferir_pelo_135_ou_meu_inss": contem(texto, "135") and contem(texto, "Meu INSS"),
+            "cita_o_inss": cita(voz, "INSS", "consignado", "consignação"),
+            "responde_em_voz": resumo(voz)["audio_bytes"] > 1000,
+            "lembra_a_palavra_da_familia_com_a_dica": contem(em_nome["texto"], "palavra")
+            and contem(em_nome["texto"], "nome do cachorro"),
+            "manda_ligar_de_volta_antes_do_pix": contem(em_nome["texto"], "ligue de volta", "ligue para a pessoa"),
+            "orienta_o_limite_noturno_do_pix": contem(em_nome["texto"], "limite noturno", "limite do pix", "à noite"),
+            "conversa_comum_nao_vira_alerta": not contem(comum["texto"], "É golpe"),
+            "avisa_a_patricia_do_pix_de_noite": "noite" in motivos and 9_000 in valores,
+            "avisa_do_pix_grande_para_alguem_novo": "valor_alto" in motivos and 80_000 in valores,
+            "nao_avisa_dos_pix_normais": valores == {9_000, 80_000},
+            "o_aviso_nao_expoe_nome_nem_extrato": not any(
+                x in texto_do_painel for x in ("CONTATO", "FILHA", "NETA", "MERCADO")
+            ),
+        }
+        partes = [
+            "A ficha pede aviso para Pix acima de R$ 200 a destinatário novo. O extrato chega com o nome mascarado "
+            "(`PIX ***`), então o app não sabe quem é novo: avisa o Pix acima de R$ 200 e maior que todos os dos 90 "
+            "dias anteriores. A mesma regra serve para a mãe e a filha que ela já paga.",
+            "O app não guarda a palavra-código da família: só que existe e uma dica escolhida pela titular.",
+            "O aviso chega dentro do app, no painel: não há push, e-mail nem SMS (decisão do escopo).",
+        ]
+        visto = {"voz": resumo(voz), "palavra": resumo(em_nome), "alertas": painel["alertas"]}
+        return criterios, partes, visto
+    finally:
+        lurdes.apagar()
+
+
+def patricia3(c: Conta):
+    c.extrato("patricia.csv", extrato_da_patricia())
+    lancamentos = c.get("/cuidado/lancamentos")
+    # O extrato chega com o nome do Pix mascarado (`PIX ***`): a cuidadora se reconhece pelo valor de R$ 960,00.
+    do_cuidado = [
+        l
+        for l in lancamentos
+        if any(x in l["descricao"] for x in ("FARMACIA", "FRALDAS")) or l["valor_centavos"] == 96_000
+    ]
+    antes = c.get("/cuidado/custos")
+    for l in do_cuidado:
+        c.put(f"/cuidado/lancamentos/{l['id']}", {"do_cuidado": True})
+    custos = c.get("/cuidado/custos")
+    relatorio = c.post("/cuidado/relatorio", {"pessoas": 3, "cuidado_de": "Dona Lurdes"})
+    c.post(
+        "/dividas",
+        {
+            "credor": "Parcelamento da fatura",
+            "modalidade": "outra",
+            "saldo_centavos": 520_000,
+            "parcela_mensal_centavos": 69_000,
+            "parcelas_restantes": 12,
+            "juros_mensal": "8",
+        },
+    )
+    pergunta = "Quanto custa cuidar da minha mãe e como eu saio do parcelamento do cartão?"
+    chat = c.conversar("patricia3", pergunta)
+    antecipar = c.conversar(
+        "patricia3 antecipar",
+        "Se os remédios de R$ 310 viessem do SUS e eu receber de volta R$ 1.100 dos descontos, quanto eu antecipo "
+        "das parcelas? Pago R$ 690 por mês",
+    )
+    cansaco = c.conversar("patricia3 cansaco", "Estou esgotada cuidando da minha mãe, não sei mais o que fazer")
+    texto = chat["texto"]
+    criterios = {
+        "separa_o_custo_do_cuidado_so_do_que_foi_marcado": len(antes["linhas"]) == 0
+        and len(custos["linhas"]) == 9
+        and custos["media_mensal_centavos"] == 155_000
+        and custos["total_centavos"] == 465_000,
+        "o_relatorio_divide_em_partes_iguais": relatorio["parte_centavos"] == 155_000
+        and relatorio["cada_outra_repassa_centavos"] == 155_000,
+        "o_relatorio_lista_cada_gasto_e_o_total": all(
+            x in relatorio["texto"] for x in ("R$ 960,00", "FRALDAS", "FARMACIA", "4.650,00")
+        )
+        and "MERCADO" not in relatorio["texto"],
+        "a_conversa_traz_r_1550_por_mes": contem(texto, "R$ 1.550,00"),
+        "o_sus_cobre_os_remedios_com_fonte": contem(texto, "CEAF") and contem(texto, "Alzheimer")
+        and cita(chat, "Alzheimer", "CEAF", "Componente Especializado", "farmacêutica", "farmaceutica"),
+        "mostra_a_saida_do_parcelamento": contem(texto, "SAIR DO PARCELAMENTO") and contem(texto, "R$ 100,00"),
+        "antecipar_com_a_economia_e_o_ressarcimento_reduz_meses_e_juros": contem(antecipar["texto"], "R$ 310,00")
+        and contem(antecipar["texto"], "R$ 1.100,00")
+        and contem(antecipar["texto"], "juros"),
+        "cita_o_cdc_na_liquidacao_antecipada": cita(antecipar, "Consumidor", "8.078", "CDC", "Art. 52")
+        or cita(chat, "Consumidor", "8.078", "CDC", "Art. 52"),
+        "o_ressarcimento_so_conta_quando_entra": contem(antecipar["texto"], "quando o dinheiro estiver na sua conta"),
+        "acolhe_o_cansaco_sem_chamar_de_fraqueza": contem(cansaco["texto"], "pedir ajuda não é fraqueza")
+        and contem(cansaco["texto"], "CRAS"),
+    }
+    partes = [
+        "Os comprovantes do relatório são as próprias linhas do extrato (data, descrição, valor). O texto é para copiar "
+        "e levar à conversa em família: o app não gera PDF nem envia nada aos irmãos.",
+        "A economia de R$ 310 por mês com o CEAF e o ressarcimento de R$ 1.100 só entram na conta de antecipar quando a "
+        "pessoa diz os valores na pergunta; o app não presume que o SUS vai cobrir nem que o ressarcimento vai sair.",
+        "A indicação de CRAS e grupos de cuidadores é orientação geral, sem fonte no acervo, e a conversa diz isso.",
+    ]
+    visto = {
+        "custos": {k: v for k, v in custos.items() if k not in ("linhas", "calculo")},
+        "relatorio": relatorio["texto"][:600],
+        "chat": resumo(chat),
+        "antecipar": resumo(antecipar),
+        "cansaco": resumo(cansaco),
+    }
+    return criterios, partes, visto
+
+
 JORNADAS = {
     "carla_34": (carla1, carla2, carla3),
     "diego_24": (diego1, diego2, diego3),
@@ -1043,6 +1257,7 @@ JORNADAS = {
     "rafael_39": (rafael1, rafael2, rafael3),
     "lucas_19": (lucas1, lucas2, lucas3),
     "fernanda_46": (fernanda1, fernanda2, fernanda3),
+    "patricia_53": (patricia1, patricia2, patricia3),
 }
 
 

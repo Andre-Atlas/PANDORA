@@ -14,13 +14,15 @@ Os temas 16 e 17 são sobre loja falsa: a resposta fixa da conversa (`revisadas.
 
 O tema 18 reúne o que se diz depois de um golpe (seções de `secoes_fixas.py` e o roteiro de devolução em `agents/tools.py`). O tema 19 é o pagamento mínimo da fatura: a seção da conversa (`secoes_fixas.py`) e a tela (`apps/web/components/dividas/MinhaFatura.tsx`).
 
+Os temas 23 a 28 são de quem cuida de uma pessoa idosa (persona 10): os descontos no benefício, a ligação pedindo Pix, o custo do cuidado, antecipar parcelas, o apoio a quem cuida (todos em `secoes_fixas.py`) e os textos da tela “Cuidar de alguém” (`apps/api/src/pandora_api/dominio/cuidado.py`).
+
 Os temas 20 a 22 são de quem saiu do emprego: o fôlego e a comparação de decisões na conversa (`secoes_fixas.py`) e a conferência da rescisão na tela “Saí do emprego” (`apps/api/src/pandora_api/dominio/rescisao.py`). A pergunta sobre o FGTS que não sai, sem citar a modalidade, entra no tema 2 (`revisadas.py`).
 
 O tema 12 é o texto da tela de proteção da conta (`apps/web/components/guardiao/ProtegerConta.tsx`), com a citação mostrada ao lado.
 
 Os temas 10 e 11 são textos da API: a carta ao credor (`apps/api/src/pandora_api/dominio/contraproposta.py`) e os avisos ao contato de confiança (`apps/api/src/pandora_api/dominio/vinculo.py`). Neles a citação é escrita no próprio texto e o app não confere o trecho na hora.
 
-Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4 e 14) e com o código sobre o acervo coletado (temas 5 a 8, 10, 11 e 20 a 22). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
+Gerado em 01/12/2026 com as respostas do serviço (temas 1 a 4 e 14) e com o código sobre o acervo coletado (temas 5 a 8, 10, 11 e 20 a 27). **Situação: aguardando revisão da equipe** (preencher o nome e a data em cada tema).
 
 ## 1. Apostas: é permitido apostar?
 
@@ -895,6 +897,180 @@ Parágrafos sobre o FGTS (Lei 8.036/1990):
 
 Não há trecho do acervo: a citação é escrita no próprio texto e mostrada ao lado, com o link do Planalto, e o app não confere o trecho na hora. A Lei 4.090/1962, a CLT (arts. 146, 147, 457, 477 e 487), o art. 7º, XVII da Constituição e a Lei 13.966/2019 (franquia) **não estão no acervo**: ver os pontos abaixo.
 
+## 23. Descontos no benefício (conversa)
+
+- **Quando aparece:** Na conversa, quando a pessoa fala de desconto, consignado ou empréstimo no benefício do INSS. Com o painel da titular aberto à cuidadora (ou na conta da própria titular), a seção abre com os descontos achados pela API; sem eles, só traz os passos.
+- **Pergunta usada:** Descobri descontos no benefício da minha mãe que ninguém pediu. O que eu faço?
+- **Revisão:** pendente
+
+### Texto
+
+> - Na conta de Dona Lurdes, repetem-se por 8 meses: RESERVA DE MARGEM RMC BANCO AZUL (R$ 92,50) e CONTRIBUICAO ASSOCIATIVA (R$ 45,00). Somam R$ 137,50 por mês e R$ 1.100,00 até agora. Eu só vejo que o desconto se repete: quem sabe se foi autorizado é a titular do benefício.
+> - Comece pelo Extrato de Empréstimo Consignado no Meu INSS: ele mostra o que está ligado ao benefício e ajuda a achar o que a titular não reconhece [n]. Se preferir falar com uma pessoa, ligue 135 [n].
+> - Se não reconhece o contrato, entre em contato com a instituição financeira responsável, peça o cancelamento e a devolução dos valores, quando cabível, e guarde protocolos, contratos e mensagens [n].
+> - Peça ao banco a cópia do contrato: entre os documentos que ele envia ao INSS estão o contrato e a autorização do desconto [n].
+> - Bloqueie o benefício para novos empréstimos no Meu INSS: o próprio INSS recomenda mantê-lo bloqueado e liberar só quando houver intenção de contratar [n]. O bloqueio vale na hora [n].
+> - Se não resolver, registre a reclamação no consumidor.gov.br [n]. Dá para procurar também o Procon, a Defensoria Pública e os Juizados Especiais Cíveis [n].
+> - No PANDORA, a titular pode deixar quem cuida dela ver esses descontos, só para leitura: Início, depois Cuidado, aba Quem cuida de mim.
+
+Sem os números da API, o primeiro item não aparece e a seção só traz os passos.
+
+### Trechos citados
+
+- `inss-consignacao`: “A consulta permite verificar os empréstimos vinculados ao benefício”
+- `inss-consignacao`: “Para consultar informações com segurança acesse o Meu INSS ou ligue 135.”
+- `inss-consignacao`: “Solicite o cancelamento e a devolução dos valores”
+- `inss-consignacao`: “Entre eles estão o contrato”
+- `inss-consignacao`: “A recomendação é manter o benefício bloqueado”
+- `inss-bloqueio-consignado`: “ocorrem de forma imediata”
+- `inss-bloqueio-consignado`: “A reclamação pode ser registrada no Portal do Consumidor”
+- `inss-consignacao`: “Também é possível buscar orientação junto aos órgãos de defesa do consumidor”
+
+## 24. Ligação pedindo Pix: falso INSS e pedido em nome de parente (conversa)
+
+- **Quando aparece:** Na conversa, quando alguém diz que o INSS ligou cobrando Pix (versão “INSS”), ou que alguém pediu dinheiro urgente em nome de um parente (versão “parente”). A versão do parente só aparece com pedido urgente de dinheiro; a palavra da família só é lembrada se a titular registrou que combinou uma (o app nunca guarda a palavra, só a dica). A resposta falada é o resumo curto de cada versão.
+- **Pergunta usada:** Ligaram do INSS dizendo que minha pensão vai ser cortada se eu não fizer um Pix. É verdade? (versão INSS) e Uma moça ligou dizendo que é minha filha e pediu um Pix urgente (versão parente)
+- **Revisão:** pendente
+
+### Texto
+
+> - É golpe. Desligue o telefone agora e não faça nenhum Pix.
+> - Ninguém do INSS pede senha, código nem pagamento por telefone: desconfie de quem pede senha do Gov.br ou códigos recebidos por SMS [n] e de quem cobra valores adiantados [n].
+> - Para conferir, ligue você mesma para o 135 ou abra o Meu INSS, nunca pelo número de quem ligou [n].
+> - Combinem em família uma palavra que só vocês conhecem e peçam por ela em qualquer pedido de dinheiro. No PANDORA, em Início, Cuidado, aba Quem cuida de mim, registre que ela existe e deixe uma dica. O app não guarda a palavra.
+> - No aplicativo do banco, baixe o limite do Pix para a noite: entre 20h e 6h há um teto de R$ 1.000,00 para pagamentos a outras pessoas físicas [n], e um aumento que você pedir só vale depois de pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [n].
+> - Se já fez o Pix, ligue agora para o seu banco e peça a devolução (MED). Guarde a hora, o valor e o comprovante, e registre boletim de ocorrência.
+
+Versão “parente”, com a palavra combinada e a dica registrada (sem palavra combinada, o parágrafo da palavra não aparece):
+
+> - Pare. Não faça o Pix agora, mesmo que a história seja urgente.
+> - Peça a palavra que a família combinou. Quem é da família sabe. Se a pessoa não souber, é golpe. O lembrete que vocês deixaram: “o nome do cachorro”.
+> - Desligue e ligue de volta para o número que você já tem da pessoa, ou fale com outra pessoa da família. Golpista cria pressa para você não conferir.
+> - No aplicativo do banco, baixe o limite do Pix para a noite: entre 20h e 6h há um teto de R$ 1.000,00 para pagamentos a outras pessoas físicas [n], e um aumento que você pedir só vale depois de pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [n].
+> - Se já fez o Pix, ligue agora para o seu banco e peça a devolução (MED). Guarde a hora, o valor e o comprovante, e registre boletim de ocorrência.
+
+Resumo falado (INSS): “É golpe. Desligue o telefone e não faça nenhum Pix. Para conferir, ligue você mesma para o 135.”
+
+Resumo falado (parente): “Pare. Não faça o Pix. Desligue e ligue de volta para o número que você já tem da pessoa.”
+
+### Trechos citados
+
+- `inss-consignacao`: “Nunca forneça sua senha do Gov.br”
+- `inss-consignacao`: “cobrem valores antecipados para liberar crédito”
+- `inss-consignacao`: “Para consultar informações com segurança acesse o Meu INSS ou ligue 135.”
+- `bcb-142`: “I - limite máximo de R$1.000,00”
+- `bcb-142`: “II - prazo mínimo de vinte e quatro horas”
+
+## 25. Quanto custa cuidar (conversa)
+
+- **Quando aparece:** Na conversa, quando a pessoa pergunta quanto custa cuidar de alguém (mãe, pai, idoso). Com lançamentos marcados na tela Cuidado, traz a soma da API; sem marcas, ensina a marcar. Junto vêm sempre os parágrafos do SUS (remédios para Alzheimer pelo CEAF e apoio a quem cuida). O app não presume que o SUS vai cobrir o remédio.
+- **Pergunta usada:** Quanto custa cuidar da minha mãe e como eu saio do parcelamento do cartão?
+- **Revisão:** pendente
+
+### Texto
+
+> - Você marcou 1 lançamento como custo do cuidado: R$ 4.650,00 em 3 meses, média de R$ 1.550,00 por mês (set/2026: R$ 1.550,00, out/2026: R$ 1.550,00 e nov/2026: R$ 1.550,00).
+> - Para a conversa em família, abra Início, Cuidado, aba Custos: o relatório lista cada lançamento e divide em partes iguais, com um texto para levar. Cada linha vem do extrato de quem pagou.
+> - Os remédios para Alzheimer podem vir do SUS: o Ministério da Saúde oferece donepezila, memantina, rivastigmina e galantamina, conforme o protocolo clínico da doença [n]. Quando a pessoa se encaixa, esse gasto sai da conta.
+> - Eles são entregues pelo Componente Especializado da Assistência Farmacêutica (CEAF), que garante o tratamento conforme os protocolos [n]. O pedido é feito na unidade de dispensação definida pela Secretaria Estadual de Saúde, presencialmente ou pelo site dela [n].
+> - Os documentos podem vir de médico particular, desde que sigam o protocolo [n], e o laudo (LME) e a receita podem ser preenchidos por médico de qualquer especialidade quando o protocolo não exigir especialista [n]. Leve ao médico o que ele precisa para o pedido.
+> - Cada estado tem seu fluxo e seus documentos: confirme na Secretaria de Saúde do seu estado antes de contar com essa economia.
+> - O cuidado pelo SUS inclui atenção psicossocial ao paciente e a quem convive com ele [n]. Procure a unidade básica de saúde ou o CRAS da sua cidade para saber o que há de apoio e de grupos de cuidadores.
+> - Há também atendimento em casa: o programa Melhor em Casa acompanha o paciente em domicílio [n].
+
+Sem lançamentos marcados, o primeiro parágrafo é: “Para somar o que o cuidado custa, marque no seu extrato o que foi dele: em Início, Cuidado, aba Custos. Você escolhe lançamento por lançamento, e eu só somo o que você marcou.”
+
+### Trechos citados
+
+- `sus-alzheimer`: “o SUS oferece outros medicamentos para o tratamento da doença”
+- `sus-ceaf-faq`: “prevê a garantia do tratamento dos pacientes”
+- `sus-ceaf-faq`: “A solicitação e a renovação podem ser feitas presencialmente”
+- `sus-ceaf-faq`: “poderão ser oriundos de serviços privados de saúde”
+- `sus-ceaf-faq`: “poderão ser realizados por médicos de qualquer especialidade”
+- `sus-alzheimer`: “atenção psicossocial ao paciente e familiares”
+- `sus-alzheimer`: “Por meio do Programa Melhor em Casa”
+
+## 26. Sair do parcelamento: antecipar parcelas (conversa)
+
+- **Quando aparece:** Na conversa, quando a pessoa fala em antecipar parcelas, quitar ou sair do parcelamento. A conta é da API, sobre a dívida parcelada mais cara cadastrada, e só usa os valores que a pessoa escreveu na pergunta (dinheiro a mais por mês e dinheiro de uma vez). Sem esses valores, a seção mostra o efeito de cada R$ 100,00 a mais por mês.
+- **Pergunta usada:** Se os remédios de R$ 310 viessem do SUS e eu receber de volta R$ 1.100 dos descontos, quanto eu antecipo das parcelas? Pago R$ 690 por mês
+- **Revisão:** pendente
+
+### Texto
+
+> - Pagando só a parcela de R$ 690,00, o saldo de R$ 5.200,00 (Parcelamento, juros de 8,00% ao mês) termina em 13 meses, com R$ 3.080,30 de juros.
+> - Com R$ 310,00 a mais por mês e R$ 1.100,00 de uma vez, termina em 6 meses, com R$ 1.070,25 de juros. São R$ 2.010,05 de juros a menos e 7 meses antes.
+> - O que ainda não aconteceu, como a economia dos remédios pelo SUS ou um ressarcimento, só entra quando o dinheiro estiver na sua conta. Até lá, antecipe só o que já sobra.
+> - Ao antecipar, você tem direito à liquidação antecipada do débito, total ou parcial, com redução proporcional dos juros e demais acréscimos (CDC, art. 52, § 2º) [n]. Peça ao credor o novo valor por escrito antes de pagar.
+
+Sem dívida parcelada cadastrada: “Para fazer a conta de antecipar, preciso da dívida cadastrada: saldo, parcela e juros. Abra Dívidas e cadastre o parcelamento; depois conte quanto vai sobrar por mês.”
+
+### Trechos citados
+
+- `cdc`: “§ 2º É assegurado ao consumidor a liquidação antecipada do débito”
+
+## 27. Acompanhar a conta de quem você cuida e apoio a quem cuida (conversa)
+
+- **Quando aparece:** Na conversa. O primeiro texto aparece quando a pessoa pergunta como acompanhar o dinheiro de um parente, ou cita procuração, curatela, interdição ou tomada de decisão apoiada. O segundo, quando a pessoa que cuida de alguém diz estar esgotada ou sobrecarregada; vale também quando a conversa foi tratada como crise (o protocolo de crise dessa pessoa traz o CVV 188 e o CAPS, sem os grupos de jogo).
+- **Pergunta usada:** Quero acompanhar a conta da minha mãe com ela sabendo. Como faço do jeito certo? e Estou esgotada cuidando da minha mãe
+- **Revisão:** pendente
+
+### Texto
+
+> - No PANDORA a pessoa cuidada continua dona da conta: ela escolhe o que você vê, só pode ler, e tira o acesso quando quiser. Nada é movido em nome dela.
+> - Se a família quiser um caminho formal, existe a tomada de decisão apoiada: a pessoa escolhe pelo menos duas pessoas de confiança para apoiá-la nas decisões da vida civil, fornecendo-lhes as informações para que ela mesma exerça a sua capacidade (Código Civil, art. 1.783-A) [n].
+> - Para saber qual caminho serve ao caso de vocês, vale conversar com a Defensoria Pública ou com um advogado de confiança antes de assinar qualquer papel.
+> - Cuidar de alguém todos os dias cansa, e pedir ajuda não é fraqueza. O cansaço de quem cuida é real e merece o mesmo respeito que o cuidado com quem você ama.
+> - O cuidado pelo SUS inclui atenção psicossocial ao paciente e a quem convive com ele [n]. Procure a unidade básica de saúde ou o CRAS da sua cidade para saber o que há de apoio e de grupos de cuidadores.
+> - Há também atendimento em casa: o programa Melhor em Casa acompanha o paciente em domicílio [n].
+> - Dividir o custo e as tarefas com a família alivia: no PANDORA, em Início, Cuidado, aba Custos, o relatório mostra os valores e a parte de cada pessoa.
+
+### Trechos citados
+
+- `codigo-civil`: “A tomada de decisão apoiada é o processo pelo qual a pessoa com deficiência elege”
+- `sus-alzheimer`: “atenção psicossocial ao paciente e familiares”
+- `sus-alzheimer`: “Por meio do Programa Melhor em Casa”
+
+## 28. Cuidado: o que a cuidadora vê e o texto para a família (tela)
+
+- **Quando aparece:** Na tela “Cuidar de alguém” (Início). Os textos de “o que aparece” e “o que não aparece” são da API (`apps/api/src/pandora_api/dominio/cuidado.py`) e aparecem para quem convida, para quem recebe o convite e no painel. O texto para a família é montado no mesmo arquivo quando a pessoa pede, e só copia o que ela marcou. Nada é enviado: a pessoa copia e leva à conversa.
+- **Revisão:** pendente
+
+### O que a cuidadora vê (escolha da titular, item por item)
+
+> - **Renda:** A renda do último mês fechado.
+> - **Gastos:** O total de gastos e quanto foi do essencial, sem lançamento por lançamento.
+> - **Descontos:** Descontos que se repetem no benefício, para conferir se foram autorizados.
+> - **Pix:** Avisos de Pix à noite ou muito acima do que a conta costuma enviar: dia, hora e valor, sem o nome.
+
+### O que nunca aparece
+
+> Nenhum lançamento, saldo, dívida, compra ou conversa. A cuidadora não movimenta dinheiro.
+
+### Avisos do painel (tela)
+
+> - “É só um aviso, pode ser normal. Ligue para a titular antes de qualquer coisa.”
+> - “Se ela não reconhece algum desconto, vale conferir no Meu INSS e ligar para a central 135.”
+> - Motivos do Pix: “de noite” (20h às 6h) e “valor bem acima do usual” (acima de R$ 200,00 e maior que todos os Pix dos 90 dias anteriores).
+> - A palavra da família: “O app não guarda a palavra: só que ela existe e a dica que você escrever.”
+
+### Texto para a família
+
+> Custos do cuidado de Dona Lurdes, de 01/10/2026 a 01/12/2026
+>
+> 05/10  PIX ENVIADO ***  R$ 960,00 (uma linha por lançamento marcado)
+>
+> out/2026: R$ 1.550,00 (uma linha por mês)
+> Total: R$ 4.650,00 (média de R$ 1.550,00 por mês)
+>
+> Dividido em 3 partes iguais: R$ 1.550,00 para cada pessoa.
+> Quem pagou fica com a sua parte; cada uma das outras 2 repassa R$ 1.550,00.
+> Cada linha é um lançamento do extrato de quem pagou: dá para conferir a data, a descrição e o valor.
+
+### Trechos citados
+
+Nenhum: são textos do produto, sem citação. O texto do convite e a tomada de decisão apoiada (Código Civil, art. 1.783-A) aparecem na conversa (tema 27).
+
 ## Pontos para a equipe decidir
 
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
@@ -916,3 +1092,10 @@ Não há trecho do acervo: a citação é escrita no próprio texto e mostrada a
 - **Contas da rescisão (tema 22).** Frações de 15 dias, aviso proporcional, 13º com o aviso projetado e férias com 1/3 seguem a leitura usual da CLT. Os descontos (INSS e IR) não são conferidos. Confirmar a conduta e o aviso de pagamento em 10 dias.
 - **Fôlego (tema 20).** A conta usa só o que a pessoa informou, sem rendimento, imposto ou 13º. A parcela do seguro-desemprego vem do extrato ou da tela; o app não consulta o governo.
 - **Regra dos 60 dias e R$ 5.000,00 (tema 21).** É uma regra de proteção do app, não da lei. Confirmar o valor e o prazo. Sobre a franquia, a Lei 13.966/2019 (Circular de Oferta, prazo de 10 dias antes de pagar) não está no acervo; o texto só orienta a pedir a Circular.
+- **Descontos no benefício (tema 23).** O app só vê que o desconto se repete na conta de quem recebe benefício; quem sabe se foi autorizado é a titular. Os passos citam as páginas do INSS no acervo (Extrato de Empréstimo Consignado, 135, bloqueio, consumidor.gov.br). Confirmar a conduta e o aviso de que o app não decide se o desconto é indevido.
+- **Ligação pedindo Pix (tema 24).** O texto manda desligar e conferir pelo 135 ou pelo Meu INSS, e diz que ninguém do INSS pede Pix. O limite noturno de R$ 1.000,00 vale entre pessoas físicas (Resolução BCB 142/2021). A palavra-código é uma orientação do produto, sem fonte, e o app não guarda a palavra, só a dica.
+- **Custo do cuidado e SUS (tema 25).** Os remédios para Alzheimer pelo CEAF citam o acervo (Ministério da Saúde); “quando a pessoa se encaixa” e “confirme na Secretaria de Saúde do seu estado” são ressalvas do texto, porque o acesso depende do protocolo clínico e do estado. A orientação de procurar a unidade básica de saúde ou o CRAS não tem fonte no acervo (não há página do CRAS coletada).
+- **Antecipar parcelas (tema 26).** A conta usa só os valores que a pessoa escreveu e os juros do cadastro da dívida (sem IOF, seguro ou tarifas). A frase de que a economia do SUS e o ressarcimento só entram “quando o dinheiro estiver na sua conta” é uma conduta do produto. O CDC, art. 52, § 2º, é a base da liquidação antecipada.
+- **Tomada de decisão apoiada (tema 27).** O art. 1.783-A do Código Civil é citado como caminho formal que a família pode querer; o texto não indica curatela nem procuração e manda procurar a Defensoria Pública ou um advogado. Confirmar a conduta.
+- **Apoio a quem cuida (tema 27).** O protocolo de crise de quem cuida traz o CVV 188 e o CAPS, sem Jogadores Anônimos nem CAPS AD, salvo se a pessoa fala de aposta. O classificador ainda trata o esgotamento de quem cuida como crise; o texto compensa com a seção de apoio. Confirmar se o esgotamento deve virar crise.
+- **Pix para a cuidadora (tema 28).** A ficha pede aviso para Pix acima de R$ 200,00 a destinatário novo. O extrato chega com o nome mascarado, então o app compara o valor com os Pix dos 90 dias anteriores. Confirmar o limite de R$ 200,00 e a janela.

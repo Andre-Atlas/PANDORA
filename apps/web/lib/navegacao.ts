@@ -17,6 +17,9 @@ export const ROTA_MINHA_FATURA = "/dividas/fatura";
 export const ROTA_METAS = "/inicio/metas";
 export const ROTA_TRANSICAO = "/inicio/transicao";
 
+/** Cuidar de uma pessoa idosa: custos, quem vê a conta e o painel de quem cuida (RF16). */
+export const ROTA_CUIDADO = "/inicio/cuidado";
+
 /** Passo a passo para proteger a conta e o benefício, aberto pelo Guardião (RF11). */
 export const ROTA_PROTEGER_CONTA = "/guardiao/proteger-conta";
 

@@ -11,9 +11,13 @@ from __future__ import annotations
 import re
 
 from pandora_rag.agents.models import (
+    AntecipacaoContexto,
+    CuidadoContexto,
+    DescontosContexto,
     EstadoMultiagente,
     FolegoContexto,
     MinimoContexto,
+    PalavraContexto,
     SimulacaoContexto,
     TaxaReferencia,
     TrocaContexto,
@@ -573,6 +577,427 @@ def comparacao_de_decisoes(consulta: str) -> Secao | None:
     return ("COMPARE ANTES DE DECIDIR", tuple(Paragrafo(linha, essencial=False) for linha in linhas))
 
 
+# --- Descontos no benefício --------------------------------------------------------------------------
+
+_BENEFICIO = r"(?:beneficio|pensao|aposentadoria|inss)"
+_RE_DESCONTO_NO_BENEFICIO = re.compile(
+    rf"\bdescont\w+\b[^.?!]{{0,80}}?\b{_BENEFICIO}\b|\b{_BENEFICIO}\b[^.?!]{{0,80}}?\bdescont\w+\b"
+)
+_TITULO_DOS_DESCONTOS = "DESCONTOS NO BENEFÍCIO"
+
+
+def pergunta_de_desconto_no_beneficio(consulta: str) -> bool:
+    return bool(_RE_DESCONTO_NO_BENEFICIO.search(_normalizar_texto(consulta)))
+
+
+def _lista(itens: list[str]) -> str:
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
+
+
+def _nome_do_desconto(descricao: str) -> str:
+    return descricao.strip()
+
+
+def descontos_no_beneficio(d: DescontosContexto | None) -> tuple[Secao, str]:
+    """Os passos para contestar o que a pessoa não reconhece, com os números que a API achou no extrato."""
+    paragrafos: list[Paragrafo] = []
+    resumo = "Confira o extrato de empréstimo no Meu INSS, ou ligue 135, e peça ao banco o cancelamento."
+    if d is not None:
+        de = "Na conta de " + d.de if d.de else "No seu extrato"
+        nomes = _lista([f"{_nome_do_desconto(x.descricao)} ({_reais(x.valor)})" for x in d.itens])
+        paragrafos.append(
+            Paragrafo(
+                f"{de}, repetem-se por {d.meses} meses: {nomes}. Somam {_reais(d.mensal)} por mês e {_reais(d.total)} "
+                "até agora. Eu só vejo que o desconto se repete: quem sabe se foi autorizado é a titular do benefício.",
+                essencial=False,
+            )
+        )
+        resumo = (
+            f"Há descontos que se repetem, {_reais(d.mensal)} por mês. Confira no Meu INSS ou ligue 135 e peça o "
+            "cancelamento ao banco."
+        )
+    paragrafos += [
+        Paragrafo(
+            "Comece pelo Extrato de Empréstimo Consignado no Meu INSS: ele mostra o que está ligado ao benefício e "
+            "ajuda a achar o que a titular não reconhece [{0}]. Se preferir falar com uma pessoa, ligue 135 [{1}].",
+            (
+                ("inss-consignacao", "A consulta permite verificar os empréstimos vinculados ao benefício"),
+                ("inss-consignacao", "Para consultar informações com segurança acesse o Meu INSS ou ligue 135."),
+            ),
+        ),
+        Paragrafo(
+            "Se não reconhece o contrato, entre em contato com a instituição financeira responsável, peça o "
+            "cancelamento e a devolução dos valores, quando cabível, e guarde protocolos, contratos e mensagens [{0}].",
+            (("inss-consignacao", "Solicite o cancelamento e a devolução dos valores"),),
+        ),
+        Paragrafo(
+            "Peça ao banco a cópia do contrato: entre os documentos que ele envia ao INSS estão o contrato e a "
+            "autorização do desconto [{0}].",
+            (("inss-consignacao", "Entre eles estão o contrato"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Bloqueie o benefício para novos empréstimos no Meu INSS: o próprio INSS recomenda mantê-lo bloqueado e "
+            "liberar só quando houver intenção de contratar [{0}]. O bloqueio vale na hora [{1}].",
+            (
+                ("inss-consignacao", "A recomendação é manter o benefício bloqueado"),
+                ("inss-bloqueio-consignado", "ocorrem de forma imediata"),
+            ),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Se não resolver, registre a reclamação no consumidor.gov.br [{0}]. Dá para procurar também o Procon, a "
+            "Defensoria Pública e os Juizados Especiais Cíveis [{1}].",
+            (
+                ("inss-bloqueio-consignado", "A reclamação pode ser registrada no Portal do Consumidor"),
+                ("inss-consignacao", "Também é possível buscar orientação junto aos órgãos de defesa do consumidor"),
+            ),
+            essencial=False,
+        ),
+        Paragrafo(
+            "No PANDORA, a titular pode deixar quem cuida dela ver esses descontos, só para leitura: Início, depois "
+            "Cuidado, aba Quem cuida de mim.",
+            essencial=False,
+        ),
+    ]
+    return (_TITULO_DOS_DESCONTOS, tuple(paragrafos)), resumo
+
+
+# --- Pedido de dinheiro por telefone -----------------------------------------------------------------
+
+_RE_CONTATO = r"(?:lig\w+|telefon\w+|mensagens?|whatsapp|zap|sms|e-?mail|recebi)"
+_RE_COBRANCA = (
+    r"(?:pix|transfer\w+|deposit\w+|pagar|pagamento|taxa|boleto|cortad\w+|cancelad\w+|bloquead\w+|suspens\w+|"
+    r"perd\w+\s+(?:o\s+|a\s+)?(?:beneficio|pensao|aposentadoria))"
+)
+_RE_LIGACAO_DO_INSS = re.compile(
+    rf"\b{_RE_CONTATO}\b[^.?!]{{0,80}}?\b(?:inss|previdencia)\b[^.?!]{{0,120}}?\b{_RE_COBRANCA}\b|"
+    rf"\b(?:inss|previdencia)\b[^.?!]{{0,80}}?\b{_RE_CONTATO}\b[^.?!]{{0,120}}?\b{_RE_COBRANCA}\b"
+)
+_RE_PEDIDO_EM_NOME_DE_ALGUEM = re.compile(
+    r"\b(?:pix|dinheiro|transferencia|transferir|deposit\w+|emprestimo|emprestar)\b[^.?!]{0,100}?"
+    r"\b(?:urgente|urgencia|agora|rapido|hoje|imediatamente|socorro|emergencia)\b|"
+    r"\b(?:urgente|urgencia|agora|rapido|hoje|imediatamente|socorro|emergencia)\b[^.?!]{0,100}?"
+    r"\b(?:pix|dinheiro|transferencia|transferir|deposit\w+|emprestimo|emprestar)\b"
+)
+_RE_EM_NOME_DE = re.compile(
+    r"\bem\s+nome\s+d[aeo]\s+\w+|\bdizendo\s+(?:que\s+)?(?:e|era|sou)\s+(?:a\s+|o\s+)?(?:minha|meu|filh|neto|neta|sobrinh)|"
+    r"\bse\s+passando\s+por\b|\b(?:disse|falou)\s+(?:que\s+)?(?:e|era)\s+(?:a\s+|o\s+)?(?:minha|meu|filh|neto|neta)\b|"
+    r"\bsou\s+(?:a\s+|o\s+)?(?:sua\s+|seu\s+)?(?:filh|net|sobrinh)"
+)
+_TITULO_DO_TELEFONE = "NÃO FAÇA O PIX"
+_PIX_DA_NOITE = Paragrafo(
+    "No aplicativo do banco, baixe o limite do Pix para a noite: entre 20h e 6h há um teto de R$ 1.000,00 para "
+    "pagamentos a outras pessoas físicas [{0}], e um aumento que você pedir só vale depois de pelo menos 24 horas "
+    "(Resolução BCB 142/2021, art. 2º) [{1}].",
+    (
+        ("bcb-142", "I - limite máximo de R$1.000,00"),
+        ("bcb-142", "II - prazo mínimo de vinte e quatro horas"),
+    ),
+    essencial=False,
+)
+
+
+def pedido_por_telefone(consulta: str) -> str | None:
+    """`inss` para a ligação de falso INSS, `parente` para pedido urgente em nome de alguém da família."""
+    norm = _normalizar_texto(consulta)
+    if _RE_LIGACAO_DO_INSS.search(norm):
+        return "inss"
+    if _RE_PEDIDO_EM_NOME_DE_ALGUEM.search(norm) and _RE_EM_NOME_DE.search(norm):
+        return "parente"
+    return None
+
+
+def _palavra(p: PalavraContexto | None) -> Paragrafo:
+    if p is not None and p.combinada:
+        dica = f" O lembrete que vocês deixaram: “{p.dica}”." if p.dica else ""
+        return Paragrafo(
+            "Peça a palavra que a família combinou. Quem é da família sabe. Se a pessoa não souber, é golpe."
+            + dica,
+            essencial=False,
+        )
+    return Paragrafo(
+        "Combinem em família uma palavra que só vocês conhecem e peçam por ela em qualquer pedido de dinheiro. No "
+        "PANDORA, em Início, Cuidado, aba Quem cuida de mim, registre que ela existe e deixe uma dica. O app não "
+        "guarda a palavra.",
+        essencial=False,
+    )
+
+
+def pedido_de_dinheiro_por_telefone(tipo: str, palavra: PalavraContexto | None) -> tuple[Secao, str]:
+    """Texto curto e calmo, para ler ou ouvir. A conta nunca é de quem liga: quem ouve desliga e confere."""
+    if tipo == "inss":
+        paragrafos = [
+            Paragrafo("É golpe. Desligue o telefone agora e não faça nenhum Pix.", essencial=False),
+            Paragrafo(
+                "Ninguém do INSS pede senha, código nem pagamento por telefone: desconfie de quem pede senha do Gov.br "
+                "ou códigos recebidos por SMS [{0}] e de quem cobra valores adiantados [{1}].",
+                (
+                    ("inss-consignacao", "Nunca forneça sua senha do Gov.br"),
+                    ("inss-consignacao", "cobrem valores antecipados para liberar crédito"),
+                ),
+            ),
+            Paragrafo(
+                "Para conferir, ligue você mesma para o 135 ou abra o Meu INSS, nunca pelo número de quem ligou [{0}].",
+                (("inss-consignacao", "Para consultar informações com segurança acesse o Meu INSS ou ligue 135."),),
+            ),
+            _palavra(palavra),
+            _PIX_DA_NOITE,
+            Paragrafo(
+                "Se já fez o Pix, ligue agora para o seu banco e peça a devolução (MED). Guarde a hora, o valor e o "
+                "comprovante, e registre boletim de ocorrência.",
+                essencial=False,
+            ),
+        ]
+        resumo = "É golpe. Desligue o telefone e não faça nenhum Pix. Para conferir, ligue você mesma para o 135."
+    else:
+        paragrafos = [
+            Paragrafo("Pare. Não faça o Pix agora, mesmo que a história seja urgente.", essencial=False),
+            _palavra(palavra),
+            Paragrafo(
+                "Desligue e ligue de volta para o número que você já tem da pessoa, ou fale com outra pessoa da "
+                "família. Golpista cria pressa para você não conferir.",
+                essencial=False,
+            ),
+            _PIX_DA_NOITE,
+            Paragrafo(
+                "Se já fez o Pix, ligue agora para o seu banco e peça a devolução (MED). Guarde a hora, o valor e o "
+                "comprovante, e registre boletim de ocorrência.",
+                essencial=False,
+            ),
+        ]
+        resumo = "Pare. Não faça o Pix. Desligue e ligue de volta para o número que você já tem da pessoa."
+    return (_TITULO_DO_TELEFONE, tuple(paragrafos)), resumo
+
+
+# --- Custo do cuidado e saída do parcelamento ----------------------------------------------------------
+
+_MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+_TITULO_DO_CUIDADO = "QUANTO CUSTA CUIDAR"
+_RE_CUIDAR_DE_ALGUEM = re.compile(
+    r"\bcuid\w+\s+(?:\w+\s+){0,3}?(?:minha|meu|da|do|de)\s+(?:mae|pai|avo|vo|vovo|sogr[ao]|idos[oa]|pais)\b|"
+    r"\b(?:cuidadora|cuidador)\b"
+)
+_RE_SOBRECARGA = re.compile(
+    r"\b(?:esgotad\w+|exaust\w+|sobrecarreg\w+|estafad\w+|burnout|cansad\w+|nao\s+aguento|sem\s+forcas|"
+    r"nao\s+tenho\s+tempo\s+pra\s+mim)\b"
+)
+
+
+def _plural(n: int, singular: str, plural: str) -> str:
+    return f"{n} {singular if n == 1 else plural}"
+
+
+def _mes(mes: str) -> str:
+    return f"{_MESES[int(mes[5:7]) - 1]}/{mes[:4]}"
+
+
+_CEAF: tuple[Paragrafo, ...] = (
+    Paragrafo(
+        "Os remédios para Alzheimer podem vir do SUS: o Ministério da Saúde oferece donepezila, memantina, "
+        "rivastigmina e galantamina, conforme o protocolo clínico da doença [{0}]. Quando a pessoa se encaixa, "
+        "esse gasto sai da conta.",
+        (("sus-alzheimer", "o SUS oferece outros medicamentos para o tratamento da doença"),),
+    ),
+    Paragrafo(
+        "Eles são entregues pelo Componente Especializado da Assistência Farmacêutica (CEAF), que garante o "
+        "tratamento conforme os protocolos [{0}]. O pedido é feito na unidade de dispensação definida pela "
+        "Secretaria Estadual de Saúde, presencialmente ou pelo site dela [{1}].",
+        (
+            ("sus-ceaf-faq", "prevê a garantia do tratamento dos pacientes"),
+            ("sus-ceaf-faq", "A solicitação e a renovação podem ser feitas presencialmente"),
+        ),
+    ),
+    Paragrafo(
+        "Os documentos podem vir de médico particular, desde que sigam o protocolo [{0}], e o laudo (LME) e a "
+        "receita podem ser preenchidos por médico de qualquer especialidade quando o protocolo não exigir "
+        "especialista [{1}]. Leve ao médico o que ele precisa para o pedido.",
+        (
+            ("sus-ceaf-faq", "poderão ser oriundos de serviços privados de saúde"),
+            ("sus-ceaf-faq", "poderão ser realizados por médicos de qualquer especialidade"),
+        ),
+    ),
+    Paragrafo(
+        "Cada estado tem seu fluxo e seus documentos: confirme na Secretaria de Saúde do seu estado antes de "
+        "contar com essa economia.",
+        essencial=False,
+    ),
+)
+_APOIO_AO_CUIDADOR: tuple[Paragrafo, ...] = (
+    Paragrafo(
+        "O cuidado pelo SUS inclui atenção psicossocial ao paciente e a quem convive com ele [{0}]. Procure a unidade "
+        "básica de saúde ou o CRAS da sua cidade para saber o que há de apoio e de grupos de cuidadores.",
+        (("sus-alzheimer", "atenção psicossocial ao paciente e familiares"),),
+        essencial=False,
+    ),
+    Paragrafo(
+        "Há também atendimento em casa: o programa Melhor em Casa acompanha o paciente em domicílio [{0}].",
+        (("sus-alzheimer", "Por meio do Programa Melhor em Casa"),),
+        essencial=False,
+    ),
+)
+
+
+def sobrecarga_de_cuidador(consulta: str) -> bool:
+    """Cansaço de quem cuida de alguém: pede acolhimento e rede de apoio, não só conta."""
+    norm = _normalizar_texto(consulta)
+    return bool(_RE_SOBRECARGA.search(norm) and _RE_CUIDAR_DE_ALGUEM.search(norm))
+
+
+_RE_APOIO_FORMAL = re.compile(
+    r"\b(?:tomada\s+de\s+decisao\s+apoiada|decisao\s+apoiada|curatela|interdicao|procuracao)\b|"
+    r"\b(?:acompanhar|ver|acessar|cuidar\s+d[ao])\s+(?:\w+\s+){0,3}?(?:conta|dinheiro|financas)\s+d[ao]\s+(?:minha\s+|meu\s+)?"
+    r"(?:mae|pai|avo|vo|vovo|sogr[ao]|idos[oa])\b"
+)
+
+
+def pergunta_de_apoio_formal(consulta: str) -> bool:
+    """Quem quer acompanhar o dinheiro de um parente com segurança jurídica, ou cita as figuras da lei."""
+    return bool(_RE_APOIO_FORMAL.search(_normalizar_texto(consulta)))
+
+
+def apoio_formal_ao_cuidado() -> Secao:
+    return (
+        "ACOMPANHAR A CONTA DE QUEM VOCÊ CUIDA",
+        (
+            Paragrafo(
+                "No PANDORA a pessoa cuidada continua dona da conta: ela escolhe o que você vê, só pode ler, e tira o "
+                "acesso quando quiser. Nada é movido em nome dela.",
+                essencial=False,
+            ),
+            Paragrafo(
+                "Se a família quiser um caminho formal, existe a tomada de decisão apoiada: a pessoa escolhe pelo menos "
+                "duas pessoas de confiança para apoiá-la nas decisões da vida civil, fornecendo-lhes as informações "
+                "para que ela mesma exerça a sua capacidade (Código Civil, art. 1.783-A) [{0}].",
+                (("codigo-civil", "A tomada de decisão apoiada é o processo pelo qual a pessoa com deficiência elege"),),
+            ),
+            Paragrafo(
+                "Para saber qual caminho serve ao caso de vocês, vale conversar com a Defensoria Pública ou com um "
+                "advogado de confiança antes de assinar qualquer papel.",
+                essencial=False,
+            ),
+        ),
+    )
+
+
+def apoio_ao_cuidador() -> Secao:
+    return (
+        "QUEM CUIDA TAMBÉM PRECISA DE CUIDADO",
+        (
+            Paragrafo(
+                "Cuidar de alguém todos os dias cansa, e pedir ajuda não é fraqueza. O cansaço de quem cuida é "
+                "real e merece o mesmo respeito que o cuidado com quem você ama.",
+                essencial=False,
+            ),
+            *_APOIO_AO_CUIDADOR,
+            Paragrafo(
+                "Dividir o custo e as tarefas com a família alivia: no PANDORA, em Início, Cuidado, aba Custos, "
+                "o relatório mostra os valores e a parte de cada pessoa.",
+                essencial=False,
+            ),
+        ),
+    )
+
+
+def custo_do_cuidado(c: CuidadoContexto | None) -> tuple[Secao, str]:
+    """O que a pessoa marcou como custo do cuidado, mais o que o SUS pode cobrir e o apoio a quem cuida."""
+    if c is None:
+        paragrafos = [
+            Paragrafo(
+                "Para somar o que o cuidado custa, marque no seu extrato o que foi dele: em Início, Cuidado, aba "
+                "Custos. Você escolhe lançamento por lançamento, e eu só somo o que você marcou.",
+                essencial=False,
+            )
+        ]
+        resumo = "Para eu somar o custo do cuidado, marque no extrato o que foi dele, em Início, Cuidado."
+    else:
+        por_mes = _lista([f"{_mes(m.mes)}: {_reais(m.total)}" for m in c.por_mes])
+        paragrafos = [
+            Paragrafo(
+                f"Você marcou {_plural(c.lancamentos, 'lançamento', 'lançamentos')} como custo do cuidado: "
+                f"{_reais(c.total)} em {_plural(c.meses, 'mês', 'meses')}, "
+                f"média de {_reais(c.media_mensal)} por mês ({por_mes}).",
+                essencial=False,
+            ),
+            Paragrafo(
+                "Para a conversa em família, abra Início, Cuidado, aba Custos: o relatório lista cada lançamento e "
+                "divide em partes iguais, com um texto para levar. Cada linha vem do extrato de quem pagou.",
+                essencial=False,
+            ),
+        ]
+        resumo = f"O cuidado custa em média {_reais(c.media_mensal)} por mês, pelo que você marcou."
+    paragrafos += [*_CEAF, *_APOIO_AO_CUIDADOR]
+    return (_TITULO_DO_CUIDADO, tuple(paragrafos)), resumo
+
+
+_SEM_DIVIDA_PARCELADA: Secao = (
+    "SAIR DO PARCELAMENTO",
+    (
+        Paragrafo(
+            "Para fazer a conta de antecipar, preciso da dívida cadastrada: saldo, parcela e juros. Abra Dívidas e "
+            "cadastre o parcelamento; depois conte quanto vai sobrar por mês.",
+            essencial=False,
+        ),
+    ),
+)
+
+
+def _meses_de(c) -> str:
+    return "mais de 30 anos" if c.meses is None else f"{c.meses} {'mês' if c.meses == 1 else 'meses'}"
+
+
+def antecipacao(a: AntecipacaoContexto) -> tuple[Secao, str]:
+    """Quanto a antecipação poupa de juros, com a conta feita pela API."""
+    como = a.como_esta
+    paragrafos = [
+        Paragrafo(
+            f"Pagando só a parcela de {_reais(a.parcela)}, o saldo de {_reais(a.saldo)} ({a.credor}, juros de "
+            f"{_numero(a.juros_mensal_pct, 2)}% ao mês) termina em {_meses_de(como)}, com {_reais(como.juros)} de juros.",
+            essencial=False,
+        )
+    ]
+    resumo = f"Só com a parcela, a dívida termina em {_meses_de(como)}."
+    if a.com_antecipacao is not None:
+        com = a.com_antecipacao
+        partes = []
+        if a.extra_mensal:
+            partes.append(f"{_reais(a.extra_mensal)} a mais por mês")
+        if a.valor_unico:
+            partes.append(f"{_reais(a.valor_unico)} de uma vez")
+        texto = f"Com {_lista(partes)}, termina em {_meses_de(com)}, com {_reais(com.juros)} de juros."
+        if a.economia_juros is not None and a.meses_a_menos is not None and a.economia_juros > 0:
+            texto += f" São {_reais(a.economia_juros)} de juros a menos e {a.meses_a_menos} meses antes."
+            resumo = f"Antecipando, você economiza {_reais(a.economia_juros)} de juros e termina {a.meses_a_menos} meses antes."
+        paragrafos.append(Paragrafo(texto, essencial=False))
+        paragrafos.append(
+            Paragrafo(
+                "O que ainda não aconteceu, como a economia dos remédios pelo SUS ou um ressarcimento, só entra "
+                "quando o dinheiro estiver na sua conta. Até lá, antecipe só o que já sobra.",
+                essencial=False,
+            )
+        )
+    else:
+        cem = a.a_cada_100
+        economia = max(0.0, como.juros - cem.juros)
+        paragrafos.append(
+            Paragrafo(
+                f"Cada R$ 100,00 a mais por mês levariam a dívida a {_meses_de(cem)} e poupariam "
+                f"{_reais(economia)} de juros. Me diga quanto vai sobrar por mês, e se há algum dinheiro entrando de "
+                "uma vez, que eu refaço a conta.",
+                essencial=False,
+            )
+        )
+    paragrafos.append(
+        Paragrafo(
+            "Ao antecipar, você tem direito à liquidação antecipada do débito, total ou parcial, com redução "
+            "proporcional dos juros e demais acréscimos (CDC, art. 52, § 2º) [{0}]. Peça ao credor o novo valor "
+            "por escrito antes de pagar.",
+            (("cdc", "§ 2º É assegurado ao consumidor a liquidação antecipada do débito"),),
+        )
+    )
+    return ("SAIR DO PARCELAMENTO", tuple(paragrafos)), resumo
+
+
 # --- Montagem ----------------------------------------------------------------------------------------
 
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
@@ -633,6 +1058,21 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
             secoes.append(secao)
         elif estado.contexto and estado.contexto.folego_sem_dados:
             secoes.append(_FOLEGO_SEM_DADOS)
+        contexto = estado.contexto
+        if (contexto and contexto.descontos) or pergunta_de_desconto_no_beneficio(consulta):
+            secao, resumo = descontos_no_beneficio(contexto.descontos if contexto else None)
+            secoes.append(secao)
+        if tipo := pedido_por_telefone(consulta):
+            secao, resumo = pedido_de_dinheiro_por_telefone(tipo, contexto.palavra_da_familia if contexto else None)
+            secoes.append(secao)
+        if contexto and (contexto.cuidado or contexto.cuidado_sem_marcas):
+            secao, resumo = custo_do_cuidado(contexto.cuidado)
+            secoes.append(secao)
+        if contexto and contexto.antecipacao:
+            secao, resumo = antecipacao(contexto.antecipacao)
+            secoes.append(secao)
+        elif contexto and contexto.antecipacao_sem_divida:
+            secoes.append(_SEM_DIVIDA_PARCELADA)
         decisao = comparacao_de_decisoes(consulta)
         if decisao:
             secoes.append(decisao)
@@ -640,6 +1080,11 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
         # Os critérios acompanham a decisão: o dinheiro que espera precisa de um lugar com resgate rápido.
         if decisao or detectar_inducao_cvm(consulta) or "cvm" in estado.intencoes_detectadas:
             secoes.append(_CRITERIOS_DE_INVESTIMENTO)
+    if pergunta_de_apoio_formal(consulta) and not any(t == _TITULO_DO_CUIDADO for t, _ in secoes):
+        secoes.append(apoio_formal_ao_cuidado())
+    # O cansaço de quem cuida vale mesmo quando a conversa foi tratada como crise: o apoio só soma.
+    if sobrecarga_de_cuidador(consulta) and not any(t == _TITULO_DO_CUIDADO for t, _ in secoes):
+        secoes.append(apoio_ao_cuidador())
     if not secoes:
         return [], [], ""
     prontas, citacoes = secoes_com_fonte(registros, secoes)

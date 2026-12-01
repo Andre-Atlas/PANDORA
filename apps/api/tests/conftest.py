@@ -16,6 +16,8 @@ from pandora_api.adaptadores.persistencia.memoria import (
     CasaisEmMemoria,
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
+    CustosDoCuidadoEmMemoria,
+    DelegacoesEmMemoria,
     DiarioEmMemoria,
     DividasEmMemoria,
     EsperasEmMemoria,
@@ -197,7 +199,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector
         financeiro,
         Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
         Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf(), lojas),
-        Apoio(vinculos, avisos, diario, CasaisEmMemoria()),
+        Apoio(vinculos, avisos, diario, CasaisEmMemoria(), DelegacoesEmMemoria(), CustosDoCuidadoEmMemoria()),
     )
 
 

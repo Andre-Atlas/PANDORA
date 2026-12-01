@@ -88,9 +88,11 @@ def banco():
 def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
         AvisosPostgres,
-    CasaisPostgres,
+        CasaisPostgres,
         ConexoesPostgres,
         ConsentimentosPostgres,
+        CustosDoCuidadoPostgres,
+        DelegacoesPostgres,
         DiarioPostgres,
         DividasPostgres,
         EsperasPostgres,
@@ -135,7 +137,14 @@ def test_fluxo_completo_e_exclusao(banco):
             DossiePdf(),
             ConsultaFalsa(),
         ),
-        Apoio(VinculosPostgres(banco), AvisosPostgres(banco), DiarioPostgres(banco), CasaisPostgres(banco)),
+        Apoio(
+            VinculosPostgres(banco),
+            AvisosPostgres(banco),
+            DiarioPostgres(banco),
+            CasaisPostgres(banco),
+            DelegacoesPostgres(banco),
+            CustosDoCuidadoPostgres(banco),
+        ),
     )
 
     email = f"teste-{uuid4().hex[:8]}@exemplo.com"
@@ -213,6 +222,7 @@ def test_fluxo_completo_e_exclusao(banco):
     _motores(c, usuario.id)
     _contatos(c, usuario.id)
     _painel(c, usuario.id)
+    _cuidado(c, usuario.id, CustosDoCuidadoPostgres(banco))
     c.consentimentos.registrar(usuario.id, Finalidade.DIARIO_DE_HUMOR, "2026-11")
     registro = c.diario.registrar(usuario.id, 2, CausaDoHumor.TRABALHO, OrigemDoRegistro.VOZ)
     assert c.diario.listar(usuario.id) == [registro]
@@ -240,6 +250,7 @@ def test_fluxo_completo_e_exclusao(banco):
             "compras_em_espera",
             "suitability",
             "diario_de_humor",
+            "custos_do_cuidado",
         )
         pares = con.execute("SELECT count(*) AS n FROM paineis_do_casal").fetchone()
         assert pares["n"] == 0
@@ -247,7 +258,7 @@ def test_fluxo_completo_e_exclusao(banco):
             coluna = "id" if tabela == "usuarios" else "usuario_id"
             restantes = con.execute(f"SELECT count(*) AS n FROM {tabela} WHERE {coluna} = %s", (usuario.id,)).fetchone()
             assert restantes["n"] == 0, tabela
-        for tabela in ("vinculos", "avisos_de_contato"):
+        for tabela in ("vinculos", "avisos_de_contato", "delegacoes_de_cuidado"):
             restantes = con.execute(
                 f"SELECT count(*) AS n FROM {tabela} WHERE titular_id = %s", (usuario.id,)
             ).fetchone()
@@ -278,6 +289,34 @@ def _contatos(c, usuario_id):
     _, codigo = c.contatos.convidar(usuario_id, "Diego", "Bia", [])
     c.contatos.aceitar(terceira.id, codigo)
     assert c.contatos.pedir_ajuda(usuario_id).novos == 1
+
+
+def _cuidado(c, usuario_id, marcas):
+    """A delegação grava e volta igual; a marca do custo some com o dono; a cuidadora que sai leva o acesso."""
+    from pandora_api.dominio.cuidado import Item, SituacaoDoAcesso
+
+    cuidadora = c.contas.cadastrar(f"cuida-{uuid4().hex[:8]}@exemplo.com", "senha-forte-1")
+    for pessoa in (usuario_id, cuidadora.id):
+        c.consentimentos.registrar(pessoa, Finalidade.CUIDADO_DELEGADO, "2026-11")
+    convite, codigo = c.cuidadora.convidar(usuario_id, "Lurdes", "Patrícia", [Item.RENDA, Item.PIX])
+    assert c.cuidadora.meus(usuario_id).como_titular == (convite,)
+    aceita = c.cuidadora.aceitar(cuidadora.id, codigo)
+    assert c.cuidadora.meus(cuidadora.id).como_cuidadora == (aceita,)
+    assert aceita.itens == (Item.RENDA, Item.PIX) and aceita.aceito_em.utcoffset() == timedelta(0)
+    c.cuidadora.combinar_palavra(usuario_id, True, "o cachorro da vovó")
+    assert c.cuidadora.palavra_da_familia(usuario_id).dica == "o cachorro da vovó"
+    assert c.cuidadora.painel(cuidadora.id, aceita.id).situacao == SituacaoDoAcesso.ATIVO
+
+    do_mes = c.transacoes.listar(usuario_id, "2026-10", None, 1, 10)[0]
+    c.custos_do_cuidado.marcar(usuario_id, do_mes[0].id, True)
+    c.custos_do_cuidado.marcar(usuario_id, do_mes[0].id, True)
+    assert marcas.marcadas(usuario_id) == {do_mes[0].id}
+    c.custos_do_cuidado.marcar(usuario_id, do_mes[0].id, False)
+    assert marcas.marcadas(usuario_id) == set()
+    c.custos_do_cuidado.marcar(usuario_id, do_mes[1].id, True)
+
+    c.privacidade.apagar_tudo(cuidadora.id)
+    assert c.cuidadora.meus(usuario_id).como_titular == ()
 
 
 def _painel(c, usuario_id):

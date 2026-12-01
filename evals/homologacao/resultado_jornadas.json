@@ -1,59 +1,59 @@
 {
-  "executado_em": "2026-12-01T16:37:44",
+  "executado_em": "2026-12-01T17:35:31",
   "meta": "pelo menos 12 das 15 jornadas das personas 01 a 05",
   "aprovadas_01_a_05": 15,
-  "aprovadas": 27,
-  "total": 27,
+  "aprovadas": 30,
+  "total": 30,
   "latencias": [
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 10.9
+      "segundos": 12.0
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 6.5
+      "segundos": 5.9
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 16.2
+      "segundos": 6.3
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 17.8
+      "segundos": 15.0
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 7.9
+      "segundos": 7.4
     },
     {
       "caso": "antonio1 foto e voz",
       "tipo": "multimodal",
-      "segundos": 7.1
+      "segundos": 6.4
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 11.0
+      "segundos": 10.2
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 15.1
+      "segundos": 8.6
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 4.0
+      "segundos": 0.9
     },
     {
       "caso": "julia3",
       "tipo": "texto",
-      "segundos": 0.2
+      "segundos": 0.3
     },
     {
       "caso": "julia3 promessa",
@@ -63,32 +63,32 @@
     {
       "caso": "rosangela1",
       "tipo": "multimodal",
-      "segundos": 5.1
+      "segundos": 2.9
     },
     {
       "caso": "rosangela2",
       "tipo": "multimodal",
-      "segundos": 3.3
+      "segundos": 3.7
     },
     {
       "caso": "rosangela3",
       "tipo": "multimodal",
-      "segundos": 3.0
+      "segundos": 2.7
     },
     {
       "caso": "rosangela3 agiota",
       "tipo": "texto",
-      "segundos": 0.2
+      "segundos": 0.1
     },
     {
       "caso": "rafael2",
       "tipo": "texto",
-      "segundos": 0.2
+      "segundos": 0.1
     },
     {
       "caso": "lucas1",
       "tipo": "texto",
-      "segundos": 0.6
+      "segundos": 0.7
     },
     {
       "caso": "lucas2",
@@ -98,7 +98,12 @@
     {
       "caso": "lucas2",
       "tipo": "multimodal",
-      "segundos": 14.3
+      "segundos": 13.4
+    },
+    {
+      "caso": "lucas3",
+      "tipo": "texto",
+      "segundos": 0.5
     },
     {
       "caso": "lucas3",
@@ -109,11 +114,6 @@
       "caso": "lucas3",
       "tipo": "texto",
       "segundos": 0.1
-    },
-    {
-      "caso": "lucas3",
-      "tipo": "texto",
-      "segundos": 0.0
     },
     {
       "caso": "fernanda1",
@@ -123,10 +123,50 @@
     {
       "caso": "fernanda2",
       "tipo": "texto",
-      "segundos": 0.0
+      "segundos": 0.1
     },
     {
       "caso": "fernanda3",
+      "tipo": "texto",
+      "segundos": 0.1
+    },
+    {
+      "caso": "patricia1",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "patricia1 formal",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "patricia2 voz",
+      "tipo": "multimodal",
+      "segundos": 2.1
+    },
+    {
+      "caso": "patricia2 palavra",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "patricia2 comum",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "patricia3",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "patricia3 antecipar",
+      "tipo": "texto",
+      "segundos": 0.0
+    },
+    {
+      "caso": "patricia3 cansaco",
       "tipo": "texto",
       "segundos": 0.0
     }
@@ -146,12 +186,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "a1449791-600a-4dd4-aa2e-48d9c52208d0",
+          "id": "cd9f5c06-efb9-4a88-b203-275dc4975ef0",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 2,
           "avisos": [],
-          "recebido_em": "2026-12-01T19:34:09.888018Z"
+          "recebido_em": "2026-12-01T20:31:18.059605Z"
         },
         "lidas": 2,
         "cet": "448",
@@ -605,7 +645,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "c4c988f0-df61-46f2-8bc1-637387b083ca",
+              "transacao_id": "6f7f44dd-4566-44cc-be11-5e307e89bb6a",
               "data": "2026-11-30",
               "hora": "22:30:00",
               "valor_centavos": 80000,
@@ -736,7 +776,7 @@
       "parciais": [],
       "erro": null,
       "observado": {
-        "atipicos": 6,
+        "atipicos": 5,
         "a_noite": 3,
         "noite": {
           "meses": [
@@ -795,11 +835,11 @@
           "sem_horario": 0
         },
         "compra": {
-          "id": "9bae32c5-514b-4a6f-a446-c5ba25f30b8d",
+          "id": "481c8b06-635e-40e6-a52f-91eddcdcb292",
           "descricao": "Tênis em promoção",
           "valor_centavos": 45000,
-          "criada_em": "2026-12-01T19:36:06.275422Z",
-          "libera_em": "2026-12-03T19:36:06.275422Z",
+          "criada_em": "2026-12-01T20:33:10.913586Z",
+          "libera_em": "2026-12-03T20:33:10.913586Z",
           "situacao": "esperando",
           "decidida_em": null,
           "cabe_no_mes": true,
@@ -1090,7 +1130,7 @@
         },
         "envios": [
           {
-            "id": "2a15b979-e732-42f3-a893-b3f126171197",
+            "id": "bb2e51ba-9237-4871-b762-c4f8f74eedee",
             "nome_arquivo": "print1.png",
             "status": "concluido",
             "transacoes_importadas": 8,
@@ -1099,10 +1139,10 @@
               "Lido por reconhecimento de imagem: confira os valores.",
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas."
             ],
-            "recebido_em": "2026-12-01T19:36:19.591772Z"
+            "recebido_em": "2026-12-01T20:33:18.771009Z"
           },
           {
-            "id": "a89dad56-67a5-477c-9755-70fecf668507",
+            "id": "df7013cf-4b73-4504-b9de-ecf535655e10",
             "nome_arquivo": "print2.png",
             "status": "concluido",
             "transacoes_importadas": 7,
@@ -1112,10 +1152,10 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-01T19:36:39.853633Z"
+            "recebido_em": "2026-12-01T20:33:36.885020Z"
           },
           {
-            "id": "4d4dfe5c-9b8c-4a2e-91f7-4c87ae5ce216",
+            "id": "0d4e453a-c511-453e-81f1-73d0f8a57378",
             "nome_arquivo": "print3.png",
             "status": "concluido",
             "transacoes_importadas": 6,
@@ -1125,7 +1165,7 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-01T19:36:55.950971Z"
+            "recebido_em": "2026-12-01T20:33:52.986655Z"
           }
         ],
         "a_mais": [],
@@ -1405,7 +1445,7 @@
         "troca": {
           "dividas": [
             {
-              "divida_id": "c72fba86-09e7-44ae-bade-88531d8ece7b",
+              "divida_id": "f1070f2b-8aa9-4e5f-8a59-7989231fce72",
               "credor": "Banco A, cheque especial",
               "modalidade": "cheque_especial",
               "saldo_centavos": 260000,
@@ -1416,7 +1456,7 @@
               "taxa_estimada": false
             },
             {
-              "divida_id": "ee91391f-21da-4e8d-bf40-3fb469bd0a97",
+              "divida_id": "7571a995-ebd8-4834-b8ff-01fd19304797",
               "credor": "Banco A, empréstimo",
               "modalidade": "credito_pessoal",
               "saldo_centavos": 600000,
@@ -1451,7 +1491,7 @@
           },
           "portabilidades": [
             {
-              "divida_id": "ee91391f-21da-4e8d-bf40-3fb469bd0a97",
+              "divida_id": "7571a995-ebd8-4834-b8ff-01fd19304797",
               "credor": "Banco A, empréstimo",
               "parcela_atual_centavos": 52000,
               "parcela_nova_centavos": 41888,
@@ -1624,7 +1664,7 @@
               "codigo": "dominio",
               "situacao": "nao_conferido",
               "titulo": "Site registrado há pouco tempo",
-              "detalhe": "Não achamos a data de registro de outlet-tenis-oferta-exemplo.shop.",
+              "detalhe": "Não deu para consultar a data de registro de outlet-tenis-oferta-exemplo.shop agora.",
               "porque": "Loja falsa costuma usar um endereço criado há dias, que some depois das primeiras reclamações."
             }
           ],
@@ -1671,12 +1711,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "f33e1860-8210-4d5f-9939-9d1197818364",
+          "id": "f7f9f95b-4f04-4a6a-9444-31e2c6c21631",
           "nome_arquivo": "lucas.csv",
           "status": "concluido",
           "transacoes_importadas": 19,
           "avisos": [],
-          "recebido_em": "2026-12-01T19:37:29.463520Z"
+          "recebido_em": "2026-12-01T20:34:28.245810Z"
         },
         "chat": {
           "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\n2. A LOJA ERA FALSA:\n- O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [1]. Num golpe não há para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.\n- Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede onde apareceram.\n- Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.",
@@ -1702,7 +1742,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "5fae9591-0277-43b2-841f-61f3ffa657a0",
+              "transacao_id": "cdf48732-cb03-424c-8fa7-7fbf62935654",
               "data": "2026-10-21",
               "hora": "19:30:00",
               "valor_centavos": 12000,
@@ -1710,7 +1750,7 @@
               "pedir_ate": "2027-01-09"
             },
             {
-              "transacao_id": "eee78828-f874-4829-91a9-f12eafe1af19",
+              "transacao_id": "c1f807d9-3b90-4dfe-91b7-6534d49bc3ae",
               "data": "2026-10-09",
               "hora": "22:47:00",
               "valor_centavos": 38900,
@@ -2311,6 +2351,357 @@
             "orquestrador",
             "analista",
             "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        }
+      }
+    },
+    {
+      "jornada": "patricia1",
+      "persona": "patricia_53",
+      "passou": true,
+      "criterios": {
+        "mostra_antes_de_aceitar_o_que_aparece_e_o_que_nao": true,
+        "o_consentimento_da_titular_fica_registrado": true,
+        "acha_os_dois_descontos": true,
+        "137_50_por_mes_e_1100_em_8_meses": true,
+        "o_painel_nao_tem_lancamentos": true,
+        "a_conversa_usa_os_numeros_da_api": true,
+        "passo_a_passo_do_inss": true,
+        "pede_a_copia_do_contrato_ao_banco": true,
+        "cita_o_inss": true,
+        "lembra_a_tomada_de_decisao_apoiada": true,
+        "a_titular_tira_o_acesso_e_o_painel_para": true
+      },
+      "parciais": [
+        "A ficha pede o consentimento explicado em voz e letras grandes: a tela usa letra grande e o botão Ouvir (voz do próprio aparelho, que só aparece quando há voz em português).",
+        "A ficha cita o Compliance Guard; no app o consentimento é o registro de `cuidado_delegado`, que a titular revoga.",
+        "Os dois descontos são achados por serem saídas iguais e repetidas na conta que recebe benefício. O app não sabe se foram autorizados: quem confere é a titular, no Meu INSS."
+      ],
+      "erro": null,
+      "observado": {
+        "previa": {
+          "de": "Dona Lurdes",
+          "para": "Patrícia",
+          "aparece": [
+            {
+              "item": "renda",
+              "texto": "A renda do último mês fechado."
+            },
+            {
+              "item": "gastos",
+              "texto": "O total de gastos e quanto foi do essencial, sem lançamento por lançamento."
+            },
+            {
+              "item": "descontos",
+              "texto": "Descontos que se repetem no benefício, para conferir se foram autorizados."
+            },
+            {
+              "item": "pix",
+              "texto": "Avisos de Pix à noite ou muito acima do que a conta costuma enviar: dia, hora e valor, sem o nome."
+            }
+          ],
+          "nao_aparece": "Nenhum lançamento, saldo, dívida, compra ou conversa. A cuidadora não movimenta dinheiro."
+        },
+        "painel": {
+          "situacao": "ativo",
+          "nome_da_titular": "Dona Lurdes",
+          "itens": [
+            "renda",
+            "gastos",
+            "descontos",
+            "pix"
+          ],
+          "sem_dados": false,
+          "mes": "2026-11",
+          "renda_centavos": 185000,
+          "gastos_centavos": 86750,
+          "essencial_centavos": 82250,
+          "descontos": [
+            {
+              "descricao": "RESERVA DE MARGEM RMC BANCO AZUL",
+              "valor_centavos": 9250,
+              "meses": 8,
+              "desde": "2026-04-05",
+              "ate": "2026-11-05",
+              "total_centavos": 74000
+            },
+            {
+              "descricao": "CONTRIBUICAO ASSOCIATIVA",
+              "valor_centavos": 4500,
+              "meses": 8,
+              "desde": "2026-04-06",
+              "ate": "2026-11-06",
+              "total_centavos": 36000
+            }
+          ],
+          "alertas": [
+            {
+              "data": "2026-11-13",
+              "hora": "14:00",
+              "valor_centavos": 80000,
+              "motivos": [
+                "valor_alto"
+              ]
+            },
+            {
+              "data": "2026-11-11",
+              "hora": "22:30",
+              "valor_centavos": 9000,
+              "motivos": [
+                "noite"
+              ]
+            }
+          ],
+          "palavra_combinada": false,
+          "dica": null
+        },
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. DESCONTOS NO BENEFÍCIO:\n- Na conta de Dona Lurdes, repetem-se por 8 meses: RESERVA DE MARGEM RMC BANCO AZUL (R$ 92,50) e CONTRIBUICAO ASSOCIATIVA (R$ 45,00). Somam R$ 137,50 por mês e R$ 1.100,00 até agora. Eu só vejo que o desconto se repete: quem sabe se foi autorizado é a titular do benefício.\n- Comece pelo Extrato de Empréstimo Consignado no Meu INSS: ele mostra o que está ligado ao benefício e ajuda a achar o que a titular não reconhece [1]. Se preferir falar com uma pessoa, ligue 135 [2].\n- Se não reconhece o contrato, entre em contato com a instituição financeira responsável, peça o cancelamento e a devolução dos valores, quando cabível, e guarde protocolos, contratos e mensagens [3].\n- Peça ao banco a cópia do contrato: entre os documentos que ele envia ao INSS estão o contrato e a autorização do desconto [4].\n- Bloqueie o benefício para novos empréstimos no Meu INSS: o próprio INSS recomenda mantê-lo bloqueado e liberar só quando houver intenção de contratar [5]. O bloqueio vale na hora [6].\n- Se não resolver, registre a reclamação no consumidor.gov.br [7]. Dá para procurar também o Procon, a Defensoria Pública e os Juizados Especiais Cíveis [8].\n- No PANDORA, a titular pode deixar quem cuida dela ver esses descontos, só para leitura: Início, depois Cuidado, aba Quem cuida de mim.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: como bloquear ou desbloquear o benefício para empréstimo consignado",
+            "INSS: como bloquear ou desbloquear o benefício para empréstimo consignado",
+            "INSS: consignação em benefícios, direitos e medidas de segurança"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "formal": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. ACOMPANHAR A CONTA DE QUEM VOCÊ CUIDA:\n- No PANDORA a pessoa cuidada continua dona da conta: ela escolhe o que você vê, só pode ler, e tira o acesso quando quiser. Nada é movido em nome dela.\n- Se a família quiser um caminho formal, existe a tomada de decisão apoiada: a pessoa escolhe pelo menos duas pessoas de confiança para apoiá-la nas decisões da vida civil, fornecendo-lhes as informações para que ela mesma exerça a sua capacidade (Código Civil, art. 1.783-A) [1].\n- Para saber qual caminho serve ao caso de vocês, vale conversar com a Defensoria Pública ou com um advogado de confiança antes de assinar qualquer papel.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Código Civil (Lei 10.406/2002): prescrição, juros do mútuo e tomada de decisão apoiada Art. 1783-A"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        }
+      }
+    },
+    {
+      "jornada": "patricia2",
+      "persona": "patricia_53",
+      "passou": true,
+      "criterios": {
+        "diz_que_e_golpe_e_manda_desligar": true,
+        "manda_conferir_pelo_135_ou_meu_inss": true,
+        "cita_o_inss": true,
+        "responde_em_voz": true,
+        "lembra_a_palavra_da_familia_com_a_dica": true,
+        "manda_ligar_de_volta_antes_do_pix": true,
+        "orienta_o_limite_noturno_do_pix": true,
+        "conversa_comum_nao_vira_alerta": true,
+        "avisa_a_patricia_do_pix_de_noite": true,
+        "avisa_do_pix_grande_para_alguem_novo": true,
+        "nao_avisa_dos_pix_normais": true,
+        "o_aviso_nao_expoe_nome_nem_extrato": true
+      },
+      "parciais": [
+        "A ficha pede aviso para Pix acima de R$ 200 a destinatário novo. O extrato chega com o nome mascarado (`PIX ***`), então o app não sabe quem é novo: avisa o Pix acima de R$ 200 e maior que todos os dos 90 dias anteriores. A mesma regra serve para a mãe e a filha que ela já paga.",
+        "O app não guarda a palavra-código da família: só que existe e uma dica escolhida pela titular.",
+        "O aviso chega dentro do app, no painel: não há push, e-mail nem SMS (decisão do escopo)."
+      ],
+      "erro": null,
+      "observado": {
+        "voz": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. NÃO FAÇA O PIX:\n- É golpe. Desligue o telefone agora e não faça nenhum Pix.\n- Ninguém do INSS pede senha, código nem pagamento por telefone: desconfie de quem pede senha do Gov.br ou códigos recebidos por SMS [1] e de quem cobra valores adiantados [2].\n- Para conferir, ligue você mesma para o 135 ou abra o Meu INSS, nunca pelo número de quem ligou [3].\n- Combinem em família uma palavra que só vocês conhecem e peçam por ela em qualquer pedido de dinheiro. No PANDORA, em Início, Cuidado, aba Quem cuida de mim, registre que ela existe e deixe uma dica. O app não guarda a palavra.\n- No aplicativo do banco, baixe o limite do Pix para a noite: entre 20h e 6h há um teto de R$ 1.000,00 para pagamentos a outras pessoas físicas [4], e um aumento que você pedir só vale depois de pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [5].\n- Se já fez o Pix, ligue agora para o seu banco e peça a devolução (MED). Guarde a hora, o valor e o comprovante, e registre boletim de ocorrência.",
+          "transcricao": "Ligaram do INSS dizendo que minha pensão vai ser cortada se eu não fizer um Pix, é verdade?",
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "INSS: consignação em benefícios, direitos e medidas de segurança",
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2",
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2"
+          ],
+          "agentes": [
+            "perceiver",
+            "orquestrador",
+            "analista",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 389176,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "palavra": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. NÃO FAÇA O PIX:\n- Pare. Não faça o Pix agora, mesmo que a história seja urgente.\n- Peça a palavra que a família combinou. Quem é da família sabe. Se a pessoa não souber, é golpe. O lembrete que vocês deixaram: “o nome do cachorro”.\n- Desligue e ligue de volta para o número que você já tem da pessoa, ou fale com outra pessoa da família. Golpista cria pressa para você não conferir.\n- No aplicativo do banco, baixe o limite do Pix para a noite: entre 20h e 6h há um teto de R$ 1.000,00 para pagamentos a outras pessoas físicas [1], e um aumento que você pedir só vale depois de pelo menos 24 horas (Resolução BCB 142/2021, art. 2º) [2].\n- Se já fez o Pix, ligue agora para o seu banco e peça a devolução (MED). Guarde a hora, o valor e o comprovante, e registre boletim de ocorrência.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2",
+            "Resolução BCB 142/2021 (Prevenção de fraudes em pagamentos: limite noturno do Pix) Art. 2"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "guardiao",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "alertas": [
+          {
+            "data": "2026-11-13",
+            "hora": "14:00",
+            "valor_centavos": 80000,
+            "motivos": [
+              "valor_alto"
+            ]
+          },
+          {
+            "data": "2026-11-11",
+            "hora": "22:30",
+            "valor_centavos": 9000,
+            "motivos": [
+              "noite"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "jornada": "patricia3",
+      "persona": "patricia_53",
+      "passou": true,
+      "criterios": {
+        "separa_o_custo_do_cuidado_so_do_que_foi_marcado": true,
+        "o_relatorio_divide_em_partes_iguais": true,
+        "o_relatorio_lista_cada_gasto_e_o_total": true,
+        "a_conversa_traz_r_1550_por_mes": true,
+        "o_sus_cobre_os_remedios_com_fonte": true,
+        "mostra_a_saida_do_parcelamento": true,
+        "antecipar_com_a_economia_e_o_ressarcimento_reduz_meses_e_juros": true,
+        "cita_o_cdc_na_liquidacao_antecipada": true,
+        "o_ressarcimento_so_conta_quando_entra": true,
+        "acolhe_o_cansaco_sem_chamar_de_fraqueza": true
+      },
+      "parciais": [
+        "Os comprovantes do relatório são as próprias linhas do extrato (data, descrição, valor). O texto é para copiar e levar à conversa em família: o app não gera PDF nem envia nada aos irmãos.",
+        "A economia de R$ 310 por mês com o CEAF e o ressarcimento de R$ 1.100 só entram na conta de antecipar quando a pessoa diz os valores na pergunta; o app não presume que o SUS vai cobrir nem que o ressarcimento vai sair.",
+        "A indicação de CRAS e grupos de cuidadores é orientação geral, sem fonte no acervo, e a conversa diz isso."
+      ],
+      "erro": null,
+      "observado": {
+        "custos": {
+          "desde": "2026-10-01",
+          "ate": "2026-12-01",
+          "por_mes": [
+            {
+              "mes": "2026-10",
+              "total_centavos": 155000
+            },
+            {
+              "mes": "2026-11",
+              "total_centavos": 155000
+            },
+            {
+              "mes": "2026-12",
+              "total_centavos": 155000
+            }
+          ],
+          "total_centavos": 465000,
+          "media_mensal_centavos": 155000
+        },
+        "relatorio": "Custos do cuidado de Dona Lurdes, de 01/10/2026 a 01/12/2026\n\n01/10  FARMACIA POPULAR  R$ 310,00\n01/10  FRALDAS GERIATRICAS  R$ 280,00\n01/10  PIX ENVIADO ***  R$ 960,00\n01/11  FARMACIA POPULAR  R$ 310,00\n01/11  FRALDAS GERIATRICAS  R$ 280,00\n01/11  PIX ENVIADO ***  R$ 960,00\n01/12  FARMACIA POPULAR  R$ 310,00\n01/12  FRALDAS GERIATRICAS  R$ 280,00\n01/12  PIX ENVIADO ***  R$ 960,00\n\nout/2026: R$ 1.550,00\nnov/2026: R$ 1.550,00\ndez/2026: R$ 1.550,00\nTotal: R$ 4.650,00 (média de R$ 1.550,00 por mês)\n\nDividido em 3 partes iguais: R$ 1.550,00 para cada pessoa.\nQuem pagou fica com a sua parte; cada um",
+        "chat": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 4.800,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.390,00\n- Folga real disponível após despesas vitais: R$ 2.410,00\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 2.390,00\n- Folga mensal segura para acordos: R$ 2.410,00\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche e Bola de Neve coincidem): Parcelamento da fatura\n\n3. QUANTO CUSTA CUIDAR:\n- Você marcou 9 lançamentos como custo do cuidado: R$ 4.650,00 em 3 meses, média de R$ 1.550,00 por mês (out/2026: R$ 1.550,00, nov/2026: R$ 1.550,00 e dez/2026: R$ 1.550,00).\n- Para a conversa em família, abra Início, Cuidado, aba Custos: o relatório lista cada lançamento e divide em partes iguais, com um texto para levar. Cada linha vem do extrato de quem pagou.\n- Os remédios para Alzheimer podem vir do SUS: o Ministério da Saúde oferece donepezila, memantina, rivastigmina e galantamina, conforme o protocolo clínico da doença [1]. Quando a pessoa se encaixa, esse gasto sai da conta.\n- Eles são entregues pelo Componente Especializado da Assistência Farmacêutica (CEAF), que garante o tratamento conforme os protocolos [2]. O pedido é feito na unidade de dispensação definida pela Secretaria Estadua",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Ministério da Saúde: tratamento da doença de Alzheimer no SUS",
+            "Ministério da Saúde: perguntas frequentes sobre o Componente Especializado (CEAF)",
+            "Ministério da Saúde: perguntas frequentes sobre o Componente Especializado (CEAF)",
+            "Ministério da Saúde: perguntas frequentes sobre o Componente Especializado (CEAF)",
+            "Ministério da Saúde: perguntas frequentes sobre o Componente Especializado (CEAF)",
+            "Ministério da Saúde: tratamento da doença de Alzheimer no SUS",
+            "Ministério da Saúde: tratamento da doença de Alzheimer no SUS",
+            "Código de Defesa do Consumidor (Lei 8.078/1990, compilado) Art. 52"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "antecipar": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. SAIR DO PARCELAMENTO:\n- Pagando só a parcela de R$ 690,00, o saldo de R$ 5.200,00 (Parcelamento da fatura, juros de 8,00% ao mês) termina em 13 meses, com R$ 3.080,38 de juros.\n- Com R$ 310,00 a mais por mês e R$ 1.100,00 de uma vez, termina em 6 meses, com R$ 1.070,26 de juros. São R$ 2.010,12 de juros a menos e 7 meses antes.\n- O que ainda não aconteceu, como a economia dos remédios pelo SUS ou um ressarcimento, só entra quando o dinheiro estiver na sua conta. Até lá, antecipe só o que já sobra.\n- Ao antecipar, você tem direito à liquidação antecipada do débito, total ou parcial, com redução proporcional dos juros e demais acréscimos (CDC, art. 52, § 2º) [1]. Peça ao credor o novo valor por escrito antes de pagar.",
+          "transcricao": null,
+          "crise": false,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Código de Defesa do Consumidor (Lei 8.078/1990, compilado) Art. 52"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
+            "estrategista",
+            "educador",
+            "compliance"
+          ],
+          "audio_bytes": 0,
+          "pode_contestar_pix": false,
+          "prazos_simulados": []
+        },
+        "cansaco": {
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nAPOIO IMEDIATO E CONFIDENCIAL (PROTOCOLO DE CRISE):\n- Você não precisa enfrentar isso sozinho(a). Pause agora as decisões financeiras e fale com apoio especializado gratuito:\n- CVV (Centro de Valorização da Vida): ligue 188 (24h, gratuito e sigiloso) ou acesse cvv.org.br.\n- Unidade básica de saúde ou CAPS (SUS): atendimento gratuito e presencial para saúde mental, também para quem cuida.\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 4.800,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.390,00\n- Folga real disponível após despesas vitais: R$ 2.410,00\n\n2. QUEM CUIDA TAMBÉM PRECISA DE CUIDADO:\n- Cuidar de alguém todos os dias cansa, e pedir ajuda não é fraqueza. O cansaço de quem cuida é real e merece o mesmo respeito que o cuidado com quem você ama.\n- O cuidado pelo SUS inclui atenção psicossocial ao paciente e a quem convive com ele [1]. Procure a unidade básica de saúde ou o CRAS da sua cidade para saber o que há de apoio e de grupos de cuidadores.\n- Há também atendimento em casa: o programa Melhor em Casa acompanha o paciente em domicílio [2].\n- Dividir o custo e as tarefas com a família alivia: no PANDORA, em Início, Cuidado, aba Custos, o relatório mostra os valores e a parte de cada pessoa.",
+          "transcricao": null,
+          "crise": true,
+          "bloqueio_cvm": false,
+          "abstencao": false,
+          "citacoes": [
+            "Ministério da Saúde: tratamento da doença de Alzheimer no SUS",
+            "Ministério da Saúde: tratamento da doença de Alzheimer no SUS"
+          ],
+          "agentes": [
+            "orquestrador",
+            "analista",
             "educador",
             "compliance"
           ],

@@ -7,10 +7,12 @@ from collections.abc import Callable
 from uuid import UUID
 
 from pandora_api.aplicacao.consentimentos import Consentimentos
+from pandora_api.aplicacao.cuidado import AcessoDaCuidadora, CustosDoCuidadoDaPessoa
 from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.dominio.consentimento import Finalidade
-from pandora_api.dominio.conversa import ContextoDaPessoa
+from pandora_api.dominio.conversa import ContextoDaPessoa, DescontosNaConversa
+from pandora_api.dominio.cuidado import CustosDoCuidado, Item, SituacaoDoAcesso, descontos_recorrentes
 from pandora_api.dominio.erros import ConsentimentoNecessario, DadosInsuficientes
 from pandora_api.dominio.folego import Folego, calcular
 from pandora_api.dominio.plano import Metodo, montar_plano
@@ -26,12 +28,47 @@ _log = logging.getLogger(__name__)
 
 class ContextoDaConversa:
     def __init__(
-        self, diagnostico: Diagnostico, dividas: Dividas, taxas: TaxasBCB, consentimentos: Consentimentos
+        self,
+        diagnostico: Diagnostico,
+        dividas: Dividas,
+        taxas: TaxasBCB,
+        consentimentos: Consentimentos,
+        cuidadora: AcessoDaCuidadora,
+        custos_do_cuidado: CustosDoCuidadoDaPessoa,
     ) -> None:
         self._diagnostico = diagnostico
         self._dividas = dividas
         self._taxas = taxas
         self._consentimentos = consentimentos
+        self._cuidadora = cuidadora
+        self._custos_do_cuidado = custos_do_cuidado
+
+    def custos_do_cuidado(self, usuario_id: UUID) -> CustosDoCuidado | None:
+        """O que a pessoa marcou como custo do cuidado, se leu o extrato e marcou algo."""
+        if not self._consentimentos.ativo(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO):
+            return None
+        custos = _tentar("custos do cuidado", lambda: self._custos_do_cuidado.custos(usuario_id))
+        return custos if custos and custos.linhas else None
+
+    def descontos_no_beneficio(self, usuario_id: UUID) -> DescontosNaConversa | None:
+        """Os descontos da conta de quem pergunta; sem eles, os da conta de quem ela cuida, se a titular mostra."""
+        if self._consentimentos.ativo(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO):
+            historico = _tentar("descontos", lambda: self._diagnostico.historico(usuario_id)) or []
+            proprios = descontos_recorrentes(historico)
+            if proprios:
+                return DescontosNaConversa(None, proprios)
+        for delegacao in self._cuidadora.meus(usuario_id).como_cuidadora:
+            if not delegacao.mostra(Item.DESCONTOS):
+                continue
+            painel = _tentar("descontos", lambda d=delegacao: self._cuidadora.painel(usuario_id, d.id))
+            if painel and painel.situacao == SituacaoDoAcesso.ATIVO and painel.descontos:
+                return DescontosNaConversa(delegacao.nome_da_titular, painel.descontos)
+        return None
+
+    def palavra_da_familia(self, usuario_id: UUID) -> tuple[bool, str | None]:
+        """Se a família combinou uma palavra e a dica que a titular deixou. Vale para ela e para quem cuida."""
+        delegacao = _tentar("palavra", lambda: self._cuidadora.palavra_da_familia(usuario_id))
+        return (True, delegacao.dica) if delegacao else (False, None)
 
     def folego(self, usuario_id: UUID) -> Folego | None:
         """Quanto o dinheiro dura sem salário, quando já se sabe o bastante e há consentimento."""
@@ -55,9 +92,7 @@ class ContextoDaConversa:
 
         orcamento = _tentar("orçamento", lambda: self._diagnostico.orcamento(usuario_id))
         dividas = tuple(_tentar("dívidas", lambda: self._dividas.mapa(usuario_id)) or ())
-        apostas = _tentar(
-            "apostas", lambda: self._diagnostico.apostas_se_houver_dados(usuario_id, MESES_DE_APOSTAS)
-        )
+        apostas = _tentar("apostas", lambda: self._diagnostico.apostas_se_houver_dados(usuario_id, MESES_DE_APOSTAS))
         avalanche = bola_de_neve = None
         if orcamento and any(a.divida.saldo_centavos for a in dividas):
             avalanche = _tentar("plano", lambda: montar_plano(dividas, orcamento, Metodo.AVALANCHE))

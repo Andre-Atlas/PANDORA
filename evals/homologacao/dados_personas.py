@@ -9,7 +9,7 @@ from __future__ import annotations
 import calendar
 import csv
 import io
-from datetime import date
+from datetime import date, timedelta
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -261,4 +261,66 @@ def extrato_da_fernanda() -> bytes:
         for dia, descricao, centavos, forma in _MES_DA_FERNANDA:
             escritor.writerow([f"2026-{mes:02d}-{dia:02d}T12:00:00", descricao, f"{centavos / 100:.2f}", forma])
     escritor.writerow(["2026-11-20T09:00:00", "CREDITO SEGURO DESEMPREGO 1/5", "2500.00", "TED"])
+    return saida.getvalue().encode()
+
+
+def _meses_para_tras(hoje: date, quantos: int, *, desde_o_atual: bool) -> list[tuple[int, int]]:
+    """Os `quantos` meses mais recentes, do mais antigo ao mais novo. Fechados (até o mês passado) ou com o atual."""
+    indice = hoje.year * 12 + hoje.month - 1 - (0 if desde_o_atual else 1)
+    return [((i // 12), i % 12 + 1) for i in range(indice - quantos + 1, indice + 1)]
+
+
+def extrato_da_dona_lurdes(hoje: date | None = None) -> bytes:
+    """A pensão do INSS de R$ 1.850,00 com dois descontos que ela não reconhece, em oito meses fechados.
+
+    R$ 92,50 de reserva de margem de cartão consignado + R$ 45,00 de contribuição associativa = R$ 137,50 por mês,
+    R$ 1.100,00 em oito meses (ficha 10). Os Pix ficam nos últimos 30 dias: um de noite, um grande e depois de outros
+    menores, que é o que o aviso para a cuidadora procura.
+    """
+    hoje = hoje or date.today()
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["data", "descricao", "valor", "forma_pagamento"])
+    for ano, mes in _meses_para_tras(hoje, 8, desde_o_atual=False):
+        for dia, hora, descricao, valor, forma in (
+            (5, "09:00", "INSS BENEFICIO PENSAO POR MORTE", "1850.00", "TED"),
+            (5, "09:05", "RESERVA DE MARGEM RMC BANCO AZUL", "-92.50", "DEBITO"),
+            (6, "09:05", "CONTRIBUICAO ASSOCIATIVA", "-45.00", "DEBITO"),
+            (10, "10:00", "MERCADO DO BAIRRO", "-420.00", "DEBITO"),
+            (12, "10:00", "FARMACIA POPULAR", "-310.00", "DEBITO"),
+        ):
+            escritor.writerow([f"{ano}-{mes:02d}-{dia:02d}T{hora}:00", descricao, valor, forma])
+    for dias_atras, hora, descricao, valor in (
+        (75, "15:00", "PIX ENVIADO FILHA", "-300.00"),
+        (60, "15:00", "PIX ENVIADO NETA", "-50.00"),
+        (20, "22:30", "PIX ENVIADO CONTATO", "-90.00"),
+        (19, "15:00", "PIX ENVIADO NETA", "-60.00"),
+        (18, "14:00", "PIX ENVIADO CONTATO NOVO", "-800.00"),
+        (16, "14:00", "PIX ENVIADO FILHA", "-300.00"),
+    ):
+        dia = hoje - timedelta(days=dias_atras)
+        escritor.writerow([f"{dia.isoformat()}T{hora}:00", descricao, valor, "PIX"])
+    return saida.getvalue().encode()
+
+
+def extrato_da_patricia(hoje: date | None = None) -> bytes:
+    """Salário e os gastos da casa, mais o que é do cuidado: cuidadora, remédios e fraldas (R$ 1.550,00 por mês).
+
+    Tudo no dia 1 dos três últimos meses (o atual e os dois anteriores), para o app somar o que a pessoa marcar.
+    """
+    hoje = hoje or date.today()
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow(["data", "descricao", "valor", "forma_pagamento"])
+    for ano, mes in _meses_para_tras(hoje, 3, desde_o_atual=True):
+        for hora, descricao, valor, forma in (
+            ("08:00", "SALARIO HOSPITAL", "3900.00", "TED"),
+            ("08:05", "PLANTOES EXTRAS", "900.00", "TED"),
+            ("08:10", "PIX ENVIADO CUIDADORA MARIA", "-960.00", "PIX"),
+            ("08:20", "FARMACIA POPULAR", "-310.00", "DEBITO"),
+            ("08:30", "FRALDAS GERIATRICAS", "-280.00", "DEBITO"),
+            ("08:40", "MERCADO DA CASA", "-700.00", "DEBITO"),
+            ("08:50", "ALUGUEL", "-1100.00", "BOLETO"),
+        ):
+            escritor.writerow([f"{ano}-{mes:02d}-01T{hora}:00", descricao, valor, forma])
     return saida.getvalue().encode()

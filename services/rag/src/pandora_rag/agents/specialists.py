@@ -138,6 +138,21 @@ BLOCO_PROTOCOLO_CRISE = (
     "- Jogadores Anônimos (JA): grupos de apoio mútuo em jogadoresanonimos.com.br."
 )
 
+BLOCO_PROTOCOLO_CRISE_CUIDADOR = (
+    "APOIO IMEDIATO E CONFIDENCIAL (PROTOCOLO DE CRISE):\n"
+    "- Você não precisa enfrentar isso sozinho(a). Pause agora as decisões financeiras e fale com apoio especializado gratuito:\n"
+    "- CVV (Centro de Valorização da Vida): ligue 188 (24h, gratuito e sigiloso) ou acesse cvv.org.br.\n"
+    "- Unidade básica de saúde ou CAPS (SUS): atendimento gratuito e presencial para saúde mental, também para quem cuida."
+)
+
+
+def bloco_de_crise(consulta: str) -> str:
+    """O mesmo protocolo, sem os grupos de jogo quando quem fala é uma pessoa que cuida de alguém e não aposta."""
+    if secoes_fixas.sobrecarga_de_cuidador(consulta) and "apost" not in _normalizar_texto(consulta):
+        return BLOCO_PROTOCOLO_CRISE_CUIDADOR
+    return BLOCO_PROTOCOLO_CRISE
+
+
 SYSTEM_PROMPT_ORQUESTRADOR_ROTEAMENTO = (
     "Você é o Agente Orquestrador (Supervisor) do sistema multiagente financeiro PANDORA.\n"
     "Sua função é analisar a mensagem mascarada do usuário e os metadados do caso e "
@@ -972,7 +987,7 @@ class OrquestradorAgent:
         if secoes and not resposta:
             blocos.append(_saudacao_por_tom(nome, tom, _tem_dados(estado)))
         if crise_ativa:
-            blocos.append(BLOCO_PROTOCOLO_CRISE)
+            blocos.append(bloco_de_crise(consulta_base))
         if resposta:
             blocos.append(resposta)
 
@@ -1786,16 +1801,25 @@ class ComplianceAgent:
         alertas: list[str] = []
 
         if crise_necessaria:
-            alertas.append("Protocolo de Crise acionado: CVV 188, CAPS AD e Jogadores Anônimos.")
-            tem_protocolo_crise = (
-                bool(re.search(r"\bcvv\b", norm_rascunho))
-                and bool(re.search(r"\b188\b", norm_rascunho))
-                and "caps ad" in norm_rascunho
-                and "jogadores anonimos" in norm_rascunho
+            de_cuidador = bloco_de_crise(consulta) == BLOCO_PROTOCOLO_CRISE_CUIDADOR
+            alertas.append(
+                "Protocolo de Crise acionado: CVV 188 e CAPS."
+                if de_cuidador
+                else "Protocolo de Crise acionado: CVV 188, CAPS AD e Jogadores Anônimos."
+            )
+            tem_protocolo_crise = bool(re.search(r"\bcvv\b", norm_rascunho)) and bool(
+                re.search(r"\b188\b", norm_rascunho)
+            )
+            # Quem cuida de alguém e não aposta recebe o protocolo sem os grupos de jogo: o CAPS geral basta.
+            tem_protocolo_crise = tem_protocolo_crise and (
+                "caps" in norm_rascunho
+                if de_cuidador
+                else "caps ad" in norm_rascunho and "jogadores anonimos" in norm_rascunho
             )
             if not tem_protocolo_crise:
                 motivos_reprovacao.append(
-                    "Rascunho omitiu o acolhimento obrigatório do Protocolo de Crise (CVV 188, CAPS AD e JA)."
+                    "Rascunho omitiu o acolhimento obrigatório do Protocolo de Crise "
+                    + ("(CVV 188 e CAPS)." if de_cuidador else "(CVV 188, CAPS AD e JA).")
                 )
 
         if cvm_necessario:
