@@ -3,20 +3,28 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, OcrFalso
+from falsos import AgendadorNaMao, BancoFalso, ClassificadorFalso, OcrFalso, TaxasFalsas
 from fastapi.testclient import TestClient
 
+from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
+from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Agregador, Conteiner, Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Conteiner, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.persistencia.memoria import (
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
+    DividasEmMemoria,
     ExtratosEmMemoria,
+    MetasEmMemoria,
+    PerfisEmMemoria,
     SessoesEmMemoria,
+    SuitabilityEmMemoria,
     TransacoesEmMemoria,
+    TravasEmMemoria,
     UsuariosEmMemoria,
 )
+from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt
 from pandora_api.dominio.citacao import Citacao
 from pandora_api.dominio.erros import AssistenteIndisponivel
@@ -90,6 +98,11 @@ def repos():
         ExtratosEmMemoria(),
         TransacoesEmMemoria(),
         ConexoesEmMemoria(),
+        DividasEmMemoria(),
+        PerfisEmMemoria(),
+        TravasEmMemoria(),
+        MetasEmMemoria(),
+        SuitabilityEmMemoria(),
     )
 
 
@@ -109,8 +122,18 @@ def banco() -> BancoFalso:
 
 
 @pytest.fixture
-def conteiner(repos, relogio, assistente, ocr, agendador, banco) -> Conteiner:
-    usuarios, sessoes, consentimentos, extratos, transacoes, conexoes = repos
+def taxas() -> TaxasFalsas:
+    return TaxasFalsas()
+
+
+@pytest.fixture(scope="session")
+def detector_apostas() -> DetectorSpa:
+    return DetectorSpa()
+
+
+@pytest.fixture
+def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas) -> Conteiner:
+    usuarios, sessoes, consentimentos, extratos, transacoes, conexoes, *dos_motores = repos
     financeiro = Financeiro(extratos, transacoes, LeitorPandora(), ClassificadorFalso(), ocr, agendador)
     return montar(
         usuarios,
@@ -123,6 +146,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador, banco) -> Conteiner:
         TrilhaFalsa(),
         financeiro,
         Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
+        Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf()),
     )
 
 

@@ -47,14 +47,17 @@ PANDORA_TEST_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora uv
 
 ```
 src/pandora_api/
-  dominio/       tipos e regras puras: usuário, sessão, consentimento, transação, extrato, conexão, Raio-X
+  dominio/       tipos e regras puras: conta, transação, Raio-X e os motores (dívida, plano, previsão, score…)
   portas/        interfaces: repositórios, hasher de senha, relógio, leitor de extrato, classificador
-  aplicacao/     casos de uso: contas, consentimentos, privacidade, extratos, transações e Open Finance
+  aplicacao/     casos de uso: contas, privacidade, extratos, Open Finance, dívidas, diagnóstico e pessoa
   adaptadores/
     http/        FastAPI: rotas, esquemas (o contrato) e erros
     persistencia/  Postgres (psycopg), migrações e memória (testes)
     ingestao/    leitor (workers/ingestion), OCR pelo serviço do RAG e classificador (services/ml)
     open_finance/ cliente da Pluggy
+    bcb/         séries do SGS do Banco Central
+    deteccao/    apostas e lançamentos atípicos (services/ml)
+    relatorios/  PDF do dossiê (ReportLab)
     seguranca/   scrypt e relógio do sistema
   principal.py   monta tudo para o uvicorn
 ```
@@ -89,22 +92,49 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 - **Cálculos** do motor determinístico vêm com um bloco `calculo` (fonte e valores usados). O front mostra o selo "Calculado" só quando esse bloco existe.
 - **Autenticação**: `POST /auth/sessoes` devolve um token opaco. Envie `Authorization: Bearer <token>`. O banco guarda só o hash do token, e as senhas usam scrypt.
 
-### O que já funciona e o que é de outra issue
+### Rotas
 
-| Área | Rotas | Situação |
+| Área | Rotas | O que faz |
 |---|---|---|
-| Sistema | `GET /saude` | Pronta |
-| Conta | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | Pronta |
-| Privacidade | `POST/GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | Pronta |
-| Raio-X | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x` | Pronta: OFX, CSV e PDF (com ou sem texto), classificados pelo LightGBM. |
-| Open Finance | `POST /open-finance/token`, `POST/GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Pronta na API (Pluggy, ambiente de testes). Falta a tela de conexão no web. |
-| Dívidas | `GET /dividas`, `GET /score` | Contrato pronto, 501 → #72 (motor da #65) |
-| Plano | `POST /plano` | Contrato pronto, 501 → #71 (motor da #65) |
-| Previsão | `GET /previsao` | Contrato pronto, 501 → #84 |
-| Chat | `POST /chat` | Pronta (#85). **Pública, sem Bearer.** Chama o serviço do RAG (`PANDORA_RAG_URL`); sinal de crise responde com mensagem fixa de apoio e `crise=true`, sem chamar o modelo. 503 se o RAG estiver fora. |
-| Trilha | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | Pronta. **Pública, sem Bearer.** Conteúdo pré-gerado e triado (`dados/trilha.v1.json`); o "por quê?" é respondido ao vivo pelo RAG. |
+| Sistema | `GET /saude` | Liveness |
+| Conta | `POST /auth/cadastro`, `POST /auth/sessoes`, `DELETE /auth/sessoes/atual`, `GET /eu` | Conta e sessão |
+| Privacidade | `POST/GET /consentimentos`, `POST /consentimentos/{id}/revogacao`, `DELETE /eu/dados` | Consentimento e exclusão total |
+| Raio-X | `POST /extratos`, `GET /extratos/{id}`, `GET /transacoes`, `PATCH /transacoes/{id}/categoria`, `GET /raio-x` | OFX, CSV e PDF (com ou sem texto), classificados pelo LightGBM |
+| Open Finance | `POST /open-finance/token`, `POST/GET /open-finance/conexoes`, `DELETE /open-finance/conexoes/{id}`, `POST /webhooks/pluggy` | Pluggy, ambiente de testes. Falta a tela de conexão no web |
+| Dívidas | `GET/POST /dividas`, `PATCH/DELETE /dividas/{id}`, `GET /score`, `POST /plano`, `POST /dossie` | RF03, RF06, RF10, RF12 |
+| Previsão | `GET /previsao`, `GET /orcamento/piso` | RF13 |
+| Proteção | `GET /apostas`, `GET /atipicos`, `GET/POST /travas`, `POST/DELETE /travas/{id}/desligamento`, `DELETE /travas/{id}` | RF04, RF11 |
+| Perfil | `GET/PATCH /perfil`, `GET/POST /metas`, `PATCH/DELETE /metas/{id}` | Respostas da abertura e metas |
+| Reserva | `GET /reserva`, `POST /reserva/simulacao`, `GET /suitability/perguntas`, `GET/POST /suitability` | RF14 |
+| Chat | `POST /chat` | **Pública, sem Bearer.** Chama o serviço do RAG (`PANDORA_RAG_URL`); sinal de crise responde com mensagem fixa de apoio e `crise=true`, sem chamar o modelo. 503 se o RAG estiver fora |
+| Trilha | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | **Pública, sem Bearer.** Conteúdo pré-gerado e triado (`dados/trilha.v1.json`); o "por quê?" é respondido ao vivo pelo RAG |
 
-As rotas que respondem 501 já validam a sessão e a entrada, e a resposta diz qual issue vai implementá-las. Nenhuma delas devolve dado inventado.
+Sem dados suficientes para uma conta, a resposta é 409 (`dados-insuficientes`) dizendo o que falta. Nada é presumido nem inventado.
+
+### Motores determinísticos (RNF03)
+
+Python puro em `dominio/`, com centavos inteiros e `Decimal`. Toda resposta calculada traz `calculo` com os valores usados. Nenhum resultado é guardado: cada pedido recalcula.
+
+- **Séries do Banco Central** (`adaptadores/bcb/sgs.py`): SGS ao vivo, com cache de 6 horas. Se o BCB não responder, vale o último dado; sem nenhum, a dívida aparece sem a comparação e a simulação de reserva responde 503.
+
+  | Uso | Série |
+  |---|---|
+  | Rotativo do cartão | 22022 (% a.a.) e 25477 (% a.m.) |
+  | Cheque especial | 25463 |
+  | Crédito pessoal | 25464 |
+  | Consignado INSS | 25467 |
+  | Selic, CDI, IPCA | 432, 12, 433 |
+
+- **Dívidas** (RF03): cadastro manual e importação da Pluggy (empréstimos e fatura de cartão vencida). Numa dívida do banco, credor, tipo e saldo são atualizados por ele; taxa, parcela e atraso podem ser completados. Apagar uma dívida do banco a marca como ignorada, para não voltar. Sem CET informado, o cálculo usa a média do BCB e avisa. Alertas: risco de corte, teto do rotativo (Lei 14.690), teto do cheque especial, taxa acima da média.
+- **Orçamento**: média dos três últimos meses fechados; sem renda nos extratos, vale a declarada no perfil.
+- **Plano** (RF06): Avalanche ou Bola de Neve sobre a folga, que é a renda menos o Mínimo Existencial. Serviço essencial atrasado vem primeiro; as parcelas contratadas são pagas e o que sobra adianta a primeira da fila. Se nem as parcelas cabem, a resposta pede repactuação (Lei 14.181).
+- **Score** (RF10): comprometimento da renda (35%), custo médio das dívidas (25%), reserva (20%) e dias sem apostas (20%). Componente sem dado sai da conta e aparece em `ausentes`.
+- **Previsão** (RF13): lançamentos recorrentes nas datas de sempre, suavização exponencial no restante e faixa de 80%. Precisa de 45 dias de histórico. Sem saldo atual informado, parte de zero e não aponta o dia em que o saldo fica negativo. O erro (MAPE) e a antecedência do alerta ainda serão medidos.
+- **Apostas** (RF04): categoria do classificador somada às regras de MCC e operadoras; a correção da pessoa vence.
+- **Atípicos** (RF11): Isolation Forest sobre o próprio histórico. Medição e limites em [`services/ml`](../../services/ml/README.md).
+- **Travas** (RF11): ligam na hora e só desligam 24 ou 48 horas depois do pedido. São um lembrete dentro do PANDORA, não um bloqueio no banco. Não exigem consentimento.
+- **Dossiê** (RF12): PDF para repactuação, em até 60 meses, rateando a folga pelo saldo. Nome, CPF e endereço ficam em branco.
+- **Reserva e perfil de investidor** (RF14): conteúdo educativo sobre classes gerais, sem indicar produto (Res. CVM 19 e 20). A simulação desconta o IR e a inflação dos últimos 12 meses.
 
 ### Raio-X (#72)
 
@@ -129,13 +159,13 @@ Usa a [Pluggy](https://docs.pluggy.ai) no ambiente de testes. Preencha `PLUGGY_C
 - **Atualizar**: repetir o passo 2 com o mesmo item. Cada lançamento tem identificador estável: o que o banco mudou é atualizado no lugar, e a categoria corrigida pela pessoa é mantida.
 - **Webhook** (opcional): a Pluggy não alcança `localhost`. Com um túnel, ponha em `PLUGGY_WEBHOOK_URL` o endereço https público de `POST /webhooks/pluggy`. O corpo do aviso nunca é tratado como verdade: ele só manda a API reler uma conexão que já existe, e por isso não depende de assinatura. Sem a variável, a rota responde 404.
 - **Privacidade**: como no upload, o classificador lê a descrição original em memória e o banco guarda só a mascarada; nomes do titular e da outra parte (quando pessoa física) também saem. Dados de conta, agência e documento que a Pluggy devolve não são guardados.
-- **Desconectar** (`DELETE /open-finance/conexoes/{id}`): apaga o item na Pluggy e os lançamentos que vieram por ele. O que veio de arquivo fica.
+- **Desconectar** (`DELETE /open-finance/conexoes/{id}`): apaga o item na Pluggy os lançamentos e as dívidas que vieram por ele. O que veio de arquivo ou foi cadastrado à mão fica.
 - **Sinais**: no cartão, a Pluggy manda a compra positiva; a API inverte. Entrada no cartão (pagamento de fatura ou estorno) nunca conta como renda.
-- **Limites conhecidos**: parcelas com data futura ficam de fora; empréstimos e saldos de fatura ainda não são importados (entram com o mapa de dívidas); se a mesma conta for enviada em arquivo e conectada, os lançamentos contam duas vezes e a conexão mostra um aviso; um lançamento que o banco apague e recrie com outro identificador fica repetido.
+- **Limites conhecidos**: parcelas com data futura ficam de fora; se a leitura dos empréstimos falhar, os lançamentos entram, as dívidas anteriores são mantidas e a conexão avisa; se a mesma conta for enviada em arquivo e conectada, os lançamentos contam duas vezes e a conexão mostra um aviso; um lançamento que o banco apague e recrie com outro identificador fica repetido.
 
 ### Exclusão total (RNF01)
 
-`DELETE /eu/dados` apaga as conexões do Open Finance (primeiro na Pluggy), a conta, as sessões, os consentimentos, os extratos e as transações. Se a Pluggy não responder, a exclusão devolve 503 sem apagar nada, para a pessoa tentar de novo. Todo repositório com dado pessoal implementa `apagar_do_usuario` e entra na lista de `Privacidade` em `adaptadores/http/conteiner.py`. Quem criar um repositório novo (transações, extratos, conversas) precisa colocá-lo nessa lista.
+`DELETE /eu/dados` apaga as conexões do Open Finance (primeiro na Pluggy), a conta, as sessões, os consentimentos, os extratos, as transações, as dívidas, o perfil, as metas, as travas e o perfil de investidor. Se a Pluggy não responder, a exclusão devolve 503 sem apagar nada, para a pessoa tentar de novo. Todo repositório com dado pessoal implementa `apagar_do_usuario` e entra na lista de `Privacidade` em `adaptadores/http/conteiner.py`. Quem criar um repositório novo (conversas, por exemplo) precisa colocá-lo nessa lista.
 
 ### Elpis e Trilha (públicas por enquanto)
 
@@ -146,6 +176,7 @@ O RAG roda como serviço próprio na máquina (MPS e Ollama não existem no cont
 ## Pendências
 
 - **Correções não retreinam o modelo.** A categoria corrigida pela pessoa fica na transação, mas ainda não volta como rótulo de treino.
-- **Mapa de dívidas e score** (`GET /dividas`, `GET /score`) continuam em 501: precisam do motor da #65 (CET, média do BCB) e de uma fonte para as dívidas (extrato não traz saldo devedor nem CET).
+- **Telas**: dívidas, plano, previsão, apostas, travas e reserva já estão na API, mas o web ainda mostra a demonstração nelas.
+- **Metas de qualidade**: erro da previsão ainda não medido; recall do detector de apostas por regras abaixo da meta.
 - **Leitura em segundo plano no próprio processo.** Vale para uma instância da API; com várias, precisa de fila.
 - **Chat sem streaming.** O RAG de hoje devolve a resposta inteira. Se o chat passar a usar streaming, o contrato de `POST /chat` muda.

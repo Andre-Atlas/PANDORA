@@ -5,9 +5,12 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from pandora_api.adaptadores.agendador import AgendadorEmThread
+from pandora_api.adaptadores.bcb.sgs import SgsHttp
 from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmArquivo
+from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
+from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.classificador import ClassificadorLightGBM
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.adaptadores.ingestao.ocr_http import OcrHttp
@@ -16,12 +19,18 @@ from pandora_api.adaptadores.persistencia.postgres import (
     BancoPostgres,
     ConexoesPostgres,
     ConsentimentosPostgres,
+    DividasPostgres,
     ExtratosPostgres,
+    MetasPostgres,
+    PerfisPostgres,
     SessoesPostgres,
+    SuitabilityPostgres,
     TransacoesPostgres,
+    TravasPostgres,
     UsuariosPostgres,
 )
 from pandora_api.adaptadores.rag.http import AssistenteHttp
+from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.open_finance import AVISO_INTERROMPIDA
 from pandora_api.aplicacao.raio_x import AVISO_INTERROMPIDO
@@ -70,6 +79,17 @@ def criar_app_padrao():
             agendador,
         ),
         Agregador(conexoes, pluggy, agendador_open_finance, aceita_webhook=bool(config.pluggy_url_webhook)),
+        Motores(
+            DividasPostgres(banco),
+            PerfisPostgres(banco),
+            TravasPostgres(banco),
+            MetasPostgres(banco),
+            SuitabilityPostgres(banco),
+            SgsHttp(),
+            DetectorSpa(),
+            AnomaliasIsolationForest(),
+            DossiePdf(),
+        ),
         config.limite_auth_por_minuto,
         config.limite_chat_por_minuto,
     )

@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
-from enum import IntEnum, StrEnum
-from typing import Literal
+from enum import IntEnum
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from pandora_api.dominio.consentimento import Finalidade
+from pandora_api.dominio.divida import Modalidade, OrigemDivida, TipoAlerta
 from pandora_api.dominio.extrato import StatusExtrato
 from pandora_api.dominio.open_finance import StatusConexao
+from pandora_api.dominio.perfil import Preocupacao, TipoRenda
+from pandora_api.dominio.plano import Metodo as MetodoPlano
+from pandora_api.dominio.reserva import Classe
+from pandora_api.dominio.score import Componente
+from pandora_api.dominio.suitability import PerfilDeInvestidor
 from pandora_api.dominio.transacao import Categoria, FormaPagamento, OrigemCategoria
+from pandora_api.dominio.travas import SituacaoTrava, TipoTrava
 from pandora_api.dominio.usuario import TAMANHO_MINIMO_SENHA
 
 
@@ -204,41 +211,82 @@ class ExtratoSaida(Esquema):
 
 # --- Dívidas, score e plano ------------------------------------------------
 
+Centavos = Annotated[int, Field(ge=0, le=100_000_000_000)]
+Taxa = Annotated[Decimal, Field(ge=0, le=100_000, decimal_places=4)]
+
 
 class AlertaDivida(Esquema):
-    tipo: Literal["risco_corte", "teto_rotativo", "acima_media_bcb"]
+    tipo: TipoAlerta
     mensagem: str
+
+
+class DividaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    credor: str = Field(min_length=1, max_length=120, examples=["Banco Alfa · cartão"])
+    modalidade: Modalidade
+    saldo_centavos: Centavos
+    cet_anual: Taxa | None = Field(None, description="Custo Efetivo Total ao ano, em %. Está no contrato e na fatura.")
+    juros_mensal: Annotated[Decimal, Field(ge=0, le=1000, decimal_places=4)] | None = Field(
+        None, description="Alternativa ao CET: a taxa de juros ao mês, em %. Convertida para o ano."
+    )
+    parcela_mensal_centavos: Centavos | None = None
+    parcelas_restantes: int | None = Field(None, ge=0, le=600)
+    saldo_original_centavos: Centavos | None = Field(
+        None, description="No rotativo, o valor da dívida antes dos juros: serve para conferir o teto de 100%."
+    )
+    dias_atraso: int = Field(0, ge=0, le=36_500)
+
+
+class DividaAlteracao(Esquema):
+    """Só muda o que for enviado; `null` apaga o campo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    credor: str | None = Field(None, min_length=1, max_length=120)
+    modalidade: Modalidade | None = None
+    saldo_centavos: Centavos | None = None
+    cet_anual: Taxa | None = None
+    juros_mensal: Annotated[Decimal, Field(ge=0, le=1000, decimal_places=4)] | None = None
+    parcela_mensal_centavos: Centavos | None = None
+    parcelas_restantes: int | None = Field(None, ge=0, le=600)
+    saldo_original_centavos: Centavos | None = None
+    dias_atraso: int | None = Field(None, ge=0, le=36_500)
 
 
 class DividaSaida(Esquema):
     id: UUID
     credor: str
+    modalidade: Modalidade
+    origem: OrigemDivida
     saldo_centavos: int
     parcela_mensal_centavos: int | None
-    cet_anual: Decimal = Field(description="Custo efetivo total ao ano, em %.")
+    parcelas_restantes: int | None
+    saldo_original_centavos: int | None
+    cet_anual: Decimal | None = Field(description="Custo efetivo total ao ano, em %. `null` quando não informado.")
     media_bcb_cet_anual: Decimal | None = Field(None, description="Média do BCB para a modalidade, em % ao ano.")
     serie_sgs: str | None = Field(None, examples=["22022"])
+    data_da_media: date | None = None
     dias_atraso: int = Field(ge=0)
     servico_essencial: bool = Field(description="Ex.: luz e água, com risco de corte.")
+    nota: str | None = Field(None, description="Ressalva sobre um dado importado do banco.")
+    atualizada_em: datetime
     alertas: list[AlertaDivida]
     calculo: Calculo
 
 
 class ComponenteScore(Esquema):
-    nome: Literal["comprometimento_renda", "custo_medio_divida", "reserva", "dias_sem_apostas"]
+    nome: Componente
     valor: int = Field(ge=0, le=100)
     peso: Decimal
+    detalhe: str
 
 
 class Score(Esquema):
     valor: int = Field(ge=0, le=100)
     componentes: list[ComponenteScore]
+    ausentes: list[str] = Field(description="O que falta informar para o score ficar completo.")
     calculo: Calculo
-
-
-class MetodoPlano(StrEnum):
-    AVALANCHE = "avalanche"
-    BOLA_DE_NEVE = "bola_de_neve"
 
 
 class PlanoEntrada(Esquema):
@@ -248,18 +296,35 @@ class PlanoEntrada(Esquema):
 class ItemPlano(Esquema):
     posicao: int = Field(ge=1)
     divida_id: UUID
+    credor: str
+    saldo_centavos: int
     motivo: str = Field(examples=["Maior custo total (CET)"])
+    pagamento_primeiro_mes_centavos: int
+
+
+class ResultadoDoMetodo(Esquema):
+    metodo: MetodoPlano
+    quita: bool = Field(description="False quando a folga não paga as dívidas em 30 anos.")
+    meses: int | None
+    juros_centavos: int | None
 
 
 class Plano(Esquema):
     metodo: MetodoPlano
     minimo_existencial_centavos: int
     folga_mensal_centavos: int
+    total_dividas_centavos: int
+    soma_parcelas_centavos: int
+    deficit_vital_centavos: int = Field(description="Quanto os gastos essenciais passam da renda.")
+    requer_repactuacao: bool = Field(description="Indício de que vale pedir a repactuação da Lei 14.181/2021.")
     ordem: list[ItemPlano]
+    resultado: ResultadoDoMetodo
+    comparacao: ResultadoDoMetodo = Field(description="O outro método, com os mesmos dados.")
+    alertas: list[str]
     calculo: Calculo
 
 
-# --- Previsão de caixa -----------------------------------------------------
+# --- Previsão de caixa e orçamento -----------------------------------------
 
 
 class Horizonte(IntEnum):
@@ -270,16 +335,234 @@ class Horizonte(IntEnum):
 
 class PontoPrevisao(Esquema):
     data: date
+    entradas_centavos: int
+    saidas_centavos: int
     saldo_previsto_centavos: int
     faixa_inferior_centavos: int
     faixa_superior_centavos: int
 
 
+class LancamentoRecorrente(Esquema):
+    descricao: str
+    valor_centavos: int
+    intervalo: Literal["mensal", "semanal"]
+    proximas: list[date]
+
+
 class Previsao(Esquema):
     horizonte_dias: Horizonte
     pontos: list[PontoPrevisao]
-    probabilidade_furo: float = Field(ge=0, le=1)
+    saldo_inicial_centavos: int
+    saldo_informado: bool = Field(description="False: a previsão parte de zero e mostra só a variação.")
+    probabilidade_furo: float = Field(
+        ge=0,
+        le=1,
+        description="Com saldo informado: chance de ficar negativo. Sem ele: de as saídas passarem as entradas.",
+    )
+    dia_do_furo: date | None = Field(description="Só vem quando o saldo atual foi informado.")
     alerta_furo: str | None = Field(None, description="Texto sem culpar a pessoa.")
+    recorrentes: list[LancamentoRecorrente]
+    observacoes: list[str]
+    calculo: Calculo
+
+
+class PisoDeRendaSaida(Esquema):
+    meses: list[str]
+    piso_centavos: int
+    tipica_centavos: int
+    essencial_centavos: int
+    disponivel_no_piso_centavos: int
+    sobra_dos_meses_bons_centavos: int
+    calculo: Calculo
+
+
+# --- Apostas e lançamentos atípicos ----------------------------------------
+
+
+class MesDeApostasSaida(Esquema):
+    mes: str
+    apostado_centavos: int
+    premios_centavos: int
+    perda_centavos: int
+
+
+class ResumoApostas(Esquema):
+    desde: date
+    ate: date
+    quantidade: int
+    apostado_centavos: int
+    premios_centavos: int
+    perda_liquida_centavos: int
+    renda_centavos: int
+    percentual_da_renda: Decimal | None
+    com_horario: int = Field(description="Quantas apostas têm hora registrada: base dos números por horário.")
+    noturnas: int = Field(description="Entre 23h e 6h.")
+    noturnas_centavos: int
+    apos_receber: int = Field(description="Até 24 h depois de uma entrada de renda.")
+    apos_receber_centavos: int
+    dias_desde_a_ultima: int | None
+    meses: list[MesDeApostasSaida]
+    operadoras: list[str]
+    transacoes: list[TransacaoSaida] = Field(description="As 100 mais recentes.")
+    aviso_legal: str
+    calculo: Calculo
+
+
+class LancamentoAtipico(Esquema):
+    transacao: TransacaoSaida
+    pontuacao: float = Field(ge=0, le=1, description="A partir de 0,80 o lançamento é tratado como atípico.")
+    motivos: list[str]
+
+
+# --- Travas voluntárias ----------------------------------------------------
+
+
+class TravaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    tipo: TipoTrava
+    resfriamento_horas: Literal[24, 48] = Field(24, description="Espera para desligar, escolhida ao ligar.")
+    inicio: time | None = Field(None, description="Pausa noturna. Padrão: 23:00.")
+    fim: time | None = Field(None, description="Pausa noturna. Padrão: 03:00.")
+    dia_da_semana: int | None = Field(None, ge=0, le=6, description="Aviso pós-renda: 0 = segunda … 6 = domingo.")
+
+
+class TravaSaida(Esquema):
+    id: UUID
+    tipo: TipoTrava
+    resfriamento_horas: int
+    inicio: time | None
+    fim: time | None
+    dia_da_semana: int | None
+    criada_em: datetime
+    situacao: SituacaoTrava
+    desliga_em: datetime | None
+    valendo_agora: bool
+
+
+# --- Perfil, metas, reserva e perfil de investidor -------------------------
+
+
+class PerfilEntrada(Esquema):
+    """Só muda o que for enviado; `null` apaga o campo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sentimento: int | None = Field(None, ge=1, le=5)
+    preocupacao: Preocupacao | None = None
+    tipo_renda: TipoRenda | None = None
+    renda_mensal_centavos: Centavos | None = None
+    gasto_essencial_centavos: Centavos | None = None
+    reserva_centavos: Centavos | None = None
+    saldo_atual_centavos: int | None = Field(None, ge=-100_000_000_000, le=100_000_000_000)
+
+
+class PerfilSaida(Esquema):
+    sentimento: int | None = None
+    preocupacao: Preocupacao | None = None
+    tipo_renda: TipoRenda | None = None
+    renda_mensal_centavos: int | None = None
+    gasto_essencial_centavos: int | None = None
+    reserva_centavos: int | None = None
+    saldo_atual_centavos: int | None = None
+    atualizado_em: datetime | None = None
+
+
+class MetaEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    nome: str = Field(min_length=1, max_length=80)
+    alvo_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)]
+    guardado_centavos: Centavos = 0
+    prazo: date | None = None
+
+
+class MetaAlteracao(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    nome: str | None = Field(None, min_length=1, max_length=80)
+    alvo_centavos: Annotated[int, Field(gt=0, le=100_000_000_000)] | None = None
+    guardado_centavos: Centavos | None = None
+    prazo: date | None = None
+
+
+class MetaSaida(Esquema):
+    id: UUID
+    nome: str
+    alvo_centavos: int
+    guardado_centavos: int
+    falta_centavos: int
+    prazo: date | None
+    aporte_mensal_necessario_centavos: int | None = Field(description="Sem contar rendimento.")
+    criada_em: datetime
+
+
+class DegrauDaReserva(Esquema):
+    prazo: str
+    valor_centavos: int
+    nivel: Decimal = Field(description="De 0 a 1.")
+    meses_para_completar: int | None
+
+
+class ReservaSaida(Esquema):
+    guardado_centavos: int
+    guardado_informado: bool
+    essencial_centavos: int
+    degraus: list[DegrauDaReserva]
+    calculo: Calculo
+
+
+class SimulacaoEntrada(Esquema):
+    aporte_mensal_centavos: Annotated[int, Field(ge=0, le=100_000_000)]
+    meses: int = Field(ge=1, le=360)
+    valor_inicial_centavos: Centavos = 0
+
+
+class ClasseSimulada(Esquema):
+    classe: Classe
+    nome: str
+    garantia: str
+    taxa_mensal_percentual: Decimal
+    bruto_centavos: int
+    imposto_centavos: int
+    liquido_centavos: int
+    poder_de_compra_centavos: int | None = Field(description="Em reais de hoje, pelo IPCA dos últimos 12 meses.")
+
+
+class SimulacaoSaida(Esquema):
+    meses: int
+    aportado_centavos: int
+    classes: list[ClasseSimulada]
+    inflacao_anual_percentual: Decimal | None
+    avisos: list[str]
+    calculo: Calculo
+
+
+class OpcaoSuitability(Esquema):
+    id: str
+    texto: str
+
+
+class PerguntaSuitability(Esquema):
+    id: str
+    dimensao: str
+    enunciado: str
+    opcoes: list[OpcaoSuitability]
+
+
+class SuitabilityEntrada(Esquema):
+    respostas: dict[str, str] = Field(
+        description="`{id da pergunta: id da opção}`, com todas as perguntas.", max_length=20
+    )
+
+
+class SuitabilitySaida(Esquema):
+    perfil: PerfilDeInvestidor
+    explicacao: str
+    motivos: list[str]
+    aviso: str
+    versao: str
+    respondido_em: datetime
 
 
 # --- Chat com a Elpis ------------------------------------------------------

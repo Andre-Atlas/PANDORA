@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import timedelta
 from functools import partial
 from threading import Lock
+from typing import Protocol
 from uuid import UUID, uuid4
 
 from pandora_api.aplicacao.importacao import Importador, Resultado
@@ -19,7 +20,7 @@ from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.erros import ConexaoNaoEncontrada, ConsentimentoNecessario, OpenFinanceIndisponivel
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA
-from pandora_api.portas.open_finance import BancoAberto, ItemNoAgregador, SituacaoNoBanco
+from pandora_api.portas.open_finance import BancoAberto, DividaNoBanco, ItemNoAgregador, SituacaoNoBanco
 from pandora_api.portas.repositorios import RepositorioConexoes
 from pandora_api.portas.servicos import Agendador, Relogio
 
@@ -38,6 +39,12 @@ AVISO_DESATUALIZADA = "A última busca no banco falhou: os dados podem estar atr
 AVISO_CONSENTIMENTO_REVOGADO = "O consentimento foi revogado. Nada novo foi importado."
 AVISO_INDISPONIVEL = "Não conseguimos falar com o Open Finance agora. Tente atualizar mais tarde."
 AVISO_INTERROMPIDA = "A importação foi interrompida. Atualize a conexão."
+AVISO_SEM_DIVIDAS = "Não conseguimos ler os empréstimos e cartões desta vez."
+
+
+class SincronizaDividas(Protocol):
+    def sincronizar_do_banco(self, usuario_id: UUID, prefixo: str, lidas: Sequence[DividaNoBanco]) -> None: ...
+    def esquecer_do_banco(self, usuario_id: UUID, prefixo: str) -> None: ...
 
 
 class OpenFinance:
@@ -49,6 +56,7 @@ class OpenFinance:
         consentimentos,
         relogio: Relogio,
         agendador: Agendador | None,
+        dividas: SincronizaDividas,
         esperar: Callable[[float], None] = time.sleep,
     ) -> None:
         """`consentimentos` é o `ExigeConsentimento` de `raio_x`. `banco` é None sem as chaves do agregador."""
@@ -58,6 +66,7 @@ class OpenFinance:
         self._consentimentos = consentimentos
         self._relogio = relogio
         self._agendador = agendador
+        self._dividas = dividas
         self._esperar = esperar
         self._trava = Lock()  # dois pedidos juntos para o mesmo item não podem criar duas conexões
 
@@ -105,7 +114,7 @@ class OpenFinance:
         conexao = self._da_pessoa(usuario_id, conexao_id)
         self._agregador().apagar_item(conexao.item_id)
         self._conexoes.remover(usuario_id, conexao.id)
-        self._importador.esquecer_contas(usuario_id, conexao.prefixo_das_contas)
+        self._esquecer(conexao)
 
     def avisado(self, item_id: UUID) -> None:
         """Aviso do agregador (webhook). Só um sinal: os dados são sempre relidos no agregador."""
@@ -185,11 +194,27 @@ class OpenFinance:
             return
         self._consentimentos.exigir(conexao.usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
         resultado = self._importador.do_open_finance(conexao.usuario_id, leitura.transacoes)
+        avisos_das_dividas = self._importar_dividas(conexao, banco)
         if not self._existe(conexao):
-            self._importador.esquecer_contas(conexao.usuario_id, conexao.prefixo_das_contas)
+            self._esquecer(conexao)
             return
-        avisos = [*leitura.avisos, *_avisos(item, resultado)]
+        avisos = [*leitura.avisos, *_avisos(item, resultado), *avisos_das_dividas]
         self._conexoes.salvar(conexao.atualizada(self._relogio.agora(), resultado.novas, tuple(avisos)))
+
+    def _importar_dividas(self, conexao: ConexaoOpenFinance, banco: BancoAberto) -> tuple[str, ...]:
+        """Os lançamentos já entraram: uma falha aqui vira aviso, e as dívidas anteriores ficam."""
+        try:
+            leitura = banco.dividas(conexao.item_id)
+        except OpenFinanceIndisponivel as erro:
+            logger.warning("dívidas indisponíveis no agregador: %s", erro)
+            return (AVISO_SEM_DIVIDAS,)
+        self._consentimentos.exigir(conexao.usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        self._dividas.sincronizar_do_banco(conexao.usuario_id, conexao.prefixo_das_contas, leitura.dividas)
+        return leitura.avisos
+
+    def _esquecer(self, conexao: ConexaoOpenFinance) -> None:
+        self._importador.esquecer_contas(conexao.usuario_id, conexao.prefixo_das_contas)
+        self._dividas.esquecer_do_banco(conexao.usuario_id, conexao.prefixo_das_contas)
 
     def _aguardar(self, banco: BancoAberto, item_id: UUID) -> ItemNoAgregador | None:
         """O agregador leva alguns segundos para buscar os dados: consulta até terminar."""

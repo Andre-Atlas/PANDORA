@@ -4,16 +4,23 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import fields
+from enum import Enum
 from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
+from pandora_api.dominio.divida import Divida, Modalidade, OrigemDivida
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
+from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
+from pandora_api.dominio.perfil import Perfil, Preocupacao, TipoRenda
+from pandora_api.dominio.suitability import PerfilDeInvestidor, ResultadoSuitability
 from pandora_api.dominio.transacao import (
     FUSO_DA_PESSOA,
     Categoria,
@@ -22,6 +29,7 @@ from pandora_api.dominio.transacao import (
     Parcela,
     Transacao,
 )
+from pandora_api.dominio.travas import TipoTrava, Trava
 from pandora_api.dominio.usuario import Sessao, Usuario
 
 # Chave da trava que impede duas instâncias de migrarem ao mesmo tempo.
@@ -316,6 +324,15 @@ class TransacoesPostgres:
             ).fetchall()
         return [self._de_linha(linha) for linha in linhas]
 
+    def dos_meses(self, usuario_id: UUID, meses: Sequence[str]) -> list[Transacao]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND mes = ANY(%s) "
+                "ORDER BY data_hora, id",
+                (usuario_id, list(meses)),
+            ).fetchall()
+        return [self._de_linha(linha) for linha in linhas]
+
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         with self._banco.conexao() as con:
             con.execute("DELETE FROM transacoes WHERE usuario_id = %s", (usuario_id,))
@@ -386,3 +403,116 @@ class ConexoesPostgres:
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         with self._banco.conexao() as con:
             con.execute("DELETE FROM conexoes_open_finance WHERE usuario_id = %s", (usuario_id,))
+
+
+class _TabelaDaPessoa:
+    """Tabela cujas colunas têm o mesmo nome dos campos do objeto de domínio."""
+
+    tabela: str
+    colunas: tuple[str, ...]
+    chave: str = "id"
+    tipo: type
+
+    def __init__(self, banco: BancoPostgres) -> None:
+        self._banco = banco
+
+    def _para_o_banco(self, campo: str, valor):
+        return valor.value if isinstance(valor, Enum) else valor
+
+    def _de_linha(self, linha: dict):
+        return self.tipo(**linha)
+
+    def salvar(self, item) -> None:
+        nomes = ", ".join(self.colunas)
+        marcas = ", ".join(["%s"] * len(self.colunas))
+        mudam = ", ".join(f"{c} = EXCLUDED.{c}" for c in self.colunas if c not in (self.chave, "usuario_id"))
+        with self._banco.conexao() as con:
+            con.execute(
+                f"INSERT INTO {self.tabela} ({nomes}) VALUES ({marcas}) "
+                f"ON CONFLICT ({self.chave}) DO UPDATE SET {mudam}",
+                [self._para_o_banco(c, getattr(item, c)) for c in self.colunas],
+            )
+
+    def _buscar(self, filtro: str, parametros: tuple) -> list:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {', '.join(self.colunas)} FROM {self.tabela} WHERE {filtro}", parametros
+            ).fetchall()
+        return [self._de_linha(linha) for linha in linhas]
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(f"DELETE FROM {self.tabela} WHERE usuario_id = %s", (usuario_id,))
+
+
+class _VariosPorPessoa(_TabelaDaPessoa):
+    def por_id(self, usuario_id: UUID, item_id: UUID):
+        return next(iter(self._buscar("id = %s AND usuario_id = %s", (item_id, usuario_id))), None)
+
+    def do_usuario(self, usuario_id: UUID) -> list:
+        return self._buscar("usuario_id = %s", (usuario_id,))
+
+    def remover(self, usuario_id: UUID, item_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute(f"DELETE FROM {self.tabela} WHERE id = %s AND usuario_id = %s", (item_id, usuario_id))
+
+
+class _UmPorPessoa(_TabelaDaPessoa):
+    chave = "usuario_id"
+
+    def do_usuario(self, usuario_id: UUID):
+        return next(iter(self._buscar("usuario_id = %s", (usuario_id,))), None)
+
+
+def _colunas(tipo: type) -> tuple[str, ...]:
+    return tuple(c.name for c in fields(tipo))
+
+
+class DividasPostgres(_VariosPorPessoa):
+    tabela, tipo, colunas = "dividas", Divida, _colunas(Divida)
+
+    def _de_linha(self, linha: dict) -> Divida:
+        return Divida(
+            **{**linha, "modalidade": Modalidade(linha["modalidade"]), "origem": OrigemDivida(linha["origem"])}
+        )
+
+
+class TravasPostgres(_VariosPorPessoa):
+    tabela, tipo, colunas = "travas", Trava, _colunas(Trava)
+
+    def _de_linha(self, linha: dict) -> Trava:
+        return Trava(**{**linha, "tipo": TipoTrava(linha["tipo"])})
+
+
+class MetasPostgres(_VariosPorPessoa):
+    tabela, tipo, colunas = "metas", Meta, _colunas(Meta)
+
+
+class PerfisPostgres(_UmPorPessoa):
+    tabela, tipo, colunas = "perfis", Perfil, _colunas(Perfil)
+
+    def _de_linha(self, linha: dict) -> Perfil:
+        preocupacao, tipo_renda = linha["preocupacao"], linha["tipo_renda"]
+        return Perfil(
+            **{
+                **linha,
+                "preocupacao": Preocupacao(preocupacao) if preocupacao else None,
+                "tipo_renda": TipoRenda(tipo_renda) if tipo_renda else None,
+            }
+        )
+
+
+class SuitabilityPostgres(_UmPorPessoa):
+    tabela, tipo, colunas = "suitability", ResultadoSuitability, _colunas(ResultadoSuitability)
+
+    def _para_o_banco(self, campo: str, valor):
+        if campo == "respostas":
+            return Jsonb(dict(valor))
+        if campo == "motivos":
+            return list(valor)
+        return super()._para_o_banco(campo, valor)
+
+    def _de_linha(self, linha: dict) -> ResultadoSuitability:
+        return ResultadoSuitability(
+            **{**linha, "perfil": PerfilDeInvestidor(linha["perfil"]), "motivos": tuple(linha["motivos"])}
+        )

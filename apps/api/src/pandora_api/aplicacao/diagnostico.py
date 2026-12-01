@@ -1,0 +1,152 @@
+"""As contas sobre a situação da pessoa: orçamento, apostas, score, plano, previsão e dossiê.
+
+Nada aqui é guardado: cada pedido recalcula com os dados do momento.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from uuid import UUID
+
+from pandora_api.aplicacao.dividas import Dividas
+from pandora_api.dominio.anomalia import LIMIAR, Atipica
+from pandora_api.dominio.apostas import ResumoDeApostas, resumir
+from pandora_api.dominio.dossie import montar_dossie
+from pandora_api.dominio.erros import DadosInsuficientes
+from pandora_api.dominio.orcamento import Orcamento, PisoDeRenda, montar_orcamento, montar_piso
+from pandora_api.dominio.plano import Metodo, PlanoCalculado, montar_plano
+from pandora_api.dominio.previsao import HISTORICO_MINIMO_DIAS, PrevisaoDeCaixa, prever
+from pandora_api.dominio.raio_x import RaioX, montar_raio_x
+from pandora_api.dominio.score import ScoreCalculado, calcular_score
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Transacao
+from pandora_api.portas.motores import DetectorDeAnomalias, DetectorDeApostas, GeradorDeDossie
+from pandora_api.portas.repositorios import RepositorioPerfis, RepositorioTransacoes, RepositorioUsuarios
+from pandora_api.portas.servicos import Relogio
+
+MESES_DE_HISTORICO = 13
+SEM_RENDA = "Envie um extrato, conecte o banco ou informe sua renda no perfil."
+
+
+class Diagnostico:
+    def __init__(
+        self,
+        transacoes: RepositorioTransacoes,
+        perfis: RepositorioPerfis,
+        usuarios: RepositorioUsuarios,
+        dividas: Dividas,
+        detector_apostas: DetectorDeApostas,
+        detector_anomalias: DetectorDeAnomalias,
+        gerador_dossie: GeradorDeDossie,
+        relogio: Relogio,
+    ) -> None:
+        self._transacoes = transacoes
+        self._perfis = perfis
+        self._usuarios = usuarios
+        self._dividas = dividas
+        self._detector_apostas = detector_apostas
+        self._detector_anomalias = detector_anomalias
+        self._gerador_dossie = gerador_dossie
+        self._relogio = relogio
+
+    def hoje(self) -> date:
+        return self._relogio.agora().astimezone(FUSO_DA_PESSOA).date()
+
+    def orcamento(self, usuario_id: UUID) -> Orcamento | None:
+        return self._orcamento(usuario_id, self._raios_x(self._historico(usuario_id)))
+
+    def piso_de_renda(self, usuario_id: UUID) -> PisoDeRenda:
+        piso = montar_piso(self._raios_x(self._historico(usuario_id)), f"{self.hoje():%Y-%m}")
+        if piso is None:
+            raise DadosInsuficientes("São precisos pelo menos dois meses fechados com renda nos extratos.")
+        return piso
+
+    def apostas(self, usuario_id: UUID, meses: int) -> ResumoDeApostas:
+        hoje = self.hoje()
+        quais = _meses_ate(hoje, meses)
+        desde = date.fromisoformat(f"{quais[0]}-01")
+        return resumir(self._transacoes.dos_meses(usuario_id, quais), self._detector_apostas, desde, hoje)
+
+    def atipicas(self, usuario_id: UUID, dias: int) -> list[tuple[Transacao, Atipica]]:
+        """Saídas recentes fora do padrão da própria pessoa, da mais nova para a mais antiga."""
+        historico = self._historico(usuario_id)
+        desde = self.hoje() - timedelta(days=dias)
+        novas = {
+            t.id: t
+            for t in historico
+            if t.valor_centavos < 0 and t.data_hora.astimezone(FUSO_DA_PESSOA).date() >= desde
+        }
+        if not novas:
+            return []
+        achadas = [
+            (novas[a.transacao_id], a)
+            for a in self._detector_anomalias.avaliar(historico, frozenset(novas))
+            if a.pontuacao >= LIMIAR and a.transacao_id in novas
+        ]
+        return sorted(achadas, key=lambda item: item[0].data_hora, reverse=True)
+
+    def score(self, usuario_id: UUID) -> ScoreCalculado:
+        historico = self._historico(usuario_id)
+        hoje = self.hoje()
+        desde = date.fromisoformat(f"{_meses_ate(hoje, 6)[0]}-01")
+        apostas = resumir(historico, self._detector_apostas, desde, hoje) if historico else None
+        score = calcular_score(
+            self._orcamento(usuario_id, self._raios_x(historico)),
+            self._dividas.mapa(usuario_id),
+            self._perfis.do_usuario(usuario_id),
+            apostas,
+        )
+        if score is None:
+            raise DadosInsuficientes(SEM_RENDA)
+        return score
+
+    def plano(self, usuario_id: UUID, metodo: Metodo) -> PlanoCalculado:
+        orcamento = self.orcamento(usuario_id)
+        if orcamento is None:
+            raise DadosInsuficientes(SEM_RENDA)
+        dividas = self._dividas.mapa(usuario_id)
+        if not any(a.divida.saldo_centavos for a in dividas):
+            raise DadosInsuficientes("Cadastre uma dívida ou conecte o banco para montar o plano.")
+        return montar_plano(dividas, orcamento, metodo)
+
+    def previsao(self, usuario_id: UUID, horizonte: int, a_partir_de: date | None) -> PrevisaoDeCaixa:
+        inicio = a_partir_de or self.hoje()
+        perfil = self._perfis.do_usuario(usuario_id)
+        # O saldo informado é o de hoje: não serve de partida para outra data.
+        saldo = perfil.saldo_atual_centavos if perfil and inicio == self.hoje() else None
+        quais = _meses_ate(inicio, MESES_DE_HISTORICO)
+        previsao = prever(self._transacoes.dos_meses(usuario_id, quais), inicio, horizonte, saldo)
+        if previsao is None:
+            raise DadosInsuficientes(
+                f"A previsão precisa de pelo menos {HISTORICO_MINIMO_DIAS} dias de lançamentos. "
+                "Envie extratos de mais meses ou conecte o banco."
+            )
+        return previsao
+
+    def dossie(self, usuario_id: UUID) -> bytes:
+        historico = self._historico(usuario_id)
+        raios_x = self._raios_x(historico)
+        orcamento = self._orcamento(usuario_id, raios_x)
+        if orcamento is None:
+            raise DadosInsuficientes(SEM_RENDA)
+        dividas = self._dividas.mapa(usuario_id)
+        if not any(a.divida.saldo_centavos for a in dividas):
+            raise DadosInsuficientes("Cadastre uma dívida ou conecte o banco para montar o dossiê.")
+        usuario = self._usuarios.por_id(usuario_id)
+        email = usuario.email if usuario else ""
+        agora = self._relogio.agora().astimezone(FUSO_DA_PESSOA)
+        return self._gerador_dossie.gerar(montar_dossie(agora, email, orcamento, raios_x, dividas))
+
+    def _historico(self, usuario_id: UUID) -> list[Transacao]:
+        return self._transacoes.dos_meses(usuario_id, _meses_ate(self.hoje(), MESES_DE_HISTORICO))
+
+    def _raios_x(self, historico: list[Transacao]) -> list[RaioX]:
+        return [montar_raio_x(mes, historico) for mes in sorted({t.mes for t in historico})]
+
+    def _orcamento(self, usuario_id: UUID, raios_x: list[RaioX]) -> Orcamento | None:
+        return montar_orcamento(raios_x, f"{self.hoje():%Y-%m}", self._perfis.do_usuario(usuario_id))
+
+
+def _meses_ate(dia: date, quantos: int) -> list[str]:
+    """Os `quantos` meses que terminam no de `dia`, do mais antigo para o mais novo."""
+    indice = dia.year * 12 + dia.month - 1
+    return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(indice - quantos + 1, indice + 1)]

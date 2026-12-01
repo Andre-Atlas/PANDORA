@@ -11,30 +11,24 @@ from pandora_api.dominio import erros
 
 
 class Problema(BaseModel):
-    type: str = Field(examples=["urn:pandora:erro:nao-implementado"])
+    type: str = Field(examples=["urn:pandora:erro:dados-insuficientes"])
     title: str
     status: int
     detail: str | None = None
-    issue: int | None = Field(None, description="Issue do GitHub que vai implementar o recurso (só em 501).")
 
 
-class NaoImplementado(Exception):
-    """Rota que já está no contrato, mas cuja implementação é de outra issue."""
-
-    def __init__(self, issue: int, recurso: str) -> None:
-        super().__init__(recurso)
-        self.issue = issue
-        self.recurso = recurso
-
-
-def _resposta(status: int, codigo: str, titulo: str, detalhe: str | None = None, **extra) -> JSONResponse:
-    corpo = Problema(type=f"urn:pandora:erro:{codigo}", title=titulo, status=status, detail=detalhe, **extra)
+def _resposta(status: int, codigo: str, titulo: str, detalhe: str | None = None) -> JSONResponse:
+    corpo = Problema(type=f"urn:pandora:erro:{codigo}", title=titulo, status=status, detail=detalhe)
     return JSONResponse(
         corpo.model_dump(exclude_none=True),
         status_code=status,
         media_type="application/problem+json",
         headers={"WWW-Authenticate": "Bearer"} if status == 401 else None,
     )
+
+
+COM_DETALHE = (erros.SenhaFraca, erros.ArquivoGrandeDemais, erros.RespostaInvalida, erros.DadosInsuficientes)
+"""Mensagens escritas para a pessoa, sem dado pessoal: vão no campo `detail`."""
 
 
 def registrar_tratadores(app: FastAPI) -> None:
@@ -52,11 +46,20 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.ArquivoGrandeDemais, 413, "arquivo-grande-demais", "O arquivo é grande demais."),
         (erros.ConexaoNaoEncontrada, 404, "conexao-nao-encontrada", "Conexão não encontrada."),
         (erros.OpenFinanceIndisponivel, 503, "open-finance-indisponivel", "O Open Finance não está disponível agora."),
+        (erros.DividaNaoEncontrada, 404, "divida-nao-encontrada", "Dívida não encontrada."),
+        (erros.TravaNaoEncontrada, 404, "trava-nao-encontrada", "Trava não encontrada."),
+        (erros.TravaJaExiste, 409, "trava-ja-existe", "Já existe uma trava deste tipo."),
+        (erros.TravaAindaAtiva, 409, "trava-ainda-ativa", "A trava ainda está valendo."),
+        (erros.MetaNaoEncontrada, 404, "meta-nao-encontrada", "Meta não encontrada."),
+        (erros.SuitabilityNaoRespondida, 404, "suitability-nao-respondida", "O questionário ainda não foi respondido."),
+        (erros.RespostaInvalida, 422, "dado-invalido", "Algum dado enviado não vale."),
+        (erros.DadosInsuficientes, 409, "dados-insuficientes", "Ainda faltam dados para calcular."),
+        (erros.TaxasIndisponiveis, 503, "taxas-indisponiveis", "As séries do Banco Central não responderam agora."),
     ]
     for classe, status, codigo, titulo in tabela:
 
         async def tratar(_: Request, exc: Exception, status=status, codigo=codigo, titulo=titulo) -> JSONResponse:
-            detalhe = str(exc) if isinstance(exc, erros.SenhaFraca | erros.ArquivoGrandeDemais) else None
+            detalhe = str(exc) if isinstance(exc, COM_DETALHE) else None
             return _resposta(status, codigo, titulo, detalhe)
 
         app.add_exception_handler(classe, tratar)
@@ -69,15 +72,6 @@ def registrar_tratadores(app: FastAPI) -> None:
             f"Registre um consentimento para '{exc.finalidade}' em POST /consentimentos antes de continuar.",
         )
 
-    async def nao_implementado(_: Request, exc: NaoImplementado) -> JSONResponse:
-        return _resposta(
-            501,
-            "nao-implementado",
-            "Ainda não implementado.",
-            f"{exc.recurso} chega na issue #{exc.issue}.",
-            issue=exc.issue,
-        )
-
     async def muitas(_: Request, exc: MuitasRequisicoes) -> JSONResponse:
         resposta = _resposta(429, "muitas-requisicoes", "Muitas tentativas seguidas.", str(exc))
         resposta.headers["Retry-After"] = str(exc.esperar_s)
@@ -85,7 +79,6 @@ def registrar_tratadores(app: FastAPI) -> None:
 
     app.add_exception_handler(MuitasRequisicoes, muitas)
     app.add_exception_handler(erros.ConsentimentoNecessario, consentimento)
-    app.add_exception_handler(NaoImplementado, nao_implementado)
 
 
 def respostas(*status: int) -> dict[int | str, dict]:

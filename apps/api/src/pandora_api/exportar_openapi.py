@@ -7,13 +7,18 @@ from datetime import timedelta
 from pathlib import Path
 
 from pandora_api.adaptadores.http.app import criar_app
-from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, montar
+from pandora_api.adaptadores.http.conteiner import Agregador, Financeiro, Motores, montar
 from pandora_api.adaptadores.persistencia.memoria import (
     ConexoesEmMemoria,
     ConsentimentosEmMemoria,
+    DividasEmMemoria,
     ExtratosEmMemoria,
+    MetasEmMemoria,
+    PerfisEmMemoria,
     SessoesEmMemoria,
+    SuitabilityEmMemoria,
     TransacoesEmMemoria,
+    TravasEmMemoria,
     UsuariosEmMemoria,
 )
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
@@ -29,6 +34,10 @@ class _SemAssistente:
 
 class _SemIngestao:
     """Leitor e classificador não aparecem no contrato: nada aqui é chamado."""
+
+
+class _SemMotor:
+    """BCB, detectores e PDF não aparecem no contrato."""
 
 
 class _SemTrilha:
@@ -48,6 +57,17 @@ def gerar() -> str:
         _SemTrilha(),
         Financeiro(ExtratosEmMemoria(), TransacoesEmMemoria(), _SemIngestao(), _SemIngestao()),
         Agregador(ConexoesEmMemoria()),
+        Motores(
+            DividasEmMemoria(),
+            PerfisEmMemoria(),
+            TravasEmMemoria(),
+            MetasEmMemoria(),
+            SuitabilityEmMemoria(),
+            _SemMotor(),
+            _SemMotor(),
+            _SemMotor(),
+            _SemMotor(),
+        ),
     )
     return json.dumps(criar_app(conteiner).openapi(), ensure_ascii=False, indent=2) + "\n"
 

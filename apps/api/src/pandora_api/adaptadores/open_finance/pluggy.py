@@ -17,16 +17,20 @@ import httpx
 from pandora_ingestion.mascara import mascarar
 from pandora_ingestion.normalizar import forma_de_pagamento, mcc_valido, parcela_da_descricao
 
+from pandora_api.dominio.divida import Modalidade
 from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.financeiro import mensal_para_anual
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Parcela, TransacaoLida
 from pandora_api.portas.ingestao import LeituraExtrato
-from pandora_api.portas.open_finance import ItemNoAgregador, SituacaoNoBanco
+from pandora_api.portas.open_finance import DividaNoBanco, ItemNoAgregador, LeituraDividas, SituacaoNoBanco
 
 URL = "https://api.pluggy.ai"
 VALIDADE_DA_CHAVE_S = 110 * 60
 """A chave de API vale 2 h; renova um pouco antes."""
 PAGINAS_NO_MAXIMO = 200
 """500 lançamentos por página: bem acima de um ano de qualquer pessoa. Evita laço sem fim."""
+
+CNPJ_DO_INSS = "29979036000140"
 
 _SITUACOES = {
     "UPDATING": SituacaoNoBanco.ATUALIZANDO,
@@ -107,8 +111,45 @@ class PluggyHttp:
             raise OpenFinanceIndisponivel("resposta inesperada ao listar os lançamentos") from exc
         return LeituraExtrato(tuple(lidas), _avisos(ignoradas))
 
+    def dividas(self, item_id: UUID) -> LeituraDividas:
+        hoje = self._agora().astimezone(FUSO_DA_PESSOA).date()
+        contas = self._json("GET", "/accounts", params={"itemId": str(item_id)})
+        emprestimos = self._lista("/loans", {"itemId": str(item_id)})
+        item = self.item(item_id)
+        instituicao = item.instituicao if item else "Instituição"
+        dividas: list[DividaNoBanco] = []
+        sem_saldo = 0
+        try:
+            for d in emprestimos:
+                divida = _emprestimo(item_id, instituicao, d)
+                if divida is None:
+                    sem_saldo += 1
+                elif divida.saldo_centavos > 0:
+                    dividas.append(divida)
+            for conta in contas["results"]:
+                if fatura := _fatura_vencida(item_id, instituicao, conta, hoje):
+                    dividas.append(fatura)
+        except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:
+            raise OpenFinanceIndisponivel("resposta inesperada ao listar as dívidas") from exc
+        avisos = ()
+        if sem_saldo:
+            avisos = (f"{sem_saldo} contrato(s) vieram sem saldo devedor: cadastre-os na tela de dívidas.",)
+        return LeituraDividas(tuple(dividas), avisos)
+
     def apagar_item(self, item_id: UUID) -> None:
         self._pedir("DELETE", f"/items/{item_id}", ausente_ok=True)
+
+    def _lista(self, caminho: str, params: dict) -> list:
+        resultados: list = []
+        for pagina in range(1, PAGINAS_NO_MAXIMO + 1):
+            d = self._json("GET", caminho, params=params if pagina == 1 else {**params, "page": pagina})
+            lote, total = d.get("results"), d.get("totalPages", 1)
+            if not isinstance(lote, list):
+                raise OpenFinanceIndisponivel("resposta inesperada do agregador")
+            resultados += lote
+            if not isinstance(total, int | Decimal) or pagina >= total:
+                return resultados
+        raise OpenFinanceIndisponivel("contratos demais para uma conexão")
 
     # --- conversão ---
 
@@ -137,7 +178,7 @@ class PluggyHttp:
             if valor is None:
                 ignoradas["moeda"] += 1
                 return None
-            centavos = int((valor * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+            centavos = _centavos(valor)
             identificador = str(d["id"])
         except (KeyError, TypeError, ValueError, ArithmeticError):
             ignoradas["ilegiveis"] += 1
@@ -220,6 +261,94 @@ def _texto(d: dict, campo: str) -> str:
     if not isinstance(valor, str) or not valor:
         raise OpenFinanceIndisponivel("resposta inesperada do agregador")
     return valor
+
+
+def _emprestimo(item_id: UUID, instituicao: str, d: dict) -> DividaNoBanco | None:
+    saldo = (d.get("payments") or {}).get("contractOutstandingBalance")
+    if saldo is None or d.get("currencyCode", "BRL") != "BRL":
+        return None
+    parcelas = d.get("installments") or {}
+    atrasadas = int(parcelas.get("pastDueInstallments") or 0)
+    restantes = parcelas.get("dueInstallments")
+    cet, nota = _taxa_do_contrato(d)
+    notas = [nota] if nota else []
+    if atrasadas:
+        notas.append(f"O banco informa {atrasadas} parcela(s) em atraso. Os dias são uma estimativa.")
+    produto = str(d.get("productName") or "Empréstimo")
+    original = d.get("contractAmount")
+    return DividaNoBanco(
+        id_externo=f"openfinance:{item_id}:emprestimo:{UUID(d['id'])}",
+        credor=mascarar(f"{instituicao} · {produto}")[:120],
+        modalidade=_modalidade(d),
+        saldo_centavos=_centavos(saldo),
+        cet_anual=cet,
+        parcelas_restantes=None if restantes is None else int(restantes),
+        saldo_original_centavos=None if original is None else _centavos(original),
+        dias_atraso=30 * atrasadas,
+        nota=" ".join(notas) or None,
+    )
+
+
+def _modalidade(d: dict) -> Modalidade:
+    tipo, natureza = str(d.get("type") or "").upper(), str(d.get("kind") or "").upper()
+    if natureza == "UNARRANGED_ACCOUNT_OVERDRAFT" or "CHEQUE_ESPECIAL" in tipo:
+        return Modalidade.CHEQUE_ESPECIAL
+    if "COM_CONSIGNACAO" in tipo:
+        consignante = "".join(c for c in str(d.get("cnpjConsignee") or "") if c.isdigit())
+        return Modalidade.CONSIGNADO_INSS if consignante == CNPJ_DO_INSS else Modalidade.CONSIGNADO
+    if "IMOBILIAR" in tipo or "HABITAC" in tipo:
+        return Modalidade.FINANCIAMENTO_IMOVEL
+    if natureza == "FINANCING":
+        return Modalidade.FINANCIAMENTO
+    if "CREDITO_PESSOAL" in tipo:
+        return Modalidade.CREDITO_PESSOAL
+    return Modalidade.OUTRA
+
+
+def _taxa_do_contrato(d: dict) -> tuple[Decimal | None, str | None]:
+    """O CET quando vem; senão, a taxa de juros prefixada, avisando que ela não inclui os outros custos."""
+    cet = d.get("CET")
+    if cet is not None and Decimal(str(cet)) > 0:
+        valor = Decimal(str(cet))
+        # A Pluggy usa 1 = 100%. Um número acima de 5 (500% a.a.) é lido como já em porcentagem.
+        return (valor * 100 if valor <= 5 else valor).quantize(Decimal("0.01")), None
+    for juros in d.get("interestRates") or []:
+        taxa = juros.get("preFixedRate")
+        if taxa is None or Decimal(str(taxa)) <= 0:
+            continue
+        fracao = Decimal(str(taxa))
+        if str(juros.get("taxPeriodicity") or "").upper() in ("MONTHLY", "AM", "MENSAL"):
+            fracao = mensal_para_anual(fracao)
+        return (
+            (fracao * 100).quantize(Decimal("0.01")),
+            "A taxa é a de juros do contrato, sem tarifas e impostos: o CET real tende a ser maior.",
+        )
+    return None, None
+
+
+def _fatura_vencida(item_id: UUID, instituicao: str, conta: dict, hoje: date) -> DividaNoBanco | None:
+    """O banco não diz se a fatura foi paga: só vira dívida a que passou do vencimento com saldo aberto."""
+    if conta.get("type") != "CREDIT" or conta.get("currencyCode", "BRL") != "BRL":
+        return None
+    vencimento = (conta.get("creditData") or {}).get("balanceDueDate")
+    saldo = conta.get("balance")
+    if not vencimento or saldo is None or Decimal(str(saldo)) <= 0:
+        return None
+    dia = _data_hora(vencimento).date()
+    if dia >= hoje:
+        return None
+    return DividaNoBanco(
+        id_externo=f"openfinance:{item_id}:cartao:{UUID(conta['id'])}",
+        credor=mascarar(f"{instituicao} · cartão de crédito")[:120],
+        modalidade=Modalidade.ROTATIVO_CARTAO,
+        saldo_centavos=_centavos(saldo),
+        dias_atraso=(hoje - dia).days,
+        nota=f"Fatura vencida em {dia:%d/%m/%Y} com saldo em aberto. Se já foi paga, toque em ignorar.",
+    )
+
+
+def _centavos(valor) -> int:
+    return int((Decimal(str(valor)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def _data_hora(texto: str) -> datetime:

@@ -28,7 +28,7 @@ export type Extrato = Esquemas["ExtratoSaida"];
 export type Divida = Esquemas["DividaSaida"];
 export type Score = Esquemas["Score"];
 export type Plano = Esquemas["Plano"];
-export type MetodoPlano = Esquemas["MetodoPlano"];
+export type MetodoPlano = Esquemas["Metodo"];
 export type Previsao = Esquemas["Previsao"];
 
 export type RespostaChat = Esquemas["RespostaChat"];

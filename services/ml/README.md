@@ -1,4 +1,4 @@
-# pandora-ml: classificador de transações e detector de apostas
+# pandora-ml: classificador, detector de apostas e lançamentos atípicos
 
 Pacote Python usado pela API (`apps/api`) como dependência de caminho.
 
@@ -6,6 +6,7 @@ Pacote Python usado pela API (`apps/api`) como dependência de caminho.
 |---|---|---|
 | Classificador de transações (categoria e essencialidade) | RF02 | `src/pandora_ml/classificador/` |
 | Detector de apostas (MCC 7995 e lista de operadoras SPA/MF) | RF04 | `src/pandora_ml/apostas/` |
+| Lançamentos fora do padrão (Isolation Forest) | RF11 | `src/pandora_ml/anomalias/` |
 | Gerador de dados sintéticos | #51 | [`sintetico/`](sintetico/README.md) |
 
 ## Classificador
@@ -52,6 +53,29 @@ Falta medir em extratos reais anonimizados antes de produção.
 ## Detector de apostas
 
 `apostas/detector.py` marca transações por MCC 7995 e por nome de operadora autorizada na lista da SPA/MF (`apostas/dados/operadoras_spa.csv`). Desde 25/09/2026 a MP 1394/2026 proíbe apostas de quota fixa; a lista serve para reconhecer os nomes no extrato, não para dizer que a operação é legal.
+
+Regras de contexto, para não acusar compra comum:
+
+- marca curta (`BZ`, `ICE`, `AI`) ou que é palavra comum (`SUPER`, `PLAY`, `ENERGIA`) só conta com outro indício (MCC 7995, “BET”, “APOSTA”, “CASSINO”);
+- correspondência aproximada só em nomes de 8 caracteres ou mais;
+- endereço `.bet.br` na descrição conta mesmo sem a operadora na lista;
+- casa lotérica com MCC 7995 não é aposta.
+
+Só as regras, no dataset sintético, contra os rótulos sem ruído (`rotulos_verdadeiros.csv`, 30/11/2026): precisão 1,00 (meta ≥ 0,90) e recall 0,65, **abaixo da meta de 0,95**, porque parte das apostas passa por intermediadores sem nome de operadora. A API soma estas regras à categoria do classificador.
+
+## Lançamentos fora do padrão
+
+`anomalias/` compara cada saída com o histórico da própria pessoa (Isolation Forest, semente fixa) e soma sinais explicáveis de golpe. `anomaly_score ≥ 0,80` marca o lançamento como atípico. Precisa de pelo menos 30 saídas anteriores.
+
+Duas regras evitam alarme falso comum: conta fixa (mesmo destino e valor, com folga de 2%, em dois meses anteriores) não é marcada; e a hora de juros, encargos, IOF e tarifas, lançados pelo próprio banco, não conta como comportamento da pessoa.
+
+Simulação mês a mês no dataset sintético (30/11/2026), positivos = golpes:
+
+| Recorte | Recall (meta ≥ 0,80) | Falsos positivos (meta ≤ 5%) |
+|---|---|---|
+| `antonio_67` e `mariana_28` (massa do escopo/06) | 0,86 | 2,6% |
+
+O percentil de corte (95,5), os sinais e as duas regras foram ajustados olhando o dataset sintético, inclusive essas duas personas: a medição não é independente. Nas outras personas o resultado varia (recall de 0,43 a 1,00; falsos positivos de 1,4% a 17%, pior em quem tem pouco histórico). Desconto indevido que se repete todo mês não é detectado. Os benchmarks públicos citados no escopo (PaySim, ULB) não foram usados.
 
 ## Testes
 

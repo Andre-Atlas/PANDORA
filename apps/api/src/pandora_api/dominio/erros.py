@@ -75,3 +75,39 @@ class OpenFinanceIndisponivel(ErroDominio):
 
 class ConexaoNaoEncontrada(ErroDominio):
     pass
+
+
+class DividaNaoEncontrada(ErroDominio):
+    pass
+
+
+class TravaNaoEncontrada(ErroDominio):
+    pass
+
+
+class TravaJaExiste(ErroDominio):
+    pass
+
+
+class TravaAindaAtiva(ErroDominio):
+    """Só dá para apagar uma trava depois que a espera para desligar terminou."""
+
+
+class MetaNaoEncontrada(ErroDominio):
+    pass
+
+
+class SuitabilityNaoRespondida(ErroDominio):
+    pass
+
+
+class RespostaInvalida(ErroDominio):
+    """Um valor enviado não vale; a mensagem diz o que corrigir e não carrega dado pessoal."""
+
+
+class DadosInsuficientes(ErroDominio):
+    """Falta dado para calcular. A mensagem diz o que a pessoa pode informar."""
+
+
+class TaxasIndisponiveis(ErroDominio):
+    """As séries do Banco Central não puderam ser obtidas e a conta depende delas."""

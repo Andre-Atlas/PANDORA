@@ -1,0 +1,154 @@
+"""Apostas nas transações (RF04): perda líquida, concentração à noite e logo depois de receber.
+
+Desde 25/09/2026 as apostas de quota fixa estão proibidas no Brasil (MP 1.394/2026). O que aparece aqui
+é o que já saiu da conta, para a pessoa enxergar e se proteger.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+
+from pandora_api.dominio.calculo import Entrada
+from pandora_api.dominio.dinheiro import reais
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, OrigemCategoria, Transacao
+
+NOITE_COMECA = 23
+NOITE_TERMINA = 6
+JANELA_POS_RENDA = timedelta(hours=24)
+
+AVISO_PROIBICAO = (
+    "Desde 25/09/2026 as apostas de quota fixa estão proibidas no Brasil (MP nº 1.394/2026). "
+    "Sites que continuam aceitando dinheiro são irregulares: não envie Pix, TED ou boleto."
+)
+
+
+@dataclass(frozen=True)
+class IndicioDeAposta:
+    operadora: str | None
+    """Nome ou marca reconhecida na descrição, quando houver."""
+    motivo: str
+
+
+Detector = Callable[[Transacao], IndicioDeAposta | None]
+
+
+@dataclass(frozen=True)
+class MesDeApostas:
+    mes: str
+    apostado_centavos: int
+    premios_centavos: int
+
+    @property
+    def perda_centavos(self) -> int:
+        return self.apostado_centavos - self.premios_centavos
+
+
+@dataclass(frozen=True)
+class ResumoDeApostas:
+    desde: date
+    ate: date
+    quantidade: int
+    apostado_centavos: int
+    premios_centavos: int
+    renda_centavos: int
+    com_horario: int
+    """Quantas apostas têm hora registrada: extratos em CSV e alguns bancos só informam o dia."""
+    noturnas: int
+    noturnas_centavos: int
+    apos_receber: int
+    apos_receber_centavos: int
+    meses: tuple[MesDeApostas, ...]
+    dias_desde_a_ultima: int | None
+    operadoras: tuple[str, ...]
+    transacoes: tuple[Transacao, ...]
+
+    @property
+    def perda_liquida_centavos(self) -> int:
+        return self.apostado_centavos - self.premios_centavos
+
+    @property
+    def percentual_da_renda(self) -> Decimal | None:
+        if not self.renda_centavos:
+            return None
+        valor = Decimal(self.perda_liquida_centavos * 100) / self.renda_centavos
+        return valor.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+    @property
+    def entradas(self) -> tuple[Entrada, ...]:
+        return (
+            Entrada("Período", f"{self.desde:%d/%m/%Y} a {self.ate:%d/%m/%Y}"),
+            Entrada(f"Enviado para apostas ({self.quantidade} lançamentos)", reais(self.apostado_centavos)),
+            Entrada("Prêmios recebidos", reais(self.premios_centavos)),
+            Entrada("Perda líquida = enviado − prêmios", reais(self.perda_liquida_centavos)),
+            Entrada("Renda no período", reais(self.renda_centavos)),
+        )
+
+
+def e_aposta(transacao: Transacao, detector: Detector) -> IndicioDeAposta | None:
+    """A correção da pessoa vence (RF10). Sem ela, vale a categoria do modelo ou o detector."""
+    corrigida = transacao.origem_categoria == OrigemCategoria.PESSOA
+    marcada = transacao.categoria == Categoria.APOSTAS_BETS
+    if corrigida and not marcada:
+        return None
+    indicio = detector(transacao)
+    if marcada:
+        return indicio or IndicioDeAposta(None, "Categoria de apostas")
+    return indicio
+
+
+def horario_conhecido(momento: datetime) -> bool:
+    local = momento.astimezone(FUSO_DA_PESSOA)
+    return (local.hour, local.minute, local.second) != (0, 0, 0)
+
+
+def a_noite(momento: datetime) -> bool:
+    hora = momento.astimezone(FUSO_DA_PESSOA).hour
+    return horario_conhecido(momento) and (hora >= NOITE_COMECA or hora < NOITE_TERMINA)
+
+
+def resumir(transacoes: Sequence[Transacao], detector: Detector, desde: date, ate: date) -> ResumoDeApostas:
+    def no_periodo(t: Transacao) -> bool:
+        return desde <= t.data_hora.astimezone(FUSO_DA_PESSOA).date() <= ate
+
+    do_periodo = [t for t in transacoes if no_periodo(t)]
+    achadas = [(t, indicio) for t in do_periodo if (indicio := e_aposta(t, detector))]
+    ids = {t.id for t, _ in achadas}
+    apostas = [t for t, _ in achadas]
+    saidas = [t for t in apostas if t.valor_centavos < 0]
+    entradas_de_renda = [
+        t.data_hora for t in do_periodo if t.categoria == Categoria.RENDA and t.valor_centavos > 0 and t.id not in ids
+    ]
+    noturnas = [t for t in saidas if a_noite(t.data_hora)]
+    pos_renda = [
+        t for t in saidas if any(timedelta(0) <= t.data_hora - r <= JANELA_POS_RENDA for r in entradas_de_renda)
+    ]
+
+    por_mes: dict[str, list[int]] = {}
+    for t in apostas:
+        apostado, premios = por_mes.setdefault(t.mes, [0, 0])
+        por_mes[t.mes] = [apostado + max(0, -t.valor_centavos), premios + max(0, t.valor_centavos)]
+
+    ultima = max((t.data_hora.astimezone(FUSO_DA_PESSOA).date() for t in saidas), default=None)
+    return ResumoDeApostas(
+        desde=desde,
+        ate=ate,
+        quantidade=len(saidas),
+        apostado_centavos=-sum(t.valor_centavos for t in saidas),
+        premios_centavos=sum(t.valor_centavos for t in apostas if t.valor_centavos > 0),
+        renda_centavos=sum(
+            t.valor_centavos for t in do_periodo if t.categoria == Categoria.RENDA and t.id not in ids
+            and t.valor_centavos > 0
+        ),
+        com_horario=sum(horario_conhecido(t.data_hora) for t in saidas),
+        noturnas=len(noturnas),
+        noturnas_centavos=-sum(t.valor_centavos for t in noturnas),
+        apos_receber=len(pos_renda),
+        apos_receber_centavos=-sum(t.valor_centavos for t in pos_renda),
+        meses=tuple(MesDeApostas(m, a, p) for m, (a, p) in sorted(por_mes.items())),
+        dias_desde_a_ultima=(ate - ultima).days if ultima else None,
+        operadoras=tuple(sorted({i.operadora for _, i in achadas if i.operadora})),
+        transacoes=tuple(sorted(apostas, key=lambda t: t.data_hora, reverse=True)),
+    )

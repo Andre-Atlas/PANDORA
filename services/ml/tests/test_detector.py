@@ -1,4 +1,6 @@
 
+import pytest
+
 from pandora_ml.apostas.detector import detectar_aposta
 
 
@@ -182,3 +184,47 @@ def test_aposta_com_operadora_nao_encontrada_na_base():
     assert resultado["is_bet"] is True
     assert resultado["autorizacao"]["encontrada"] is False
     assert resultado["autorizacao"]["autorizada"] is None
+
+@pytest.mark.parametrize(
+    "descricao",
+    [
+        "SUPER MERCADO BOM PRECO",
+        "PAGTO CONTA DE ENERGIA",
+        "GOOGLE PLAY ASSINATURA",
+        "PIX ENVIADO VERA LUCIA",
+        "RECARGA FREE FIRE",
+        "SORVETERIA ICE CREAM",
+        "COMPRA BIG ATACADO",
+        "ASSINATURA APP AI",
+    ],
+)
+def test_marca_curta_ou_palavra_comum_sozinha_nao_e_aposta(descricao):
+    assert detectar_aposta(mcc="5411", descricao=descricao)["is_bet"] is False
+
+
+@pytest.mark.parametrize("descricao", ["PIX ENVIADO BRA.BET.BR", "PIX ICE BET", "DEPOSITO CASSINO PLAY"])
+def test_marca_ambigua_com_outro_indicio_e_aposta(descricao):
+    assert detectar_aposta(mcc="0000", descricao=descricao)["is_bet"] is True
+
+
+def test_marca_ambigua_com_mcc_de_aposta_e_identificada():
+    resultado = detectar_aposta(mcc="7995", descricao="PAGAMENTO KTO")
+
+    assert any(e["tipo"] == "operadora" and e["valor"] == "KTO" for e in resultado["evidencias"])
+
+
+def test_nome_curto_so_vale_exato():
+    assert detectar_aposta(mcc="5734", descricao="LOJA GAMES ELETRONICOS")["is_bet"] is False
+    assert detectar_aposta(mcc="5734", descricao="PIX 7GAMES")["is_bet"] is True
+
+
+def test_conta_paga_em_loterica_nao_e_aposta():
+    resultado = detectar_aposta(mcc="7995", descricao="PIX ENVIADO CASA LOTERICA CENTRAL PAGTO CONTA")
+
+    assert resultado["is_bet"] is False
+
+
+def test_endereco_bet_br_na_descricao_e_aposta_mesmo_sem_a_operadora_na_lista():
+    resultado = detectar_aposta(mcc="7801", descricao="PIX ENVIADO OPERADORA QUALQUER.BET.BR", operadoras=[])
+
+    assert resultado["is_bet"] is True
