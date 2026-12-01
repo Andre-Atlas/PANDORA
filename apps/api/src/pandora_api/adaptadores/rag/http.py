@@ -49,6 +49,7 @@ class AssistenteHttp:
                 resumo_falado=d.get("resumo_falado") or "",
                 audio_wav=base64.b64decode(audio, validate=True) if audio else None,
                 verificacao=_verificacao(conferido) if conferido else None,
+                pode_contestar_pix=bool(d.get("pode_contestar_pix")),
             )
         except (ValueError, KeyError, TypeError) as exc:
             raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
@@ -82,16 +83,18 @@ def pedido_para_o_rag(pedido: PedidoDeConversa, k: int) -> dict:
     corpo: dict = {"mensagem": pedido.mensagem, "k": k, "gerar_audio": pedido.gerar_audio}
     if pedido.contexto is not None:
         corpo["contexto"] = contexto_para_o_rag(pedido.contexto)
-    if pedido.anexo is not None:
-        a = pedido.anexo
-        corpo["anexos"] = [
-            {
-                "tipo": a.tipo.value,
-                "nome": a.nome,
-                "mime_type": a.mime_type,
-                "conteudo_base64": base64.b64encode(a.conteudo).decode("ascii"),
-            }
-        ]
+    anexos = [
+        {
+            "tipo": a.tipo.value,
+            "nome": a.nome,
+            "mime_type": a.mime_type,
+            "conteudo_base64": base64.b64encode(a.conteudo).decode("ascii"),
+        }
+        for a in (pedido.anexo, pedido.audio)
+        if a is not None
+    ]
+    if anexos:
+        corpo["anexos"] = anexos
     if pedido.linha_digitavel:
         corpo["linha_digitavel"] = pedido.linha_digitavel
     if pedido.qrcode_pix:
@@ -154,4 +157,5 @@ def _verificacao(v: dict) -> Verificacao:
         instrucao_oculta_bloqueada=bool(v.get("instrucao_oculta_bloqueada")),
         roteiro_med=tuple(v["roteiro_med"]),
         prazo_med_dias=int(v["prazo_med_dias"]),
+        id_fim_a_fim=v.get("id_fim_a_fim") or None,
     )

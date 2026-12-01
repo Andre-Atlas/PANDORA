@@ -10,7 +10,6 @@ from pandora_ingestion.mascara import mascarar
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
-    ClasseSimulada,
     CompraEmEsperaEntrada,
     CompraEmEsperaSaida,
     ComprasEmEsperaSaida,
@@ -33,7 +32,7 @@ from pandora_api.adaptadores.http.esquemas import (
     TravaSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
-from pandora_api.adaptadores.http.rotas.comum import calculo
+from pandora_api.adaptadores.http.rotas.comum import calculo, simulacao
 from pandora_api.dominio.calculo import Entrada
 from pandora_api.dominio.dinheiro import reais
 from pandora_api.dominio.erros import RespostaInvalida
@@ -147,15 +146,7 @@ def obter_reserva(
     responses=respostas(503),
 )
 def simular_reserva(dados: SimulacaoEntrada, usuario: UsuarioDep, c: ConteinerDep) -> SimulacaoSaida:
-    s = c.reserva.simular(dados.aporte_mensal_centavos, dados.meses, dados.valor_inicial_centavos)
-    return SimulacaoSaida(
-        meses=s.meses,
-        aportado_centavos=s.aportado_centavos,
-        classes=[ClasseSimulada.model_validate(x) for x in s.classes],
-        inflacao_anual_percentual=s.inflacao_anual_percentual,
-        avisos=list(s.avisos),
-        calculo=calculo(s.entradas),
-    )
+    return simulacao(c.reserva.simular(dados.aporte_mensal_centavos, dados.meses, dados.valor_inicial_centavos))
 
 
 def _suitability(r: ResultadoSuitability) -> SuitabilitySaida:

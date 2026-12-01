@@ -66,6 +66,8 @@ export type RespostaChat = Esquemas["RespostaChat"];
 export type Citacao = Esquemas["CitacaoSaida"];
 export type Verificacao = Esquemas["VerificacaoSaida"];
 export type Conferencia = Esquemas["ConferenciaSaida"];
+export type PixParaContestar = Esquemas["PixParaContestarSaida"];
+export type DadosParaContestar = Esquemas["ContestacaoDePixSaida"];
 
 export type EtapaTrilha = Esquemas["EtapaTrilha"];
 export type LicaoTrilha = Esquemas["LicaoSaida"];

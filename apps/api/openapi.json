@@ -1974,6 +1974,55 @@
         ]
       }
     },
+    "/protecao/med": {
+      "get": {
+        "tags": [
+          "protecao"
+        ],
+        "summary": "Dados dos Pix recentes para pedir a devolução (MED, RF08)",
+        "description": "Os Pix enviados que ainda estão no prazo, tirados dos extratos, para a pessoa copiar no pedido ao banco. O PANDORA não envia o pedido. Pede consentimento para `diagnostico_financeiro`.",
+        "operationId": "dados_do_med",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestacaoDePixSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/apostas": {
       "get": {
         "tags": [
@@ -3486,7 +3535,7 @@
           "chat"
         ],
         "summary": "Perguntar à Elpis com foto, PDF ou áudio",
-        "description": "Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.",
+        "description": "Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. Com uma foto ou PDF, `audio` pode levar a pergunta falada, no mesmo limite. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.",
         "operationId": "perguntar_com_anexo",
         "requestBody": {
           "content": {
@@ -4126,6 +4175,19 @@
             "type": "boolean",
             "title": "Gerar Audio",
             "default": false
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio",
+            "description": "A pergunta gravada, junto de uma foto ou PDF."
           }
         },
         "type": "object",
@@ -4869,6 +4931,18 @@
             "type": "integer",
             "title": "Prazo Med Dias"
           },
+          "id_fim_a_fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Fim A Fim",
+            "description": "Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
+          },
           "explicacao": {
             "type": "string",
             "title": "Explicacao",
@@ -4981,6 +5055,29 @@
           "data"
         ],
         "title": "ContaQuePesaSaida"
+      },
+      "ContestacaoDePixSaida": {
+        "properties": {
+          "prazo_dias": {
+            "type": "integer",
+            "title": "Prazo Dias",
+            "description": "Prazo para pedir a devolução, contado da data do Pix."
+          },
+          "pix": {
+            "items": {
+              "$ref": "#/components/schemas/PixParaContestarSaida"
+            },
+            "type": "array",
+            "title": "Pix",
+            "description": "Os Pix enviados ainda no prazo, do mais novo ao mais antigo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "prazo_dias",
+          "pix"
+        ],
+        "title": "ContestacaoDePixSaida"
       },
       "CorrecaoCategoria": {
         "properties": {
@@ -6665,6 +6762,57 @@
         ],
         "title": "PixConferidoSaida"
       },
+      "PixParaContestarSaida": {
+        "properties": {
+          "transacao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transacao Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "hora": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hora",
+            "description": "Nula quando o extrato só informa o dia."
+          },
+          "valor_centavos": {
+            "type": "integer",
+            "title": "Valor Centavos"
+          },
+          "destino": {
+            "type": "string",
+            "title": "Destino",
+            "description": "Como aparece no extrato, sem dado pessoal."
+          },
+          "pedir_ate": {
+            "type": "string",
+            "format": "date",
+            "title": "Pedir Ate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transacao_id",
+          "data",
+          "hora",
+          "valor_centavos",
+          "destino",
+          "pedir_ate"
+        ],
+        "title": "PixParaContestarSaida"
+      },
       "Plano": {
         "properties": {
           "metodo": {
@@ -7254,6 +7402,23 @@
               }
             ],
             "description": "Conferência do documento enviado, se houve um."
+          },
+          "pode_contestar_pix": {
+            "type": "boolean",
+            "title": "Pode Contestar Pix",
+            "description": "Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`).",
+            "default": false
+          },
+          "simulacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulacaoNaConversa"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vem quando a mensagem pede uma projeção."
           }
         },
         "type": "object",
@@ -7690,6 +7855,34 @@
           "meses"
         ],
         "title": "SimulacaoEntrada"
+      },
+      "SimulacaoNaConversa": {
+        "properties": {
+          "aporte_mensal_centavos": {
+            "type": "integer",
+            "title": "Aporte Mensal Centavos"
+          },
+          "valor_inicial_centavos": {
+            "type": "integer",
+            "title": "Valor Inicial Centavos"
+          },
+          "cenarios": {
+            "items": {
+              "$ref": "#/components/schemas/SimulacaoSaida"
+            },
+            "type": "array",
+            "title": "Cenarios",
+            "description": "Um por prazo, do mais curto para o mais longo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "aporte_mensal_centavos",
+          "valor_inicial_centavos",
+          "cenarios"
+        ],
+        "title": "SimulacaoNaConversa",
+        "description": "A projeção que a mensagem pediu, para desenhar junto da resposta (RF14)."
       },
       "SimulacaoSaida": {
         "properties": {
@@ -8349,6 +8542,18 @@
           "prazo_med_dias": {
             "type": "integer",
             "title": "Prazo Med Dias"
+          },
+          "id_fim_a_fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Fim A Fim",
+            "description": "Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
           }
         },
         "type": "object",

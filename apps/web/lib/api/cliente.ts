@@ -7,6 +7,7 @@ import type {
   Decisao,
   ConexaoOpenFinance,
   Conferencia,
+  DadosParaContestar,
   Consentimento,
   Divida,
   DividaEntrada,
@@ -162,10 +163,17 @@ export interface PerguntaComArquivo {
   pergunta?: string;
   /** Pede a resposta também em áudio (usado no modo voz). */
   gerarAudio?: boolean;
+  /** A pergunta gravada que acompanha uma foto ou um PDF. */
+  audio?: File;
 }
 
-export const perguntarComArquivo = ({ arquivo, pergunta, gerarAudio }: PerguntaComArquivo, sinal?: AbortSignal) =>
-  pedir<RespostaChat>("/chat/anexos", formulario({ arquivo, pergunta, gerar_audio: gerarAudio }), sinal);
+export const perguntarComArquivo = (
+  { arquivo, pergunta, gerarAudio, audio }: PerguntaComArquivo,
+  sinal?: AbortSignal,
+) => pedir<RespostaChat>("/chat/anexos", formulario({ arquivo, pergunta, gerar_audio: gerarAudio, audio }), sinal);
+
+/** Os Pix recentes dos extratos, para o pedido de devolução ao banco (MED). */
+export const obterDadosDoMed = (sinal?: AbortSignal) => pedir<DadosParaContestar>("/protecao/med", {}, sinal);
 
 export interface DocumentoParaConferir {
   arquivo?: File;

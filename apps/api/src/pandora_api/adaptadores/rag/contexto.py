@@ -8,7 +8,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from pandora_api.dominio.apostas import ResumoDeApostas
-from pandora_api.dominio.conversa import ContextoDaPessoa
+from pandora_api.dominio.conversa import ContextoDaPessoa, SimulacaoPedida
 from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SERIE_CDI, SERIE_SELIC
@@ -49,6 +49,8 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
         corpo["plano"] = _plano(contexto.avalanche, contexto.bola_de_neve, dividas)
     if contexto.apostas is not None:
         corpo["apostas"] = _apostas(contexto.apostas)
+    if contexto.simulacao is not None:
+        corpo["simulacao"] = _simulacao(contexto.simulacao)
     return corpo
 
 
@@ -147,4 +149,31 @@ def _apostas(r: ResumoDeApostas) -> dict:
         "apostas_de_madrugada": r.noturnas,
         "apostas_apos_receber": r.apos_receber,
         "valor_em_horario_de_risco": _reais(r.risco_centavos),
+    }
+
+
+def _simulacao(s: SimulacaoPedida) -> dict:
+    inflacao = s.cenarios[0].inflacao_anual_percentual
+    return {
+        "aporte_mensal": _reais(s.aporte_mensal_centavos),
+        "valor_inicial": _reais(s.valor_inicial_centavos),
+        "inflacao_anual_pct": None if inflacao is None else float(inflacao),
+        "cenarios": [
+            {
+                "meses": cenario.meses,
+                "aportado": _reais(cenario.aportado_centavos),
+                "classes": [
+                    {
+                        "classe": c.classe.value,
+                        "nome": c.nome,
+                        "liquido": _reais(c.liquido_centavos),
+                        "poder_de_compra": None
+                        if c.poder_de_compra_centavos is None
+                        else _reais(c.poder_de_compra_centavos),
+                    }
+                    for c in cenario.classes
+                ],
+            }
+            for cenario in s.cenarios
+        ],
     }

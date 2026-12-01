@@ -509,6 +509,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/protecao/med": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dados dos Pix recentes para pedir a devolução (MED, RF08)
+         * @description Os Pix enviados que ainda estão no prazo, tirados dos extratos, para a pessoa copiar no pedido ao banco. O PANDORA não envia o pedido. Pede consentimento para `diagnostico_financeiro`.
+         */
+        get: operations["dados_do_med"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/apostas": {
         parameters: {
             query?: never;
@@ -821,7 +841,7 @@ export interface paths {
         put?: never;
         /**
          * Perguntar à Elpis com foto, PDF ou áudio
-         * @description Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.
+         * @description Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. Com uma foto ou PDF, `audio` pode levar a pergunta falada, no mesmo limite. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.
          */
         post: operations["perguntar_com_anexo"];
         delete?: never;
@@ -1012,6 +1032,11 @@ export interface components {
              * @default false
              */
             gerar_audio: boolean;
+            /**
+             * Audio
+             * @description A pergunta gravada, junto de uma foto ou PDF.
+             */
+            audio?: string | null;
         };
         /** BoletoConferidoSaida */
         BoletoConferidoSaida: {
@@ -1318,6 +1343,11 @@ export interface components {
             /** Prazo Med Dias */
             prazo_med_dias: number;
             /**
+             * Id Fim A Fim
+             * @description Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação.
+             */
+            id_fim_a_fim?: string | null;
+            /**
              * Explicacao
              * @description O mesmo resultado em texto corrido.
              */
@@ -1367,6 +1397,19 @@ export interface components {
              * Format: date
              */
             data: string;
+        };
+        /** ContestacaoDePixSaida */
+        ContestacaoDePixSaida: {
+            /**
+             * Prazo Dias
+             * @description Prazo para pedir a devolução, contado da data do Pix.
+             */
+            prazo_dias: number;
+            /**
+             * Pix
+             * @description Os Pix enviados ainda no prazo, do mais novo ao mais antigo.
+             */
+            pix: components["schemas"]["PixParaContestarSaida"][];
         };
         /** CorrecaoCategoria */
         CorrecaoCategoria: {
@@ -1974,6 +2017,36 @@ export interface components {
              */
             recebedor?: string | null;
         };
+        /** PixParaContestarSaida */
+        PixParaContestarSaida: {
+            /**
+             * Transacao Id
+             * Format: uuid
+             */
+            transacao_id: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Hora
+             * @description Nula quando o extrato só informa o dia.
+             */
+            hora: string | null;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /**
+             * Destino
+             * @description Como aparece no extrato, sem dado pessoal.
+             */
+            destino: string;
+            /**
+             * Pedir Ate
+             * Format: date
+             */
+            pedir_ate: string;
+        };
         /** Plano */
         Plano: {
             metodo: components["schemas"]["Metodo"];
@@ -2236,6 +2309,14 @@ export interface components {
             audio_wav_base64?: string | null;
             /** @description Conferência do documento enviado, se houve um. */
             verificacao?: components["schemas"]["VerificacaoSaida"] | null;
+            /**
+             * Pode Contestar Pix
+             * @description Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`).
+             * @default false
+             */
+            pode_contestar_pix: boolean;
+            /** @description Vem quando a mensagem pede uma projeção. */
+            simulacao?: components["schemas"]["SimulacaoNaConversa"] | null;
         };
         /** ResultadoDoMetodo */
         ResultadoDoMetodo: {
@@ -2424,6 +2505,21 @@ export interface components {
              * @default 0
              */
             valor_inicial_centavos: number;
+        };
+        /**
+         * SimulacaoNaConversa
+         * @description A projeção que a mensagem pediu, para desenhar junto da resposta (RF14).
+         */
+        SimulacaoNaConversa: {
+            /** Aporte Mensal Centavos */
+            aporte_mensal_centavos: number;
+            /** Valor Inicial Centavos */
+            valor_inicial_centavos: number;
+            /**
+             * Cenarios
+             * @description Um por prazo, do mais curto para o mais longo.
+             */
+            cenarios: components["schemas"]["SimulacaoSaida"][];
         };
         /** SimulacaoSaida */
         SimulacaoSaida: {
@@ -2704,6 +2800,11 @@ export interface components {
             roteiro_med: string[];
             /** Prazo Med Dias */
             prazo_med_dias: number;
+            /**
+             * Id Fim A Fim
+             * @description Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação.
+             */
+            id_fim_a_fim?: string | null;
         };
     };
     responses: never;
@@ -4149,6 +4250,46 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    dados_do_med: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestacaoDePixSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

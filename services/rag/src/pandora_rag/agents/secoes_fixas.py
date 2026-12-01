@@ -233,7 +233,7 @@ def simulacao(s: SimulacaoContexto) -> tuple[Secao, str]:
             if diferenca > 0:
                 texto = (
                     f"Com as taxas de hoje, em {_prazo(maior.meses)} a poupança termina com {_reais(diferenca)} a "
-                    f"menos que {melhor.nome}, mesmo descontado o imposto desta."
+                    f"menos que {melhor.nome}, já descontado o imposto."
                 )
             else:
                 texto = (

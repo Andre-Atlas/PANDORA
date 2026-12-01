@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCrise } from "@/components/crise/CriseProvider";
 import { comoErroApi } from "@/components/useCarregar";
-import { perguntarComArquivo, perguntarElpis } from "@/lib/api/cliente";
+import { ErroApi, perguntarComArquivo, perguntarElpis } from "@/lib/api/cliente";
 import type { RespostaChat } from "@/lib/api/tipos";
 
 /** O que a pessoa mandou: texto, arquivo (com ou sem texto) ou a pergunta falada. */
 export interface Pedido {
   texto?: string;
   arquivo?: File;
+  /** A gravação que acompanha a foto ou o PDF de `arquivo`. */
+  audio?: File;
   /** Pergunta gravada no modo voz: a resposta também vem em áudio. */
   voz?: boolean;
 }
@@ -49,15 +51,17 @@ export function useConversa() {
       try {
         const resposta = pedido.arquivo
           ? await perguntarComArquivo(
-              { arquivo: pedido.arquivo, pergunta: pedido.texto, gerarAudio: pedido.voz },
+              { arquivo: pedido.arquivo, pergunta: pedido.texto, gerarAudio: pedido.voz, audio: pedido.audio },
               sinal,
             )
           : await perguntarElpis(pedido.texto ?? "", sinal);
         trocar({ id: idElpis, autor: "elpis", estado: "ok", resposta, pedido });
         if (resposta.crise) abrirCrise();
       } catch (falha) {
-        if (sinal.aborted) return;
-        const erro = comoErroApi(falha);
+        // Interrompida quando a tela de apoio esconde a conversa: na volta, dá para tentar de novo.
+        const erro = sinal.aborted
+          ? new ErroApi("Essa pergunta foi interrompida.", null)
+          : comoErroApi(falha);
         trocar({ id: idElpis, autor: "elpis", estado: "erro", erro: erro.message, status: erro.status, pedido });
       } finally {
         emCurso.current = false;

@@ -16,7 +16,15 @@ from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.aplicacao.importacao import Importador
 from pandora_api.aplicacao.open_finance import OpenFinance
-from pandora_api.aplicacao.pessoa import Esperas, Metas, Perfis, Reserva, Suitability, Travas
+from pandora_api.aplicacao.pessoa import (
+    ContestacaoDePix,
+    Esperas,
+    Metas,
+    Perfis,
+    Reserva,
+    Suitability,
+    Travas,
+)
 from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.trilha import Trilha
@@ -61,6 +69,7 @@ class Conteiner:
     travas: Travas
     reserva: Reserva
     suitability: Suitability
+    contestacao: ContestacaoDePix
     relogio: Relogio
     aceita_webhook: bool
     """Só há webhook quando existe uma URL pública configurada para o agregador."""
@@ -144,6 +153,7 @@ def montar(
         agregador.esperar,
     )
     metas = Metas(motores.metas, casos_consentimento, relogio)
+    reserva = Reserva(diagnostico, motores.perfis, motores.taxas)
     return Conteiner(
         contas=Contas(usuarios, sessoes, hasher, relogio, duracao_sessao),
         consentimentos=casos_consentimento,
@@ -165,7 +175,7 @@ def montar(
                 usuarios,
             ]
         ),
-        chat=Chat(assistente, ContextoDaConversa(diagnostico, dividas, motores.taxas, casos_consentimento)),
+        chat=Chat(assistente, ContextoDaConversa(diagnostico, dividas, motores.taxas, casos_consentimento), reserva),
         trilha=Trilha(repositorio_trilha, assistente),
         extratos=Extratos(
             financeiro.extratos,
@@ -190,8 +200,9 @@ def montar(
         metas=metas,
         esperas=Esperas(motores.esperas, diagnostico, dividas, metas, casos_consentimento, relogio),
         travas=Travas(motores.travas, relogio),
-        reserva=Reserva(diagnostico, motores.perfis, motores.taxas),
+        reserva=reserva,
         suitability=Suitability(motores.suitability, casos_consentimento, relogio),
+        contestacao=ContestacaoDePix(financeiro.transacoes, casos_consentimento, relogio),
         relogio=relogio,
         aceita_webhook=agregador.aceita_webhook,
     )

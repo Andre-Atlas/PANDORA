@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from pandora_api.dominio.citacao import Citacao, OrigemCitacao
-from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, Verificacao
+from pandora_api.dominio.conversa import Anexo, ContextoDaPessoa, SimulacaoPedida, Verificacao
 
 OrigemResposta = Literal["corpus", "web", "misto"]
 
@@ -29,6 +29,10 @@ class RespostaElpis:
     resumo_falado: str = ""
     audio_wav: bytes | None = field(default=None, repr=False)
     verificacao: Verificacao | None = None
+    pode_contestar_pix: bool = False
+    """Há golpe em Pix relatado ou indicado: vale oferecer os dados para o pedido de devolução."""
+    simulacao: SimulacaoPedida | None = None
+    """Preenchida por quem calcula (a aplicação), nunca pelo assistente."""
 
 
 @dataclass(frozen=True)
@@ -39,6 +43,8 @@ class PedidoDeConversa:
     linha_digitavel: str | None = None
     qrcode_pix: str | None = None
     gerar_audio: bool = False
+    audio: Anexo | None = None
+    """A fala que acompanha um arquivo: foto ou PDF em `anexo`, a pergunta gravada aqui."""
 
 
 class AssistenteElpis(Protocol):

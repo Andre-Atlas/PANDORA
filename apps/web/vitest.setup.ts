@@ -7,7 +7,10 @@ import { simularMatchMedia } from "./test/matchMedia";
 const temDom = typeof window !== "undefined";
 
 beforeEach(() => {
-  if (temDom) simularMatchMedia(false);
+  if (!temDom) return;
+  simularMatchMedia(false);
+  // jsdom não toca mídia: pausar não faz nada.
+  HTMLMediaElement.prototype.pause = () => {};
 });
 
 afterEach(() => {

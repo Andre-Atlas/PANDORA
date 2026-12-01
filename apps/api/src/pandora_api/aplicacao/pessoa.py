@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from datetime import time
+from datetime import time, timedelta
 from threading import Lock
 from uuid import UUID, uuid4
 
@@ -25,6 +25,7 @@ from pandora_api.dominio.erros import (
     TravaNaoEncontrada,
 )
 from pandora_api.dominio.espera import CompraEmEspera, Decisao, SobraDoMes
+from pandora_api.dominio.med import PRAZO_DO_MED_DIAS, PixParaContestar, pix_para_contestar
 from pandora_api.dominio.meta import Meta
 from pandora_api.dominio.perfil import Perfil
 from pandora_api.dominio.reserva import (
@@ -38,6 +39,7 @@ from pandora_api.dominio.reserva import (
     simular_reserva,
 )
 from pandora_api.dominio.suitability import ResultadoSuitability, avaliar
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA
 from pandora_api.dominio.travas import HORAS_DE_RESFRIAMENTO, SituacaoTrava, TipoTrava, Trava
 from pandora_api.portas.motores import TaxasBCB
 from pandora_api.portas.repositorios import (
@@ -45,6 +47,7 @@ from pandora_api.portas.repositorios import (
     RepositorioMetas,
     RepositorioPerfis,
     RepositorioSuitability,
+    RepositorioTransacoes,
     RepositorioTravas,
 )
 from pandora_api.portas.servicos import Relogio
@@ -306,3 +309,21 @@ class Suitability:
         if resultado is None:
             raise SuitabilityNaoRespondida()
         return resultado
+
+
+class ContestacaoDePix:
+    """Os dados dos Pix recentes, para a pessoa copiar no pedido de devolução ao banco (MED)."""
+
+    def __init__(self, transacoes: RepositorioTransacoes, consentimentos, relogio: Relogio) -> None:
+        self._transacoes = transacoes
+        self._consentimentos = consentimentos
+        self._relogio = relogio
+
+    def pix_no_prazo(self, usuario_id: UUID) -> tuple[PixParaContestar, ...]:
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        hoje = self._relogio.agora().astimezone(FUSO_DA_PESSOA).date()
+        inicio = hoje - timedelta(days=PRAZO_DO_MED_DIAS)
+        primeiro = inicio.year * 12 + inicio.month - 1
+        ultimo = hoje.year * 12 + hoje.month - 1
+        meses = [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(primeiro, ultimo + 1)]
+        return pix_para_contestar(self._transacoes.dos_meses(usuario_id, meses), hoje)

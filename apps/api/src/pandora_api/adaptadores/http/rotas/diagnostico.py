@@ -14,6 +14,7 @@ from pandora_api.adaptadores.http.esquemas import (
     ComprometidoSaida,
     CompromissoSaida,
     ContaQuePesaSaida,
+    ContestacaoDePixSaida,
     DiaDaSemanaSaida,
     FuroDeCaixaSaida,
     Horizonte,
@@ -22,6 +23,7 @@ from pandora_api.adaptadores.http.esquemas import (
     LancamentoRecorrente,
     MesDeApostasSaida,
     PisoDeRendaSaida,
+    PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
     ReferenciaDoRepasse,
@@ -32,6 +34,7 @@ from pandora_api.adaptadores.http.esquemas import (
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.adaptadores.http.rotas.comum import calculo, transacao
 from pandora_api.dominio.apostas import AVISO_PROIBICAO
+from pandora_api.dominio.med import PRAZO_DO_MED_DIAS
 
 previsao = APIRouter(tags=["previsao"], responses=respostas(401, 409))
 protecao = APIRouter(tags=["protecao"], responses=respostas(401))
@@ -151,6 +154,22 @@ def obter_piso_de_renda(usuario: UsuarioDep, c: ConteinerDep) -> PisoDeRendaSaid
         disponivel_no_piso_centavos=p.disponivel_no_piso_centavos,
         sobra_dos_meses_bons_centavos=p.sobra_dos_meses_bons_centavos,
         calculo=calculo(p.entradas),
+    )
+
+
+@protecao.get(
+    "/protecao/med",
+    summary="Dados dos Pix recentes para pedir a devolução (MED, RF08)",
+    description=(
+        "Os Pix enviados que ainda estão no prazo, tirados dos extratos, para a pessoa copiar no pedido ao banco. "
+        "O PANDORA não envia o pedido. Pede consentimento para `diagnostico_financeiro`."
+    ),
+    responses=respostas(403),
+)
+def dados_do_med(usuario: UsuarioDep, c: ConteinerDep) -> ContestacaoDePixSaida:
+    pix = c.contestacao.pix_no_prazo(usuario.id)
+    return ContestacaoDePixSaida(
+        prazo_dias=PRAZO_DO_MED_DIAS, pix=[PixParaContestarSaida.model_validate(p) for p in pix]
     )
 
 

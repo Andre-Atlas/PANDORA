@@ -17,12 +17,15 @@ from pandora_api.adaptadores.http.esquemas import (
     PixConferidoSaida,
     PreparoDoChat,
     RespostaChat,
+    SimulacaoNaConversa,
     VerificacaoSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
+from pandora_api.adaptadores.http.rotas.comum import simulacao
 from pandora_api.dominio.conversa import (
     TAMANHO_MAXIMO_DO_ANEXO,
     Anexo,
+    SimulacaoPedida,
     TipoDeAnexo,
     Verificacao,
     identificar_anexo,
@@ -52,6 +55,16 @@ def saida_do_chat(r: RespostaElpis) -> RespostaChat:
         resumo_falado=r.resumo_falado,
         audio_wav_base64=base64.b64encode(r.audio_wav).decode("ascii") if r.audio_wav else None,
         verificacao=VerificacaoSaida(**_campos_da_verificacao(r.verificacao)) if r.verificacao else None,
+        pode_contestar_pix=r.pode_contestar_pix,
+        simulacao=_simulacao_na_conversa(r.simulacao) if r.simulacao else None,
+    )
+
+
+def _simulacao_na_conversa(s: SimulacaoPedida) -> SimulacaoNaConversa:
+    return SimulacaoNaConversa(
+        aporte_mensal_centavos=s.aporte_mensal_centavos,
+        valor_inicial_centavos=s.valor_inicial_centavos,
+        cenarios=[simulacao(c) for c in s.cenarios],
     )
 
 
@@ -66,6 +79,7 @@ def _campos_da_verificacao(v: Verificacao) -> dict:
         "instrucao_oculta_bloqueada": v.instrucao_oculta_bloqueada,
         "roteiro_med": list(v.roteiro_med),
         "prazo_med_dias": v.prazo_med_dias,
+        "id_fim_a_fim": v.id_fim_a_fim,
     }
 
 
@@ -92,8 +106,9 @@ def perguntar(dados: PerguntaChat, usuario: UsuarioDep, c: ConteinerDep) -> Resp
     "/chat/anexos",
     summary="Perguntar à Elpis com foto, PDF ou áudio",
     description=(
-        f"Um arquivo de até {_LIMITE_MB} MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. "
-        "O conteúdo é tratado só como dado e não é guardado."
+        f"Um arquivo de até {_LIMITE_MB} MB: PNG, JPG, WEBP, PDF ou áudio. Com uma foto ou PDF, `audio` pode levar "
+        "a pergunta falada, no mesmo limite. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como "
+        "dado e não é guardado."
     ),
     responses=respostas(413, 422),
 )
@@ -103,8 +118,13 @@ def perguntar_com_anexo(
     arquivo: Annotated[UploadFile, File()],
     pergunta: Annotated[str, Form(max_length=2000)] = "",
     gerar_audio: Annotated[bool, Form()] = False,
+    audio: Annotated[UploadFile | None, File(description="A pergunta gravada, junto de uma foto ou PDF.")] = None,
 ) -> RespostaChat:
-    return saida_do_chat(c.chat.conversar(usuario.id, pergunta, _anexo(arquivo), gerar_audio))
+    anexo = _anexo(arquivo)
+    fala = _anexo(audio) if audio is not None else None
+    if fala is not None and (fala.tipo != TipoDeAnexo.AUDIO or anexo.tipo == TipoDeAnexo.AUDIO):
+        raise RespostaInvalida("Junto de um áudio, envie uma foto, um print ou um PDF.")
+    return saida_do_chat(c.chat.conversar(usuario.id, pergunta, anexo, gerar_audio, audio=fala))
 
 
 @router.post(

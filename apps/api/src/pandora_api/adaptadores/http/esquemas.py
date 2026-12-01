@@ -548,6 +548,20 @@ class SituacaoDoRepasse(Esquema):
     aviso: AvisoDoRepasseSaida | None = Field(description="Nulo quando não há o que avisar agora.")
 
 
+class PixParaContestarSaida(Esquema):
+    transacao_id: UUID
+    data: date
+    hora: time | None = Field(description="Nula quando o extrato só informa o dia.")
+    valor_centavos: int
+    destino: str = Field(description="Como aparece no extrato, sem dado pessoal.")
+    pedir_ate: date
+
+
+class ContestacaoDePixSaida(Esquema):
+    prazo_dias: int = Field(description="Prazo para pedir a devolução, contado da data do Pix.")
+    pix: list[PixParaContestarSaida] = Field(description="Os Pix enviados ainda no prazo, do mais novo ao mais antigo.")
+
+
 class TravaEntrada(Esquema):
     model_config = ConfigDict(extra="forbid")
 
@@ -802,10 +816,21 @@ class VerificacaoSaida(Esquema):
     )
     roteiro_med: list[str] = Field(description="Passo a passo para pedir a devolução de um Pix (MED).")
     prazo_med_dias: int
+    id_fim_a_fim: str | None = Field(
+        None, description="Identificador do Pix lido no comprovante, usado pelo banco para localizar a transação."
+    )
 
 
 class ConferenciaSaida(VerificacaoSaida):
     explicacao: str = Field(description="O mesmo resultado em texto corrido.")
+
+
+class SimulacaoNaConversa(Esquema):
+    """A projeção que a mensagem pediu, para desenhar junto da resposta (RF14)."""
+
+    aporte_mensal_centavos: int
+    valor_inicial_centavos: int
+    cenarios: list[SimulacaoSaida] = Field(description="Um por prazo, do mais curto para o mais longo.")
 
 
 class RespostaChat(Esquema):
@@ -833,6 +858,10 @@ class RespostaChat(Esquema):
     resumo_falado: str = Field("", description="Versão curta da resposta, para ser lida em voz alta.")
     audio_wav_base64: str | None = Field(None, description="A resposta falada (WAV), quando pedida e disponível.")
     verificacao: VerificacaoSaida | None = Field(None, description="Conferência do documento enviado, se houve um.")
+    pode_contestar_pix: bool = Field(
+        False, description="Há golpe em Pix: o front oferece os dados para o pedido de devolução (`/protecao/med`)."
+    )
+    simulacao: SimulacaoNaConversa | None = Field(None, description="Vem quando a mensagem pede uma projeção.")
 
 
 # --- Trilha ----------------------------------------------------------------

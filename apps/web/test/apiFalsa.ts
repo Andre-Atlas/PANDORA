@@ -79,6 +79,7 @@ export const RESPOSTA: RespostaChat = {
   origem_resposta: "corpus",
   bloqueio_cvm: false,
   resumo_falado: "",
+  pode_contestar_pix: false,
 };
 
 export const ETAPAS: EtapaTrilha[] = [
@@ -316,4 +317,44 @@ export const CONFERENCIA: Conferencia = {
   roteiro_med: ["1. Acione o MED no seu banco."],
   prazo_med_dias: 80,
   explicacao: "Os dígitos verificadores não conferem.",
+};
+
+const classe = (id: "titulo_selic" | "poupanca", nome: string, liquido: number) => ({
+  classe: id,
+  nome,
+  garantia: "Garantia",
+  taxa_mensal_percentual: "1.0000",
+  bruto_centavos: liquido,
+  imposto_centavos: 0,
+  liquido_centavos: liquido,
+  poder_de_compra_centavos: null,
+});
+
+export const SIMULACAO_NA_CONVERSA = {
+  aporte_mensal_centavos: 50_000,
+  valor_inicial_centavos: 0,
+  cenarios: [
+    {
+      meses: 12,
+      aportado_centavos: 600_000,
+      classes: [classe("titulo_selic", "Títulos Selic", 634_120), classe("poupanca", "Poupança", 619_355)],
+      inflacao_anual_percentual: "4.50",
+      avisos: [],
+      calculo: { entradas: [] },
+    },
+  ],
+};
+
+export const DADOS_DO_MED = {
+  prazo_dias: 80,
+  pix: [
+    {
+      transacao_id: "t-1",
+      data: "2026-11-08",
+      hora: "14:30:00",
+      valor_centavos: 35_000,
+      destino: "PIX LOJA",
+      pedir_ate: "2027-01-27",
+    },
+  ],
 };

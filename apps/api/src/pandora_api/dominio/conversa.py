@@ -10,7 +10,7 @@ from pandora_api.dominio.divida import DividaAnalisada, Serie
 from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.plano import PlanoCalculado
-from pandora_api.dominio.reserva import degraus
+from pandora_api.dominio.reserva import SimulacaoDeReserva, degraus
 
 TAMANHO_MAXIMO_DO_ANEXO = 5 * 1024 * 1024
 FORMATOS_ACEITOS = "Envie uma foto ou print (PNG, JPG ou WEBP), um PDF ou um áudio."
@@ -62,6 +62,15 @@ def identificar_anexo(nome: str, conteudo: bytes) -> Anexo:
 
 
 @dataclass(frozen=True)
+class SimulacaoPedida:
+    """O que a mensagem pediu para simular, já calculado: um cenário por prazo (RF14)."""
+
+    aporte_mensal_centavos: int
+    valor_inicial_centavos: int
+    cenarios: tuple[SimulacaoDeReserva, ...]
+
+
+@dataclass(frozen=True)
 class ContextoDaPessoa:
     """Os números de quem pergunta, já calculados pelos motores. Quem responde só os repete (RNF03).
 
@@ -75,6 +84,8 @@ class ContextoDaPessoa:
     apostas: ResumoDeApostas | None = None
     taxas: tuple[Serie, ...] = ()
     """Séries do Banco Central: dado público, vai mesmo sem consentimento."""
+    simulacao: SimulacaoPedida | None = None
+    """Feita com os valores da própria mensagem: não usa dado guardado, vai mesmo sem consentimento."""
 
     @property
     def parcelas_centavos(self) -> int:
@@ -129,6 +140,8 @@ class Verificacao:
     instrucao_oculta_bloqueada: bool
     roteiro_med: tuple[str, ...]
     prazo_med_dias: int
+    id_fim_a_fim: str | None = None
+    """Identificador do Pix lido no comprovante; o banco usa para localizar a transação no MED."""
 
     @property
     def veredito(self) -> Veredito:

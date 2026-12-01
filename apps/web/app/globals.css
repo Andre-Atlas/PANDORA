@@ -373,3 +373,55 @@ body {
 .app-audio {
   width: 100%;
 }
+
+/* Dados do Pix para o pedido de devolução. */
+.app-med {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+.app-med p {
+  margin: 0;
+}
+.app-codigo {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+/* Barras da simulação pedida na conversa: uma só cor, mesma escala, base em zero. */
+.app-grafico {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  margin: 0;
+}
+.app-grafico figcaption {
+  font-weight: 700;
+}
+.app-grafico p {
+  margin: 0;
+}
+.app-grafico ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  margin: var(--espaco-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.app-grafico li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--espaco-1) var(--espaco-3);
+}
+.app-grafico-trilho {
+  grid-column: 1 / -1;
+  height: 12px;
+  border-bottom: 1px solid var(--linha);
+}
+.app-grafico-trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--acao) 75%, var(--cartao));
+}

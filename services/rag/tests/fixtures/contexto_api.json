@@ -153,6 +153,37 @@
       "apostas_de_madrugada": 1,
       "apostas_apos_receber": 2,
       "valor_em_horario_de_risco": 120.0
+    },
+    "simulacao": {
+      "aporte_mensal": 500.0,
+      "valor_inicial": 1000.0,
+      "inflacao_anual_pct": null,
+      "cenarios": [
+        {
+          "meses": 12,
+          "aportado": 7000.0,
+          "classes": [
+            {
+              "classe": "titulo_selic",
+              "nome": "Títulos públicos atrelados à Selic",
+              "liquido": 7402.58,
+              "poder_de_compra": null
+            },
+            {
+              "classe": "renda_fixa_cdi",
+              "nome": "Renda fixa a 100% do CDI",
+              "liquido": 7399.7,
+              "poder_de_compra": null
+            },
+            {
+              "classe": "poupanca",
+              "nome": "Poupança",
+              "liquido": 7229.47,
+              "poder_de_compra": null
+            }
+          ]
+        }
+      ]
     }
   }
 }
