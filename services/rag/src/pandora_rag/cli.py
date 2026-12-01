@@ -186,7 +186,9 @@ def ask(
 @app.command()
 def agent(
     pergunta: str = typer.Argument("", help="Consulta ou pergunta financeira do usuário"),
-    persona: str | None = None,
+    persona: Annotated[
+        Optional[str], typer.Option(help="Persona sintética para demonstração (dados de exemplo, não reais)")
+    ] = None,
     llm: str = "qwen25-7b",
     offline: bool = False,
     documento_ocr: str | None = None,
@@ -208,6 +210,7 @@ def agent(
     """Executa uma consulta completa no StateGraph (LangGraph) com suporte multimodal."""
     from pandora_rag.agents.artifact_store import ArtifactStore
     from pandora_rag.agents.graph import GrafoPandora, construir_retriever_padrao
+    from pandora_rag.agents.sinteticos import contexto_persona
     from pandora_rag.generate.gateway import Gateway
 
     retr, origem = construir_retriever_padrao(usar_reranker=False, preferir_embutido=offline)
@@ -218,6 +221,7 @@ def agent(
         res = grafo.executar(
             consulta=pergunta,
             persona_id=persona,
+            contexto=contexto_persona(persona),
             documento_ocr=documento_ocr,
             linha_digitavel=linha_digitavel,
             banco_alegado=banco_alegado,

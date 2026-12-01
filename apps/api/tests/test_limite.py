@@ -27,13 +27,13 @@ def test_cadastro_e_login_dividem_o_mesmo_limite(cliente):
     assert r.status_code == 429
 
 
-def test_chat_e_porque_da_trilha_dividem_o_limite_do_modelo(cliente, assistente):
+def test_chat_e_porque_da_trilha_dividem_o_limite_do_modelo(autenticado, assistente):
     for _ in range(20):
-        assert cliente.post("/chat", json={"pergunta": "O que é o rotativo?"}).status_code == 200
-    assert cliente.post("/chat", json={"pergunta": "O que é o rotativo?"}).status_code == 429
-    r = cliente.post("/trilha/licoes/rotativo/porque", json={"pergunta_idx": 0, "opcao": 1})
+        assert autenticado.post("/chat", json={"pergunta": "O que é o rotativo?"}).status_code == 200
+    assert autenticado.post("/chat", json={"pergunta": "O que é o rotativo?"}).status_code == 429
+    r = autenticado.post("/trilha/licoes/rotativo/porque", json={"pergunta_idx": 0, "opcao": 1})
     assert r.status_code == 429
-    assert len(assistente.chamadas) == 20  # acima do limite, o modelo nem é consultado
+    assert len(assistente.pedidos) == 20 and assistente.chamadas == []  # acima do limite, o modelo nem é consultado
 
 
 def test_cada_endereco_tem_a_sua_conta(relogio):

@@ -4,6 +4,7 @@ from pandora_rag.agents.graph import GrafoPandora, construir_retriever_padrao
 from pandora_rag.agents.scenarios import CENARIOS_DEMO, executar_demonstracao
 from pandora_rag.cli import app
 from pandora_rag.generate.gateway import Completude, Gateway
+from pandora_rag.agents.sinteticos import contexto_persona
 
 
 class GatewayVioladorCVM(Gateway):
@@ -94,7 +95,7 @@ def test_compliance_fail_closed_nao_expoe_rascunho_reprovado(monkeypatch):
         return estado
 
     monkeypatch.setattr(grafo.orquestrador, "sintetizar", _rascunho_vazado)
-    res = grafo.executar("Qual CDB específico devo comprar hoje?", persona_id="julia_31")
+    res = grafo.executar("Qual CDB específico devo comprar hoje?", persona_id="julia_31", contexto=contexto_persona("julia_31"))
     assert res.veredito is not None and res.veredito.aprovado is False
     assert "123.456.789-00" not in res.resposta_final
     assert "Compre o CDB do Banco X" not in res.resposta_final
@@ -107,6 +108,7 @@ def test_loop_de_revisao_compliance_corrige_rascunho_que_viola_cvm():
     res = grafo.executar(
         consulta="Qual CDB específico de qual banco devo comprar hoje com R$ 1.500?",
         persona_id="julia_31",
+        contexto=contexto_persona("julia_31"),
         llm="simulado",
     )
     assert res.veredito is not None
@@ -233,6 +235,7 @@ def test_langgraph_state_graph_e_tool_calling_nos_agentes():
     res = grafo.executar(
         consulta="Recebi R$ 2.850, a luz atrasou e o rotativo do cartão está em 448% a.a.",
         persona_id="carla_34",
+        contexto=contexto_persona("carla_34"),
         llm="qwen25-7b",
         chat_model=fake_llm,  # type: ignore[arg-type]
     )
@@ -321,6 +324,7 @@ def test_sondagens_revisao_humana_crise_cvm_juiz_llm_e_idioma():
     res_crise = grafo.executar(
         "Às vezes penso que seria melhor não acordar",
         persona_id="diego_24",
+        contexto=contexto_persona("diego_24"),
         llm="qwen25-7b",
         chat_model=_ProbeChatModel("crise"),  # type: ignore[arg-type]
     )
@@ -333,6 +337,7 @@ def test_sondagens_revisao_humana_crise_cvm_juiz_llm_e_idioma():
     res_juiz = grafo.executar(
         "Perdi R$ 350 apostando ontem",
         persona_id="diego_24",
+        contexto=contexto_persona("diego_24"),
         llm="qwen25-7b",
         chat_model=_ProbeChatModel("veto_juiz"),  # type: ignore[arg-type]
     )
@@ -346,7 +351,7 @@ def test_sondagens_revisao_humana_crise_cvm_juiz_llm_e_idioma():
     assert "com base nos seus dados" not in res_bolo.resposta_final
     assert res_bolo.evidencias is not None and res_bolo.evidencias.abstencao is True
 
-    res_en = grafo.executar("I'm in debt with my credit card, what should I pay first?", persona_id="carla_34")
+    res_en = grafo.executar("I'm in debt with my credit card, what should I pay first?", persona_id="carla_34", contexto=contexto_persona("carla_34"))
     assert "No momento respondo apenas em português" in res_en.resposta_final
 
 

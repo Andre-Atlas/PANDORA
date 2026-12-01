@@ -106,7 +106,8 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 | Proteção | `GET /apostas`, `GET /atipicos`, `GET/POST /travas`, `POST/DELETE /travas/{id}/desligamento`, `DELETE /travas/{id}` | RF04, RF11 |
 | Perfil | `GET/PATCH /perfil`, `GET/POST /metas`, `PATCH/DELETE /metas/{id}` | Respostas da abertura e metas |
 | Reserva | `GET /reserva`, `POST /reserva/simulacao`, `GET /suitability/perguntas`, `GET/POST /suitability` | RF14 |
-| Chat | `POST /chat` | **Pública, sem Bearer.** Chama o serviço do RAG (`PANDORA_RAG_URL`); sinal de crise responde com mensagem fixa de apoio e `crise=true`, sem chamar o modelo. 503 se o RAG estiver fora |
+| Elpis | `POST /chat`, `POST /chat/anexos` | Pede conta. A pergunta (com foto, PDF ou áudio, se houver) passa pelos agentes do RAG, que recebem os números da pessoa. Em crise, mensagem fixa de apoio e `crise=true`. 503 se o RAG estiver fora (RF05, RF07, RF09) |
+| Verificação | `POST /verificacoes` | Boleto, print, PDF, linha digitável ou código Pix: `pare`, `sem_indicios` ou `nao_lido`, com o roteiro do MED (RF08) |
 | Trilha | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | **Pública, sem Bearer.** Conteúdo pré-gerado e triado (`dados/trilha.v1.json`); o "por quê?" é respondido ao vivo pelo RAG |
 
 Sem dados suficientes para uma conta, a resposta é 409 (`dados-insuficientes`) dizendo o que falta. Nada é presumido nem inventado.
@@ -167,16 +168,26 @@ Usa a [Pluggy](https://docs.pluggy.ai) no ambiente de testes. Preencha `PLUGGY_C
 
 `DELETE /eu/dados` apaga as conexões do Open Finance (primeiro na Pluggy), a conta, as sessões, os consentimentos, os extratos, as transações, as dívidas, o perfil, as metas, as travas e o perfil de investidor. Se a Pluggy não responder, a exclusão devolve 503 sem apagar nada, para a pessoa tentar de novo. Todo repositório com dado pessoal implementa `apagar_do_usuario` e entra na lista de `Privacidade` em `adaptadores/http/conteiner.py`. Quem criar um repositório novo (conversas, por exemplo) precisa colocá-lo nessa lista.
 
-### Elpis e Trilha (públicas por enquanto)
+### Elpis e verificação de documentos (RF05, RF07, RF08, RF09)
 
-`/chat` e `/trilha*` não exigem token: o app ainda não tem login e nada pessoal é guardado (o progresso da trilha fica no navegador). Isso muda o contrato original da #85, que previa sessão. Antes do deploy (#88) é preciso colocar limite de requisições, porque cada pergunta custa de 8 a 14 s de GPU.
+`POST /chat` (JSON) e `POST /chat/anexos` (multipart, um arquivo de até 5 MB) pedem conta. A API detecta crise antes de qualquer outra coisa (e de novo sobre a transcrição do áudio), monta o contexto e chama `POST /agente` no serviço do RAG.
+
+- **Contexto** (`aplicacao/contexto.py`): sai dos mesmos motores das telas, só com consentimento ativo para `diagnostico_financeiro`. Vão orçamento, dívidas com a comparação do BCB, plano nos dois métodos, resumo de apostas dos últimos três meses e as taxas públicas. Transações, e-mail e identificadores da conta não vão. O que faltar ou falhar fica de fora, sem derrubar a conversa. O formato é conferido nos dois lados por `services/rag/tests/fixtures/contexto_api.json`.
+- **Números** são repetidos pelos agentes como chegaram (RNF03). O modelo de texto só recebe a pergunta mascarada e as fontes, e escreve a parte normativa com citação.
+- **Anexos**: o tipo é lido do conteúdo (PNG, JPG, WEBP, PDF, WAV, OGG, WEBM, MP4 ou MP3). Vivem num diretório temporário do RAG durante o pedido. Foto HEIC ainda não é aceita.
+- **Voz**: o áudio é transcrito localmente. A resposta falada (`gerar_audio`) só sai quando a máquina do RAG tem o comando `say` (macOS).
+- **Verificação**: não leva nada sobre a pessoa. `sem_indicios` quer dizer que nada conhecido de golpe apareceu, não que o documento é verdadeiro.
+
+### Trilha (pública)
+
+`/trilha*` não exige token: o conteúdo é o mesmo para todos e o progresso fica no navegador. O "por quê?" usa `POST /responder` e tem o mesmo limite de requisições do chat.
 
 O RAG roda como serviço próprio na máquina (MPS e Ollama não existem no container): `uv run pandora-rag servir` em `services/rag`, porta 8010. A API lê `PANDORA_RAG_URL` (padrão `http://localhost:8010`).
 
 ## Pendências
 
 - **Correções não retreinam o modelo.** A categoria corrigida pela pessoa fica na transação, mas ainda não volta como rótulo de treino.
-- **Telas**: dívidas, plano, previsão, apostas, travas e reserva já estão na API, mas o web ainda mostra a demonstração nelas.
+- **Telas**: dívidas, plano, previsão, apostas, travas, reserva, verificação e os anexos da Elpis já estão na API, mas o web ainda mostra a demonstração neles.
 - **Metas de qualidade**: erro da previsão ainda não medido; recall do detector de apostas por regras abaixo da meta.
 - **Leitura em segundo plano no próprio processo.** Vale para uma instância da API; com várias, precisa de fila.
-- **Chat sem streaming.** O RAG de hoje devolve a resposta inteira. Se o chat passar a usar streaming, o contrato de `POST /chat` muda.
+- **Chat sem streaming nem histórico.** Cada pergunta é independente e a resposta chega inteira. Se o chat passar a usar streaming, o contrato de `POST /chat` muda.

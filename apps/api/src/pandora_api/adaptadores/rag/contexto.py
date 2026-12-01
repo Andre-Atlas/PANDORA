@@ -1,0 +1,150 @@
+"""Traduz os números da pessoa para o formato que os agentes do RAG leem (`ContextoPessoa`).
+
+Aqui só se muda a forma: centavos viram reais, e nenhum valor é recalculado. As transações não vão.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from pandora_api.dominio.apostas import ResumoDeApostas
+from pandora_api.dominio.conversa import ContextoDaPessoa
+from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
+from pandora_api.dominio.plano import PlanoCalculado
+from pandora_api.dominio.reserva import SERIE_CDI, SERIE_SELIC
+
+_SERIES_COMPARADAS = ("22022", "25467")
+_SERIES_DIARIAS = (SERIE_SELIC, SERIE_CDI)
+
+
+def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
+    dividas = [a for a in contexto.dividas if a.divida.saldo_centavos > 0]
+    corpo: dict = {"taxas": {s.codigo: _taxa(s) for s in contexto.taxas}}
+    orcamento = contexto.orcamento
+    if orcamento is not None:
+        parcelas = [a.divida.parcela_mensal_centavos for a in dividas if a.divida.parcela_mensal_centavos]
+        corpo["perfil"] = {
+            "renda_mensal": _reais(orcamento.renda_centavos),
+            "minimo_existencial": _reais(orcamento.minimo_existencial_centavos),
+            "capacidade_poupanca": _reais(contexto.sobra_para_poupar_centavos),
+            "meta_reserva_6_meses": _reais(contexto.meta_de_reserva_centavos),
+            "parcela_referencia": _reais(max(parcelas)) if parcelas else None,
+        }
+        soma = contexto.parcelas_centavos
+        corpo["diagnostico"] = {
+            "persona_id": "usuario",
+            "renda_mensal": _reais(orcamento.renda_centavos),
+            "minimo_existencial": _reais(orcamento.minimo_existencial_centavos),
+            "folga_disponivel": _reais(max(0, orcamento.folga_centavos)),
+            "gasto_dividas_mensal": _reais(soma),
+            "total_dividas": _reais(sum(a.divida.saldo_centavos for a in dividas)),
+            "comprometimento_dividas_pct": (
+                round(soma * 100 / orcamento.renda_centavos, 2) if orcamento.renda_centavos else 0.0
+            ),
+            "dividas_identificadas": [_divida(a) for a in dividas],
+            "comparativos_sgs": _comparativos(dividas),
+            "alertas": [alerta.mensagem for a in dividas for alerta in a.alertas],
+        }
+    if contexto.avalanche is not None and contexto.bola_de_neve is not None:
+        corpo["plano"] = _plano(contexto.avalanche, contexto.bola_de_neve, dividas)
+    if contexto.apostas is not None:
+        corpo["apostas"] = _apostas(contexto.apostas)
+    return corpo
+
+
+def _reais(centavos: int) -> float:
+    return centavos / 100
+
+
+def _taxa(s: Serie) -> dict:
+    formato = "%d/%m/%Y" if s.codigo in _SERIES_DIARIAS else "%m/%Y"
+    return {
+        "codigo": s.codigo,
+        "nome": s.nome[:200],
+        "valor": float(s.valor),
+        "unidade": f"% {s.periodo}",
+        "referencia": f"{s.data:{formato}}",
+    }
+
+
+def _divida(a: DividaAnalisada) -> dict:
+    d = a.divida
+    return {
+        "credor": d.credor,
+        "modalidade": d.modalidade.value,
+        "saldo": _reais(d.saldo_centavos),
+        # A taxa dos cálculos: a informada ou, sem ela, a média do Banco Central. Zero é "sem taxa".
+        "cet_anual_pct": float(a.cet_usado or 0),
+        "parcela_mensal": _reais(d.parcela_mensal_centavos or 0),
+        "dias_atraso": d.dias_atraso,
+        "essencial": d.servico_essencial,
+        "saldo_original": None if d.saldo_original_centavos is None else _reais(d.saldo_original_centavos),
+    }
+
+
+def _comparativos(dividas: list[DividaAnalisada]) -> dict:
+    """Só compara taxa que a pessoa (ou o banco) informou; com várias na mesma série, vale a mais cara."""
+    comparativos: dict[str, dict] = {}
+    maiores: dict[str, Decimal] = {}
+    for a in dividas:
+        cet, serie, media = a.divida.cet_anual, a.serie, a.media_bcb_anual
+        if cet is None or serie is None or media is None or serie.codigo not in _SERIES_COMPARADAS:
+            continue
+        if serie.codigo in maiores and cet <= maiores[serie.codigo]:
+            continue
+        maiores[serie.codigo] = cet
+        comparativos[serie.codigo] = {
+            "serie": serie.nome,
+            "cet_usuario_pct_aa": float(cet),
+            "media_bcb_pct_aa": float(media),
+            "diferenca_pp": float(round(cet - media, 2)),
+            "referencia": f"{serie.data:%m/%Y}",
+        }
+    return comparativos
+
+
+def _plano(avalanche: PlanoCalculado, bola: PlanoCalculado, dividas: list[DividaAnalisada]) -> dict:
+    credor = {a.divida.id: a.divida.credor for a in dividas}
+
+    def estrategia(plano: PlanoCalculado, nome: str, justificativa: str) -> dict:
+        alocacao: dict[str, int] = {}
+        for item in plano.ordem:
+            quem = credor[item.divida_id]
+            alocacao[quem] = alocacao.get(quem, 0) + item.pagamento_primeiro_mes_centavos
+        return {
+            "nome": nome,
+            "ordem_credores": [credor[item.divida_id] for item in plano.ordem],
+            "alocacao_mensal": {quem: _reais(v) for quem, v in alocacao.items()},
+            "juros_12m_estimado": _reais(plano.simulacao.juros_centavos or 0),
+            "justificativa": justificativa,
+        }
+
+    # A economia só existe quando as duas ordens chegam a quitar tudo.
+    juros_a, juros_b = avalanche.simulacao.juros_centavos, bola.simulacao.juros_centavos
+    economia = max(0, juros_b - juros_a) if juros_a is not None and juros_b is not None else 0
+    return {
+        "minimo_existencial_blindado": _reais(avalanche.minimo_existencial_centavos),
+        "folga_para_acordos": _reais(avalanche.folga_mensal_centavos),
+        "deficit_vital": _reais(avalanche.deficit_vital_centavos),
+        "avalanche": estrategia(avalanche, "avalanche", "Serviço essencial atrasado e depois o maior CET."),
+        "bola_de_neve": estrategia(bola, "bola_de_neve", "Serviço essencial atrasado e depois o menor saldo."),
+        "estrategia_recomendada": "avalanche",
+        "economia_estimada_juros": _reais(economia),
+        "horizonte_economia": "até quitar tudo",
+        "alerta_teto_rotativo_lei_14690": any(
+            alerta.tipo == TipoAlerta.TETO_ROTATIVO for a in dividas for alerta in a.alertas
+        ),
+        "requer_repactuacao_lei_14181": avalanche.requer_repactuacao,
+        "alertas": list(avalanche.alertas),
+    }
+
+
+def _apostas(r: ResumoDeApostas) -> dict:
+    return {
+        "total_apostado": _reais(r.apostado_centavos),
+        "premios_recebidos": _reais(r.premios_centavos),
+        "renda_no_periodo": _reais(r.renda_centavos),
+        "apostas_de_madrugada": r.noturnas,
+        "apostas_apos_receber": r.apos_receber,
+        "valor_em_horario_de_risco": _reais(r.risco_centavos),
+    }

@@ -29,7 +29,7 @@ from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt
 from pandora_api.dominio.citacao import Citacao
 from pandora_api.dominio.erros import AssistenteIndisponivel
 from pandora_api.dominio.trilha import Etapa, Licao, Pergunta
-from pandora_api.portas.assistente import RespostaElpis
+from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 
 
 class RelogioParado:
@@ -53,11 +53,18 @@ class AssistenteFalso:
 
     def __init__(self) -> None:
         self.chamadas: list[tuple[str, str | None]] = []
+        self.pedidos: list[PedidoDeConversa] = []
         self.resposta = RespostaElpis("O plano dura até cinco anos [1].", False, "falso", (FONTE,))
         self.indisponivel = False
 
     def responder(self, pergunta: str, contexto: str | None = None) -> RespostaElpis:
         self.chamadas.append((pergunta, contexto))
+        if self.indisponivel:
+            raise AssistenteIndisponivel("fora do ar")
+        return self.resposta
+
+    def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
+        self.pedidos.append(pedido)
         if self.indisponivel:
             raise AssistenteIndisponivel("fora do ar")
         return self.resposta

@@ -1,39 +1,43 @@
-"""Dados de referência das personas e séries oficiais SGS/BCB para os agentes."""
+"""Personas e transações **sintéticas** para avaliação, demonstração em linha de comando e testes.
+
+Nada aqui participa do atendimento: o grafo e os agentes recebem os dados de quem pergunta em um
+`ContextoPessoa`. Este módulo só monta contextos de mentira para exercitar o grafo.
+"""
 from __future__ import annotations
 
+import csv
+import re
+from pathlib import Path
 from typing import Any
 
-SERIES_SGS_BCB: dict[str, dict[str, Any]] = {
-    "22022": {
-        "nome": "Taxa média de juros — PF — Cartão de crédito rotativo",
-        "valor_referencia": 435.9,
-        "unidade": "% a.a.",
-        "referencia": "fev/2026",
-    },
-    "25467": {
-        "nome": "Taxa média mensal de juros — PF — Crédito pessoal consignado INSS",
-        "valor_referencia": 24.5,
-        "unidade": "% a.a.",
-        "referencia": "fev/2026",
-    },
-    "432": {
-        "nome": "Taxa de juros — Meta Selic definida pelo Copom",
-        "valor_referencia": 14.25,
-        "unidade": "% a.a.",
-        "referencia": "fev/2026",
-    },
-    "12": {
-        "nome": "Taxa de juros — CDI",
-        "valor_referencia": 14.15,
-        "unidade": "% a.a.",
-        "referencia": "fev/2026",
-    },
-    "433": {
-        "nome": "IPCA — Variação mensal",
-        "valor_referencia": 0.45,
-        "unidade": "% a.m.",
-        "referencia": "fev/2026",
-    },
+from pandora_rag.agents.models import (
+    ContextoPessoa,
+    PerfilFinanceiro,
+    TaxaReferencia,
+    TransacaoPersona,
+)
+from pandora_rag.config import REPO_ROOT
+
+CSV_PERSONAS_PADRAO = (
+    REPO_ROOT / "docs" / "evidencias" / "datasets" / "amostra_transacoes_sinteticas_personas.csv"
+)
+_RE_PERSONA_ID_SEGURA = re.compile(r"[a-z0-9_]{1,40}")
+
+# Retrato das séries do SGS usado só nos cenários (consultado em 30/11/2026). Em atendimento, as taxas
+# vêm da API, que consulta o BCB.
+TAXAS_DOS_CENARIOS: dict[str, TaxaReferencia] = {
+    t.codigo: t
+    for t in (
+        TaxaReferencia(codigo="22022", nome="Taxa média de juros — PF — Cartão de crédito rotativo",
+                       valor=445.99, unidade="% a.a.", referencia="out/2026"),
+        TaxaReferencia(codigo="25467", nome="Taxa média de juros — PF — Crédito consignado INSS",
+                       valor=1.77, unidade="% a.m.", referencia="out/2026"),
+        TaxaReferencia(codigo="432", nome="Meta Selic definida pelo Copom",
+                       valor=13.75, unidade="% a.a.", referencia="nov/2026"),
+        TaxaReferencia(codigo="12", nome="CDI", valor=0.050788, unidade="% a.d.", referencia="nov/2026"),
+        TaxaReferencia(codigo="433", nome="IPCA — variação mensal",
+                       valor=0.14, unidade="% a.m.", referencia="out/2026"),
+    )
 }
 
 PERFIS_PERSONAS: dict[str, dict[str, Any]] = {
@@ -191,35 +195,49 @@ PERFIS_PERSONAS: dict[str, dict[str, Any]] = {
     },
 }
 
-PERFIL_PADRAO: dict[str, Any] = {
-    "persona_id": "visitante",
-    "nome": "Pessoa Usuária",
-    "idade": None,
-    "arquetipo": "Educação Financeira e Proteção do Orçamento",
-    "renda_mensal": 0.0,
-    "minimo_existencial": 0.0,
-    "tom_comunicacao": "acolhedor_simples",
-    "dividas": [],
-}
 
-BANCOS_POR_NOME: dict[str, str] = {
-    "banco do brasil": "001",
-    "santander": "033",
-    "banrisul": "041",
-    "banco inter": "077",
-    "inter": "077",
-    "caixa": "104",
-    "caixa economica": "104",
-    "bradesco": "237",
-    "nubank": "260",
-    "nu pagamentos": "260",
-    "itau": "341",
-    "c6": "336",
-    "mercado pago": "323",
-}
+def carregar_transacoes_persona(persona_id: str, csv_path: Path | None = None) -> list[TransacaoPersona]:
+    """Lê as transações sintéticas de uma persona no CSV de evidências do repositório."""
+    caminho = csv_path or CSV_PERSONAS_PADRAO
+    if not caminho.exists():
+        raise FileNotFoundError(f"Arquivo de transações não encontrado: {caminho}")
+    transacoes: list[TransacaoPersona] = []
+    with caminho.open("r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            if row["persona_id"] != persona_id:
+                continue
+            transacoes.append(
+                TransacaoPersona(
+                    transaction_id=row["transaction_id"],
+                    persona_id=row["persona_id"],
+                    posted_at=row["posted_at"],
+                    amount=float(row["amount"]),
+                    payment_method=row["payment_method"],
+                    description_masked=row["description_masked"],
+                    mcc=row["mcc"],
+                    category=row["category"],
+                    is_bet=row["is_bet"].strip().lower() == "true",
+                    anomaly_score=float(row["anomaly_score"]),
+                    ground_truth_note=row.get("ground_truth_note", ""),
+                )
+            )
+    return transacoes
 
-ROTEIRO_MED_PIX: list[str] = [
-    "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
-    "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
-    "3. Registre Boletim de Ocorrência (Delegacia Eletrônica) e abra reclamação no Banco Central (Meu BC) ou Consumidor.gov.br caso o banco negue o protocolo.",
-]
+
+def perfil_persona(persona_id: str) -> PerfilFinanceiro:
+    """Perfil da persona; um identificador desconhecido devolve um perfil vazio."""
+    dados: dict[str, Any] = PERFIS_PERSONAS.get(persona_id, {})
+    return PerfilFinanceiro.model_validate(
+        {campo: valor for campo, valor in dados.items() if campo in PerfilFinanceiro.model_fields}
+    )
+
+
+def contexto_persona(persona_id: str | None, csv_path: Path | None = None) -> ContextoPessoa | None:
+    """Monta o contexto de uma persona sintética, ou `None` sem identificador válido."""
+    if not persona_id or not _RE_PERSONA_ID_SEGURA.fullmatch(persona_id):
+        return None
+    try:
+        transacoes = carregar_transacoes_persona(persona_id, csv_path)
+    except FileNotFoundError:
+        transacoes = []
+    return ContextoPessoa(perfil=perfil_persona(persona_id), transacoes=transacoes, taxas=dict(TAXAS_DOS_CENARIOS))

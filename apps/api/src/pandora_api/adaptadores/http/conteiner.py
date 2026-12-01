@@ -11,6 +11,7 @@ from pandora_api.adaptadores.http.limite import Limite, Limites
 from pandora_api.aplicacao.chat import Chat
 from pandora_api.aplicacao.consentimentos import Consentimentos
 from pandora_api.aplicacao.contas import Contas
+from pandora_api.aplicacao.contexto import ContextoDaConversa
 from pandora_api.aplicacao.diagnostico import Diagnostico
 from pandora_api.aplicacao.dividas import Dividas
 from pandora_api.aplicacao.importacao import Importador
@@ -158,7 +159,7 @@ def montar(
                 usuarios,
             ]
         ),
-        chat=Chat(assistente),
+        chat=Chat(assistente, ContextoDaConversa(diagnostico, dividas, motores.taxas, casos_consentimento)),
         trilha=Trilha(repositorio_trilha, assistente),
         extratos=Extratos(
             financeiro.extratos,

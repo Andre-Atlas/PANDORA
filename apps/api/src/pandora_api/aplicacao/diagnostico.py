@@ -66,6 +66,12 @@ class Diagnostico:
         desde = date.fromisoformat(f"{quais[0]}-01")
         return resumir(self._transacoes.dos_meses(usuario_id, quais), self._detector_apostas, desde, hoje)
 
+    def apostas_se_houver_dados(self, usuario_id: UUID, meses: int) -> ResumoDeApostas | None:
+        """`None` sem lançamentos no período: "nenhuma aposta" só vale quando há extrato para olhar."""
+        if not self._transacoes.dos_meses(usuario_id, _meses_ate(self.hoje(), meses)):
+            return None
+        return self.apostas(usuario_id, meses)
+
     def atipicas(self, usuario_id: UUID, dias: int) -> list[tuple[Transacao, Atipica]]:
         """Saídas recentes fora do padrão da própria pessoa, da mais nova para a mais antiga."""
         historico = self._historico(usuario_id)

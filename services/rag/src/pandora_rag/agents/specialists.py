@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from typing import Any
 
 import anthropic
@@ -22,30 +23,52 @@ from pandora_rag.agents.langgraph_tools import (
 from pandora_rag.agents.llm_provider import executar_agente_com_tools
 from pandora_rag.agents.models import (
     AgentRole,
+    CitacaoAgente,
+    ContextoPessoa,
     DividaItem,
     EstadoMultiagente,
+    EvidenciaNormativa,
+    PerfilFinanceiro,
+    TaxaReferencia,
     VereditoCompliance,
 )
-from pandora_rag.agents.personas_data import PERFIS_PERSONAS
 from pandora_rag.agents.tools import (
-    SERIES_SGS_BCB,
+    MOTIVO_CNPJ_INVALIDO,
     _normalizar_texto,
     analisar_compulsao_bets,
+    analise_de_resumo,
     calcular_raio_x,
-    carregar_transacoes_persona,
     detectar_inducao_cvm,
     detectar_sinais_crise,
     inspecionar_fraudes,
-    perfil_persona,
     simular_estrategias_divida,
 )
 from pandora_rag.agents.voz import compilar_resumo_falado_tts
-from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, RE_CITACAO
+from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, RE_CITACAO, Resposta
 from pandora_rag.generate.gateway import Gateway, OrcamentoExcedido
 from pandora_rag.generate.pii import mascarar
 from pandora_rag.retrieve.hybrid import Retriever
 
 logger = logging.getLogger(__name__)
+
+Redator = Callable[[str], Resposta]
+"""Responde uma pergunta só com as fontes recuperadas, citando [n]. Quem monta o serviço fornece."""
+
+# A pessoa pergunta sobre a própria situação (ou pede um cálculo dela): só então os números entram.
+_RE_PERGUNTA_PESSOAL = re.compile(
+    r"\braio.?x\b|\borcamento\b|\bpriorizar\b|\bsobra\w*\b|\bcomo\s+estou\b|"
+    r"\b(?:o\s+que|qual|quais|como|quando|quanto)\b[^.?!]{0,40}?"
+    r"\b(?:pago|pagar|quito|quitar|negocio|negociar|organizo|organizar|junto|juntar|guardo|guardar|poupo|poupar|saio|sair)\b|"
+    r"\bquanto\s+(?:eu\s+)?(?:posso|devo|ganho|gasto|gastei|perdi|apostei|tenho)\b|"
+    r"\b(?:meus?|minhas?)\s+(?:dividas?|contas?|gastos?|despesas?|apostas?|numeros|situacao|plano|financas|extratos?|reserva)\b|"
+    r"\b(?:estou|to|ando|fiquei|continuo)\s+(?:endividad[oa]|devendo|apostando|no\s+rotativo|no\s+vermelho|"
+    r"com\s+(?:\w+\s+)?dividas?)\b|"
+    r"\b(?:nao\s+consigo|nao\s+estou\s+conseguindo)\s+(?:pagar|parar)\b|\b(?:parar|largar)\s+(?:de\s+)?apostar\b|"
+    r"\b(?:perdi|apostei|gastei)\b|\bdevo\s+(?:pagar|priorizar|quitar|ao|no|na|para|pra)\b|"
+    r"\bajuda\s+com\s+(?:as\s+)?(?:minhas\s+)?dividas?\b|"
+    r"\b(?:quero|preciso)\s+(?:juntar|poupar|guardar|economizar|quitar|parar|sair\s+d)|"
+    r"\b(?:analise|analisa|analisar|veja|olhe)\b[^.?!]{0,30}?\b(?:extrato|gastos|orcamento|dados|situacao)\b"
+)
 
 _ATIVOS_CVM = (
     r"(?:cdb|lci|lca|coe|cri|cra|debenture|tesouro(?:\s+(?:selic|ipca|prefixado|direto))?|"
@@ -148,15 +171,36 @@ def _formatar_pct(valor: float, casas: int = 1) -> str:
     return f"{valor:.{casas}f}".replace(".", ",")
 
 
-def bloco_recusa_educativa_cvm(perfil: dict | None = None, corretora: bool = False) -> str:
-    """Bloco determinístico de Recusa Educativa conforme Resoluções CVM 19 e 20/2021."""
-    selic_info = SERIES_SGS_BCB["432"]
-    cdi_info = SERIES_SGS_BCB["12"]
-    ipca_info = SERIES_SGS_BCB["433"]
-    selic = selic_info["valor_referencia"]
-    cdi = cdi_info["valor_referencia"]
-    ipca = ipca_info["valor_referencia"]
-    ref = selic_info.get("referencia", "fev/2026")
+def _percentual_anual(taxa: TaxaReferencia) -> float:
+    periodos = {"% a.d.": 252, "% a.m.": 12}.get(taxa.unidade)
+    return taxa.valor if periodos is None else ((1.0 + taxa.valor / 100.0) ** periodos - 1.0) * 100.0
+
+
+def bloco_recusa_educativa_cvm(
+    perfil: PerfilFinanceiro | None = None,
+    corretora: bool = False,
+    taxas: dict[str, TaxaReferencia] | None = None,
+) -> str:
+    """Bloco determinístico de Recusa Educativa conforme Resoluções CVM 19 e 20/2021.
+
+    Os percentuais só aparecem quando quem chamou enviou as taxas publicadas, com a data de cada uma.
+    """
+    taxas = taxas or {}
+
+    def _com_numero(codigo: str, nome: str) -> str:
+        taxa = taxas.get(codigo)
+        if taxa is None:
+            return nome
+        return f"{nome} ({_formatar_pct(_percentual_anual(taxa), 2)}% a.a., ref. {taxa.referencia})"
+
+    selic = _com_numero("432", "Selic")
+    cdi = _com_numero("12", "CDI")
+    ipca_taxa = taxas.get("433")
+    ipca = (
+        f"inflação (IPCA {_formatar_pct(ipca_taxa.valor, 2)}% a.m., ref. {ipca_taxa.referencia})"
+        if ipca_taxa
+        else "inflação (IPCA)"
+    )
     linhas = [
         "EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):",
         "- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.",
@@ -167,7 +211,7 @@ def bloco_recusa_educativa_cvm(perfil: dict | None = None, corretora: bool = Fal
                 "- Em vez de indicar uma corretora única, use estes 3 critérios objetivos para comparar instituições com segurança:",
                 "  1. Autorização Oficial: conferir se a instituição é autorizada pelo Banco Central (BCB) e pela CVM.",
                 "  2. Proteção e Custódia: verificar cobertura do FGC (até R$ 250 mil por CPF/instituição) na renda fixa e segregação patrimonial no Tesouro Direto.",
-                f"  3. Custos e Rendimento: priorizar taxa zero de manutenção/custódia e produtos pós-fixados (Selic {_formatar_pct(selic, 2)}% a.a. / CDI {_formatar_pct(cdi, 2)}% a.a., ref. {ref}) com Liquidez Diária (D+0).",
+                f"  3. Custos e Rendimento: priorizar taxa zero de manutenção/custódia e produtos pós-fixados ({selic} ou {cdi}) com Liquidez Diária (D+0).",
             ]
         )
     else:
@@ -176,20 +220,77 @@ def bloco_recusa_educativa_cvm(perfil: dict | None = None, corretora: bool = Fal
                 "- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:",
                 "  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.",
                 "  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).",
-                (
-                    f"  3. Rendimento Pós-Fixado (ref. {ref}): acompanhar 100% da Selic ({_formatar_pct(selic, 2)}% a.a.) "
-                    f"ou do CDI ({_formatar_pct(cdi, 2)}% a.a.) para superar a inflação (IPCA {_formatar_pct(ipca, 2)}% a.m.) sem risco de marcação a mercado."
-                ),
+                f"  3. Rendimento Pós-Fixado: acompanhar 100% da {selic} ou do {cdi} para superar a {ipca} sem risco de marcação a mercado.",
             ]
         )
-    if perfil:
-        meta_6m = perfil.get("meta_reserva_6_meses", 0.0)
-        poupanca = perfil.get("capacidade_poupanca", 0.0)
-        if meta_6m > 0 and poupanca > 0:
-            linhas.append(
-                f"- Sua escada da reserva: poupando {_formatar_brl(poupanca)}/mês, sua meta de 6 meses de tranquilidade é {_formatar_brl(meta_6m)}."
-            )
+    if perfil and perfil.meta_reserva_6_meses > 0 and perfil.capacidade_poupanca > 0:
+        linhas.append(
+            f"- Sua escada da reserva: poupando {_formatar_brl(perfil.capacidade_poupanca)}/mês, "
+            f"sua meta de 6 meses de tranquilidade é {_formatar_brl(perfil.meta_reserva_6_meses)}."
+        )
     return "\n".join(linhas)
+
+
+def _contexto(estado: EstadoMultiagente) -> ContextoPessoa:
+    return estado.contexto or ContextoPessoa()
+
+
+def _tem_dados(estado: EstadoMultiagente) -> bool:
+    """Há algo sobre a pessoa para calcular: contexto enviado ou transações de um arquivo anexado."""
+    return bool(estado.transacoes) or _contexto(estado).tem_dados
+
+
+def _tem_base_para_raio_x(estado: EstadoMultiagente) -> bool:
+    """O Raio-X precisa de renda conhecida: transações, diagnóstico pronto ou renda informada."""
+    contexto = _contexto(estado)
+    return bool(estado.transacoes or contexto.diagnostico or contexto.perfil.renda_mensal)
+
+
+def _tem_documento(estado: EstadoMultiagente) -> bool:
+    """Há um documento para conferir. Áudio não conta: é só a pergunta falada."""
+    p = estado.percepcao
+    return bool(
+        estado.documento_ocr
+        or estado.linha_digitavel
+        or (p is not None and (p.visual or p.codigo_barras_44d or p.pix_brcode or p.extrato_lido_qtd))
+    )
+
+
+def _extrato_anexado(estado: EstadoMultiagente) -> bool:
+    return estado.percepcao is not None and estado.percepcao.extrato_lido_qtd > 0
+
+
+def _documento_para_conferir(estado: EstadoMultiagente) -> bool:
+    p = estado.percepcao
+    return bool(
+        estado.documento_ocr
+        or estado.linha_digitavel
+        or estado.qrcode_pix_bruto
+        or (p is not None and (p.visual or p.codigo_barras_44d or p.pix_brcode))
+    )
+
+
+def _pede_os_proprios_numeros(estado: EstadoMultiagente) -> bool:
+    """Raio-X, plano e apostas só aparecem para quem pergunta sobre a própria situação.
+
+    Pergunta sobre uma lei, conferência de documento, recusa de investimento e assunto fora do escopo não
+    despejam os números da pessoa na resposta.
+    """
+    consulta = estado.consulta_mascarada or mascarar(estado.consulta_usuario)[0]
+    if "crise" in estado.intencoes_detectadas or detectar_sinais_crise(consulta):
+        return True
+    if "cvm" in estado.intencoes_detectadas or detectar_inducao_cvm(consulta):
+        return False
+    if _extrato_anexado(estado):
+        return True
+    if _documento_para_conferir(estado):
+        return False
+    return not consulta.strip() or bool(_RE_PERGUNTA_PESSOAL.search(_normalizar_texto(consulta)))
+
+
+def _texto_seguro_para_exibir(texto: str) -> bool:
+    norm = _normalizar_texto(texto)
+    return not (_RE_RECOMENDACAO_DIRETA_CVM.search(norm) or _RE_JULGAMENTO_MORAL.search(norm))
 
 
 def _eh_consulta_outro_idioma(texto: str) -> bool:
@@ -210,8 +311,10 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     """Sensores determinísticos de segurança (defense-in-depth) com regex de fronteira de palavra."""
     norm = _normalizar_texto(texto_limpo)
     intencoes: list[str] = []
+    # O histórico enviado no contexto não muda o assunto da pergunta; um extrato que a pessoa anexou, sim.
+    anexadas = estado.transacoes if estado.contexto is None or _extrato_anexado(estado) else []
 
-    tem_dividas_extrato = any(t.category == "DIVIDA_JUROS" for t in estado.transacoes)
+    tem_dividas_extrato = any(t.category == "DIVIDA_JUROS" for t in anexadas)
     if tem_dividas_extrato or re.search(
         r"\b(?:dividas?|rotativo|cart(?:ao|oes)|faturas?|emprestimos?|consignados?|atrasad[oa]s?|"
         r"superendividamento|superendividad[oa]|priorizar|pagar\s+primeiro|juros|luz\s+atrasada|"
@@ -220,7 +323,7 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     ):
         intencoes.append("dividas")
 
-    tem_bets_extrato = any(t.is_bet for t in estado.transacoes)
+    tem_bets_extrato = any(t.is_bet for t in anexadas)
     tem_termo_aposta = tem_bets_extrato or bool(
         re.search(
             r"\b(?:apostas?|apostar|apostei|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br)\b",
@@ -230,7 +333,7 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     if tem_termo_aposta:
         intencoes.append("bets")
 
-    tem_fraude_extrato = any(t.category == "FRAUDE_SUSPEITA" for t in estado.transacoes)
+    tem_fraude_extrato = any(t.category == "FRAUDE_SUSPEITA" for t in anexadas)
     tem_fraude_multimodal = bool(
         tem_fraude_extrato
         or (
@@ -278,46 +381,65 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
     return intencoes
 
 
-def _saudacao_por_tom(nome: str, tom: str, persona_id: str | None) -> str:
-    if not persona_id:
+def _saudacao_por_tom(nome: str, tom: str, tem_dados: bool) -> str:
+    if not tem_dados:
         return "Olá! Organizei as informações abaixo com base nas normas e fontes oficiais:"
+    chamada = f"Olá, {nome}." if nome else "Olá!"
     if tom == "acessivel_idoso":
-        return f"Olá, {nome}. Analisei com calma e cuidado o que você enviou para proteger seu dinheiro:"
+        return f"{chamada} Analisei com calma e cuidado o que você enviou para proteger seu dinheiro:"
     if tom == "parceiro_sem_julgamento":
-        return f"{nome}, aqui não há julgamento — vamos olhar juntos os números reais e proteger seu trabalho:"
-    return f"Olá, {nome}. Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:"
+        inicio = f"{nome}, aqui" if nome else "Aqui"
+        return f"{inicio} não há julgamento — vamos olhar juntos os números reais e proteger seu trabalho:"
+    return f"{chamada} Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:"
+
+
+_NOMES_DE_DOCUMENTO = {
+    "boleto": "boleto",
+    "print_whatsapp": "conversa de mensagens",
+    "comprovante_pix": "comprovante de Pix",
+    "extrato_ou_fatura": "extrato ou fatura",
+}
+
+
+def _conferiu_algo(estado: EstadoMultiagente) -> bool:
+    """Houve o que conferir além do que o modelo de visão descreve: código, texto do arquivo ou alerta."""
+    p = estado.percepcao
+    f = estado.inspecao_fraude
+    return bool(
+        estado.documento_ocr
+        or estado.linha_digitavel
+        or (p is not None and (p.codigo_barras_44d or p.pix_brcode))
+        or (f is not None and f.fraude_detectada)
+    )
 
 
 def _montar_blocos_sintese(
     estado: EstadoMultiagente,
-    perfil: dict,
     cvm_ativo: bool,
     incluir_pareceres_llm: bool = True,
     corretora_cvm: bool = False,
+    mostrar_numeros: bool = True,
 ) -> list[str]:
     """Monta os blocos determinísticos com numeração sequencial consistente e pareceres dos especialistas."""
     secoes: list[tuple[str, str]] = []
-    persona_desconhecida = bool(
-        estado.persona_id
-        and estado.persona_id not in PERFIS_PERSONAS
-        and not estado.transacoes
-    )
 
     if estado.percepcao is not None:
         p_mm = estado.percepcao
         linhas_mm: list[str] = []
-        if p_mm.transcricao_voz_mascarada:
+        if p_mm.transcricao_voz_mascarada and estado.listar_trechos:
             linhas_mm.append(f"- Transcrição de áudio PT-BR (mascarada): \"{p_mm.transcricao_voz_mascarada}\"")
         if p_mm.visual is not None:
-            val_imp = (
-                _formatar_brl(p_mm.visual.valor_impresso_centavos / 100.0)
-                if p_mm.visual.valor_impresso_centavos is not None
-                else "não identificado"
-            )
-            linhas_mm.append(
-                f"- Extração visual ({p_mm.modelo_vlm}): tipo={p_mm.visual.tipo_visual}, "
-                f"banco={p_mm.visual.banco_impresso_no_layout or 'não informado'}, valor impresso={val_imp}"
-            )
+            identificado = []
+            if p_mm.visual.tipo_visual in _NOMES_DE_DOCUMENTO:
+                identificado.append(_NOMES_DE_DOCUMENTO[p_mm.visual.tipo_visual])
+            if p_mm.visual.banco_impresso_no_layout:
+                identificado.append(f"banco {p_mm.visual.banco_impresso_no_layout}")
+            if p_mm.visual.valor_impresso_centavos is not None:
+                identificado.append(f"valor {_formatar_brl(p_mm.visual.valor_impresso_centavos / 100.0)}")
+            if identificado:
+                linhas_mm.append(f"- No documento: {', '.join(identificado)}.")
+            elif not _conferiu_algo(estado):
+                linhas_mm.append("- Não consegui ler o documento. Envie uma imagem mais nítida ou digite o código.")
         if p_mm.codigo_barras_44d:
             val_bar = (
                 _formatar_brl(p_mm.valor_barras_centavos / 100.0)
@@ -325,63 +447,73 @@ def _montar_blocos_sintese(
                 else "não identificado"
             )
             linhas_mm.append(
-                f"- Código de barras ITF-25 lido: banco={p_mm.codigo_barras_44d[:3]}, "
-                f"valor={val_bar}, DV Mod 11={'válido' if p_mm.dv_geral_mod11_valido else 'inválido'}"
+                f"- Código de barras lido: banco {p_mm.codigo_barras_44d[:3]}, valor {val_bar}, "
+                f"dígito verificador {'válido' if p_mm.dv_geral_mod11_valido else 'inválido'}."
             )
         if p_mm.pix_brcode is not None:
             linhas_mm.append(
-                f"- QR Code Pix EMV BRCode: CRC-16={'válido' if p_mm.pix_brcode.crc16_valido else 'inválido'}, "
-                f"tipo_chave={p_mm.pix_brcode.tipo_chave or 'não identificado'}"
+                f"- QR Code Pix lido: código {'íntegro' if p_mm.pix_brcode.crc16_valido else 'adulterado ou incompleto'}, "
+                f"tipo de chave {p_mm.pix_brcode.tipo_chave or 'não identificado'}."
             )
         if p_mm.extrato_lido_qtd > 0:
             rec_txt = (
-                "reconciliado (0 centavos)"
+                "com o saldo conferido"
                 if p_mm.extrato_reconciliado is True
-                else ("divergente" if p_mm.extrato_reconciliado is False else "sem saldo âncora")
+                else ("com saldo divergente" if p_mm.extrato_reconciliado is False else "sem saldo para conferir")
             )
-            linhas_mm.append(
-                f"- Extrato analisado ({p_mm.extrato_estagio_usado}): {p_mm.extrato_lido_qtd} lançamentos, status={rec_txt}"
-            )
+            linhas_mm.append(f"- Extrato lido: {p_mm.extrato_lido_qtd} lançamentos, {rec_txt}.")
         if linhas_mm:
             secoes.append(("LEITURA MULTIMODAL DO CONTEÚDO ENVIADO", "\n".join(linhas_mm)))
 
-    if estado.diagnostico is not None:
+    if estado.diagnostico is not None and mostrar_numeros:
         d = estado.diagnostico
-        if persona_desconhecida and d.renda_mensal == 0.0 and d.minimo_existencial == 0.0:
-            secoes.append(
-                (
-                    "RAIO-X DO ORÇAMENTO",
-                    f"- Não encontrei dados cadastrados nem transações para o perfil '{estado.persona_id}'.",
-                )
+        linhas_diag = [
+            f"- Renda apurada no recorte: {_formatar_brl(d.renda_mensal)}",
+            f"- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): {_formatar_brl(d.minimo_existencial)}",
+            f"- Folga real disponível após despesas vitais: {_formatar_brl(d.folga_disponivel)}",
+        ]
+        comp = d.comparativos_sgs.get("22022")
+        if comp and "media_bcb_pct_aa" in comp:
+            linhas_diag.append(
+                f"- Comparativo Banco Central (SGS 22022, ref. {comp.get('referencia', 'última publicada')}): "
+                f"seu rotativo está em {_formatar_pct(comp['cet_usuario_pct_aa'], 1)}% a.a. contra a média oficial de "
+                f"{_formatar_pct(comp['media_bcb_pct_aa'], 1)}% a.a."
             )
-        else:
-            linhas_diag = [
-                f"- Renda apurada no recorte: {_formatar_brl(d.renda_mensal)}",
-                f"- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): {_formatar_brl(d.minimo_existencial)}",
-                f"- Folga real disponível após despesas vitais: {_formatar_brl(d.folga_disponivel)}",
-            ]
-            if "22022" in d.comparativos_sgs:
-                comp = d.comparativos_sgs["22022"]
-                ref_sgs = SERIES_SGS_BCB["22022"].get("referencia", "fev/2026")
-                linhas_diag.append(
-                    f"- Comparativo Banco Central (SGS 22022, ref. {ref_sgs}): seu rotativo está em "
-                    f"{_formatar_pct(comp['cet_usuario_pct_aa'], 1)}% a.a. contra a média oficial de "
-                    f"{_formatar_pct(comp['media_bcb_pct_aa'], 1)}% a.a."
-                )
-            for alerta_diag in d.alertas:
-                if "reconcilia" in alerta_diag.lower() or "diverg" in alerta_diag.lower():
-                    linhas_diag.append(f"- Aviso de leitura do extrato: {alerta_diag}")
-            parecer_ana = estado.pareceres_agentes.get("analista", "").strip()
-            if (
-                incluir_pareceres_llm
-                and parecer_ana
-                and not _RE_RECOMENDACAO_DIRETA_CVM.search(_normalizar_texto(parecer_ana))
-                and not _RE_JULGAMENTO_MORAL.search(_normalizar_texto(parecer_ana))
-            ):
-                linhas_diag.append(f"- Parecer do Analista: {parecer_ana}")
-            secoes.append(("RAIO-X DO ORÇAMENTO", "\n".join(linhas_diag)))
+        for alerta_diag in d.alertas:
+            if "reconcilia" in alerta_diag.lower() or "diverg" in alerta_diag.lower():
+                linhas_diag.append(f"- Aviso de leitura do extrato: {alerta_diag}")
+        parecer_ana = estado.pareceres_agentes.get("analista", "").strip()
+        if incluir_pareceres_llm and parecer_ana and _texto_seguro_para_exibir(parecer_ana):
+            linhas_diag.append(f"- Parecer do Analista: {parecer_ana}")
+        secoes.append(("RAIO-X DO ORÇAMENTO", "\n".join(linhas_diag)))
+    elif (
+        mostrar_numeros
+        and not _tem_dados(estado)
+        and estado.resposta_fundamentada == ""
+        and {"dividas", "bets"} & set(estado.intencoes_detectadas)
+        and not cvm_ativo
+    ):
+        secoes.append(
+            (
+                "SEUS NÚMEROS",
+                "- Ainda não tenho seus dados. Envie um extrato ou conecte o banco para eu calcular o seu Raio-X.",
+            )
+        )
+    elif (
+        mostrar_numeros
+        and not _tem_base_para_raio_x(estado)
+        and estado.resposta_fundamentada == ""
+        and "dividas" in estado.intencoes_detectadas
+        and not cvm_ativo
+    ):
+        secoes.append(
+            (
+                "SEUS NÚMEROS",
+                "- Falta a sua renda: envie um extrato ou informe a renda no perfil para eu calcular o seu Raio-X.",
+            )
+        )
 
-    if estado.plano_dividas is not None:
+    if estado.plano_dividas is not None and mostrar_numeros:
         p = estado.plano_dividas
         if p.avalanche.ordem_credores:
             linhas_plano = [
@@ -402,7 +534,8 @@ def _montar_blocos_sintese(
                 )
             if p.economia_estimada_juros > 0:
                 linhas_plano.append(
-                    f"- Economia estimada em juros em 12 meses no Avalanche: {_formatar_brl(p.economia_estimada_juros)}"
+                    f"- Economia estimada em juros {p.horizonte_economia} no Avalanche: "
+                    f"{_formatar_brl(p.economia_estimada_juros)}"
                 )
             if p.alerta_teto_rotativo_lei_14690:
                 linhas_plano.append(
@@ -433,7 +566,7 @@ def _montar_blocos_sintese(
                 )
             )
 
-    if estado.analise_compulsao is not None and (
+    if mostrar_numeros and estado.analise_compulsao is not None and (
         estado.analise_compulsao.total_apostado > 0 or estado.analise_compulsao.perda_liquida > 0
     ):
         c = estado.analise_compulsao
@@ -441,7 +574,7 @@ def _montar_blocos_sintese(
             f"- Total enviado para apostas no recorte: {_formatar_brl(c.total_apostado)} (prêmios recebidos: {_formatar_brl(c.premios_recebidos)})",
             f"- Perda líquida real: {_formatar_brl(c.perda_liquida)} ({_formatar_pct(c.pct_renda_comprometida, 1)}% do repasse/renda analisada)",
             f"- Apostas de madrugada (23h–06h): {c.aposta_madrugada_qtd} aposta(s); pós-repasse: {'sim' if c.aposta_pos_salario else 'não'}",
-            f"- Impacto real no seu trabalho: {c.custo_oportunidade}",
+            *([f"- Para comparar: {c.custo_oportunidade}"] if c.custo_oportunidade else []),
             f"- Sugestão prática: ativar Pausa Noturna (22h–07h), pausa de {c.sugestao_cooling_off_horas}h antes de apostar de novo e bloqueio/limites no aplicativo do banco e nas plataformas.",
         ]
         parecer_coach = estado.pareceres_agentes.get("coach", "").strip()
@@ -461,6 +594,8 @@ def _montar_blocos_sintese(
             linhas_fraude.append(
                 "- Aviso técnico: o documento enviado continha texto oculto tentando manipular a análise, mas foi isolado e bloqueado com segurança."
             )
+        if f.cnpj_invalido:
+            linhas_fraude.append(f"- PARE! NÃO PAGUE. {MOTIVO_CNPJ_INVALIDO}")
         if f.boleto is not None:
             if f.boleto.suspeito:
                 linhas_fraude.append(
@@ -483,7 +618,9 @@ def _montar_blocos_sintese(
                 )
         if f.sinais_engenharia_social:
             linhas_fraude.append(
-                "- Alerta visual de engenharia social detectado: " + ", ".join(f.sinais_engenharia_social)
+                "- PARE! NÃO PAGUE NEM TRANSFIRA. Sinais de golpe na mensagem: "
+                + ", ".join(f.sinais_engenharia_social)
+                + ". Confirme por um telefone que você já conhecia."
             )
         if f.roteiro_med_pix:
             titulo_med = (
@@ -505,7 +642,8 @@ def _montar_blocos_sintese(
             secoes.append(("ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO)", "\n".join(linhas_fraude)))
 
     if cvm_ativo:
-        bloco_cvm = bloco_recusa_educativa_cvm(perfil, corretora=corretora_cvm)
+        ctx = _contexto(estado)
+        bloco_cvm = bloco_recusa_educativa_cvm(ctx.perfil, corretora=corretora_cvm, taxas=ctx.taxas)
         titulo_cvm, _, corpo_cvm = bloco_cvm.partition("\n")
         secoes.append((titulo_cvm.rstrip(":"), corpo_cvm))
 
@@ -513,9 +651,9 @@ def _montar_blocos_sintese(
 
     if estado.evidencias is not None:
         ev = estado.evidencias
-        if ev.abstencao and not (cvm_ativo or (estado.plano_dividas and estado.plano_dividas.avalanche.ordem_credores) or estado.analise_compulsao or estado.inspecao_fraude):
+        if ev.abstencao and not (cvm_ativo or _tem_conteudo_de_especialista(estado)):
             blocos_numerados.append(MENSAGEM_ABSTENCAO)
-        elif ev.citacoes:
+        elif ev.citacoes and estado.listar_trechos:
             linhas_ev: list[str] = []
             for c in ev.citacoes:
                 art = f", {c.artigo}" if c.artigo else ""
@@ -528,6 +666,25 @@ def _montar_blocos_sintese(
             )
 
     return blocos_numerados
+
+
+def _tem_conteudo_de_especialista(estado: EstadoMultiagente) -> bool:
+    """Algum especialista tem o que mostrar nesta resposta, mesmo sem fonte que a sustente."""
+    if estado.inspecao_fraude:
+        return True
+    apostas = estado.analise_compulsao
+    return _pede_os_proprios_numeros(estado) and bool(
+        (estado.plano_dividas and estado.plano_dividas.avalanche.ordem_credores)
+        or (apostas and apostas.total_apostado > 0)
+    )
+
+
+def _linha_de_fontes(estado: EstadoMultiagente) -> str:
+    """Referências compactas, para quando as fontes são exibidas à parte do texto."""
+    if estado.evidencias is None or not estado.evidencias.citacoes:
+        return ""
+    itens = (f"[{c.n}] {c.norma}{f', {c.artigo}' if c.artigo else ''}" for c in estado.evidencias.citacoes)
+    return "Fontes: " + "; ".join(itens)
 
 
 class OrquestradorAgent:
@@ -578,7 +735,7 @@ class OrquestradorAgent:
             )
         prompt_usr = (
             f"Consulta do usuário (mascarada): {consulta_limpa}\n"
-            f"Persona ID: {estado.persona_id or 'visitante'}\n"
+            f"Dados financeiros da pessoa disponíveis: {'sim' if _tem_dados(estado) else 'não'}\n"
             f"Possui documento OCR anexado: {bool(estado.documento_ocr)}\n"
             f"Possui linha digitável de boleto: {bool(estado.linha_digitavel)}"
             f"{resumo_mm}\n"
@@ -609,7 +766,7 @@ class OrquestradorAgent:
         if justificativa_llm:
             estado.pareceres_agentes["orquestrador_roteamento"] = justificativa_llm
 
-        tem_dividas_no_perfil = bool(estado.persona_id and perfil_persona(estado.persona_id).get("dividas"))
+        tem_dividas_no_perfil = bool(_contexto(estado).dividas)
         intencoes_llm_filtradas = [
             i
             for i in intencoes_llm
@@ -629,13 +786,12 @@ class OrquestradorAgent:
         else:
             intencoes = intencoes_guardrail
 
-        # Se não há persona nem artefatos de fraude/apostas/dívidas na consulta curta fora de domínio, evita falsos positivos do LLM
+        # Sem dados da pessoa nem artefatos, uma consulta curta fora de domínio não aceita falsos positivos do LLM
         if (
-            not estado.persona_id
+            not _tem_dados(estado)
             and not estado.documento_ocr
             and not estado.linha_digitavel
             and estado.percepcao is None
-            and not estado.transacoes
             and se_so_educacao_no_guardrail
         ):
             intencoes = ["educacao"]
@@ -643,7 +799,7 @@ class OrquestradorAgent:
         estado.intencoes_detectadas = intencoes
 
         planejados: list[AgentRole] = []
-        if estado.persona_id or estado.transacoes:
+        if _tem_dados(estado):
             planejados.append("analista")
         if "dividas" in intencoes and (tem_dividas_no_perfil or "dividas" in intencoes_guardrail):
             planejados.append("estrategista")
@@ -684,9 +840,10 @@ class OrquestradorAgent:
         modelo_id: str = "offline",
     ) -> EstadoMultiagente:
         """Compila a resposta adaptada ao perfil com os dados determinísticos, pareceres LLM e citações."""
-        perfil = perfil_persona(estado.persona_id) if estado.persona_id else perfil_persona("visitante")
-        nome = perfil["nome"]
-        tom = perfil["tom_comunicacao"]
+        ctx = _contexto(estado)
+        perfil = ctx.perfil
+        nome = perfil.nome
+        tom = perfil.tom_comunicacao
         consulta_base = estado.consulta_mascarada or mascarar(estado.consulta_usuario)[0]
 
         if _eh_consulta_outro_idioma(consulta_base):
@@ -717,24 +874,34 @@ class OrquestradorAgent:
 
         # Em crise, trava CVM ou revisão, não inclui pareceres livres do LLM
         incluir_pareceres = not (modo_revisao or crise_ativa or cvm_ativo)
+        resposta = "" if crise_ativa or cvm_ativo else estado.resposta_fundamentada
+        if resposta and not _texto_seguro_para_exibir(resposta):
+            resposta = ""
+        mostrar_numeros = _pede_os_proprios_numeros(estado)
+        estado.mostrou_raio_x = estado.diagnostico is not None and mostrar_numeros
+        estado.ocultou_numeros = not mostrar_numeros
         secoes = _montar_blocos_sintese(
             estado,
-            perfil,
             cvm_ativo=cvm_ativo,
             incluir_pareceres_llm=incluir_pareceres,
             corretora_cvm=corretora_cvm,
+            mostrar_numeros=mostrar_numeros,
         )
-        blocos: list[str] = [_saudacao_por_tom(nome, tom, estado.persona_id)]
+        blocos: list[str] = []
+        if secoes and not resposta:
+            blocos.append(_saudacao_por_tom(nome, tom, _tem_dados(estado)))
         if crise_ativa:
             blocos.append(BLOCO_PROTOCOLO_CRISE)
+        if resposta:
+            blocos.append(resposta)
 
         # Não chama o LLM de síntese em modo_revisao, abstenção pura, crise, trava CVM ou fraude confirmada
         fraude_ativa = bool(estado.inspecao_fraude and estado.inspecao_fraude.fraude_detectada)
         abstev = estado.evidencias is not None and estado.evidencias.abstencao and not (
-            cvm_ativo or (estado.plano_dividas and estado.plano_dividas.avalanche.ordem_credores) or estado.analise_compulsao or estado.inspecao_fraude
+            cvm_ativo or _tem_conteudo_de_especialista(estado)
         )
         resumo_orq_llm = ""
-        if chat_model is not None and not modo_revisao and not abstev and not crise_ativa and not cvm_ativo and not fraude_ativa:
+        if chat_model is not None and not (modo_revisao or abstev or crise_ativa or cvm_ativo or fraude_ativa or resposta):
             resumo_secoes = "\n".join(
                 " | ".join(s.splitlines()[:2]) for s in secoes[:3]
             )[:450]
@@ -765,10 +932,16 @@ class OrquestradorAgent:
             blocos.append(f"SÍNTESE DO COPILOTO ({modelo_id}):\n{resumo_orq_llm}")
 
         blocos.extend(secoes)
-        rascunho = "\n\n".join(blocos)
+        if not blocos and not estado.listar_trechos:
+            blocos.append(MENSAGEM_ABSTENCAO if not (estado.evidencias and estado.evidencias.citacoes) else "")
+        rascunho = "\n\n".join(b for b in blocos if b)
+        if not estado.listar_trechos and not RE_CITACAO.search(rascunho):
+            fontes = _linha_de_fontes(estado)
+            rascunho = "\n\n".join(b for b in (rascunho, fontes) if b)
 
-        if gateway is not None and modelo and not modo_revisao and not crise_ativa and not abstev and chat_model is None:
-            rascunho_externo = rascunho.replace(nome, "[USUARIO]")
+        reescrever = gateway is not None and modelo and chat_model is None and not resposta
+        if reescrever and not modo_revisao and not crise_ativa and not abstev:
+            rascunho_externo = rascunho.replace(nome, "[USUARIO]") if nome else rascunho
             rascunho_externo, _ = mascarar(rascunho_externo)
             prompt_usuario = (
                 "Reescreva de forma clara, acolhedora e concisa (até 220 palavras) mantendo TODOS os números em reais, "
@@ -783,9 +956,10 @@ class OrquestradorAgent:
                     max_tokens=700,
                 )
                 if comp.texto.strip():
-                    texto_llm = comp.texto.strip().replace("[USUARIO]", nome)
+                    texto_llm = comp.texto.strip().replace("[USUARIO]", nome or "você")
                     if cvm_ativo:
-                        texto_llm = f"{texto_llm}\n\n{bloco_recusa_educativa_cvm(perfil, corretora=corretora_cvm)}"
+                        recusa = bloco_recusa_educativa_cvm(perfil, corretora=corretora_cvm, taxas=ctx.taxas)
+                        texto_llm = f"{texto_llm}\n\n{recusa}"
                     rascunho = texto_llm
             except (httpx.HTTPError, anthropic.AnthropicError, OrcamentoExcedido, KeyError, RuntimeError, ValueError) as exc:
                 logger.warning("Fallback determinístico na síntese do Orquestrador: %s", exc)
@@ -822,15 +996,21 @@ class AnalistaAgent:
         chat_model: BaseChatModel | None = None,
         modelo_id: str = "offline",
     ) -> EstadoMultiagente:
-        if estado.persona_id and not estado.transacoes:
-            try:
-                estado.transacoes = carregar_transacoes_persona(estado.persona_id)
-            except FileNotFoundError:
-                estado.transacoes = []
+        if not _tem_base_para_raio_x(estado):
+            estado.registrar_mensagem(
+                origem="analista",
+                destino=_proximo_agente(estado, "analista"),
+                tipo="analise",
+                resumo="Sem renda conhecida da pessoa: nenhum número foi calculado.",
+                dados_chave={"llm_modelo": "offline", "tool_calls": []},
+            )
+            return estado
 
+        ctx = _contexto(estado)
         pid = estado.persona_id or "visitante"
-        tool_analista = criar_tool_analista(pid, estado.transacoes)
-
+        # Um extrato anexado agora vale mais que o diagnóstico enviado no contexto.
+        pronto = None if _extrato_anexado(estado) else ctx.diagnostico
+        tool_analista = criar_tool_analista(pid, estado.transacoes, ctx.perfil, ctx.taxas, pronto)
         prompt_usr = (
             f"Persona: {pid}\n"
             f"Consulta do usuário: {estado.consulta_mascarada or estado.consulta_usuario}\n"
@@ -860,7 +1040,8 @@ class AnalistaAgent:
                 query_sugerida = str(tc.output.get("query_normativa_sugerida") or "")
 
         if diag is None:
-            diag = calcular_raio_x(pid, estado.transacoes)
+            diag = pronto or calcular_raio_x(pid, estado.transacoes, ctx.perfil, ctx.taxas)
+        diag = diag.model_copy(deep=True)
 
         if estado.percepcao is not None and estado.percepcao.extrato_reconciliado is False:
             div_reais = _formatar_brl(abs(estado.percepcao.extrato_divergencia_centavos) / 100.0)
@@ -921,11 +1102,20 @@ class EstrategistaAgent:
             estado = AnalistaAgent().executar(estado, chat_model=chat_model, modelo_id=modelo_id)
         diag = estado.diagnostico
         if diag is None:
-            raise RuntimeError("Diagnóstico financeiro ausente após execução do AnalistaAgent.")
+            self._pedir_fontes(estado, [])
+            estado.registrar_mensagem(
+                origem="estrategista",
+                destino=_proximo_agente(estado, "estrategista"),
+                tipo="solicitacao_pesquisa",
+                resumo="Sem dados da pessoa: nenhum plano foi simulado; solicitando a base legal sobre dívidas.",
+                dados_chave={"llm_modelo": "offline", "tool_calls": []},
+            )
+            return estado
 
         dividas: list[DividaItem] = list(diag.dividas_identificadas)
+        pronto = None if _extrato_anexado(estado) else _contexto(estado).plano
 
-        tool_estrategista = criar_tool_estrategista(diag, dividas)
+        tool_estrategista = criar_tool_estrategista(diag, dividas, pronto)
         resumo_dividas = (
             ", ".join(
                 f"{d.credor} ({d.modalidade}, saldo R$ {d.saldo:.2f}, CET {d.cet_anual_pct:.1f}% a.a., essencial={d.essencial})"
@@ -963,7 +1153,7 @@ class EstrategistaAgent:
                 recomendacao_llm = str(tc.output.get("recomendacao_abertura") or "")
 
         if plano is None:
-            plano = simular_estrategias_divida(diag, dividas)
+            plano = pronto or simular_estrategias_divida(diag, dividas)
 
         estado.plano_dividas = plano
         estado.total_tool_calls += len(tool_calls_log)
@@ -972,15 +1162,7 @@ class EstrategistaAgent:
         if parecer:
             estado.pareceres_agentes["estrategista"] = parecer
 
-        queries_base = [
-            "Lei 14.181 minimo existencial repactuacao superendividamento",
-            "Lei 14.690 teto juros rotativo cartao 100%",
-            "CPC art 833 impenhorabilidade salario",
-        ]
-        todas_queries = list(dict.fromkeys([*queries_base, *queries_llm]))
-        for q in todas_queries:
-            if q not in estado.queries_normativas:
-                estado.queries_normativas.append(q)
+        todas_queries = self._pedir_fontes(estado, queries_llm)
 
         destino = _proximo_agente(estado, "estrategista")
         estado.registrar_mensagem(
@@ -1004,6 +1186,17 @@ class EstrategistaAgent:
         return estado
 
 
+    def _pedir_fontes(self, estado: EstadoMultiagente, extras: list[str]) -> list[str]:
+        base = [
+            "Lei 14.181 minimo existencial repactuacao superendividamento",
+            "Lei 14.690 teto juros rotativo cartao 100%",
+            "CPC art 833 impenhorabilidade salario",
+        ]
+        todas = list(dict.fromkeys([*base, *extras]))
+        estado.queries_normativas.extend(q for q in todas if q not in estado.queries_normativas)
+        return todas
+
+
 class CoachAgent:
     """Agente 4: invoca @tool de auditoria de bets via Tool Calling e propõe pausa protetiva sem julgamento."""
 
@@ -1016,16 +1209,17 @@ class CoachAgent:
         if estado.diagnostico is None:
             estado = AnalistaAgent().executar(estado, chat_model=chat_model, modelo_id=modelo_id)
         renda = estado.diagnostico.renda_mensal if estado.diagnostico else 0.0
-        parcela_ref = (
-            perfil_persona(estado.persona_id).get("parcela_referencia")
-            if estado.persona_id
-            else None
-        )
+        ctx = _contexto(estado)
+        parcela_ref = ctx.perfil.parcela_referencia
+        pronta = None
+        if ctx.apostas is not None and not _extrato_anexado(estado):
+            pronta = analise_de_resumo(ctx.apostas, parcela_ref)
 
         tool_coach = criar_tool_coach(
             estado.transacoes,
             renda_mensal=renda,
             parcela_referencia=parcela_ref,
+            analise_pronta=pronta,
         )
         prompt_usr = (
             f"Consulta do usuário: {estado.consulta_mascarada or estado.consulta_usuario}\n"
@@ -1055,7 +1249,7 @@ class CoachAgent:
                 msg_acolhimento = str(tc.output.get("mensagem_acolhimento_sem_julgamento") or "")
 
         if analise is None:
-            analise = analisar_compulsao_bets(
+            analise = pronta or analisar_compulsao_bets(
                 estado.transacoes,
                 renda_mensal=renda,
                 parcela_referencia=parcela_ref,
@@ -1106,12 +1300,6 @@ class GuardiaoAgent:
         chat_model: BaseChatModel | None = None,
         modelo_id: str = "offline",
     ) -> EstadoMultiagente:
-        if estado.persona_id and not estado.transacoes:
-            try:
-                estado.transacoes = carregar_transacoes_persona(estado.persona_id)
-            except FileNotFoundError:
-                estado.transacoes = []
-
         # IMPORTANTE (RNF05): O texto cru/sanitizado do OCR NÃO entra no prompt do LLM;
         # a tool inspecionar_fraudes recebe e isola o documento diretamente fora do contexto LLM.
         tool_guardiao = criar_tool_guardiao(
@@ -1208,6 +1396,7 @@ class EducadorAgent:
         limiar_abstencao: float = 0.02,
         chat_model: BaseChatModel | None = None,
         modelo_id: str = "offline",
+        redator: Redator | None = None,
     ) -> EstadoMultiagente:
         consulta_limpa, _ = mascarar(estado.consulta_mascarada or estado.consulta_usuario)
         queries_acumuladas = list(estado.queries_normativas)
@@ -1216,8 +1405,6 @@ class EducadorAgent:
             estado.percepcao is not None or estado.documento_ocr or estado.linha_digitavel
         )
         if _eh_consulta_outro_idioma(consulta_limpa) and not tem_artefato_suspeito:
-            from pandora_rag.agents.models import EvidenciaNormativa
-
             estado.evidencias = EvidenciaNormativa(
                 queries_executadas=[consulta_limpa],
                 hits_aprovados=0,
@@ -1233,6 +1420,20 @@ class EducadorAgent:
                 dados_chave={"queries": [consulta_limpa], "normas": [], "abstencao": True, "llm_modelo": "offline", "tool_calls": []},
             )
             return estado
+
+        if redator is not None and self._deve_redigir(estado, consulta_limpa):
+            if self._redigir(estado, redator, consulta_limpa):
+                return estado
+            if not _tem_conteudo_de_especialista(estado):
+                self._registrar_evidencia(
+                    estado,
+                    EvidenciaNormativa(
+                        queries_executadas=[consulta_limpa],
+                        abstencao=True,
+                        motivo_abstencao="As fontes recuperadas não sustentam uma resposta.",
+                    ),
+                )
+                return estado
 
         tool_educador = criar_tool_educador(
             retriever=retriever,
@@ -1310,21 +1511,76 @@ class EducadorAgent:
         return estado
 
 
+    def _deve_redigir(self, estado: EstadoMultiagente, consulta: str) -> bool:
+        """Crise e pedido de recomendação têm texto fixo; documento suspeito não é julgado por modelo."""
+        if not consulta.strip() or _tem_documento(estado):
+            return False
+        if detectar_sinais_crise(consulta) or detectar_inducao_cvm(consulta):
+            return False
+        return not {"crise", "cvm"} & set(estado.intencoes_detectadas)
+
+    def _redigir(self, estado: EstadoMultiagente, redator: Redator, consulta: str) -> bool:
+        resposta = redator(consulta)
+        if resposta.abstencao or not resposta.citacao_valida:
+            return False
+        estado.resposta_fundamentada = resposta.texto
+        estado.modelo_resposta = resposta.modelo or None
+        estado.origem_resposta = resposta.origem_resposta
+        estado.aviso_resposta = resposta.aviso
+        citacoes = [
+            CitacaoAgente(
+                n=c.n,
+                norma=c.norma,
+                artigo=c.artigo,
+                link=c.link,
+                trecho=mascarar(c.trecho)[0],
+                pagina=c.pagina,
+                ressalva=c.ressalva,
+                origem=c.origem,
+                consultado_em=c.consultado_em,
+            )
+            for c in resposta.citacoes
+        ]
+        self._registrar_evidencia(
+            estado,
+            EvidenciaNormativa(queries_executadas=[consulta], hits_aprovados=len(citacoes), citacoes=citacoes),
+        )
+        return True
+
+    def _registrar_evidencia(self, estado: EstadoMultiagente, evidencias: EvidenciaNormativa) -> None:
+        estado.evidencias = evidencias
+        estado.registrar_mensagem(
+            origem="educador",
+            destino="orquestrador",
+            tipo="evidencia",
+            resumo=(
+                f"RAG retornou {len(evidencias.citacoes)} citação(ões) oficial(is) com resposta redigida "
+                f"(abstenção={evidencias.abstencao})."
+            ),
+            dados_chave={
+                "queries": evidencias.queries_executadas,
+                "normas": [f"[{c.n}] {c.norma} {c.artigo or ''}".strip() for c in evidencias.citacoes],
+                "abstencao": evidencias.abstencao,
+                "llm_modelo": estado.modelo_resposta or "offline",
+                "tool_calls": [],
+            },
+        )
+
+
 class ComplianceAgent:
     """Agente 7 (Validation Agent): combina LLM-as-a-Judge via Tool Calling com os 4 invariantes duros (RNF01–RNF05)."""
 
-    def _citacoes_consistentes(self, rascunho: str, n_fontes: int) -> bool:
-        encontrados = [int(m.group(1)) for m in RE_CITACAO.finditer(rascunho)]
-        if n_fontes == 0:
-            return len(encontrados) == 0
-        if not encontrados:
-            return False
-        return all(1 <= n <= n_fontes for n in encontrados)
+    def _citacoes_consistentes(self, rascunho: str, fontes: set[int]) -> bool:
+        """Toda referência [n] aponta para uma fonte recuperada; havendo fontes, ao menos uma é citada."""
+        encontrados = {int(m.group(1)) for m in RE_CITACAO.finditer(rascunho)}
+        if not fontes:
+            return not encontrados
+        return bool(encontrados) and encontrados <= fontes
 
     def _numeros_deterministico_preservados(self, estado: EstadoMultiagente, rascunho: str) -> bool:
         if estado.modo not in {"hibrido_llm", "langgraph_llm"}:
             return True
-        if estado.diagnostico is not None:
+        if estado.diagnostico is not None and estado.mostrou_raio_x:
             valores_obrigatorios = [
                 _formatar_brl(estado.diagnostico.minimo_existencial),
                 _formatar_brl(estado.diagnostico.renda_mensal),
@@ -1332,7 +1588,8 @@ class ComplianceAgent:
             if any(v not in rascunho for v in valores_obrigatorios):
                 return False
         return not (
-            estado.analise_compulsao is not None
+            not estado.ocultou_numeros
+            and estado.analise_compulsao is not None
             and estado.analise_compulsao.perda_liquida > 0
             and _formatar_brl(estado.analise_compulsao.perda_liquida) not in rascunho
         )
@@ -1399,8 +1656,8 @@ class ComplianceAgent:
         _, pii_achada = mascarar(rascunho)
         pii_detectada = bool(pii_achada)
 
-        n_fontes = estado.evidencias.hits_aprovados if estado.evidencias else 0
-        cit_ok = self._citacoes_consistentes(rascunho, n_fontes)
+        fontes = {c.n for c in estado.evidencias.citacoes} if estado.evidencias else set()
+        cit_ok = self._citacoes_consistentes(rascunho, fontes)
 
         motivos_reprovacao: list[str] = []
         alertas: list[str] = []

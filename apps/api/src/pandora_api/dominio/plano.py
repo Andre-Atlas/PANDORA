@@ -65,22 +65,30 @@ def ordenar(dividas: Sequence[DividaAnalisada], metodo: Metodo) -> list[DividaAn
 
     def chave(a: DividaAnalisada):
         urgente = not (a.divida.servico_essencial and a.divida.dias_atraso > 0)
-        juros, saldo = -a.taxa_mensal, a.divida.saldo_centavos
+        juros, saldo = -_taxa_que_ainda_corre(a), a.divida.saldo_centavos
         regra = (juros, saldo) if metodo == Metodo.AVALANCHE else (saldo, juros)
         return (urgente, *regra, a.divida.credor, str(a.divida.id))
 
     return sorted(dividas, key=chave)
 
 
+def margem_de_juros(a: DividaAnalisada) -> int | None:
+    """Lei 14.690/2023: quanto de juros o rotativo ainda pode somar. `None` fora do rotativo."""
+    if a.divida.modalidade != Modalidade.ROTATIVO_CARTAO:
+        return None
+    original = a.divida.saldo_original_centavos or a.divida.saldo_centavos
+    return max(0, 2 * original - a.divida.saldo_centavos)
+
+
+def _taxa_que_ainda_corre(a: DividaAnalisada) -> Decimal:
+    """No teto, a dívida não cresce mais: adiantar outra economiza mais."""
+    return Decimal(0) if margem_de_juros(a) == 0 else a.taxa_mensal
+
+
 def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
     saldos = {a.divida.id: a.divida.saldo_centavos for a in ordem}
     # Lei 14.690/2023: no rotativo, os juros somados não passam do valor original.
-    margem_de_juros = {
-        a.divida.id: max(0, 2 * original - a.divida.saldo_centavos)
-        for a in ordem
-        if a.divida.modalidade == Modalidade.ROTATIVO_CARTAO
-        for original in [a.divida.saldo_original_centavos or a.divida.saldo_centavos]
-    }
+    margens = {a.divida.id: margem for a in ordem if (margem := margem_de_juros(a)) is not None}
     juros_total = 0
     primeiro_mes: dict[UUID, int] = {a.divida.id: 0 for a in ordem}
     if not any(saldos.values()):
@@ -94,9 +102,9 @@ def simular(ordem: Sequence[DividaAnalisada], folga: int) -> Simulacao:
             if not saldos[i]:
                 continue
             juros = arredondar_centavos(Decimal(saldos[i]) * a.taxa_mensal)
-            if i in margem_de_juros:
-                juros = min(juros, margem_de_juros[i])
-                margem_de_juros[i] -= juros
+            if i in margens:
+                juros = min(juros, margens[i])
+                margens[i] -= juros
             saldos[i] += juros
             juros_total += juros
         restante = folga
@@ -176,5 +184,7 @@ def _motivo(a: DividaAnalisada, metodo: Metodo) -> str:
     if a.divida.servico_essencial and a.divida.dias_atraso > 0:
         return "Serviço essencial em atraso: evita o corte"
     if metodo == Metodo.AVALANCHE:
+        if margem_de_juros(a) == 0:
+            return "Já está no teto de juros do rotativo (Lei 14.690/2023): não deve crescer mais"
         return "Maior custo total (CET) entre as que faltam" if a.taxa_mensal else "Sem juros informados"
     return "Menor saldo entre as que faltam"

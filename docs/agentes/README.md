@@ -16,6 +16,7 @@
 | [04-demonstracao](04-demonstracao.md) | Execução ponta a ponta das 4 jornadas reais com `qwen2.5:7b` (`carla_34`, `diego_24`, `julia_31`, `antonio_67`) | Demonstração executável de colaboração completa |
 | [05-revisao-humana](05-revisao-humana.md) | Auditoria adversarial humana e resolução pós-revisão dos guardrails Crise/CVM/Antifraude/RNF04 | Validação humana, sondagens e casos-limite |
 | [06-arquitetura-multimodal](06-arquitetura-multimodal.md) | Extensão multimodal em quarentena (`PerceiverAgent`, `ArtifactStore`, `ITF-25`/`EMV Pix`, voz PT-BR e 2 estágios com `pandora_ingestion`) + métricas ao vivo | Issues `#73` (OCR/visão/voz) e `#74` (boletos + MED) |
+| [07-integracao-na-aplicacao](07-integracao-na-aplicacao.md) | `POST /agente`, o contexto que a API envia, quem calcula o quê e os limites | Homologação |
 
 ## Como reproduzir a demonstração e os testes
 

@@ -19,8 +19,15 @@ from pandora_ingestion.erros import ArquivoIlegivel
 from pandora_ingestion.esquema import Leitura
 from pydantic import BaseModel, Field
 
+from pandora_rag.agents.graph import GrafoPandora
 from pandora_rag.generate.answer import Resposta, responder
 from pandora_rag.ingest.consulta_web import faixa
+from pandora_rag.servico.agente import (
+    AgenteEntrada,
+    AgenteSaida,
+    AnexoInvalido,
+    executar_agente,
+)
 
 logger = logging.getLogger("pandora.servico")
 
@@ -134,10 +141,15 @@ def criar_app(
     consulta=None,
     limiar_alto: float | None = None,
     ler_escaneado: Callable[[bytes], Leitura] | None = None,
+    llm_agentes: str | None = None,
+    vlm: str | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
-    Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina."""
-    estado: dict = {"retriever": None, "gateway": None, "erro": None, "recarregando": False}
+    Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina.
+
+    No /agente, `llm_agentes` liga o modelo dentro de cada agente (sem ele, os agentes decidem por regras e o
+    modelo só redige a resposta com fontes) e `vlm` é o modelo que lê imagens."""
+    estado: dict = {"retriever": None, "gateway": None, "erro": None, "recarregando": False, "grafo": None}
     trava = threading.Lock()  # a conexão com o pgvector é única
     trava_ocr = threading.Lock()  # um modelo visual na memória: uma leitura por vez
 
@@ -203,22 +215,24 @@ def criar_app(
         juntos = sorted([*hits, *c.hits], key=lambda h: -(h.score_rerank if h.score_rerank is not None else h.score))[: p.k]
         return c, juntos
 
-    def _responder(p: PerguntaEntrada) -> RespostaSaida:
-        t0 = time.perf_counter()
+    def _buscar_e_gerar(p: PerguntaEntrada):
+        """Recupera, consulta a web se preciso e redige. Quem chama segura a `trava`."""
         usar_web = consulta is not None and consulta.config.ligada
         c = None
-        with trava:
-            hits = estado["retriever"].buscar(p.pergunta, p.k)
-            f = faixa(hits, limiar_abstencao, limiar_alto)
-            if usar_web and f != "alta":
-                c, hits = _com_web(p, hits, f)
-            resp = _gerar(p, hits)
-            if usar_web and c is None and resp.abstencao:
-                # o corpus parecia bom, mas o LLM não achou sustentação: tenta as fontes oficiais
-                f = "baixa"
-                c, hits = _com_web(p, hits, f)
-                if c.hits:
-                    resp = _gerar(p, hits)
+        hits = estado["retriever"].buscar(p.pergunta, p.k)
+        f = faixa(hits, limiar_abstencao, limiar_alto)
+        if usar_web and f != "alta":
+            c, hits = _com_web(p, hits, f)
+        resp = _gerar(p, hits)
+        if usar_web and c is None and resp.abstencao:
+            # o corpus parecia bom, mas o LLM não achou sustentação: tenta as fontes oficiais
+            f = "baixa"
+            c, hits = _com_web(p, hits, f)
+            if c.hits:
+                resp = _gerar(p, hits)
+        return resp, c, f, hits
+
+    def _monitorar(p: PerguntaEntrada, resp: Resposta, c, hits) -> None:
         if c is not None:
             citados = [resp.hits[x.n - 1].registro for x in resp.citacoes if x.origem == "web"] if not resp.abstencao else []
             try:
@@ -234,6 +248,12 @@ def criar_app(
                 registrar_lacuna(p.pergunta, motivo_da(resp), max(notas) if notas else None)
             except OSError:
                 pass  # registrar lacuna nunca pode derrubar a resposta
+
+    def _responder(p: PerguntaEntrada) -> RespostaSaida:
+        t0 = time.perf_counter()
+        with trava:
+            resp, c, f, hits = _buscar_e_gerar(p)
+        _monitorar(p, resp, c, hits)
         return RespostaSaida(
             texto=resp.texto,
             abstencao=resp.abstencao,
@@ -245,6 +265,40 @@ def criar_app(
             origem_resposta=resp.origem_resposta,
             aviso=resp.aviso,
         )
+
+    def _grafo() -> GrafoPandora:
+        """Um grafo por índice carregado: a recarga troca o retriever, e o grafo é remontado sobre ele."""
+        atual = estado["grafo"]
+        if atual is None or atual.retriever is not estado["retriever"]:
+            opcoes = {} if limiar_abstencao is None else {"limiar_abstencao": limiar_abstencao}
+            atual = estado["grafo"] = GrafoPandora(retriever=estado["retriever"], origem_retriever="servico", **opcoes)
+        return atual
+
+    def _conversar(entrada: AgenteEntrada) -> AgenteSaida:
+        def redator(pergunta: str) -> Resposta:
+            p = PerguntaEntrada(pergunta=pergunta[:MAX_PERGUNTA], k=entrada.k)
+            resp, c, _, hits = _buscar_e_gerar(p)
+            _monitorar(p, resp, c, hits)
+            return resp
+
+        with trava:
+            return executar_agente(_grafo(), entrada, redator, llm_agentes=llm_agentes, vlm=vlm)
+
+    @app.post("/agente", response_model=AgenteSaida)
+    async def conversar(entrada: AgenteEntrada) -> AgenteSaida:
+        """Conversa pelo grafo multiagente: roteamento, cálculos, antifraude, fontes e compliance."""
+        if estado["erro"]:
+            raise HTTPException(503, f"RAG indisponível: {estado['erro']}")
+        if estado["retriever"] is None:
+            raise HTTPException(503, "RAG ainda carregando os modelos")
+        try:
+            return await run_in_threadpool(_conversar, entrada)
+        except AnexoInvalido as erro:
+            raise HTTPException(422, str(erro)) from None
+        except Exception as exc:
+            # o corpo da requisição tem dados pessoais: o log guarda só o tipo do erro
+            logger.warning("agente falhou: %s", type(exc).__name__)
+            raise HTTPException(502, f"falha ao responder: {type(exc).__name__}") from exc
 
     @app.post("/responder", response_model=RespostaSaida)
     async def responder_pergunta(p: PerguntaEntrada) -> RespostaSaida:
@@ -298,8 +352,14 @@ def app_padrao() -> FastAPI:
     import os
 
     from pandora_rag.agents.ingestao_adapter import ler_pdf_escaneado
+    from pandora_rag.agents.perceiver import MODELO_VLM_PADRAO
     from pandora_rag.config import LIMIAR_ABSTENCAO
-    from pandora_rag.montagem import LLM_PADRAO, montar_gateway, montar_retriever, recarregar_retriever
+    from pandora_rag.montagem import (
+        LLM_PADRAO,
+        montar_gateway,
+        montar_retriever,
+        recarregar_retriever,
+    )
 
     registrar = None
     if os.environ.get("PANDORA_REGISTRAR_LACUNAS") == "1":
@@ -313,4 +373,6 @@ def app_padrao() -> FastAPI:
     consulta = ConsultaMonitorada(cfg) if cfg.ligada else None
     return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
                      token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
-                     consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado)
+                     consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_pdf_escaneado,
+                     llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
+                     vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO)

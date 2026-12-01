@@ -1,6 +1,7 @@
 """Trilha de educação financeira: etapas, lições com fontes e o "por quê?" respondido pela Elpis.
 
-Rotas públicas, como o chat: o conteúdo é o mesmo para todos e o progresso fica no navegador.
+Rotas públicas: o conteúdo é o mesmo para todos e o progresso fica no navegador. O "por quê?" não leva nada
+sobre quem pergunta.
 """
 
 from fastapi import APIRouter, Depends
@@ -29,7 +30,7 @@ def obter_licao(licao_id: str, c: ConteinerDep) -> LicaoSaida:
 @router.post(
     "/trilha/licoes/{licao_id}/porque",
     summary="Por quê? A Elpis explica a resposta de uma questão, com fontes",
-    description="Leva de 8 a 15 s, como o chat.",
+    description="Leva de 8 a 15 s.",
     responses=respostas(422, 429, 503),
     dependencies=[Depends(limite_de_chat)],
 )

@@ -132,6 +132,7 @@ def compilar_resumo_falado_tts(estado: EstadoMultiagente) -> str:
     else:
         base = (
             estado.pareceres_agentes.get("orquestrador_sintese")
+            or estado.resposta_fundamentada
             or estado.resposta_final
             or estado.rascunho_resposta
             or ""
@@ -165,6 +166,11 @@ class SintetizadorVoz:
     def __init__(self, voz: str = "Luciana") -> None:
         self.voz = voz
         self._say_bin = shutil.which("say")
+
+    @property
+    def disponivel(self) -> bool:
+        """Há um sintetizador de verdade neste computador (o `say` do macOS)."""
+        return self._say_bin is not None
 
     def sintetizar_para_bytes(self, texto: str) -> bytes:
         texto_limpo, _ = mascarar(texto.strip())

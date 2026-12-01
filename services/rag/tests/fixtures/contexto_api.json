@@ -1,0 +1,158 @@
+{
+  "mensagem": "Como pago minhas dívidas?",
+  "k": 3,
+  "gerar_audio": false,
+  "contexto": {
+    "taxas": {
+      "22022": {
+        "codigo": "22022",
+        "nome": "Rotativo do cartão",
+        "valor": 445.99,
+        "unidade": "% a.a.",
+        "referencia": "10/2026"
+      },
+      "25467": {
+        "codigo": "25467",
+        "nome": "Consignado INSS",
+        "valor": 1.77,
+        "unidade": "% a.m.",
+        "referencia": "10/2026"
+      },
+      "432": {
+        "codigo": "432",
+        "nome": "Meta Selic",
+        "valor": 13.75,
+        "unidade": "% a.a.",
+        "referencia": "28/11/2026"
+      },
+      "12": {
+        "codigo": "12",
+        "nome": "CDI",
+        "valor": 0.050788,
+        "unidade": "% a.d.",
+        "referencia": "28/11/2026"
+      },
+      "433": {
+        "codigo": "433",
+        "nome": "IPCA",
+        "valor": 0.14,
+        "unidade": "% a.m.",
+        "referencia": "10/2026"
+      }
+    },
+    "perfil": {
+      "renda_mensal": 3000.0,
+      "minimo_existencial": 2100.0,
+      "capacidade_poupanca": 400.0,
+      "meta_reserva_6_meses": 12600.0,
+      "parcela_referencia": 300.0
+    },
+    "diagnostico": {
+      "persona_id": "usuario",
+      "renda_mensal": 3000.0,
+      "minimo_existencial": 2100.0,
+      "folga_disponivel": 900.0,
+      "gasto_dividas_mensal": 500.0,
+      "total_dividas": 6880.0,
+      "comprometimento_dividas_pct": 16.67,
+      "dividas_identificadas": [
+        {
+          "credor": "Banco A",
+          "modalidade": "rotativo_cartao",
+          "saldo": 4200.0,
+          "cet_anual_pct": 500.0,
+          "parcela_mensal": 300.0,
+          "dias_atraso": 0,
+          "essencial": false,
+          "saldo_original": 1800.0
+        },
+        {
+          "credor": "Banco B",
+          "modalidade": "consignado_inss",
+          "saldo": 2500.0,
+          "cet_anual_pct": 23.43,
+          "parcela_mensal": 200.0,
+          "dias_atraso": 0,
+          "essencial": false,
+          "saldo_original": null
+        },
+        {
+          "credor": "Companhia de Luz",
+          "modalidade": "servico_essencial",
+          "saldo": 180.0,
+          "cet_anual_pct": 0.0,
+          "parcela_mensal": 0.0,
+          "dias_atraso": 12,
+          "essencial": true,
+          "saldo_original": null
+        }
+      ],
+      "comparativos_sgs": {
+        "22022": {
+          "serie": "Rotativo do cartão",
+          "cet_usuario_pct_aa": 500.0,
+          "media_bcb_pct_aa": 445.99,
+          "diferenca_pp": 54.01,
+          "referencia": "10/2026"
+        }
+      },
+      "alertas": [
+        "O saldo passa do teto da Lei 14.690/2023 em R$ 600,00: juros e encargos do rotativo não podem passar de 100% do valor original. Peça a revisão ao banco.",
+        "Seu custo (500,00% a.a.) está acima da média do Banco Central (445,99% a.a.).",
+        "Taxa não informada: os cálculos usam a média do Banco Central. Informe o CET do seu contrato.",
+        "Serviço essencial com 12 dia(s) de atraso: risco de corte."
+      ]
+    },
+    "plano": {
+      "minimo_existencial_blindado": 2100.0,
+      "folga_para_acordos": 900.0,
+      "deficit_vital": 0.0,
+      "avalanche": {
+        "nome": "avalanche",
+        "ordem_credores": [
+          "Companhia de Luz",
+          "Banco B",
+          "Banco A"
+        ],
+        "alocacao_mensal": {
+          "Companhia de Luz": 180.0,
+          "Banco B": 420.0,
+          "Banco A": 300.0
+        },
+        "juros_12m_estimado": 134.18,
+        "justificativa": "Serviço essencial atrasado e depois o maior CET."
+      },
+      "bola_de_neve": {
+        "nome": "bola_de_neve",
+        "ordem_credores": [
+          "Companhia de Luz",
+          "Banco B",
+          "Banco A"
+        ],
+        "alocacao_mensal": {
+          "Companhia de Luz": 180.0,
+          "Banco B": 420.0,
+          "Banco A": 300.0
+        },
+        "juros_12m_estimado": 134.18,
+        "justificativa": "Serviço essencial atrasado e depois o menor saldo."
+      },
+      "estrategia_recomendada": "avalanche",
+      "economia_estimada_juros": 0.0,
+      "horizonte_economia": "até quitar tudo",
+      "alerta_teto_rotativo_lei_14690": true,
+      "requer_repactuacao_lei_14181": false,
+      "alertas": [
+        "Há dívidas sem taxa informada: o resultado é uma estimativa."
+      ]
+    },
+    "apostas": {
+      "total_apostado": 120.0,
+      "premios_recebidos": 0.0,
+      "renda_no_periodo": 3000.0,
+      "apostas_de_madrugada": 1,
+      "apostas_apos_receber": 2,
+      "valor_em_horario_de_risco": 120.0
+    }
+  }
+}

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pandora_rag.agents.graph import GrafoPandora
 from pandora_rag.agents.models import ResultadoMultiagente
+from pandora_rag.agents.sinteticos import contexto_persona
 
 
 @dataclass(frozen=True)
@@ -157,6 +158,7 @@ def executar_demonstracao(
         res = grafo.executar(
             consulta=cen.consulta,
             persona_id=cen.persona_id,
+            contexto=contexto_persona(cen.persona_id),
             documento_ocr=cen.documento_ocr,
             linha_digitavel=cen.linha_digitavel,
             banco_alegado=cen.banco_alegado,

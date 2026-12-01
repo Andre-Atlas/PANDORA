@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PANDORA API",
-    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco\n  `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.\n- **Sem token** (o app ainda não tem login): `/chat` e `/trilha*`, que não guardam dado pessoal, e o aviso\n  da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.\n",
+    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco\n  `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.\n- **Sem token**: `/trilha*`, que não guarda dado pessoal, e o aviso da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -2868,7 +2868,7 @@
           "chat"
         ],
         "summary": "Perguntar à Elpis (RF09)",
-        "description": "Responde só com base nas fontes oficiais, sempre com citação. Sem fonte suficiente, devolve `abstencao`. Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o modelo. Pública, sem token: o app ainda não tem login. Leva de 8 a 15 s.",
+        "description": "A pergunta passa pelos agentes. A parte sobre leis e regras vem só das fontes oficiais, com citação; os números são os dos cálculos do PANDORA, e só com consentimento para `diagnostico_financeiro`. Sem fonte suficiente, devolve `abstencao`. Sinais de crise devolvem `crise` e os contatos de apoio, sem consultar o modelo. Pode levar mais de 10 s.",
         "operationId": "perguntar",
         "requestBody": {
           "content": {
@@ -2891,8 +2891,8 @@
               }
             }
           },
-          "503": {
-            "description": "Service Unavailable",
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {},
               "application/json": {
@@ -2913,6 +2913,17 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -2923,7 +2934,196 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/chat/anexos": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Perguntar à Elpis com foto, PDF ou áudio",
+        "description": "Um arquivo de até 5 MB: PNG, JPG, WEBP, PDF ou áudio. O áudio é transcrito no próprio servidor. O conteúdo é tratado só como dado e não é guardado.",
+        "operationId": "perguntar_com_anexo",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_perguntar_com_anexo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaChat"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/verificacoes": {
+      "post": {
+        "tags": [
+          "chat",
+          "protecao"
+        ],
+        "summary": "Conferir um boleto, print ou código Pix (RF08)",
+        "description": "Envie ao menos um: `arquivo` (foto, print ou PDF, até 5 MB), `linha_digitavel` ou `qrcode_pix`. Confere os dígitos da linha digitável, o código Pix, o CNPJ e sinais de golpe. Nada é guardado.",
+        "operationId": "conferir_documento",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_conferir_documento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConferenciaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/trilha": {
@@ -3021,7 +3221,7 @@
           "trilha"
         ],
         "summary": "Por quê? A Elpis explica a resposta de uma questão, com fontes",
-        "description": "Leva de 8 a 15 s, como o chat.",
+        "description": "Leva de 8 a 15 s.",
         "operationId": "explicar_resposta",
         "parameters": [
           {
@@ -3161,6 +3361,48 @@
         "type": "object",
         "title": "AvisoRecebido"
       },
+      "Body_conferir_documento": {
+        "properties": {
+          "arquivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arquivo"
+          },
+          "linha_digitavel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linha Digitavel"
+          },
+          "qrcode_pix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qrcode Pix"
+          }
+        },
+        "type": "object",
+        "title": "Body_conferir_documento"
+      },
       "Body_enviar_extrato": {
         "properties": {
           "arquivo": {
@@ -3174,6 +3416,80 @@
           "arquivo"
         ],
         "title": "Body_enviar_extrato"
+      },
+      "Body_perguntar_com_anexo": {
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo"
+          },
+          "pergunta": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Pergunta",
+            "default": ""
+          },
+          "gerar_audio": {
+            "type": "boolean",
+            "title": "Gerar Audio",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "arquivo"
+        ],
+        "title": "Body_perguntar_com_anexo"
+      },
+      "BoletoConferidoSaida": {
+        "properties": {
+          "suspeito": {
+            "type": "boolean",
+            "title": "Suspeito"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "codigo_banco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Banco"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos"
+          },
+          "linha_valida": {
+            "type": "boolean",
+            "title": "Linha Valida",
+            "description": "Tamanho e dígitos verificadores da linha digitável conferem."
+          }
+        },
+        "type": "object",
+        "required": [
+          "suspeito",
+          "motivos",
+          "linha_valida"
+        ],
+        "title": "BoletoConferidoSaida"
       },
       "Cadastro": {
         "properties": {
@@ -3519,6 +3835,87 @@
           "transacoes_importadas"
         ],
         "title": "ConexaoSaida"
+      },
+      "ConferenciaSaida": {
+        "properties": {
+          "veredito": {
+            "$ref": "#/components/schemas/Veredito",
+            "description": "`pare`: há sinal de golpe. `sem_indicios`: foi lido e nada conhecido apareceu, o que não garante que é verdadeiro. `nao_lido`: não deu para ler, então nada foi conferido."
+          },
+          "lido": {
+            "type": "boolean",
+            "title": "Lido"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "sinais": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sinais",
+            "description": "Sinais de pressão ou engenharia social achados no conteúdo."
+          },
+          "boleto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoletoConferidoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PixConferidoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instrucao_oculta_bloqueada": {
+            "type": "boolean",
+            "title": "Instrucao Oculta Bloqueada",
+            "description": "O arquivo trazia um comando escondido para a IA, que foi ignorado.",
+            "default": false
+          },
+          "roteiro_med": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roteiro Med",
+            "description": "Passo a passo para pedir a devolução de um Pix (MED)."
+          },
+          "prazo_med_dias": {
+            "type": "integer",
+            "title": "Prazo Med Dias"
+          },
+          "explicacao": {
+            "type": "string",
+            "title": "Explicacao",
+            "description": "O mesmo resultado em texto corrido."
+          }
+        },
+        "type": "object",
+        "required": [
+          "veredito",
+          "lido",
+          "motivos",
+          "sinais",
+          "roteiro_med",
+          "prazo_med_dias",
+          "explicacao"
+        ],
+        "title": "ConferenciaSaida"
       },
       "ConsentimentoEntrada": {
         "properties": {
@@ -4923,6 +5320,12 @@
               }
             ],
             "title": "Conversa Id"
+          },
+          "gerar_audio": {
+            "type": "boolean",
+            "title": "Gerar Audio",
+            "description": "Pedir também a resposta falada, quando o servidor souber falar.",
+            "default": false
           }
         },
         "type": "object",
@@ -5047,6 +5450,61 @@
           "calculo"
         ],
         "title": "PisoDeRendaSaida"
+      },
+      "PixConferidoSaida": {
+        "properties": {
+          "suspeito": {
+            "type": "boolean",
+            "title": "Suspeito"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "tipo_chave": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Chave"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos"
+          },
+          "recebedor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recebedor",
+            "description": "Nome de quem recebe, mascarado."
+          }
+        },
+        "type": "object",
+        "required": [
+          "suspeito",
+          "motivos"
+        ],
+        "title": "PixConferidoSaida"
       },
       "Plano": {
         "properties": {
@@ -5460,6 +5918,61 @@
             ],
             "title": "Aviso",
             "description": "Texto que o front mostra acima das citações quando parte da resposta vem de consulta na web."
+          },
+          "bloqueio_cvm": {
+            "type": "boolean",
+            "title": "Bloqueio Cvm",
+            "description": "Pediram recomendação de investimento: a resposta é a recusa educativa.",
+            "default": false
+          },
+          "agentes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Agentes",
+            "description": "Agentes que participaram da resposta."
+          },
+          "transcricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcricao",
+            "description": "O que foi entendido do áudio, sem dado pessoal."
+          },
+          "resumo_falado": {
+            "type": "string",
+            "title": "Resumo Falado",
+            "description": "Versão curta da resposta, para ser lida em voz alta.",
+            "default": ""
+          },
+          "audio_wav_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Wav Base64",
+            "description": "A resposta falada (WAV), quando pedida e disponível."
+          },
+          "verificacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerificacaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conferência do documento enviado, se houve um."
           }
         },
         "type": "object",
@@ -6272,6 +6785,90 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Veredito": {
+        "type": "string",
+        "enum": [
+          "pare",
+          "sem_indicios",
+          "nao_lido"
+        ],
+        "title": "Veredito"
+      },
+      "VerificacaoSaida": {
+        "properties": {
+          "veredito": {
+            "$ref": "#/components/schemas/Veredito",
+            "description": "`pare`: há sinal de golpe. `sem_indicios`: foi lido e nada conhecido apareceu, o que não garante que é verdadeiro. `nao_lido`: não deu para ler, então nada foi conferido."
+          },
+          "lido": {
+            "type": "boolean",
+            "title": "Lido"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "sinais": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sinais",
+            "description": "Sinais de pressão ou engenharia social achados no conteúdo."
+          },
+          "boleto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoletoConferidoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PixConferidoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instrucao_oculta_bloqueada": {
+            "type": "boolean",
+            "title": "Instrucao Oculta Bloqueada",
+            "description": "O arquivo trazia um comando escondido para a IA, que foi ignorado.",
+            "default": false
+          },
+          "roteiro_med": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roteiro Med",
+            "description": "Passo a passo para pedir a devolução de um Pix (MED)."
+          },
+          "prazo_med_dias": {
+            "type": "integer",
+            "title": "Prazo Med Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "veredito",
+          "lido",
+          "motivos",
+          "sinais",
+          "roteiro_med",
+          "prazo_med_dias"
+        ],
+        "title": "VerificacaoSaida"
       }
     },
     "securitySchemes": {
@@ -6312,7 +6909,7 @@
     },
     {
       "name": "protecao",
-      "description": "Apostas, lançamentos atípicos e travas voluntárias."
+      "description": "Apostas, lançamentos atípicos, travas e conferência de documentos."
     },
     {
       "name": "perfil",
@@ -6324,7 +6921,7 @@
     },
     {
       "name": "chat",
-      "description": "Elpis, com RAG (#85). Pública: o app ainda não tem login."
+      "description": "Elpis: agentes e RAG, com anexos e voz. Pede conta."
     },
     {
       "name": "trilha",

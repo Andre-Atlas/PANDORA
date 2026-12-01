@@ -20,6 +20,7 @@ from pandora_rag.agents.codecs_financeiros import (
 )
 from pandora_rag.agents.graph import GrafoPandora, construir_retriever_padrao
 from pandora_rag.agents.models import ResultadoMultiagente
+from pandora_rag.agents.sinteticos import contexto_persona
 from pandora_rag.agents.voz import SintetizadorVoz, _obter_whisper_model
 
 
@@ -268,6 +269,7 @@ def executar_demonstracao_multimodal(
             res = grafo.executar(
                 consulta=cen.consulta,
                 persona_id=cen.persona_id,
+                contexto=contexto_persona(cen.persona_id),
                 caminho_pdf=cen.arquivo_pdf,
                 caminho_imagem=cen.arquivo_imagem,
                 caminho_extrato=cen.arquivo_extrato,

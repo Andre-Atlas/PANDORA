@@ -252,3 +252,27 @@ def ler_codigos_imagem_ou_pdf(dados: bytes, mime_type: str) -> dict[str, Any]:
         "linha_47": linha_47,
         "qr_pix_bruto": qr_pix_bruto,
     }
+
+
+_RE_CNPJ = re.compile(r"(?<![0-9A-Za-z])[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}/[0-9A-Z]{4}-\d{2}(?!\d)")
+_PESOS_CNPJ = (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
+
+
+def cnpj_valido(cnpj: str) -> bool:
+    """Confere os dois dígitos verificadores (módulo 11), no formato numérico ou no alfanumérico de 2026."""
+    c = re.sub(r"[^0-9A-Z]", "", cnpj.upper())
+    if len(c) != 14 or not c[12:].isdigit() or len(set(c)) == 1:
+        return False
+    valores = [ord(ch) - 48 for ch in c]
+    for posicao in (12, 13):
+        soma = sum(v * p for v, p in zip(valores[:posicao], _PESOS_CNPJ[13 - posicao :], strict=True))
+        resto = soma % 11
+        if valores[posicao] != (0 if resto < 2 else 11 - resto):
+            return False
+    return True
+
+
+def tem_cnpj_invalido(texto: str) -> bool:
+    """Só olha CNPJ escrito com a pontuação padrão, para não confundir com outros números."""
+    return any(not cnpj_valido(m.group(0)) for m in _RE_CNPJ.finditer(texto))
+

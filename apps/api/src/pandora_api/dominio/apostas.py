@@ -60,6 +60,8 @@ class ResumoDeApostas:
     noturnas_centavos: int
     apos_receber: int
     apos_receber_centavos: int
+    risco_centavos: int
+    """Enviado de madrugada ou logo depois de receber, sem contar a mesma aposta duas vezes."""
     meses: tuple[MesDeApostas, ...]
     dias_desde_a_ultima: int | None
     operadoras: tuple[str, ...]
@@ -147,6 +149,7 @@ def resumir(transacoes: Sequence[Transacao], detector: Detector, desde: date, at
         noturnas_centavos=-sum(t.valor_centavos for t in noturnas),
         apos_receber=len(pos_renda),
         apos_receber_centavos=-sum(t.valor_centavos for t in pos_renda),
+        risco_centavos=-sum({t.id: t.valor_centavos for t in (*noturnas, *pos_renda)}.values()),
         meses=tuple(MesDeApostas(m, a, p) for m, (a, p) in sorted(por_mes.items())),
         dias_desde_a_ultima=(ate - ultima).days if ultima else None,
         operadoras=tuple(sorted({i.operadora for _, i in achadas if i.operadora})),

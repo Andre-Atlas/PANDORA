@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAvisoDemo } from "@/components/AvisoDemo";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { CartoesDeFonte, TextoComCitacoes } from "@/components/CitacoesResposta";
+import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { useCrise } from "@/components/crise/CriseProvider";
 import { ErroApi, perguntarElpis } from "@/lib/api/cliente";
 import type { RespostaChat } from "@/lib/api/tipos";
@@ -20,12 +22,12 @@ export const SUGESTOES = [
 type Mensagem =
   | { id: number; autor: "voce"; texto: string }
   | { id: number; autor: "elpis"; estado: "enviando" }
-  | { id: number; autor: "elpis"; estado: "erro"; erro: string; pergunta: string }
+  | { id: number; autor: "elpis"; estado: "erro"; erro: string; status: number | null; pergunta: string }
   | { id: number; autor: "elpis"; estado: "ok"; resposta: RespostaChat };
 
 /**
- * Tela 4 da galeria. A Elpis responde de verdade: a pergunta vai ao RAG pela API,
- * e a resposta volta com as fontes oficiais ou com a abstenção "Sem fonte suficiente".
+ * Tela 4 da galeria. A pergunta vai pela API aos agentes e ao RAG; a resposta volta com os números
+ * da pessoa, as fontes oficiais ou a abstenção "Sem fonte suficiente".
  * O microfone abre o modo voz (4c).
  */
 export function Elpis() {
@@ -36,6 +38,7 @@ export function Elpis() {
 function Conversa({ onVoz }: { onVoz: () => void }) {
   const { CabecalhoElpis, Balao, Friso, Selo, Botao } = usePandora();
   const avisar = useAvisoDemo();
+  const router = useRouter();
   const { abrirCrise } = useCrise();
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const proximoId = useRef(0);
@@ -66,7 +69,8 @@ function Conversa({ onVoz }: { onVoz: () => void }) {
       } catch (erro) {
         if (cancelar.current.signal.aborted) return;
         const mensagem = erro instanceof ErroApi ? erro.message : "Algo deu errado. Tente de novo.";
-        trocar({ id: idElpis, autor: "elpis", estado: "erro", erro: mensagem, pergunta });
+        const status = erro instanceof ErroApi ? erro.status : null;
+        trocar({ id: idElpis, autor: "elpis", estado: "erro", erro: mensagem, status, pergunta });
       }
     },
     [abrirCrise],
@@ -118,9 +122,15 @@ function Conversa({ onVoz }: { onVoz: () => void }) {
             ) : m.estado === "erro" ? (
               <Balao>
                 <p role="alert">{m.erro}</p>
-                <Botao variante="secundario" onClick={() => tentarDeNovo(m.id, m.pergunta)}>
-                  Tentar de novo
-                </Botao>
+                {m.status === 401 ? (
+                  <Botao variante="secundario" onClick={() => router.push(ROTA_ENTRAR)}>
+                    Entrar
+                  </Botao>
+                ) : (
+                  <Botao variante="secundario" onClick={() => tentarDeNovo(m.id, m.pergunta)}>
+                    Tentar de novo
+                  </Botao>
+                )}
               </Balao>
             ) : (
               <RespostaElpis id={m.id} resposta={m.resposta} Selo={Selo} Balao={Balao} />
