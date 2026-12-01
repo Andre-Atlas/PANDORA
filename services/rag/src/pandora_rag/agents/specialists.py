@@ -56,6 +56,18 @@ Redator = Callable[[str], Resposta]
 """Responde uma pergunta só com as fontes recuperadas, citando [n]. Quem monta o serviço fornece."""
 
 # A pessoa pergunta sobre a própria situação (ou pede um cálculo dela): só então os números entram.
+_RE_RENOVACAO = re.compile(
+    r"\b(?:renov\w+|refinanci\w+)\b[^.?!]{0,60}?\b(?:consignad\w+|emprestimo\w*)|"
+    r"\b(?:consignad\w+|emprestimo\w*)\b[^.?!]{0,60}?\b(?:renov\w+|refinanci\w+|troco)\b|"
+    r"\btroco\b[^.?!]{0,60}?\b(?:consignad\w+|emprestimo\w*)"
+)
+ORIENTACAO_DA_RENOVACAO = (
+    "- Para saber em reais quanto a proposta custa, abra Dívidas, cadastre o empréstimo com a parcela e quantas "
+    "faltam e use \"Simular renovação com troco\".\n"
+    "- Antes de aceitar, peça por escrito o troco, o número de parcelas, a nova parcela e o custo total (CET). "
+    "Não passe senha nem código por telefone."
+)
+
 _RE_PERGUNTA_PESSOAL = re.compile(
     r"\braio.?x\b|\borcamento\b|\bpriorizar\b|\bsobra\w*\b|\bcomo\s+estou\b|"
     r"\b(?:o\s+que|qual|quais|como|quando|quanto)\b[^.?!]{0,40}?"
@@ -670,6 +682,10 @@ def _montar_blocos_sintese(
             linhas_fraude.append(f"- Orientação do Guardião: {parecer_gua}")
         if linhas_fraude:
             secoes.append(("ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO)", "\n".join(linhas_fraude)))
+
+    consulta = _normalizar_texto(estado.consulta_mascarada or mascarar(estado.consulta_usuario)[0])
+    if not cvm_ativo and _RE_RENOVACAO.search(consulta):
+        secoes.append(("RENOVAÇÃO DE EMPRÉSTIMO", ORIENTACAO_DA_RENOVACAO))
 
     if cvm_ativo:
         ctx = _contexto(estado)

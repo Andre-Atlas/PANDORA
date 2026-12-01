@@ -4,6 +4,8 @@ Formato: versão, data, o que mudou. Versões do corpus, do golden e dos modelos
 
 ## Não lançado
 
+- **Resposta revisada também para a casa própria** (Lei 8.009/1990, arts. 1º e 3º). A exclusão do consignado passa a valer só na frase em que ele aparece.
+- **Renovação de empréstimo:** a resposta aponta o simulador da tela Dívidas.
 - **Guardrails ampliados** depois da medição de homologação: mais formulações de crise (inclusive a transcrição "não o consigo parar") e de pedido de escolha de investimento, sem recusar perguntas de estudo.
 - **Roteamento por regras:** reconhece cheque especial, parcelas, financiamento, "apostando", golpista, cartão clonado e pedido de senha ou código.
 - **Relato de golpe:** quem conta que pagou um golpista recebe o roteiro do MED (80 dias e boletim de ocorrência), mesmo sem documento.

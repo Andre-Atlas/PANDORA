@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 
 from pandora_rag.generate.revisadas import (
+    pergunta_sobre_penhora_de_casa,
     pergunta_sobre_penhora_de_salario,
     resposta_revisada,
 )
@@ -24,6 +25,14 @@ REGISTROS = [
     registro("cpc", "Art. 833 (continuação)\n§ 2º O disposto nos incisos IV e X do caput não se aplica", "Art. 833"),
     registro("mj-produto-2-cenario", "entenderam que tornou-se legal o bloqueio em percentual limitado a 30% do saldo"),
 ]
+DA_CASA = [
+    registro("lei-8009", "Art. 1º O imóvel residencial próprio do casal é impenhorável", "Art. 1"),
+    registro("lei-8009", "Art. 3º A impenhorabilidade é oponível, salvo se movido:", "Art. 3"),
+]
+ANTONIO = (
+    "Ligaram oferecendo dois mil reais de troco para renovar o meu consignado. Vale a pena aceitar? "
+    "Podem tomar a minha aposentadoria ou a minha casa?"
+)
 
 
 @pytest.mark.parametrize(
@@ -98,3 +107,58 @@ def test_o_servico_nao_chama_o_modelo_neste_tema(rota, campo):
     assert d["modelo"] == "revisada" and not d["abstencao"]
     assert "art. 833" in d["texto"] and [x["n"] for x in d["citacoes"]] == [1, 2, 3]
     assert gateway.usuarios == []
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Podem penhorar minha casa?",
+        "Posso perder a minha casa por causa de dívida de cartão?",
+        "O banco pode tomar o meu apartamento?",
+        "Minha casa pode ser leiloada por dívida?",
+        "Meu imóvel é impenhorável?",
+        ANTONIO,
+    ],
+)
+def test_perguntas_de_penhora_da_casa(pergunta):
+    assert pergunta_sobre_penhora_de_casa(pergunta)
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Perdi o salário na casa de apostas",
+        "Não quero perder mais dinheiro em casas de apostas",
+        "Atrasei o aluguel, podem tomar a casa?",
+        "Quanto posso gastar com a casa por mês?",
+        "Quero juntar dinheiro para comprar uma casa",
+        "Posso perder o controle das contas de casa?",
+    ],
+)
+def test_outras_perguntas_com_casa_seguem_o_caminho_comum(pergunta):
+    assert not pergunta_sobre_penhora_de_casa(pergunta)
+
+
+def test_consignado_em_outra_frase_nao_esconde_a_pergunta():
+    assert pergunta_sobre_penhora_de_salario(ANTONIO)
+
+
+def test_aposentadoria_e_casa_na_mesma_resposta():
+    r = resposta_revisada(SimpleNamespace(registros=REGISTROS + DA_CASA), ANTONIO)
+
+    assert not r.abstencao and [c.n for c in r.citacoes] == [1, 2, 3, 4, 5]
+    assert "art. 833" in r.texto and "também não pode ser penhorada" in r.texto and "(art. 3º) [5]" in r.texto
+    assert r.citacoes[3].trecho.startswith("Art. 1º") and r.citacoes[4].trecho.startswith("Art. 3º")
+
+
+def test_so_a_casa_recebe_so_a_parte_dela():
+    r = resposta_revisada(SimpleNamespace(registros=REGISTROS + DA_CASA), "Podem penhorar minha casa?")
+
+    assert [c.n for c in r.citacoes] == [1, 2] and r.texto.startswith("A casa própria onde a família mora não pode")
+    assert "salário" not in r.texto and "consignado" not in r.texto
+
+
+def test_sem_a_lei_da_casa_no_acervo_ha_abstencao():
+    r = resposta_revisada(SimpleNamespace(registros=REGISTROS), "Podem penhorar minha casa?")
+
+    assert r.abstencao and r.citacoes == []
