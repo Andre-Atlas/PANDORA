@@ -97,7 +97,10 @@ function Resultado({ r }: { r: SimulacaoDeRenovacao }) {
       ) : null}
       <SeloCalculado />
       <p className="pd-apoio">Peça a proposta e o CET por escrito. A conta não inclui custos fora da parcela.</p>
-      <BlocoCalculado linhas={r.calculo.entradas.map((e): [string, string] => [e.nome, e.valor])} />
+      <details className="app-detalhes">
+        <summary>Como foi calculado</summary>
+        <BlocoCalculado linhas={r.calculo.entradas.map((e): [string, string] => [e.nome, e.valor])} />
+      </details>
     </>
   );
 }
