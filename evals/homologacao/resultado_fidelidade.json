@@ -1,0 +1,603 @@
+{
+  "executado_em": "2026-12-02T20:19:00",
+  "juiz": "qwen2.5:14b",
+  "conjunto": "dev.v1 (respondíveis)",
+  "perguntas": 46,
+  "respondidas": 46,
+  "fidelidade_media_por_resposta": 0.603,
+  "fidelidade_por_afirmacao": 0.586,
+  "respostas_totalmente_sustentadas": 18,
+  "precisao_do_contexto": 0.739,
+  "relevancia_da_resposta": 0.598,
+  "casos": [
+    {
+      "id": "d-001",
+      "pergunta": "Qual é o valor considerado como mínimo existencial para a renda mensal de um consumidor pessoa natural em casos de superendividamento?",
+      "abstencao": false,
+      "texto": "O valor considerado como mínimo existencial para a renda mensal de um consumidor pessoa natural em casos de superendividamento é R$ 600,00 [1][3].",
+      "afirmacoes": 1,
+      "sustentadas": 1,
+      "nao_sustentadas": [],
+      "precisao_contexto": 0.5,
+      "relevancia": 1
+    },
+    {
+      "id": "d-002",
+      "pergunta": "O crédito consignado pode ser considerado parte do mínimo existencial para fins de superendividamento?",
+      "abstencao": false,
+      "texto": "O ministro André Mendonça votou pela inconstitucionalidade do dispositivo que exclui o crédito consignado do cálculo do mínimo existencial, considerando-o como \"crédito destinado ao consumo\". Entretanto, outros ministros divergiram desse entendimento. [2]",
+      "afirmacoes": 3,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "Outros ministros divergiram desse entendimento de Mendonça."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-003",
+      "pergunta": "O que o MPF alega sobre o valor do mínimo existencial de consumo estabelecido pelos decretos?",
+      "abstencao": false,
+      "texto": "O MPF alega que o valor do mínimo existencial de consumo definido pelos decretos não é suficiente para garantir uma existência digna, sem exclusão social, e não contempla ajustes para tamanho da família ou reajustes periódicos. Além disso, o MPF argumenta que o regulamento pode acentuar desigualdades sociais e levar indivíduos à condição de miserabilidade [1].",
+      "afirmacoes": 3,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "O MPF argumenta que o regulamento pode acentuar desigualdades sociais e levar indivíduos à condição de miserabilidade."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-004",
+      "pergunta": "Qual é a competência dos órgãos públicos no processo de repactuação de dívidas?",
+      "abstencao": false,
+      "texto": "Os órgãos públicos têm competência concorrente e facultativa para a fase conciliatória e preventiva do processo de repactuação de dívidas, podendo promover audiências de conciliação e facilitar a elaboração de planos de pagamento. [1][2] Trechos sobre a exclusão do consignado foram superados pelo STF em 23/04/2026. [3]",
+      "afirmacoes": 3,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "Podendo promover audiências de conciliação e facilitar a elaboração de planos de pagamento.",
+        "Trechos sobre a exclusão do consignado foram superados pelo STF em 23/04/2026."
+      ],
+      "precisao_contexto": 0.5,
+      "relevancia": 1
+    },
+    {
+      "id": "d-005",
+      "pergunta": "A partir de quando a Resolução CMN 5.112/2023 se aplica às operações de cartão de crédito?",
+      "abstencao": false,
+      "texto": "A Resolução CMN 5.112/2023 se aplica às operações de cartão de crédito realizadas após o prazo de 90 dias de que trata o § 1º do art. 28 da Lei nº 14.690, de 2023, independentemente da data de assinatura do contrato [2].",
+      "afirmacoes": 2,
+      "sustentadas": 2,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 0
+    },
+    {
+      "id": "d-006",
+      "pergunta": "Como deve ser feita a cobrança de encargos por atraso de pagamento em contratos financeiros?",
+      "abstencao": false,
+      "texto": "A cobrança de encargos por atraso de pagamento deve constar no contrato firmado com o cliente, informando juros remuneratórios, multa e juros de mora conforme a legislação vigente [1][2]. Para cartões de crédito e instrumentos de pagamento pós-pagos, essas taxas devem ser detalhadas no demonstrativo ou fatura enviada regularmente [1].",
+      "afirmacoes": 3,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "Informando juros remuneratórios, multa e juros de mora conforme a legislação vigente."
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-007",
+      "pergunta": "Qual documento a instituição credora original deve enviar à instituição proponente após a confirmação do recebimento dos recursos na portabilidade de crédito imobiliário?",
+      "abstencao": false,
+      "texto": "A instituição credora original deve enviar um documento que ateste a efetivação da portabilidade da operação, contendo todas as informações necessárias para a averbação da sub-rogação da dívida e da garantia fiduciária ou hipotecária sobre o imóvel, em até dois dias úteis após a confirmação do recebimento dos recursos [1].",
+      "afirmacoes": 3,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "O documento deve conter todas as informações necessárias para a averbação da sub-rogação da dívida e da garantia fiduciária ou hipotecária sobre o imóvel."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-008",
+      "pergunta": "Quais são os objetivos dos órgãos federais ao compartilhar dados com a entidade operadora e os agentes financeiros?",
+      "abstencao": false,
+      "texto": "Os órgãos federais compartilham dados para verificar os requisitos dos devedores no Programa, autenticar informações sobre a execução do Programa e prevenir fraudes [1].",
+      "afirmacoes": 3,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Os órgãos federais compartilham dados para verificar os requisitos dos devedores no Programa.",
+        "Os órgãos federais compartilham dados para autenticar informações sobre a execução do Programa.",
+        "Os órgãos federais compartilham dados para prevenir fraudes."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-009",
+      "pergunta": "Como é calculado o valor do crédito presumido em caso de falência ou liquidação extrajudicial de um agente financeiro?",
+      "abstencao": false,
+      "texto": "O valor do crédito presumido em caso de falência ou liquidação extrajudicial é igual ao saldo total dos créditos decorrentes de diferenças temporárias existentes na data da decretação da falência ou da liquidação extrajudicial, conforme o Art. 20 da Lei 14.690/2023 [1].",
+      "afirmacoes": 1,
+      "sustentadas": 1,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-010",
+      "pergunta": "Quem pode acessar os dados de credores e devedores para o Desenrola Brasil?",
+      "abstencao": false,
+      "texto": "A entidade operadora, gestores de cadastros de inadimplentes, credores e agentes financeiros podem acessar os dados de credores e devedores para o Desenrola Brasil [1][2][3].",
+      "afirmacoes": 1,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "A entidade operadora, gestores de cadastros de inadimplentes, credores e agentes financeiros podem acessar os dados de credores e devedores para o Desenrola Brasil."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-011",
+      "pergunta": "Qual é a penalidade para quem comete uma infração na lei das apostas de quota fixa?",
+      "abstencao": false,
+      "texto": "As penalidades incluem advertência, multa de 0,1% a 20% do produto da arrecadação ou R$ 50.000 a R$ 2 bilhões, suspensão parcial ou total das atividades por até 180 dias, cassação de autorização, proibição de obter novas autorizações, proibição de realizar atividades ou modalidades de operação, proibição de participar de licitações, inabilitação para atuar como dirigente ou administrador. A MP 1.394/2026 proibiu as apostas de quota fixa em 25/09/2026 e revogou a maior parte desta lei, que continua valendo para fatos anteriores. A MP depende de votação no Congresso. [1][2][3]",
+      "afirmacoes": 12,
+      "sustentadas": 3,
+      "nao_sustentadas": [
+        "A MP 1.394/2026 proibiu as apostas de quota fixa em 25/09/2026.",
+        "A MP depende de votação no Congresso.",
+        "A MP revogou a maior parte desta lei.",
+        "A lei continua valendo para fatos anteriores.",
+        "As penalidades incluem suspensão parcial ou total das atividades por até 180 dias.",
+        "As penalidades incluem proibição de realizar atividades ou modalidades de operação.",
+        "As penalidades incluem proibição de participar de licitações.",
+        "As penalidades incluem inabilitação para atuar como dirigente ou administrador.",
+        "As penalidades incluem proibição de obter novas autorizações."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-012",
+      "pergunta": "Qual porcentagem é destinada às organizações de prática esportiva do futebol quando usam suas marcas para divulgar apostas?",
+      "abstencao": false,
+      "texto": "As organizações de prática esportiva do futebol recebem 22% em contrapartida ao uso de suas marcas para divulgar apostas de prognóstico específico [1]. Para a Lotex, elas recebem 1,5% [2]. A MP 1.394/2026 proibiu as apostas de quota fixa em 25/09/2026 e revogou a maior parte desta lei, que continua valendo para fatos anteriores [1][2][3].",
+      "afirmacoes": 5,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "A MP 1.394/2026 proibiu as apostas de quota fixa em 25/09/2026",
+        "A revogação da maior parte desta lei ocorreu em 25/09/2026",
+        "Esta lei continua valendo para fatos anteriores"
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-013",
+      "pergunta": "O que acontece se uma denúncia sobre apostas de quota fixa tiver informações insuficientes ou defeitos?",
+      "abstencao": false,
+      "texto": "Se uma denúncia sobre apostas de quota fixa tiver informações insuficientes ou defeitos, poderá ser concedido prazo, apenas uma vez, para que o denunciante a emende, sob pena de arquivamento [1]. AVISO DE VIGÊNCIA: A MP 1.394/2026 proibiu as apostas de quota fixa em 25/09/2026 e revogou a maior parte desta lei, que continua valendo para fatos anteriores. A MP depende de votação no Congresso [1].",
+      "afirmacoes": 3,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "A MP 1.394/2026 proibiu as apostas de quota fixa em 25/09/2026 e revogou a maior parte desta lei, que continua valendo para fatos anteriores.",
+        "A MP depende de votacao no Congresso."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-014",
+      "pergunta": "Quais são os casos em que o banco pode suspender temporariamente uma chave Pix?",
+      "abstencao": false,
+      "texto": "O Banco Central pode suspender temporariamente uma chave Pix em casos específicos, como parte de um processo de saída ordenada ou durante uma liquidação extrajudicial, conforme previsto na regulamentação vigente [1]. Além disso, a suspensão cautelar pode ser aplicada a um único componente do Pix se a conduta estiver colocando em risco apenas aspectos relacionados a esse componente [2].",
+      "afirmacoes": 2,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "O Banco Central pode suspender temporariamente uma chave Pix em casos específicos, como parte de um processo de saída ordenada ou durante uma liquidação extrajudicial, conforme previsto na regulamentação vigente."
+      ],
+      "precisao_contexto": 0.5,
+      "relevancia": 1
+    },
+    {
+      "id": "d-015",
+      "pergunta": "O que é a finalidade das companhias securitizadoras de créditos imobiliários?",
+      "abstencao": false,
+      "texto": "As companhias securitizadoras de créditos imobiliários têm como finalidade a aquisição e securitização desses créditos, emitindo Certificados de Recebíveis Imobiliários e outros títulos de crédito compatíveis com suas atividades [1].",
+      "afirmacoes": 2,
+      "sustentadas": 2,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-016",
+      "pergunta": "O que acontece se o fiduciário não fornecer o termo de quitação dentro do prazo de 30 dias após a liquidação da dívida?",
+      "abstencao": false,
+      "texto": "O não fornecimento do termo de quitação no prazo de 30 dias acarreta multa ao fiduciário equivalente a 0,5% ao mês sobre o valor do contrato, que se reverte em favor do devedor [1].",
+      "afirmacoes": 3,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "A multa é equivalente a 0,5% ao mês sobre o valor do contrato."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-017",
+      "pergunta": "Quem pode regulamentar a lei sobre alienação fiduciária de imóveis?",
+      "abstencao": false,
+      "texto": "O Conselho Monetário Nacional pode regulamentar a lei sobre alienação fiduciária de imóveis, inclusive estabelecendo prazos mínimos e condições para emissão e resgate de CRI [1].",
+      "afirmacoes": 3,
+      "sustentadas": 3,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-018",
+      "pergunta": "Quando o fiduciário pode solicitar a intimação do devedor e do terceiro fiduciante para quitar a dívida?",
+      "abstencao": false,
+      "texto": "O fiduciário pode solicitar a intimação do devedor e do terceiro fiduciante para quitar a dívida após o vencimento e não pagamento da dívida, e a intimação será feita pelo oficial do registro de imóveis competente no prazo de 15 dias, salvo se o contrato estabelecer prazo de carência [1][2].",
+      "afirmacoes": 4,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "O prazo para a intimação é de 15 dias.",
+        "Salvo se o contrato estabelecer prazo de carência."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-019",
+      "pergunta": "A Lei 14.015/2020 se aplica a quais serviços públicos?",
+      "abstencao": false,
+      "texto": "A Lei 14.015/2020 se aplica aos serviços públicos prestados pelas administrações diretas e indiretas da União, Estados, Distrito Federal e Municípios, bem como aos serviços públicos concedidos ou permitidos por esses entes [1].",
+      "afirmacoes": 2,
+      "sustentadas": 2,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-020",
+      "pergunta": "O que um consultor de valores mobiliários pessoa natural precisa fazer em relação à política de negociação de valores mobiliários?",
+      "abstencao": false,
+      "texto": "Um consultor de valores mobiliários pessoa natural deve elaborar a política de negociação de valores mobiliários por administradores, empregados, colaboradores e pela própria empresa e entregá-la aos clientes, exceto se tiver uma página na internet, caso em que pode mantê-la nessa página [1].",
+      "afirmacoes": 2,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Um consultor de valores mobiliários pessoa natural deve elaborar a política de negociação de valores mobiliários por administradores, empregados, colaboradores e pela própria empresa e entregá-la aos clientes.",
+        "exceto se tiver uma página na internet, caso em que pode mantê-la nessa página"
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-021",
+      "pergunta": "Um consultor de valores mobiliários pode pedir para suspender temporariamente suas atividades? Se sim, por quanto tempo?",
+      "abstencao": false,
+      "texto": "Sim, um consultor de valores mobiliários pode pedir a suspensão de suas atividades por até 36 meses [1].",
+      "afirmacoes": 1,
+      "sustentadas": 1,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-022",
+      "pergunta": "O que deve ser feito antes de realizar a primeira operação com uma categoria de valor mobiliário quando há ausência ou desatualização de perfil?",
+      "abstencao": false,
+      "texto": "Antes da primeira operação com uma categoria de valor mobiliário, deve-se alertar o cliente sobre a ausência ou desatualização de perfil e obter uma declaração expressa de que ele está ciente disso [1].",
+      "afirmacoes": 2,
+      "sustentadas": 2,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-023",
+      "pergunta": "Quando um profissional de investimento não pode recomendar um produto ou serviço para um cliente?",
+      "abstencao": false,
+      "texto": "Um profissional de investimento não pode recomendar um produto ou serviço para um cliente quando o produto ou serviço não for adequado ao perfil do cliente, quando não forem obtidas as informações necessárias para identificar o perfil do cliente ou quando as informações sobre o perfil do cliente não estiverem atualizadas [1][2].",
+      "afirmacoes": 3,
+      "sustentadas": 3,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-024",
+      "pergunta": "O que o fornecedor de serviço deve fornecer ao consumidor antes de iniciar os trabalhos?",
+      "abstencao": false,
+      "texto": "O fornecedor de serviço deve entregar ao consumidor um orçamento prévio discriminando o valor da mão-de-obra, dos materiais e equipamentos a serem empregados, as condições de pagamento e as datas de início e término dos serviços [1].",
+      "afirmacoes": 1,
+      "sustentadas": 1,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-025",
+      "pergunta": "Quem pode promover uma execução coletiva de acordo com o Código de Defesa do Consumidor?",
+      "abstencao": false,
+      "texto": "Os legitimados previstos no art. 82 podem promover a execução coletiva [1].",
+      "afirmacoes": 1,
+      "sustentadas": 1,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-026",
+      "pergunta": "Um contrato de relação de consumo é válido mesmo se o consumidor não tiver a chance de ler antes ou se estiver escrito de forma confusa?",
+      "abstencao": false,
+      "texto": "Não, um contrato de relação de consumo não é válido se o consumidor não tiver a chance de ler antes ou se estiver escrito de forma confusa [1].",
+      "afirmacoes": 2,
+      "sustentadas": 2,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-027",
+      "pergunta": "O que é considerado serviço no contexto do Código de Defesa do Consumidor?",
+      "abstencao": false,
+      "texto": "Serviço é qualquer atividade fornecida no mercado de consumo, mediante remuneração, incluindo as de natureza bancária, financeira, de crédito e securitária, exceto as decorrentes de relações de caráter trabalhista [1][2].",
+      "afirmacoes": 2,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Serviço é qualquer atividade fornecida no mercado de consumo, mediante remuneração, incluindo as de natureza bancária, financeira, de crédito e securitária",
+        "exceto as decorrentes de relações de caráter trabalhista"
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-028",
+      "pergunta": "Qual é o objetivo do Código de Defesa do Consumidor?",
+      "abstencao": false,
+      "texto": "O Código de Defesa do Consumidor tem como objetivo atender às necessidades dos consumidores, respeitar sua dignidade, saúde e segurança, proteger seus interesses econômicos e melhorar sua qualidade de vida, promovendo transparência e harmonia nas relações de consumo [2].",
+      "afirmacoes": 5,
+      "sustentadas": 5,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-029",
+      "pergunta": "Como posso planejar meus sonhos para a aposentadoria?",
+      "abstencao": false,
+      "texto": "Para planejar seus sonhos para a aposentadoria, comece cedo e poupe regularmente [1]. Considere os custos específicos dos seus desejos, como viagens ou cursos [2]. Reflita sobre o que quer fazer quando se aposentar e prepare-se financeiramente para manter sua qualidade de vida [1].",
+      "afirmacoes": 3,
+      "sustentadas": 3,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-030",
+      "pergunta": "Como posso evitar que o consumo impulsivo afete minha vida financeira?",
+      "abstencao": false,
+      "texto": "Evite decisões financeiras em momentos de estresse ou emoção forte. Pesquise antes de comprar para evitar impulso. Reflita sobre a real necessidade do produto ou serviço. [1][2]",
+      "afirmacoes": 3,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "Pesquise antes de comprar para evitar impulso.",
+        "Reflita sobre a real necessidade do produto ou serviço."
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-031",
+      "pergunta": "Como se compara a situação financeira de pessoas endividadas de risco (ER) com a de pessoas inadimplentes que não são ER em relação aos gastos e renda nos últimos 12 meses?",
+      "abstencao": false,
+      "texto": "Pessoas endividadas de risco (ER) têm uma situação financeira melhor em relação aos gastos e renda do que pessoas inadimplentes que não são ER [1].",
+      "afirmacoes": 1,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Pessoas endividadas de risco (ER) tem uma situacao financeira melhor em relacao aos gastos e renda do que pessoas inadimplentes que nao sao ER"
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 0
+    },
+    {
+      "id": "d-032",
+      "pergunta": "Como posso me proteger melhor das informações sobre empréstimos e evitar me endividar demais?",
+      "abstencao": false,
+      "texto": "Antes de contratar um empréstimo, conheça todos os custos, como juros e multas por atraso [2]. Relacione suas dívidas e evite gastos desnecessários [1]. Mantenha uma reserva financeira para emergências [3]. Seja cauteloso com ofertas de crédito que parecem vantajosas demais [2].",
+      "afirmacoes": 4,
+      "sustentadas": 3,
+      "nao_sustentadas": [
+        "Seja cauteloso com ofertas de crédito que parecem vantajosas demais"
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-033",
+      "pergunta": "Se eu declarar falência, o banco pode tirar os bens que já paguei?",
+      "abstencao": false,
+      "texto": "Não, os bens que você já pagou integralmente não podem ser tomados pelo banco. No entanto, a lei brasileira não oferece um sistema de falência para consumidores como em outros países, então a situação exata depende dos detalhes do seu caso e da jurisdição. É recomendado consultar um advogado especializado em direito do consumidor. [2][3]",
+      "afirmacoes": 4,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "Os bens que você já pagou integralmente não podem ser tomados pelo banco.",
+        "A situacao exata depende dos detalhes do seu caso e da jurisdição.",
+        "Recomenda-se consultar um advogado especializado em direito do consumidor."
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-034",
+      "pergunta": "Como é que eu fico preso nessa situação de endividamento de risco sempre que tento usar empréstimos ou financiamentos?",
+      "abstencao": false,
+      "texto": "O endividamento excessivo pode dificultar a saída dessa situação, pois compromete a renda e pode levar a inadimplência, dificultando o acesso a novos empréstimos ou financiamentos [1]. Quem está nessa situação há dois ou mais meses tem maior dificuldade de sair, pois geralmente apresenta inadimplência ou usa múltiplos tipos de crédito [3].",
+      "afirmacoes": 6,
+      "sustentadas": 6,
+      "nao_sustentadas": [],
+      "precisao_contexto": 0.5,
+      "relevancia": 1
+    },
+    {
+      "id": "d-035",
+      "pergunta": "Diego, estou tentando me organizar financeiramente, mas sempre caio na tentação de fazer novas apostas para recuperar as perdas. Isso é prejudicial para o meu plano de pagamento?",
+      "abstencao": false,
+      "texto": "Sim, apostar para recuperar perdas pode ser prejudicial e afetar sua vida financeira e organização financeira. É importante identificar os custos irrecuperáveis e focar em objetivos futuros, não em tentar recuperar perdas passadas. [2]",
+      "afirmacoes": 4,
+      "sustentadas": 3,
+      "nao_sustentadas": [
+        "Nao se deve se apegar emocionalmente aos produtos que possui."
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-036",
+      "pergunta": "Como posso me proteger melhor das dívidas e aprender a gerir meu dinheiro de forma mais segura?",
+      "abstencao": false,
+      "texto": "Para se proteger melhor das dívidas, é essencial entender o funcionamento do mercado financeiro e como os juros influenciam sua vida financeira [3]. Evite o consumismo e use o crédito com sabedoria, para não cair em endividamento excessivo [3]. Planeje e acompanhe seu orçamento pessoal regularmente, e busque sempre aprender mais sobre educação financeira [3].",
+      "afirmacoes": 3,
+      "sustentadas": 3,
+      "nao_sustentadas": [],
+      "precisao_contexto": 0.0,
+      "relevancia": 0
+    },
+    {
+      "id": "d-037",
+      "pergunta": "Como posso aprender mais sobre educação financeira sem gastar dinheiro?",
+      "abstencao": false,
+      "texto": "Você pode aprender sobre educação financeira gratuitamente através de recursos oferecidos pelo programa Aprender Valor do Banco Central do Brasil, direcionado a escolas e cidadãos brasileiros a partir de agosto de 2024 [3].",
+      "afirmacoes": 3,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Você pode aprender sobre educação financeira gratuitamente através de recursos oferecidos pelo programa Aprender Valor do Banco Central do Brasil",
+        "O programa Aprender Valor é direcionado a escolas e cidadãos brasileiros",
+        "O programa Aprender Valor está disponível a partir de agosto de 2024"
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 0
+    },
+    {
+      "id": "d-038",
+      "pergunta": "Se eu for condenada por algum problema com cartões de crédito, que consequências posso enfrentar além de multa?",
+      "abstencao": false,
+      "texto": "Além de multa, você pode enfrentar a interdição temporária de direitos, a publicação em órgãos de comunicação de grande circulação das notícias sobre os fatos e a condenação às suas expensas, e a prestação de serviços à comunidade [2].",
+      "afirmacoes": 3,
+      "sustentadas": 3,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-039",
+      "pergunta": "Como é que os bancos estão tentando atrair mais pessoas para usar serviços financeiros?",
+      "abstencao": false,
+      "texto": "Os bancos estão expandindo seus canais de atendimento, como agências de correio, supermercados e lotéricas, para atrair mais pessoas de baixa renda. Essa estratégia visa incluir 50 milhões de novos indivíduos no sistema bancário [1].",
+      "afirmacoes": 2,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Os bancos estão expandindo seus canais de atendimento, como agências de correio, supermercados e lotéricas.",
+        "Essa estratégia visa incluir 50 milhões de novos indivíduos no sistema bancário."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-040",
+      "pergunta": "Se eu entrar na justiça por causa do meu superendividamento, o que posso esperar? Tenho alguma chance de conseguir renegociar minhas dívidas?",
+      "abstencao": false,
+      "texto": "Se você entrar na justiça por superendividamento, pode esperar que os órgãos competentes ajudem a formular um plano de pagamento que caiba no seu orçamento, sem comprometer recursos essenciais para a sobrevivência [1][2]. Você tem chance de renegociar dívidas de consumo, mas não inclui contas de luz e água, créditos habitacionais, rurais, dívidas fiscais ou pensão alimentícia [1].",
+      "afirmacoes": 2,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "Se você entrar na justiça por superendividamento, pode esperar que os órgãos competentes ajudem a formular um plano de pagamento que caiba no seu orçamento, sem comprometer recursos essenciais para a sobrevivência",
+        "Você tem chance de renegociar dívidas de consumo, mas não inclui contas de luz e água, créditos habitacionais, rurais, dívidas fiscais ou pensão alimentícia"
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-041",
+      "pergunta": "Como é que alguém é considerado endividado de risco? Preciso entender se é só um mês ou mais de um para ser marcado nessa categoria.",
+      "abstencao": false,
+      "texto": "Para ser considerado endividado de risco, uma pessoa precisa ser marcada em dois ou mais critérios em pelo menos um mês, não sendo suficiente ser marcada em apenas um critério, mesmo que isso ocorra em meses diferentes [1][3].",
+      "afirmacoes": 2,
+      "sustentadas": 2,
+      "nao_sustentadas": [],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-042",
+      "pergunta": "Como posso renegociar minhas dívidas de forma amigável e adequada ao meu orçamento?",
+      "abstencao": false,
+      "texto": "Você pode renegociar suas dívidas de forma amigável e adequada ao seu orçamento através do Programa de Apoio ao Superendividado (PAS) ou de projetos semelhantes em seu estado. Esses programas ajudam a orientar e educar sobre finanças, além de promover audiências de renegociação com seus credores. É necessário levar documentos que comprovem sua condição econômica e situação financeira. [2]",
+      "afirmacoes": 3,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "Você pode renegociar suas dívidas de forma amigável e adequada ao seu orçamento através do Programa de Apoio ao Superendividado (PAS) ou de projetos semelhantes em seu estado.",
+        "Esses programas ajudam a orientar e educar sobre finanças, além de promover audiências de renegociação com seus credores."
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-043",
+      "pergunta": "Se uma empresa de análise de valores mobiliários não atender ao requisito de ter 80% de analistas credenciados, quanto tempo ela tem para corrigir essa situação?",
+      "abstencao": false,
+      "texto": "A empresa tem 90 dias, contados do início do desenquadramento, para recompor o percentual de analistas de valores mobiliários credenciados exigido [1].",
+      "afirmacoes": 1,
+      "sustentadas": 0,
+      "nao_sustentadas": [
+        "A empresa tem 90 dias, contados do início do desenquadramento, para recompor o percentual de analistas de valores mobiliários credenciados exigido"
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-044",
+      "pergunta": "Por que meu cartão de crédito está com juros tão altos depois que eu não paguei a fatura toda?",
+      "abstencao": false,
+      "texto": "Quando você não paga a fatura do cartão de crédito integralmente até o vencimento, incide juros altos sobre o valor não pago [1]. Esses juros são aplicados sobre o saldo devedor, aumentando a dívida [1]. É importante manter o controle das finanças para evitar esse cenário [1].",
+      "afirmacoes": 3,
+      "sustentadas": 2,
+      "nao_sustentadas": [
+        "Esses juros são aplicados sobre o saldo devedor, aumentando a dívida."
+      ],
+      "precisao_contexto": 0.0,
+      "relevancia": 1
+    },
+    {
+      "id": "d-045",
+      "pergunta": "Como posso saber se estou em uma situação de endividamento de risco e o que isso significa?",
+      "abstencao": false,
+      "texto": "Você está em situação de endividamento de risco se atende a dois ou mais critérios como inadimplência, comprometimento da renda com dívidas acima de 50%, exposição a múltiplas modalidades de crédito e renda abaixo da linha de pobreza [1][2]. Isso significa que seu bem-estar financeiro pode estar comprometido, afetando sua qualidade de vida [1].",
+      "afirmacoes": 2,
+      "sustentadas": 1,
+      "nao_sustentadas": [
+        "Você está em situação de endividamento de risco se atende a dois ou mais critérios como inadimplência, comprometimento da renda com dívidas acima de 50%, exposição a múltiplas modalidades de crédito e renda abaixo da linha de pobreza"
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 2
+    },
+    {
+      "id": "d-046",
+      "pergunta": "Como a idade e a renda afetam a inadimplência e o acesso ao crédito?",
+      "abstencao": false,
+      "texto": "A inadimplência é levemente crescente com a idade, sendo maior entre pessoas até 34 anos e adultos têm mais multimodalidades de crédito. Quanto à renda, o endividamento de risco é decrescente, sendo maior entre os mais pobres e diminuindo com o aumento da renda. [1][2]",
+      "afirmacoes": 6,
+      "sustentadas": 3,
+      "nao_sustentadas": [
+        "A inadimplência é levemente crescente com a idade.",
+        "Sendo maior entre pessoas até 34 anos.",
+        "Adultos têm mais multimodalidades de crédito."
+      ],
+      "precisao_contexto": 1.0,
+      "relevancia": 1
+    }
+  ]
+}
