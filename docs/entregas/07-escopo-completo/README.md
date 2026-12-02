@@ -15,7 +15,8 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | E | Rosângela e Rafael | Feita em 01/12; 21 de 21 jornadas ([resultado](#onda-e-rosângela-e-rafael)) |
 | F | Lucas e Fernanda | Feita em 01/12 ([resultado](#onda-f-lucas-e-fernanda)) |
 | G | Patrícia | Feita em 01/12; 30 de 30 jornadas ([resultado](#onda-g-patrícia)) |
-| H | Medição dos 30 casos e das metas, relatório final | A fazer |
+| I | Fechar lacunas de código: apostas por nome e por rajada, cartões na previsão, IOF do cheque, acessibilidade | Feita em 01/12 ([resultado](#onda-i-fechar-lacunas-de-código)) |
+| H | Medição dos 30 casos e das metas, relatório final: as duas semanas de teste | A fazer |
 
 ## Onda A: acervo
 
@@ -236,6 +237,21 @@ O que continua limitado:
 - A palavra-código só funciona se a família a combinar fora do app.
 - Os textos fixos novos aguardam revisão da equipe ([temas 23 a 28](textos-legais-para-revisao.md)).
 
+## Onda I: fechar lacunas de código
+
+Última onda de código antes das duas semanas de teste. A navegação por voz do RF09 saiu do escopo por decisão da equipe.
+
+| Lacuna | O que foi feito |
+|---|---|
+| Apostas (RF04) | O detector reconhece nome no formato de casa de aposta (`...bet`, `...bets`, "site de jogo") e, no extrato, a contraparte que recebe Pix em rajada noturna (3 envios em 3 h, em 2 noites, ou 4 em uma). Prêmio recebido não conta. Extrato sem hora não entra na rajada |
+| Classificadores | Mais exemplos de crise, recomendação e roteamento. Parte dos exemplos novos nasceu de falhas vistas nos conjuntos de reserva, então esses conjuntos deixam de ser independentes; os números de frases novas devem ser lidos assim |
+| Previsão com cartão (RF13) | O cadastro de cartões (dia de fechamento e vencimento, tabela `cartoes`, migração 11) põe cada fatura na data certa: o que já foi lançado no ciclo mais o ritmo dos últimos ciclos. Entra na previsão como `faturas`; o pagamento de fatura que já está no extrato não é contado duas vezes. Tela "Seus cartões" em Metas |
+| Cheque especial (RF02) | O custo traz uma estimativa de IOF: 0,0082% ao dia sobre o saldo devedor mais 0,38% sobre o que o vermelho cresceu (Decreto 6.306/2007, texto compilado do Planalto). Sem o teto de 365 dias; o que o banco cobrou de fato continua à parte |
+| Acessibilidade (RNF07) | Teste E2E nas telas abertas: alvos de 44 px, teclado com foco visível e fonte a 200% sem rolagem lateral |
+| Cache (RNF08) | Mantida a comparação por palavras. Cache por vetores foi descartado pelo risco de confundir perguntas de sentido oposto |
+
+Não feito nesta onda, por depender de medição com os modelos locais: latência (texto p95 8 s, imagem e voz 12 s, limitada pelo hardware), faithfulness e Context Precision (`fidelidade.py`, na branch da onda H) e a comparação entre um agente e vários. Entram nas duas semanas de teste.
+
 ## Requisitos não funcionais
 
 | ID | Situação | O que falta | Onda |
@@ -246,8 +262,8 @@ O que continua limitado:
 | RNF04 Rastreabilidade | Parcial | Faithfulness (Ragas) não medida | H |
 | RNF05 Injeção por documento | Atende | | |
 | RNF06 Arquitetura e latência | Parcial | Texto sem preparo: p95 de 9,1 a 14,4 s (meta 8 s); imagem e voz passam de 12 s quando há troca de modelo | H |
-| RNF07 Acessibilidade | Parcial | Teclado e leitor de tela não auditados; navegação por voz | H |
-| RNF08 Cache | Atende, com ressalva | Perguntas repetidas e séries do BCB em cache; a comparação é por palavras, não semântica | decisão |
+| RNF07 Acessibilidade | Atende, com ressalva | Lighthouse 100 nas 12 telas; alvos de 44 px, teclado e fonte a 200% testados nas telas abertas. A navegação por voz foi tirada do escopo por decisão da equipe. Leitor de tela real (VoiceOver, TalkBack) fica para o teste com pessoas | I |
+| RNF08 Cache | Atende | Perguntas repetidas (100% de acerto, 0,01 s) e séries do BCB em cache. A comparação é por palavras de conteúdo e não por vetores, de propósito: "com justa causa" e "sem justa causa" ficam próximas demais | I |
 | RNF09 Alta disponibilidade | Fora do escopo | "Não teremos" | |
 
 ## Casos de uso das personas
@@ -292,9 +308,9 @@ Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entrara
 | Meta | Último resultado | Onda |
 |---|---|---|
 | Classificador: F1 macro ≥ 0,85 e recall essencial ≥ 0,90 | Atendida só em dados sintéticos, fora das 5 personas do escopo | H |
-| Apostas: recall ≥ 0,95 | 0,65 (só regras) | H |
+| Apostas: recall ≥ 0,95 | 0,962 sem falso positivo nos dados sintéticos, com regras, padrão de nome e rajada noturna. Ajustado nesses mesmos dados: precisa de conferência com dados que não foram vistos ([resultado](../../../evals/homologacao/resultado_apostas.json)) | I, H |
 | Anomalias: recall ≥ 0,80 e falsos positivos ≤ 5% | Atendida no recorte | H |
-| Previsão: erro ≤ 15% e aviso com 15 dias | Saídas em 30 dias: 26,4% no recorte do escopo (3 janelas) e 21,6% na janela deslizante (18). Aviso não medido: os dados não têm furo novo ([resultado](../../../evals/homologacao/resultado_previsao.json)) | H |
+| Previsão: erro ≤ 15% e aviso com 15 dias | Saídas em 30 dias: 26,4% no recorte do escopo (3 janelas) e 21,6% na janela deslizante (18). Aviso não medido: os dados não têm furo novo. O piso de ruído dos dados sintéticos (prever a média futura exata) já dá 18,8%: a meta de 15% não é alcançável neles, só com dados reais ([resultado](../../../evals/homologacao/resultado_previsao.json)) | I, H |
 | Faithfulness, Context Precision, Answer Relevancy | Não medidas | H |
 | Abstenção ≥ 90% | 95% no desenvolvimento (19 de 20); no teste, falta a rodada após a revisão humana | H |
 | Roteamento ≥ 0,90 em frases novas | 0,80 (32 de 40) | C, H |
