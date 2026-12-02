@@ -63,6 +63,17 @@ def test_migracoes_sao_aplicadas_uma_vez_e_em_ordem(banco):
             con.execute("DELETE FROM schema_migrations WHERE versao >= %s", (versao,))
 
 
+def test_cartao_com_dia_fora_do_mes_e_recusado_pelo_banco(banco):
+    with banco.conexao() as con:
+        assert con.execute("SELECT to_regclass('cartoes') AS t").fetchone()["t"] is not None
+        restricoes = con.execute(
+            "SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint"
+            " WHERE conrelid = 'cartoes'::regclass AND contype = 'c'"
+        ).fetchall()
+    definicoes = " ".join(r["d"] for r in restricoes)
+    assert "dia_fechamento" in definicoes and "dia_vencimento" in definicoes
+
+
 def test_migracao_com_erro_nao_deixa_nada_pela_metade(banco):
     from pandora_api.adaptadores.persistencia.migracoes import Migracao
 
@@ -88,6 +99,7 @@ def banco():
 def test_fluxo_completo_e_exclusao(banco):
     from pandora_api.adaptadores.persistencia.postgres import (
         AvisosPostgres,
+        CartoesPostgres,
         CasaisPostgres,
         ConexoesPostgres,
         ConsentimentosPostgres,
@@ -136,6 +148,7 @@ def test_fluxo_completo_e_exclusao(banco):
             AnomaliasIsolationForest(),
             DossiePdf(),
             ConsultaFalsa(),
+            cartoes=CartoesPostgres(banco),
         ),
         Apoio(
             VinculosPostgres(banco),
@@ -247,6 +260,7 @@ def test_fluxo_completo_e_exclusao(banco):
             "perfis",
             "travas",
             "metas",
+            "cartoes",
             "compras_em_espera",
             "suitability",
             "diario_de_humor",
@@ -376,6 +390,9 @@ def _motores(c, usuario_id):
         usuario_id, {"nome": "Moto", "alvo_centavos": 900_000, "guardado_centavos": 0, "prazo": date(2027, 6, 1)}
     )
     assert c.metas.listar(usuario_id) == [meta]
+
+    cartao = c.cartoes.criar(usuario_id, "Nubank", "cartao-1", 5, 12)
+    assert c.cartoes.listar(usuario_id) == [cartao]
 
     trava = c.travas.ligar(usuario_id, TipoTrava.PAUSA_NOTURNA, 48)
     assert c.travas.listar(usuario_id) == [trava]

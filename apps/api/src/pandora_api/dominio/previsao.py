@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from pandora_api.dominio.calculo import Entrada
+from pandora_api.dominio.cartoes import FaturaPrevista
 from pandora_api.dominio.dinheiro import arredondar_centavos, reais
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Transacao
 
@@ -85,6 +86,8 @@ class PrevisaoDeCaixa:
     entradas: tuple[Entrada, ...]
     furo: FuroDeCaixa | None = None
     """Detalhe de `dia_do_furo`."""
+    faturas: tuple[FaturaPrevista, ...] = ()
+    """Faturas de cartão que vencem no período, quando a pessoa informou o fechamento e o vencimento."""
 
     @property
     def total_entradas_centavos(self) -> int:
@@ -104,15 +107,28 @@ def movimentos_de_caixa(transacoes: Sequence[Transacao]) -> list[Transacao]:
     return na_conta or list(transacoes)
 
 
+def _e_pagamento_de_fatura(t: Transacao) -> bool:
+    return "FATURA" in t.descricao_mascarada.upper()
+
+
 def prever(
-    transacoes: Sequence[Transacao], a_partir_de: date, horizonte: int, saldo_atual: int | None
+    transacoes: Sequence[Transacao],
+    a_partir_de: date,
+    horizonte: int,
+    saldo_atual: int | None,
+    faturas: Sequence[FaturaPrevista] = (),
 ) -> PrevisaoDeCaixa | None:
-    """Usa só o que veio antes de `a_partir_de`. `None` quando o histórico é curto demais."""
+    """Usa só o que veio antes de `a_partir_de`. `None` quando o histórico é curto demais.
+
+    Com `faturas`, o pagamento de cada uma entra no dia do vencimento, e os pagamentos de fatura que já
+    estão na conta saem do histórico para não contar duas vezes.
+    """
     inicio_da_janela = a_partir_de - timedelta(days=HISTORICO_MAXIMO_DIAS)
     historico = [
         (dia, t)
         for t in movimentos_de_caixa(transacoes)
         if inicio_da_janela <= (dia := t.data_hora.astimezone(FUSO_DA_PESSOA).date()) < a_partir_de
+        and not (faturas and _e_pagamento_de_fatura(t))
     ]
     if not historico:
         return None
@@ -154,6 +170,9 @@ def prever(
         saiu = arredondar_centavos(acumulado_saidas) - feito_saidas
         feito_entradas += entrou
         feito_saidas += saiu
+        for fatura in faturas:
+            if fatura.vencimento == dia:
+                saiu += fatura.valor_centavos
         for r in recorrentes:
             if dia in r.proximas:
                 if r.valor_centavos > 0:
@@ -194,7 +213,7 @@ def prever(
         Entrada("Outras entradas por semana (ETS)", reais(arredondar_centavos(nivel_entradas))),
         Entrada("Outras saídas por semana (ETS)", reais(arredondar_centavos(nivel_saidas))),
     )
-    detalhe = _detalhar_furo(furo, dias, recorrentes) if furo else None
+    detalhe = _detalhar_furo(furo, dias, recorrentes, faturas) if furo else None
     return PrevisaoDeCaixa(
         tuple(dias),
         inicial,
@@ -207,6 +226,7 @@ def prever(
         tuple(observacoes),
         entradas_usadas,
         detalhe,
+        tuple(faturas),
     )
 
 
@@ -244,7 +264,9 @@ def _chance_de_negativo(saldo: int, desvio: float) -> float:
 CONTAS_QUE_PESAM = 3
 
 
-def _detalhar_furo(quando: date, dias: Sequence[DiaPrevisto], recorrentes: Sequence[Recorrente]) -> FuroDeCaixa:
+def _detalhar_furo(
+    quando: date, dias: Sequence[DiaPrevisto], recorrentes: Sequence[Recorrente], faturas: Sequence[FaturaPrevista] = ()
+) -> FuroDeCaixa:
     trecho = []
     for dia in dias:
         if dia.data >= quando:
@@ -259,6 +281,11 @@ def _detalhar_furo(quando: date, dias: Sequence[DiaPrevisto], recorrentes: Seque
         if r.valor_centavos < 0
         for d in r.proximas
         if desde <= d <= quando
+    ]
+    causas += [
+        ContaQuePesa(f"Fatura do cartão {f.apelido}", f.valor_centavos, f.vencimento)
+        for f in faturas
+        if desde <= f.vencimento <= quando
     ]
     causas.sort(key=lambda c: (-c.valor_centavos, c.data, c.descricao))
     return FuroDeCaixa(quando, -min(trecho), tuple(causas[:CONTAS_QUE_PESAM]))

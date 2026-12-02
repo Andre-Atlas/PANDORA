@@ -1517,6 +1517,41 @@ export interface paths {
         patch: operations["alterar_meta"];
         trace?: never;
     };
+    "/cartoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cartões com fechamento e vencimento informados (RF13) */
+        get: operations["listar_cartoes"];
+        put?: never;
+        /** Informar o fechamento e o vencimento de um cartão */
+        post: operations["criar_cartao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cartoes/{cartao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apagar um cartão */
+        delete: operations["apagar_cartao"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reserva": {
         parameters: {
             query?: never;
@@ -2151,6 +2186,57 @@ export interface components {
             observacoes: string[];
             calculo: components["schemas"]["Calculo"];
         };
+        /** CartaoEntrada */
+        CartaoEntrada: {
+            /** Apelido */
+            apelido: string;
+            /**
+             * Conta Id
+             * @description A conta do cartão, como aparece em `contas_para_cadastrar`.
+             */
+            conta_id: string;
+            /**
+             * Dia Fechamento
+             * @description Dia do mês em que a fatura fecha.
+             */
+            dia_fechamento: number;
+            /**
+             * Dia Vencimento
+             * @description Dia do mês em que a fatura vence.
+             */
+            dia_vencimento: number;
+        };
+        /** CartaoSaida */
+        CartaoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Apelido */
+            apelido: string;
+            /** Conta Id */
+            conta_id: string;
+            /** Dia Fechamento */
+            dia_fechamento: number;
+            /** Dia Vencimento */
+            dia_vencimento: number;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+        };
+        /** CartoesSaida */
+        CartoesSaida: {
+            /** Cartoes */
+            cartoes: components["schemas"]["CartaoSaida"][];
+            /**
+             * Contas Para Cadastrar
+             * @description Contas de cartão que aparecem nos lançamentos e ainda não têm fechamento e vencimento.
+             */
+            contas_para_cadastrar: components["schemas"]["ContaDeCartaoSaida"][];
+        };
         /**
          * Categoria
          * @enum {string}
@@ -2638,6 +2724,16 @@ export interface components {
             /** Ativo */
             ativo: boolean;
         };
+        /** ContaDeCartaoSaida */
+        ContaDeCartaoSaida: {
+            /** Conta Id */
+            conta_id: string;
+            /**
+             * Lancamentos
+             * @description Quantos lançamentos de cartão de crédito há nesta conta.
+             */
+            lancamentos: number;
+        };
         /** ContaDoExtratoSaida */
         ContaDoExtratoSaida: {
             /** Conta Id */
@@ -2905,6 +3001,13 @@ export interface components {
             por_ano_centavos: number;
             /** Por Dia No Vermelho Centavos */
             por_dia_no_vermelho_centavos: number;
+            /**
+             * Iof No Periodo Centavos
+             * @description Estimativa do IOF do período (Decreto 6.306/2007).
+             */
+            iof_no_periodo_centavos: number;
+            /** Iof Por Ano Centavos */
+            iof_por_ano_centavos: number;
         };
         /** CustosDoCuidadoSaida */
         CustosDoCuidadoSaida: {
@@ -3382,6 +3485,38 @@ export interface components {
              * Format: date-time
              */
             recebido_em: string;
+        };
+        /** FaturaPrevistaSaida */
+        FaturaPrevistaSaida: {
+            /**
+             * Cartao Id
+             * Format: uuid
+             */
+            cartao_id: string;
+            /** Apelido */
+            apelido: string;
+            /**
+             * Fechamento
+             * Format: date
+             */
+            fechamento: string;
+            /**
+             * Vencimento
+             * Format: date
+             */
+            vencimento: string;
+            /**
+             * Lancado Centavos
+             * @description Compras do ciclo que já estão nos lançamentos.
+             */
+            lancado_centavos: number;
+            /**
+             * Estimado Centavos
+             * @description O que o ritmo dos últimos ciclos sugere até o fechamento.
+             */
+            estimado_centavos: number;
+            /** Valor Centavos */
+            valor_centavos: number;
         };
         /** FgtsDaRescisaoSaida */
         FgtsDaRescisaoSaida: {
@@ -4566,6 +4701,11 @@ export interface components {
             alerta_furo?: string | null;
             /** Recorrentes */
             recorrentes: components["schemas"]["LancamentoRecorrente"][];
+            /**
+             * Faturas
+             * @description Faturas de cartão que vencem no período, para os cartões cadastrados.
+             */
+            faturas?: components["schemas"]["FaturaPrevistaSaida"][];
             /** Observacoes */
             observacoes: string[];
             calculo: components["schemas"]["Calculo"];
@@ -4691,7 +4831,7 @@ export interface components {
             dias_no_vermelho: number;
             taxa: components["schemas"]["TaxaDoChequeSaida"] | null;
             media_bcb: components["schemas"]["TaxaDoChequeSaida"] | null;
-            /** @description Estimativa dos juros, sem o IOF. */
+            /** @description Estimativa dos juros; o IOF vem em campos próprios. */
             custo: components["schemas"]["CustoDoVermelhoSaida"] | null;
             /** Custo Na Media Por Ano Centavos */
             custo_na_media_por_ano_centavos: number | null;
@@ -10398,6 +10538,149 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_cartoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartoesSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    criar_cartao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_cartao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cartao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

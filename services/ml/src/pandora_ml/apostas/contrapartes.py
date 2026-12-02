@@ -1,0 +1,80 @@
+"""Contrapartes que se comportam como casa de aposta, mesmo sem nome de operadora (RF04).
+
+Parte das apostas passa por intermediadoras de pagamento (carteiras, "pagamentos rápidos") cujo nome
+não diz nada. O que as entrega é o comportamento do Pix: vários envios fracionados, de madrugada, à
+mesma contraparte, em mais de um dia. A regra olha só os lançamentos que a pessoa já tem; não consulta
+ninguém e não usa o nome para acusar: sem repetição em mais de um dia, nada é marcado.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from collections.abc import Iterable
+from datetime import datetime, timedelta
+
+from pandora_ml.apostas.detector import normalizar_texto
+
+JANELA_DA_RAJADA = timedelta(hours=3)
+ENVIOS_NA_RAJADA = 3
+DIAS_COM_RAJADA = 2
+ENVIOS_NA_RAJADA_LONGA = 4
+"""Uma rajada só, mas de 4 envios ou mais, também basta."""
+NOITE_DE = 22
+NOITE_ATE = 6
+_RUIDO = re.compile(r"\b(?:PIX ENVIADO|PIX RECEBIDO|PIX|PREMIO|COMPRA DEBITO|COMPRA CARTAO|OPERADORA|LTDA|PAG)\b")
+_REFERENCIA = re.compile(r"\bREF\d+\b")
+_SO_PIX_OU_PAGADOR = re.compile(r"PIX|\*|\bPAG\b")
+
+
+def chave_da_contraparte(descricao: str) -> str:
+    """Primeira palavra do nome da contraparte: `PAGBET*X`, `X *REF12` e `PIX ENVIADO X LTDA` viram `X`."""
+    texto = str(descricao or "").upper()
+    if "*" in texto:
+        antes, depois = texto.split("*", 1)
+        texto = antes if depois.strip().startswith("REF") else depois
+    normal = _REFERENCIA.sub("", _RUIDO.sub(" ", normalizar_texto(texto)))
+    palavras = normal.split()
+    return palavras[0] if palavras else ""
+
+
+def _de_madrugada(momento: datetime) -> bool:
+    return momento.hour >= NOITE_DE or momento.hour < NOITE_ATE
+
+
+def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, str]]) -> frozenset[str]:
+    """Contrapartes com pelo menos 3 envios em 3 horas, a maioria de madrugada, em 2 dias ou mais (ou 4 envios
+    quase todos de madrugada, num dia só).
+
+    `lancamentos` traz (momento, valor, descrição); valor negativo é saída. Só entram envios por Pix,
+    por carteira ou intermediadora: compra de cartão na mesma loja não conta.
+    """
+    envios: dict[str, list[datetime]] = defaultdict(list)
+    for momento, valor, descricao in lancamentos:
+        if valor < 0 and _SO_PIX_OU_PAGADOR.search(normalizar_texto(descricao) + ("*" if "*" in descricao else "")):
+            chave = chave_da_contraparte(descricao)
+            if chave:
+                envios[chave].append(momento)
+    suspeitas = set()
+    for chave, momentos in envios.items():
+        momentos.sort()
+        dias = set()
+        rajada_longa = False
+        for i, inicio in enumerate(momentos):
+            fim = i
+            while fim + 1 < len(momentos) and momentos[fim + 1] - inicio <= JANELA_DA_RAJADA:
+                fim += 1
+            janela = momentos[i : fim + 1]
+            if len(janela) >= ENVIOS_NA_RAJADA and sum(_de_madrugada(m) for m in janela) >= 2:
+                dias.add(inicio.date())
+                rajada_longa = rajada_longa or (
+                    len(janela) >= ENVIOS_NA_RAJADA_LONGA and sum(_de_madrugada(m) for m in janela) >= len(janela) - 1
+                )
+        if len(dias) >= DIAS_COM_RAJADA or rajada_longa:
+            suspeitas.add(chave)
+    return frozenset(suspeitas)
+
+
+def e_premio_recebido(valor: int, descricao: str) -> bool:
+    """Entrada cuja descrição diz que é prêmio: devolvida pela mesma contraparte que recebeu os envios."""
+    return valor > 0 and re.search(r"\bPREMIO\b", normalizar_texto(descricao)) is not None

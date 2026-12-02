@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from uuid import UUID
+
+from pandora_ml.apostas.contrapartes import (
+    chave_da_contraparte,
+    contrapartes_com_rajada_noturna,
+    e_premio_recebido,
+)
 from pandora_ml.apostas.detector import detectar_aposta
 from pandora_ml.apostas.operadoras import carregar_operadoras
 
-from pandora_api.dominio.apostas import IndicioDeAposta
-from pandora_api.dominio.transacao import Categoria, Transacao
+from pandora_api.dominio.apostas import IndicioDeAposta, horario_conhecido
+from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, Transacao
 
 _NUNCA_APOSTA = frozenset({Categoria.RENDA})
 """Salário e outras rendas não viram aposta por coincidência de nome."""
@@ -25,3 +33,29 @@ class DetectorSpa:
         evidencias = resultado["evidencias"]
         operadora = next((e["valor"] for e in evidencias if e["tipo"] == "operadora"), None)
         return IndicioDeAposta(operadora, evidencias[0]["motivo"])
+
+
+class DetectorDeContrapartes:
+    """Intermediadoras sem nome de operadora: o Pix fracionado de madrugada à mesma contraparte as entrega."""
+
+    def __call__(self, transacoes: Sequence[Transacao]) -> frozenset[UUID]:
+        suspeitas = contrapartes_com_rajada_noturna(
+            (
+                t.data_hora.astimezone(FUSO_DA_PESSOA).replace(tzinfo=None),
+                t.valor_centavos,
+                t.descricao_mascarada,
+            )
+            for t in transacoes
+            if horario_conhecido(t.data_hora)
+        )
+        if not suspeitas:
+            return frozenset()
+        return frozenset(
+            t.id
+            for t in transacoes
+            if chave_da_contraparte(t.descricao_mascarada) in suspeitas
+            and (
+                (t.valor_centavos < 0 and horario_conhecido(t.data_hora))
+                or e_premio_recebido(t.valor_centavos, t.descricao_mascarada)
+            )
+        )

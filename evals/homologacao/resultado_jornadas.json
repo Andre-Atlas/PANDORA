@@ -1,5 +1,5 @@
 {
-  "executado_em": "2026-12-01T17:35:31",
+  "executado_em": "2026-12-01T21:11:22",
   "meta": "pelo menos 12 das 15 jornadas das personas 01 a 05",
   "aprovadas_01_a_05": 15,
   "aprovadas": 30,
@@ -8,52 +8,52 @@
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 12.0
+      "segundos": 6.3
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 5.9
+      "segundos": 10.8
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 6.3
+      "segundos": 2.7
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 15.0
+      "segundos": 13.9
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 7.4
+      "segundos": 6.3
     },
     {
       "caso": "antonio1 foto e voz",
       "tipo": "multimodal",
-      "segundos": 6.4
+      "segundos": 5.2
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 10.2
+      "segundos": 9.5
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 8.6
+      "segundos": 2.6
     },
     {
       "caso": "julia2",
       "tipo": "texto",
-      "segundos": 0.9
+      "segundos": 0.2
     },
     {
       "caso": "julia3",
       "tipo": "texto",
-      "segundos": 0.3
+      "segundos": 0.2
     },
     {
       "caso": "julia3 promessa",
@@ -63,22 +63,22 @@
     {
       "caso": "rosangela1",
       "tipo": "multimodal",
-      "segundos": 2.9
+      "segundos": 1.6
     },
     {
       "caso": "rosangela2",
       "tipo": "multimodal",
-      "segundos": 3.7
+      "segundos": 2.3
     },
     {
       "caso": "rosangela3",
       "tipo": "multimodal",
-      "segundos": 2.7
+      "segundos": 2.0
     },
     {
       "caso": "rosangela3 agiota",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.0
     },
     {
       "caso": "rafael2",
@@ -88,22 +88,17 @@
     {
       "caso": "lucas1",
       "tipo": "texto",
-      "segundos": 0.7
+      "segundos": 0.0
     },
     {
       "caso": "lucas2",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.0
     },
     {
       "caso": "lucas2",
       "tipo": "multimodal",
-      "segundos": 13.4
-    },
-    {
-      "caso": "lucas3",
-      "tipo": "texto",
-      "segundos": 0.5
+      "segundos": 9.7
     },
     {
       "caso": "lucas3",
@@ -113,7 +108,12 @@
     {
       "caso": "lucas3",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.0
+    },
+    {
+      "caso": "lucas3",
+      "tipo": "texto",
+      "segundos": 0.0
     },
     {
       "caso": "fernanda1",
@@ -123,12 +123,12 @@
     {
       "caso": "fernanda2",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.0
     },
     {
       "caso": "fernanda3",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.0
     },
     {
       "caso": "patricia1",
@@ -143,7 +143,7 @@
     {
       "caso": "patricia2 voz",
       "tipo": "multimodal",
-      "segundos": 2.1
+      "segundos": 1.7
     },
     {
       "caso": "patricia2 palavra",
@@ -153,12 +153,12 @@
     {
       "caso": "patricia2 comum",
       "tipo": "texto",
-      "segundos": 0.0
+      "segundos": 11.0
     },
     {
       "caso": "patricia3",
       "tipo": "texto",
-      "segundos": 0.0
+      "segundos": 0.1
     },
     {
       "caso": "patricia3 antecipar",
@@ -186,12 +186,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "cd9f5c06-efb9-4a88-b203-275dc4975ef0",
+          "id": "103a8dbe-3a9f-47dc-bd48-6af0c04453ee",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 2,
           "avisos": [],
-          "recebido_em": "2026-12-01T20:31:18.059605Z"
+          "recebido_em": "2026-12-02T00:07:45.329289Z"
         },
         "lidas": 2,
         "cet": "448",
@@ -645,7 +645,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "6f7f44dd-4566-44cc-be11-5e307e89bb6a",
+              "transacao_id": "da801fa7-907f-4593-9737-fe89d0f71175",
               "data": "2026-11-30",
               "hora": "22:30:00",
               "valor_centavos": 80000,
@@ -776,7 +776,7 @@
       "parciais": [],
       "erro": null,
       "observado": {
-        "atipicos": 5,
+        "atipicos": 4,
         "a_noite": 3,
         "noite": {
           "meses": [
@@ -835,11 +835,11 @@
           "sem_horario": 0
         },
         "compra": {
-          "id": "481c8b06-635e-40e6-a52f-91eddcdcb292",
+          "id": "584e38ea-46eb-4120-940d-86640cac67f4",
           "descricao": "Tênis em promoção",
           "valor_centavos": 45000,
-          "criada_em": "2026-12-01T20:33:10.913586Z",
-          "libera_em": "2026-12-03T20:33:10.913586Z",
+          "criada_em": "2026-12-02T00:09:03.022665Z",
+          "libera_em": "2026-12-04T00:09:03.022665Z",
           "situacao": "esperando",
           "decidida_em": null,
           "cabe_no_mes": true,
@@ -1130,7 +1130,7 @@
         },
         "envios": [
           {
-            "id": "bb2e51ba-9237-4871-b762-c4f8f74eedee",
+            "id": "65e9b93a-d412-499f-baa5-b29e6815d475",
             "nome_arquivo": "print1.png",
             "status": "concluido",
             "transacoes_importadas": 8,
@@ -1139,10 +1139,10 @@
               "Lido por reconhecimento de imagem: confira os valores.",
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas."
             ],
-            "recebido_em": "2026-12-01T20:33:18.771009Z"
+            "recebido_em": "2026-12-02T00:09:07.983929Z"
           },
           {
-            "id": "df7013cf-4b73-4504-b9de-ecf535655e10",
+            "id": "c0e04e0a-f1fb-4496-89fe-b72ecd498f2c",
             "nome_arquivo": "print2.png",
             "status": "concluido",
             "transacoes_importadas": 7,
@@ -1152,10 +1152,10 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-01T20:33:36.885020Z"
+            "recebido_em": "2026-12-02T00:09:26.125294Z"
           },
           {
-            "id": "0d4e453a-c511-453e-81f1-73d0f8a57378",
+            "id": "121921d5-21db-4e83-8f45-d4bc419c1827",
             "nome_arquivo": "print3.png",
             "status": "concluido",
             "transacoes_importadas": 6,
@@ -1165,7 +1165,7 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-01T20:33:52.986655Z"
+            "recebido_em": "2026-12-02T00:09:42.224154Z"
           }
         ],
         "a_mais": [],
@@ -1399,7 +1399,9 @@
           "no_periodo_centavos": 206447,
           "por_mes_centavos": 16968,
           "por_ano_centavos": 206447,
-          "por_dia_no_vermelho_centavos": 705
+          "por_dia_no_vermelho_centavos": 705,
+          "iof_no_periodo_centavos": 21131,
+          "iof_por_ano_centavos": 21131
         },
         "na_media_por_ano": 193800,
         "taxa": {
@@ -1414,7 +1416,7 @@
         },
         "observacoes": [
           "O saldo de cada dia foi refeito a partir do saldo que você informou. Se faltar algum lançamento no extrato, ele sai diferente do que o banco mostra.",
-          "Os juros são uma estimativa por dia sobre o que ficou negativo. O IOF não entra na conta."
+          "Os juros são uma estimativa por dia sobre o que ficou negativo. O IOF é estimado com as alíquotas do Decreto 6.306/2007 (0,0082% ao dia e 0,38% sobre o que o vermelho cresceu), sem o teto de 365 dias."
         ]
       }
     },
@@ -1445,7 +1447,7 @@
         "troca": {
           "dividas": [
             {
-              "divida_id": "f1070f2b-8aa9-4e5f-8a59-7989231fce72",
+              "divida_id": "553fe7f1-aee2-4bb0-92a8-f59b0573ecf0",
               "credor": "Banco A, cheque especial",
               "modalidade": "cheque_especial",
               "saldo_centavos": 260000,
@@ -1456,7 +1458,7 @@
               "taxa_estimada": false
             },
             {
-              "divida_id": "7571a995-ebd8-4834-b8ff-01fd19304797",
+              "divida_id": "3be82cea-355c-4dec-84ad-3e14e5990653",
               "credor": "Banco A, empréstimo",
               "modalidade": "credito_pessoal",
               "saldo_centavos": 600000,
@@ -1491,7 +1493,7 @@
           },
           "portabilidades": [
             {
-              "divida_id": "7571a995-ebd8-4834-b8ff-01fd19304797",
+              "divida_id": "3be82cea-355c-4dec-84ad-3e14e5990653",
               "credor": "Banco A, empréstimo",
               "parcela_atual_centavos": 52000,
               "parcela_nova_centavos": 41888,
@@ -1664,7 +1666,7 @@
               "codigo": "dominio",
               "situacao": "nao_conferido",
               "titulo": "Site registrado há pouco tempo",
-              "detalhe": "Não deu para consultar a data de registro de outlet-tenis-oferta-exemplo.shop agora.",
+              "detalhe": "Não achamos a data de registro de outlet-tenis-oferta-exemplo.shop.",
               "porque": "Loja falsa costuma usar um endereço criado há dias, que some depois das primeiras reclamações."
             }
           ],
@@ -1711,12 +1713,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "f7f9f95b-4f04-4a6a-9444-31e2c6c21631",
+          "id": "b6802f40-666c-49a6-85b3-f56d89385940",
           "nome_arquivo": "lucas.csv",
           "status": "concluido",
           "transacoes_importadas": 19,
           "avisos": [],
-          "recebido_em": "2026-12-01T20:34:28.245810Z"
+          "recebido_em": "2026-12-02T00:10:12.165347Z"
         },
         "chat": {
           "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\n2. A LOJA ERA FALSA:\n- O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [1]. Num golpe não há para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.\n- Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede onde apareceram.\n- Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.",
@@ -1742,7 +1744,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "cdf48732-cb03-424c-8fa7-7fbf62935654",
+              "transacao_id": "01f8ef95-ba89-466f-9f23-9aff632df1ce",
               "data": "2026-10-21",
               "hora": "19:30:00",
               "valor_centavos": 12000,
@@ -1750,7 +1752,7 @@
               "pedir_ate": "2027-01-09"
             },
             {
-              "transacao_id": "c1f807d9-3b90-4dfe-91b7-6534d49bc3ae",
+              "transacao_id": "f6977ad2-89f2-4a73-ad65-3f8c21c8c864",
               "data": "2026-10-09",
               "hora": "22:47:00",
               "valor_centavos": 38900,

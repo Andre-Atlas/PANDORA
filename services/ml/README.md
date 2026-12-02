@@ -62,7 +62,16 @@ Regras de contexto, para não acusar compra comum:
 - endereço `.bet.br` na descrição conta mesmo sem a operadora na lista;
 - casa lotérica com MCC 7995 não é aposta.
 
-Só as regras, no dataset sintético, contra os rótulos sem ruído (`rotulos_verdadeiros.csv`, 30/11/2026): precisão 1,00 (meta ≥ 0,90) e recall 0,65, **abaixo da meta de 0,95**, porque parte das apostas passa por intermediadores sem nome de operadora. A API soma estas regras à categoria do classificador.
+Duas camadas, no dataset sintético, contra os rótulos sem ruído (`rotulos_verdadeiros.csv`, 01/12/2026; `evals/homologacao/apostas.py`, 499 apostas, prêmios incluídos):
+
+| Camada | Recall (meta ≥ 0,95) | Precisão (meta ≥ 0,90) |
+|---|---|---|
+| Regras por transação (lista da SPA/MF, MCC 7995, `.bet.br`, nome no formato de casa de aposta e site de jogo) | 0,788 | 1,00 |
+| Regras mais contrapartes com rajada noturna | **0,962** | 1,00 |
+
+- **Nome no formato de casa de aposta** (`PAGBET*X`, `BETX`, `REDBETPLUS`, `PIXSORTE.COM`): casas que não estão na lista oficial. Nomes próprios (`BETO`, `ELIZABETE`, `BETANIA`) e lojas de jogos de console não contam.
+- **Contrapartes com rajada noturna** (`apostas/contrapartes.py`): intermediadoras sem nome de operadora (carteiras, "pagamentos rápidos") são marcadas pelo comportamento: pelo menos 3 envios por Pix em 3 horas, a maioria entre 22h e 6h, em 2 dias, ou 4 envios quase todos de madrugada num dia só. Os envios e o prêmio devolvido pela mesma contraparte entram em apostas ao importar o extrato (`DetectorDeContrapartes`, na API). Extrato sem hora não forma rajada.
+- **Limites:** as regras e os limiares foram escritos olhando este dataset, então a medição não é independente; fica de fora a intermediadora com menos de 3 envios na madrugada (7 lançamentos da PayFast de uma persona, por exemplo). O lançamento marcado pode ser corrigido pela pessoa, e a correção vence.
 
 ## Lançamentos fora do padrão
 

@@ -12,7 +12,7 @@ import { usePandora } from "@/lib/pandora/PandoraProvider";
 const HORIZONTES: Record<string, Horizonte> = { "30 dias": 30, "60 dias": 60, "90 dias": 90 };
 
 /** Previsão de caixa (RF13). Os saldos, a faixa e o risco vêm do modelo da API. */
-export function PrevisaoDeCaixa() {
+export function PrevisaoDeCaixa({ versao = 0 }: { versao?: number }) {
   const { Cartao, Segmento } = usePandora();
   const [horizonte, setHorizonte] = useState<Horizonte>(30);
 
@@ -24,7 +24,7 @@ export function PrevisaoDeCaixa() {
         valor={`${horizonte} dias`}
         onChange={(nome) => setHorizonte(HORIZONTES[nome])}
       />
-      <Pontos key={horizonte} horizonte={horizonte} />
+      <Pontos key={`${horizonte}-${versao}`} horizonte={horizonte} />
     </Cartao>
   );
 }
@@ -66,6 +66,7 @@ function Furo({ furo }: { furo: NonNullable<Previsao["furo"]> }) {
 function Resultado({ previsao }: { previsao: Previsao }) {
   const { Selo, SeloCalculado, BlocoCalculado } = usePandora();
   const furo = previsao.dia_do_furo;
+  const faturas = previsao.faturas ?? [];
   // Um ponto a cada 30 dias, mais o último: são os marcos que a pessoa compara.
   const marcos = previsao.pontos.filter((_, i) => (i + 1) % 30 === 0 || i === previsao.pontos.length - 1);
 
@@ -113,6 +114,25 @@ function Resultado({ previsao }: { previsao: Previsao }) {
                   </span>
                 </span>
                 <strong className="pd-num">{reais(r.valor_centavos)}</strong>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {faturas.length > 0 ? (
+        <details className="app-detalhes">
+          <summary>Faturas de cartão na previsão ({faturas.length})</summary>
+          <ul className="pd-lista">
+            {faturas.map((f) => (
+              <li key={`${f.cartao_id}-${f.vencimento}`}>
+                <span className="pd-lista-texto">
+                  {f.apelido}
+                  <span className="pd-apoio app-linha-propria">
+                    fecha em {dataCurta(f.fechamento)} · vence em {dataCurta(f.vencimento)}
+                    {f.estimado_centavos > 0 ? ` · ${reais(f.estimado_centavos)} estimados até o fechamento` : ""}
+                  </span>
+                </span>
+                <strong className="pd-num">{reais(f.valor_centavos)}</strong>
               </li>
             ))}
           </ul>

@@ -590,6 +590,8 @@ class CustoDoVermelhoSaida(Esquema):
     por_mes_centavos: int
     por_ano_centavos: int
     por_dia_no_vermelho_centavos: int
+    iof_no_periodo_centavos: int = Field(description="Estimativa do IOF do período (Decreto 6.306/2007).")
+    iof_por_ano_centavos: int
 
 
 class RaioXDoChequeSaida(Esquema):
@@ -601,7 +603,7 @@ class RaioXDoChequeSaida(Esquema):
     dias_no_vermelho: int
     taxa: TaxaDoChequeSaida | None
     media_bcb: TaxaDoChequeSaida | None
-    custo: CustoDoVermelhoSaida | None = Field(description="Estimativa dos juros, sem o IOF.")
+    custo: CustoDoVermelhoSaida | None = Field(description="Estimativa dos juros; o IOF vem em campos próprios.")
     custo_na_media_por_ano_centavos: int | None
     teto_mensal_percentual: Decimal = Field(description="Resolução CMN 4.765/2019.")
     acima_do_teto: bool
@@ -752,6 +754,9 @@ class Previsao(Esquema):
     furo: FuroDeCaixaSaida | None = None
     alerta_furo: str | None = Field(None, description="Texto sem culpar a pessoa.")
     recorrentes: list[LancamentoRecorrente]
+    faturas: list[FaturaPrevistaSaida] = Field(
+        default_factory=list, description="Faturas de cartão que vencem no período, para os cartões cadastrados."
+    )
     observacoes: list[str]
     calculo: Calculo
 
@@ -1210,6 +1215,48 @@ class MetaSaida(Esquema):
     prazo: date | None
     aporte_mensal_necessario_centavos: int | None = Field(description="Sem contar rendimento.")
     criada_em: datetime
+
+
+class CartaoEntrada(Esquema):
+    model_config = ConfigDict(extra="forbid")
+
+    apelido: str = Field(min_length=1, max_length=40)
+    conta_id: str = Field(
+        min_length=1, max_length=120, description="A conta do cartão, como aparece em `contas_para_cadastrar`."
+    )
+    dia_fechamento: int = Field(ge=1, le=31, description="Dia do mês em que a fatura fecha.")
+    dia_vencimento: int = Field(ge=1, le=31, description="Dia do mês em que a fatura vence.")
+
+
+class CartaoSaida(Esquema):
+    id: UUID
+    apelido: str
+    conta_id: str
+    dia_fechamento: int
+    dia_vencimento: int
+    criado_em: datetime
+
+
+class ContaDeCartaoSaida(Esquema):
+    conta_id: str
+    lancamentos: int = Field(description="Quantos lançamentos de cartão de crédito há nesta conta.")
+
+
+class CartoesSaida(Esquema):
+    cartoes: list[CartaoSaida]
+    contas_para_cadastrar: list[ContaDeCartaoSaida] = Field(
+        description="Contas de cartão que aparecem nos lançamentos e ainda não têm fechamento e vencimento."
+    )
+
+
+class FaturaPrevistaSaida(Esquema):
+    cartao_id: UUID
+    apelido: str
+    fechamento: date
+    vencimento: date
+    lancado_centavos: int = Field(description="Compras do ciclo que já estão nos lançamentos.")
+    estimado_centavos: int = Field(description="O que o ritmo dos últimos ciclos sugere até o fechamento.")
+    valor_centavos: int
 
 
 class DegrauDaReserva(Esquema):

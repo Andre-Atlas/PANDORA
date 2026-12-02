@@ -10,9 +10,13 @@ from pandora_ingestion.mascara import mascarar
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
 from pandora_api.adaptadores.http.esquemas import (
+    CartaoEntrada,
+    CartaoSaida,
+    CartoesSaida,
     CompraEmEsperaEntrada,
     CompraEmEsperaSaida,
     ComprasEmEsperaSaida,
+    ContaDeCartaoSaida,
     DecisaoDaCompra,
     DegrauDaReserva,
     ImpactoDoCreditoSaida,
@@ -111,6 +115,57 @@ def alterar_meta(meta_id: UUID, dados: MetaAlteracao, usuario: UsuarioDep, c: Co
 )
 def apagar_meta(meta_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
     c.metas.remover(usuario.id, meta_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Cartões -----------------------------------------------------------------
+
+
+def _cartao(x) -> CartaoSaida:
+    return CartaoSaida(
+        id=x.id,
+        apelido=x.apelido,
+        conta_id=x.conta_id,
+        dia_fechamento=x.dia_fechamento,
+        dia_vencimento=x.dia_vencimento,
+        criado_em=x.criado_em,
+    )
+
+
+@perfil.get("/cartoes", summary="Cartões com fechamento e vencimento informados (RF13)")
+def listar_cartoes(usuario: UsuarioDep, c: ConteinerDep) -> CartoesSaida:
+    return CartoesSaida(
+        cartoes=[_cartao(x) for x in c.cartoes.listar(usuario.id)],
+        contas_para_cadastrar=[
+            ContaDeCartaoSaida(conta_id=x.conta_id, lancamentos=x.lancamentos)
+            for x in c.cartoes.contas_de_cartao(usuario.id)
+        ],
+    )
+
+
+@perfil.post(
+    "/cartoes",
+    status_code=status.HTTP_201_CREATED,
+    summary="Informar o fechamento e o vencimento de um cartão",
+    responses=_ESCRITA | respostas(409),
+)
+def criar_cartao(dados: CartaoEntrada, usuario: UsuarioDep, c: ConteinerDep) -> CartaoSaida:
+    apelido = mascarar(" ".join(dados.apelido.split()))
+    if not apelido:
+        raise RespostaInvalida("Dê um nome ao cartão.")
+    return _cartao(
+        c.cartoes.criar(usuario.id, apelido, dados.conta_id, dados.dia_fechamento, dados.dia_vencimento)
+    )
+
+
+@perfil.delete(
+    "/cartoes/{cartao_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Apagar um cartão",
+    responses=respostas(404),
+)
+def apagar_cartao(cartao_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.cartoes.remover(usuario.id, cartao_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -27,6 +27,7 @@ const api = (extras: Parameters<typeof simularApi>[0] = {}) =>
     "GET /previsao": () => json(PREVISAO),
     "GET /orcamento/piso": SEM_DADOS,
     "GET /metas": () => json([]),
+    "GET /cartoes": () => json({ cartoes: [], contas_para_cadastrar: [] }),
     "GET /casal": () =>
       json({
         situacao: "sem_painel",
@@ -103,6 +104,69 @@ describe("Metas e previsão", () => {
     await userEvent.click(screen.getByRole("button", { name: /Separar R\$\s620,00/ }));
     expect(await screen.findByText(/Anotado em Metas/)).toBeInTheDocument();
     expect(simulada.chamadas.find((c) => c.rota === "POST /metas")?.corpo).toMatchObject({ alvo_centavos: 62000 });
+  });
+
+  it("lista as faturas previstas e cadastra o fechamento de um cartão", async () => {
+    const simulada = api({
+      "GET /previsao": () =>
+        json({
+          ...PREVISAO,
+          faturas: [
+            {
+              cartao_id: "c1",
+              apelido: "Nubank",
+              fechamento: "2026-12-05",
+              vencimento: "2026-12-12",
+              lancado_centavos: 40000,
+              estimado_centavos: 20000,
+              valor_centavos: 60000,
+            },
+          ],
+        }),
+      "GET /cartoes": () =>
+        json({
+          cartoes: [
+            {
+              id: "c1",
+              apelido: "Nubank",
+              conta_id: "cartao-1",
+              dia_fechamento: 5,
+              dia_vencimento: 12,
+              criado_em: "2026-11-01T10:00:00Z",
+            },
+          ],
+          contas_para_cadastrar: [{ conta_id: "cartao-2", lancamentos: 7 }],
+        }),
+      "POST /cartoes": () => json({}, 201),
+    });
+    await renderizar(<Metas />);
+    expect(await screen.findByText(/Faturas de cartão na previsão \(1\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Fecha no dia 5 e vence no dia 12/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Nome do cartão"), "Itaú");
+    await userEvent.type(screen.getByLabelText("Dia em que a fatura fecha"), "20");
+    await userEvent.type(screen.getByLabelText("Dia em que a fatura vence"), "28");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar cartão" }));
+    await vi.waitFor(() =>
+      expect(simulada.chamadas.find((c) => c.rota === "POST /cartoes")?.corpo).toEqual({
+        apelido: "Itaú",
+        conta_id: "cartao-2",
+        dia_fechamento: 20,
+        dia_vencimento: 28,
+      }),
+    );
+  });
+
+  it("não envia um cartão com dia fora do mês", async () => {
+    const simulada = api({
+      "GET /cartoes": () => json({ cartoes: [], contas_para_cadastrar: [{ conta_id: "cartao-2", lancamentos: 7 }] }),
+    });
+    await renderizar(<Metas />);
+    await userEvent.type(await screen.findByLabelText("Nome do cartão"), "Itaú");
+    await userEvent.type(screen.getByLabelText("Dia em que a fatura fecha"), "40");
+    await userEvent.type(screen.getByLabelText("Dia em que a fatura vence"), "28");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar cartão" }));
+    expect(await screen.findByText(/dias entre 1 e 31/)).toBeInTheDocument();
+    expect(simulada.chamadas.some((c) => c.rota === "POST /cartoes")).toBe(false);
   });
 
   it("pede outro horizonte à API", async () => {

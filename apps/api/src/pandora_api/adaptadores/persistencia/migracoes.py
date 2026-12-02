@@ -331,6 +331,26 @@ CUIDADO_DE_PESSOA_IDOSA = Migracao(
     ),
 )
 
+CARTOES_DE_CREDITO = Migracao(
+    11,
+    "fechamento e vencimento dos cartões",
+    (
+        """
+        CREATE TABLE cartoes (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            apelido TEXT NOT NULL,
+            conta_id TEXT NOT NULL,
+            dia_fechamento SMALLINT NOT NULL CHECK (dia_fechamento BETWEEN 1 AND 31),
+            dia_vencimento SMALLINT NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+            criado_em TIMESTAMPTZ NOT NULL,
+            UNIQUE (usuario_id, conta_id)
+        )
+        """,
+        "CREATE INDEX cartoes_usuario ON cartoes (usuario_id)",
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -342,4 +362,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     ESPERA_DE_CREDITO,
     PAINEL_DO_CASAL,
     CUIDADO_DE_PESSOA_IDOSA,
+    CARTOES_DE_CREDITO,
 )

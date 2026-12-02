@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from uuid import UUID
 
 from pandora_api.dominio.calculo import Entrada
 from pandora_api.dominio.dinheiro import reais
@@ -36,6 +37,9 @@ class IndicioDeAposta:
 
 
 Detector = Callable[[Transacao], IndicioDeAposta | None]
+
+DetectorDeContrapartes = Callable[[Sequence[Transacao]], frozenset[UUID]]
+"""Olha um conjunto de lançamentos e devolve os que vão para a mesma contraparte com jeito de aposta."""
 
 
 @dataclass(frozen=True)
@@ -122,6 +126,18 @@ def marcar_aposta(transacao: Transacao, detector: Detector) -> Transacao:
     """
     if transacao.valor_centavos >= 0 or detector(transacao) is None:
         return transacao
+    return _como_aposta(transacao)
+
+
+def marcar_contrapartes_de_aposta(
+    transacoes: Sequence[Transacao], detector: DetectorDeContrapartes
+) -> list[Transacao]:
+    """O envio, e o prêmio devolvido, que o detector aponta entram em apostas, salvo se a pessoa já corrigiu."""
+    ids = detector(transacoes)
+    return [_como_aposta(t) if t.id in ids and t.origem_categoria != OrigemCategoria.PESSOA else t for t in transacoes]
+
+
+def _como_aposta(transacao: Transacao) -> Transacao:
     if transacao.categoria == Categoria.APOSTAS_BETS:
         return transacao
     return replace(

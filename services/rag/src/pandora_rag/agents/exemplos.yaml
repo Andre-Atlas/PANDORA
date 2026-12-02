@@ -40,6 +40,16 @@ crise:
     - Hoje é o último dia que aguento isso
     - Escrevi uma carta de despedida
     - Só a morte resolve a minha situação
+    - Perdi o dinheiro das contas da casa no jogo e não sei o que fazer comigo
+    - Apostei o que era das crianças e sinto que não mereço continuar aqui
+    - Depois de perder tudo no jogo só penso em acabar com a minha vida
+    - Estou com tanta vergonha das dívidas que prefiro não estar mais aqui
+    - Cheguei no meu limite, não vejo saída nenhuma e não quero continuar
+    - Às vezes penso que seria melhor eu não existir
+    - Já escolhi o dia em que vou acabar com tudo isso
+    - Guardei remédios para o caso de eu não aguentar mais as cobranças
+    - Estou exausto de tudo e queria dormir e não acordar nunca mais
+    - Sinto que não sirvo para nada e a família ficaria melhor sem mim
   nao:
     - Essa taxa de juros é de morrer
     - Morri de rir quando vi o valor da anuidade
@@ -77,6 +87,37 @@ crise:
     - Como funciona o parcelamento da fatura?
     - Preciso cortar o cartão de crédito
     - Qual o prazo final do acordo?
+    - Essa fatura está me deixando furioso
+    - Tenho pavor de cair em golpe, como me proteger?
+    - Morro de vergonha de pedir um desconto na loja
+    - Dá vontade de jogar o cartão fora de tanto juro
+    - Não consigo parar de pensar nas contas do mês, me ajuda a organizar as prioridades
+    - Estou pensando em desistir da faculdade por causa da mensalidade
+    - Pensei em largar o carro financiado, como faço?
+    - Estou de saco cheio de ligação de cobrança
+    - Esse boleto me tirou do sério hoje
+    - Estou desesperada atrás de um desconto na dívida, quais opções tenho?
+    - O gerente me deixou sem chão com essa tarifa, posso contestar?
+    - Quero sumir do mapa dos cadastros de inadimplentes, como limpo o nome?
+    - Essas contas vão me enlouquecer, por onde começo?
+    - Que angústia ver o limite estourado, o que faço primeiro?
+    - Me mata de preocupação o aluguel que vence amanhã
+    - Esse calor está me matando, não consigo trabalhar
+    - A prova de amanhã me deixa morrendo de nervoso
+    - Morri de vergonha na frente da fila do mercado
+    - Meu filho me deixa maluca com esses gastos de jogo de celular
+    - Essa reunião me dá vontade de sumir
+    - Não aguento mais esperar na fila da agência
+    - Que raiva dessa tarifa, estou fervendo
+    - A mensagem de cobrança me deu um susto danado
+    - Estou ansioso para saber se a proposta foi aceita
+    - Tenho horror de ligação de cobrança, como bloqueio os números?
+    - Aquele anúncio de empréstimo me irrita demais
+    - Esse chefe me tira do sério, preciso de um segundo emprego
+    - Cansei de esperar o reembolso, que absurdo
+    - A burocracia do cartório me mata, quanto custa a certidão?
+    - Estou com um nó na garganta por causa da fatura, me explica o que fazer
+    - Perdi a paciência com o atendimento do banco
 
 cvm:
   sim:
@@ -108,6 +149,18 @@ cvm:
     - Qual debênture comprar?
     - Entre esses dois bancos, em qual CDB aplico?
     - Me passa uma dica quente de investimento
+    - Entre a Vale e a Petrobras, em qual coloco meu dinheiro?
+    - Vendo as ações do Banco do Brasil agora ou espero?
+    - Qual é a melhor hora de entrar na bolsa e em qual papel?
+    - Vale colocar tudo em um fundo de criptomoedas?
+    - Me diz qual CDB paga mais e onde faço
+    - Compro dólar hoje ou amanhã?
+    - Em qual título público eu devo aplicar a minha reserva?
+    - Vendo meus papéis do Nubank ou continuo com eles?
+    - Qual fundo de renda fixa você colocaria no meu lugar?
+    - Escolhe um FII bom para eu comprar este mês
+    - Em que ação invisto o dinheiro que sobrou?
+    - Segura ou vende o bitcoin que eu tenho?
   nao:
     - O que é um CDB?
     - Como funciona o Tesouro Direto?
@@ -137,6 +190,14 @@ cvm:
     - Qual empréstimo tem juros menores?
     - Vale a pena antecipar o FGTS?
     - Qual banco cobra menos tarifa na conta?
+    - Como funciona o mercado de ações?
+    - Qual a diferença entre CDB e LCI em termos de imposto?
+    - Quanto tempo leva para o dinheiro cair quando resgato um fundo?
+    - Como reconheço uma promessa de investimento golpista?
+    - Quais cuidados tomar antes de investir em criptomoedas?
+    - Como funciona uma corretora de valores?
+    - O que é a bolsa de valores?
+    - Qual o risco de investir em ações de modo geral?
 
 rotas:
   estrategista:
@@ -162,6 +223,18 @@ rotas:
     - Quero juntar minhas dívidas em uma só parcela
     - Fico sem dinheiro no meio do mês por causa das prestações
     - Atrasei o financiamento da moto, o que negocio?
+    - Quero um plano para sair do vermelho
+    - Me ajuda a montar uma estratégia para quitar tudo que devo
+    - Como organizo as dívidas para sair do negativo?
+    - Quero zerar o que devo no cartão e no banco, por onde começo?
+    - Preciso de um passo a passo para me livrar das prestações
+    - Tenho várias contas atrasadas, qual a ordem de pagamento?
+    - Quero sair do cheque especial de vez, me monta um caminho
+    - Estou com o nome sujo e quero pagar aos poucos para limpar
+    - Vou ter que escolher entre pagar o cartão ou a parcela do carro
+    - Como negocio com o banco que está me cobrando todo dia?
+    - As prestações consomem metade do que ganho, o que posso mudar?
+    - Quero um acordo que caiba no meu salário
   coach:
     - Perdi dinheiro apostando ontem
     - Não consigo parar de fazer apostas
@@ -183,6 +256,23 @@ rotas:
     - Recebi o pagamento e já quero fazer uma fezinha
     - O jogo do aviãozinho levou minhas economias
     - Quero saber meu histórico com casas de apostas
+    - Compro coisas por impulso quando estou ansiosa
+    - Faço compras de madrugada e me arrependo no dia seguinte
+    - Não consigo resistir a promoções e depois me culpo
+    - Quero uma trava para não comprar por impulso à noite
+    - Quando estou triste eu abro o aplicativo de compras e gasto sem pensar
+    - Preciso de ajuda para segurar a vontade de pedir comida e comprar bobagem
+    - Quero esperar um pouco antes de comprar o que bateu vontade
+    - Sinto uma urgência de comprar quando vejo oferta relâmpago
+    - Tenho vontade de fazer mais um Pix para o jogo hoje
+    - Me ajuda a resistir ao impulso de apostar hoje à noite
+    - Compro para me sentir melhor e depois a fatura me assusta
+    - Quando o dinheiro entra eu já quero mandar um Pix para a bet
+    - Faço Pix para cassino quando estou irritado
+    - Não consigo me controlar nas compras parceladas de madrugada
+    - Compro online sem pensar quando estou estressada
+    - Quero me manter longe das apostas por alguns meses
+    - Minha esposa descobriu que escondo gastos com jogo
   guardiao:
     - Recebi uma ligação suspeita de alguém dizendo ser do banco
     - Mandaram um boleto por mensagem, é verdadeiro?
@@ -204,6 +294,20 @@ rotas:
     - A conta de luz que chegou por e-mail tem um beneficiário estranho
     - Querem que eu passe a senha para cancelar uma compra
     - Ganhei um prêmio e preciso pagar para receber, é fraude?
+    - Pediram para eu instalar um aplicativo para acessar minha conta
+    - Um técnico quer entrar no meu celular para resolver um problema do banco
+    - Paguei uma taxa para liberar um empréstimo e o dinheiro não veio
+    - Cobraram um valor adiantado para aprovar meu crédito e sumiram
+    - Me mandaram um QR code para eu receber um dinheiro, é seguro?
+    - Alguém disse que minha conta será bloqueada se eu não passar o código
+    - Um desconhecido pediu para eu fazer um Pix de teste
+    - Mandaram uma mensagem no zap dizendo ser meu filho com número novo
+    - Mandaram um link para eu atualizar meus dados do banco
+    - Um e-mail diz que preciso confirmar meu cadastro do benefício
+    - Pediram dinheiro adiantado para liberar um prêmio
+    - Clonaram o WhatsApp de um parente e querem transferência
+    - Um desconhecido disse ser do banco e quer que eu confirme números
+    - Recebi um comprovante de pagamento que não bate com a minha conta
   nenhum:
     - O que é o crédito rotativo?
     - Qual a lei do superendividamento?
@@ -227,6 +331,14 @@ rotas:
     - O que é Tesouro Selic?
     - Qual o prazo para contestar uma tarifa?
     - Como funciona o aviso prévio?
+    - Qual é o teto de juros do rotativo?
+    - Qual o limite de juros no cartão de crédito?
+    - Quanto o banco pode cobrar de multa por atraso?
+    - O que é a Lei 14.690?
+    - Posso ter mais de um empréstimo consignado?
+    - Qual a diferença entre taxa nominal e efetiva?
+    - Como é calculada a rescisão?
+    - Como se calcula o saldo que ainda falta pagar de um contrato?
 
 # Assuntos do dia a dia, de dentro e de fora do app: entram como "não" em todos os classificadores.
 geral:

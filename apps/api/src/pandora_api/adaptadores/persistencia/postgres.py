@@ -14,6 +14,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
+from pandora_api.dominio.cartoes import Cartao
 from pandora_api.dominio.casal import Casal
 from pandora_api.dominio.consentimento import Consentimento, Finalidade
 from pandora_api.dominio.cuidado import Delegacao, Item
@@ -500,6 +501,10 @@ class TravasPostgres(_VariosPorPessoa):
 
 class MetasPostgres(_VariosPorPessoa):
     tabela, tipo, colunas = "metas", Meta, _colunas(Meta)
+
+
+class CartoesPostgres(_VariosPorPessoa):
+    tabela, tipo, colunas = "cartoes", Cartao, _colunas(Cartao)
 
 
 class EsperasPostgres(_VariosPorPessoa):

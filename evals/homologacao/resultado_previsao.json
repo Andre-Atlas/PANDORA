@@ -1,4 +1,8 @@
 {
+  "piso_de_ruido_com_a_media_futura": {
+    "mape_saidas_30d_pct": 18.79,
+    "janelas": 18
+  },
   "dados": "services/ml/sintetico/saida/transacoes.csv",
   "recorte_do_escopo": {
     "janelas": 3,

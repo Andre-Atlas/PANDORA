@@ -2,7 +2,8 @@
 
 O extrato diz o que entrou e saiu; o saldo de cada dia é refeito de trás para a frente, partindo do saldo que a
 pessoa informa. Os juros são uma estimativa por dia (taxa do mês ÷ 30) sobre o que ficou negativo no fim do dia.
-O IOF não entra na estimativa: o que o banco cobrou, quando aparece no extrato, é mostrado à parte.
+O IOF é estimado à parte (Decreto 6.306/2007: 0,0082% ao dia sobre o saldo devedor e 0,38% sobre o que o vermelho
+cresceu); o que o banco cobrou, quando aparece no extrato, também é mostrado.
 """
 
 from __future__ import annotations
@@ -27,6 +28,8 @@ DIAS_SEM_LANCAMENTO_PARA_AVISAR = 3
 _DO_CHEQUE_ESPECIAL = re.compile(r"CH(?:EQUE|Q)?\.?\s*ESP|\bLIS\b|LIMITE DA CONTA", re.IGNORECASE)
 _CEM = Decimal(100)
 _DIAS_DO_MES = Decimal(30)
+IOF_DIARIO_PERCENTUAL = Decimal("0.0082")
+IOF_ADICIONAL_PERCENTUAL = Decimal("0.38")
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,8 @@ class CustoDoVermelho:
     por_mes_centavos: int
     por_ano_centavos: int
     por_dia_no_vermelho_centavos: int
+    iof_no_periodo_centavos: int = 0
+    iof_por_ano_centavos: int = 0
 
 
 @dataclass(frozen=True)
@@ -198,11 +203,14 @@ def analisar_cheque(
     custo = None
     if taxa is not None:
         exato = _juros_exatos(dias, taxa)
+        iof = _iof_exato(dias)
         custo = CustoDoVermelho(
             arredondar_centavos(exato),
             arredondar_centavos(exato * _DIAS_DO_MES / quantos),
             arredondar_centavos(exato * 365 / quantos),
             arredondar_centavos(exato / vermelhos) if vermelhos else 0,
+            arredondar_centavos(iof),
+            arredondar_centavos(iof * 365 / quantos),
         )
     na_media = None
     if media_bcb is not None:
@@ -212,7 +220,8 @@ def analisar_cheque(
     observacoes = [
         "O saldo de cada dia foi refeito a partir do saldo que você informou. Se faltar algum lançamento no "
         "extrato, ele sai diferente do que o banco mostra.",
-        "Os juros são uma estimativa por dia sobre o que ficou negativo. O IOF não entra na conta.",
+        "Os juros são uma estimativa por dia sobre o que ficou negativo. O IOF é estimado com as alíquotas do "
+        "Decreto 6.306/2007 (0,0082% ao dia e 0,38% sobre o que o vermelho cresceu), sem o teto de 365 dias.",
     ]
     if (hoje - ate).days > DIAS_SEM_LANCAMENTO_PARA_AVISAR:
         observacoes.append(
@@ -235,6 +244,9 @@ def analisar_cheque(
     ]
     if taxa is not None and custo is not None:
         entradas.append(Entrada("Taxa usada", f"{_porcento(taxa.mensal_percentual)} ao mês"))
+        entradas.append(
+            Entrada("IOF do período = 0,0082% ao dia + 0,38% do que cresceu", reais(custo.iof_no_periodo_centavos))
+        )
         entradas.append(
             Entrada("Juros do período = soma dos saldos negativos × taxa ÷ 30", reais(custo.no_periodo_centavos))
         )
@@ -262,6 +274,17 @@ def analisar_cheque(
 def _juros_exatos(dias: Sequence[SaldoDoDia], taxa: TaxaDoCheque) -> Decimal:
     negativos = sum(-d.saldo_centavos for d in dias if d.saldo_centavos < 0)
     return Decimal(negativos) * taxa.mensal_percentual / _CEM / _DIAS_DO_MES
+
+
+def _iof_exato(dias: Sequence[SaldoDoDia]) -> Decimal:
+    """IOF do período: a diária sobre o saldo devedor de cada dia e a adicional sobre o que o vermelho cresceu."""
+    negativos = sum(-d.saldo_centavos for d in dias if d.saldo_centavos < 0)
+    cresceu, antes = 0, 0
+    for d in dias:
+        devedor = max(-d.saldo_centavos, 0)
+        cresceu += max(devedor - antes, 0)
+        antes = devedor
+    return (Decimal(negativos) * IOF_DIARIO_PERCENTUAL + Decimal(cresceu) * IOF_ADICIONAL_PERCENTUAL) / _CEM
 
 
 def _juros(dias: Sequence[SaldoDoDia], taxa: TaxaDoCheque | None) -> int | None:

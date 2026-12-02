@@ -1,0 +1,14 @@
+{
+  "executado_em": "2026-12-01T20:36:52",
+  "apostas_verdadeiras": 499,
+  "regras_por_transacao": {
+    "recall": 0.788,
+    "precisao": 1.0,
+    "falsos_positivos": 0
+  },
+  "regras_e_contrapartes": {
+    "recall": 0.962,
+    "precisao": 1.0,
+    "falsos_positivos": 0
+  }
+}

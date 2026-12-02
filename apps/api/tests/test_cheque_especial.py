@@ -129,7 +129,7 @@ def test_diz_o_que_a_conta_supoe():
 
     assert any("31/10/2026" in o for o in r.observacoes)
     assert any("61 dias" in o for o in r.observacoes)
-    assert any("IOF não entra" in o for o in r.observacoes)
+    assert any("IOF é estimado" in o for o in r.observacoes)
 
 
 def test_pouco_extrato_ou_conta_desconhecida_nao_da_raio_x():

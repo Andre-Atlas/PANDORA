@@ -64,6 +64,8 @@ const PRONTO: ChequeEspecial = {
       por_mes_centavos: 20_500,
       por_ano_centavos: 246_000,
       por_dia_no_vermelho_centavos: 680,
+      iof_no_periodo_centavos: 1_200,
+      iof_por_ano_centavos: 9_600,
     },
     custo_na_media_por_ano_centavos: 231_000,
     teto_mensal_percentual: "8",
