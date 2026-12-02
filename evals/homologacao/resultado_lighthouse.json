@@ -1,8 +1,8 @@
 {
-  "executado_em": "2026-12-01T04:11:38.406Z",
+  "executado_em": "2026-12-02T22:44:07.635Z",
   "lighthouse": "13.6.0",
   "meta": 90,
-  "menor_nota": 100,
+  "menor_nota": 98,
   "telas": [
     {
       "tela": "/",
@@ -12,67 +12,109 @@
     },
     {
       "tela": "/comecar",
-      "aberta_em": "/",
+      "aberta_em": "/comecar",
       "nota": 100,
       "falhas": []
     },
     {
       "tela": "/entrar",
-      "aberta_em": "/",
+      "aberta_em": "/entrar",
       "nota": 100,
       "falhas": []
     },
     {
       "tela": "/inicio",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/inicio",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/inicio/metas",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/inicio/metas",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/inicio/conta",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/inicio/conta",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/dividas",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/dividas",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/elpis",
-      "aberta_em": "/",
+      "aberta_em": "/elpis",
       "nota": 100,
       "falhas": []
     },
     {
       "tela": "/trilha",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/trilha",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/guardiao",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/guardiao",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/guardiao/autoexclusao",
-      "aberta_em": "/",
-      "nota": 100,
-      "falhas": []
+      "aberta_em": "/guardiao/autoexclusao",
+      "nota": 98,
+      "falhas": [
+        {
+          "id": "heading-order",
+          "titulo": "Heading elements are not in a sequentially-descending order",
+          "elementos": 1
+        }
+      ]
     },
     {
       "tela": "/guardiao/verificacao",
-      "aberta_em": "/",
+      "aberta_em": "/guardiao/verificacao",
       "nota": 100,
       "falhas": []
     }
