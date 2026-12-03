@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 import re
 import unicodedata
+from functools import lru_cache
+from typing import Any
 
 from rapidfuzz import fuzz, process
 
 from pandora_ml.apostas.operadoras import (
+    carregar_apelidos_e_intermediadores,
     carregar_operadoras,
     normalizar_cnpj,
     normalizar_dominio,
@@ -49,14 +54,27 @@ _MINIMO_PARA_APROXIMAR = 8
 _CASA_LOTERICA = re.compile(r"\bLOTERIC[AO]S?\b")
 
 
-def marca_ambigua(nome_normalizado):
+@lru_cache(maxsize=2048)
+def _regex_termo(termo_normalizado: str) -> re.Pattern[str]:
+    return re.compile(rf"\b{re.escape(termo_normalizado)}\b")
+
+
+def marca_ambigua(nome_normalizado: str) -> bool:
     """Curta demais (BZ, ICE, AI) ou palavra comum (SUPER, PLAY): precisa de outro indício."""
     if "BET" in nome_normalizado:
         return False
     return len(nome_normalizado.replace(" ", "")) <= _CURTA or nome_normalizado in _PALAVRAS_COMUNS
 
 
-def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
+def detectar_aposta(
+    mcc: str | int | None,
+    descricao: str | None,
+    operadoras: list[Any] | None = None,
+    cnpj: str | None = None,
+    dominio: str | None = None,
+    apelidos: dict[str, str] | None = None,
+    intermediadores: list[Any] | None = None,
+) -> dict[str, Any]:
     """
     Identifica possíveis transações de apostas.
 
@@ -64,11 +82,20 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
     - MCC 7995
     - CNPJ de operadora cadastrada
     - Nome empresarial ou marca de operadora
+    - Apelido conhecido de casa de aposta
+    - Intermediador de pagamento conhecido por processar apostas
     - Correspondência aproximada com operadora
     """
 
     if operadoras is None:
         operadoras = carregar_operadoras()
+
+    if apelidos is None or intermediadores is None:
+        tabela = carregar_apelidos_e_intermediadores()
+        if apelidos is None:
+            apelidos = tabela["apelidos"]
+        if intermediadores is None:
+            intermediadores = tabela["intermediadores"]
 
     descricao_normalizada = normalizar_texto(descricao)
     mcc = str(mcc or "").strip()
@@ -211,7 +238,49 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
                 })
                 break
 
-    # Regra 4: Identificação por domínio
+    # Regra 4: Apelidos conhecidos de casas de aposta e intermediadores de pagamento
+    if descricao_normalizada and apelidos:
+        for apelido, operadora_canonica in apelidos.items():
+            apelido_normalizado = normalizar_texto(apelido)
+            if not apelido_normalizado:
+                continue
+            if marca_ambigua(apelido_normalizado) and not com_indicio:
+                continue
+            if _regex_termo(apelido_normalizado).search(descricao_normalizada):
+                evidencias.append({
+                    "tipo": "apelido",
+                    "valor": apelido,
+                    "operadora": operadora_canonica,
+                    "pontuacao": 100,
+                    "motivo": f"Apelido conhecido de operadora de apostas ({operadora_canonica}).",
+                })
+                break
+
+    if descricao_normalizada and intermediadores:
+        for item in intermediadores:
+            termos = (
+                [item]
+                if isinstance(item, str)
+                else [item.get("nome") or "", *(item.get("aliases") or [])]
+            )
+            encontrado = False
+            for termo in termos:
+                termo_normalizado = normalizar_texto(termo)
+                if not termo_normalizado:
+                    continue
+                if _regex_termo(termo_normalizado).search(descricao_normalizada):
+                    evidencias.append({
+                        "tipo": "intermediador",
+                        "valor": termo,
+                        "pontuacao": 85,
+                        "motivo": "Intermediador de pagamento conhecido por processar apostas.",
+                    })
+                    encontrado = True
+                    break
+            if encontrado:
+                break
+
+    # Regra 5: Identificação por domínio
     dominio_normalizado = normalizar_dominio(dominio) if dominio else None
 
     if dominio_normalizado:
@@ -249,6 +318,13 @@ def detectar_aposta(mcc, descricao, operadoras=None, cnpj=None, dominio=None):
             evidencia["valor"]
             for evidencia in evidencias
             if evidencia["tipo"] == "operadora"
+        ),
+        None
+    ) or next(
+        (
+            evidencia["operadora"]
+            for evidencia in evidencias
+            if evidencia["tipo"] == "apelido"
         ),
         None
     )

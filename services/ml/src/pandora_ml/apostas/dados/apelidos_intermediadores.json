@@ -1,0 +1,93 @@
+{
+  "apelidos": {
+    "VAI DE BET": "VAIDEBET",
+    "BET PIX 365": "BETPIX365",
+    "PIX BET": "PIXBET",
+    "ESTRELA BET": "ESTRELABET",
+    "F12BET": "F12.BET",
+    "F12 BET": "F12.BET",
+    "LUVABET": "LUVA.BET",
+    "LUVA BET": "LUVA.BET",
+    "BATEUBET": "BATEU BET",
+    "SEGUROBET": "SEGURO BET",
+    "ONA BET": "ONABET",
+    "ESPORTES DA SORTE": "ESPORTES DA SORTE",
+    "ESPORTESDASORTE": "ESPORTES DA SORTE",
+    "CASA DE APOSTAS": "CASA DE APOSTAS",
+    "CASADEAPOSTAS": "CASA DE APOSTAS",
+    "MC GAMES": "MCGAMES",
+    "LOTO GREEN": "LOTOGREEN",
+    "KAIZEN GAMING": "BETANO",
+    "HILLSIDE": "BET365",
+    "NSX BRASIL": "BETNACIONAL",
+    "NSX BETFAIR": "BETFAIR",
+    "APOLLO OPERATIONS": "KTO",
+    "1X BET": "1XBET",
+    "SETE GAMES": "7GAMES",
+    "CASSINOPIX": "CASSINO",
+    "CASSINO PIX": "CASSINO",
+    "JOGA JUNTO BET": "JOGA JUNTO"
+  },
+  "intermediadores": [
+    {
+      "nome": "PAYBROKERS",
+      "aliases": ["PAY BROKERS", "PAYBROKERS EFX"]
+    },
+    {
+      "nome": "PAGSMILE",
+      "aliases": ["PAG SMILE"]
+    },
+    {
+      "nome": "OKTO PAGAMENTOS",
+      "aliases": ["OKTOPAY", "OKTO PAY"]
+    },
+    {
+      "nome": "ZRO BANK",
+      "aliases": ["ZROBANK", "ZRO PAGAMENTOS"]
+    },
+    {
+      "nome": "WEPAYOUT",
+      "aliases": ["WE PAYOUT"]
+    },
+    {
+      "nome": "SQALA",
+      "aliases": ["SQALA PAGAMENTOS"]
+    },
+    {
+      "nome": "PRIMEPAG",
+      "aliases": ["PRIME PAG"]
+    },
+    {
+      "nome": "SUITPAY",
+      "aliases": ["SUIT PAY"]
+    },
+    {
+      "nome": "PAY2FREE",
+      "aliases": ["PAY 2 FREE"]
+    },
+    {
+      "nome": "FASTSOFT",
+      "aliases": ["FASTSOFT BRASIL"]
+    },
+    {
+      "nome": "VCREDITOS",
+      "aliases": ["V CREDITOS"]
+    },
+    {
+      "nome": "ASTROPAY",
+      "aliases": ["ASTRO PAY"]
+    },
+    {
+      "nome": "INOVAPAY",
+      "aliases": ["INOVA PAY"]
+    },
+    {
+      "nome": "EAGLEPAY",
+      "aliases": ["EAGLE PAY"]
+    },
+    {
+      "nome": "PAGFAST",
+      "aliases": ["PAG FAST"]
+    }
+  ]
+}
