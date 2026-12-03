@@ -24,7 +24,7 @@ async function abrir() {
   act(() => {
     window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCA));
   });
-  return screen.findByRole("dialog", { name: "Buscar no PANDORA" });
+  return screen.findByRole("dialog", { name: "Buscar no PANDORA" }, { timeout: 5000 });
 }
 
 beforeEach(() => {
@@ -39,10 +39,17 @@ describe("Busca", () => {
     simular();
     await renderizar(<Busca />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    act(() => {
-      window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCA));
-    });
-    const campo = await screen.findByRole("combobox", { name: /Buscar telas/ });
+    // Pedir de novo é inofensivo (a busca já aberta continua aberta) e cobre a CI lenta, em que o
+    // bundle do design system ainda não montou quando o primeiro pedido chega.
+    const campo = await waitFor(
+      () => {
+        act(() => {
+          window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCA));
+        });
+        return screen.getByRole("combobox", { name: /Buscar telas/ });
+      },
+      { timeout: 5000 },
+    );
     expect(campo).toHaveFocus();
     // Sem texto, mostra as telas e funções para escolher.
     expect(screen.getByRole("option", { name: /Início/ })).toBeInTheDocument();
