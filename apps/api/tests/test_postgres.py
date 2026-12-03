@@ -422,7 +422,7 @@ def test_credenciais_open_finance_postgres(banco):
     usuarios = UsuariosPostgres(banco)
     creds = CredenciaisOpenFinancePostgres(banco)
     uid = uuid4()
-    usuarios.adicionar(Usuario(id=uid, email="pg-pluggy@p.local", senha_hash="hash", criada_em=datetime.now(UTC)))
+    usuarios.adicionar(Usuario(id=uid, email="pg-pluggy@p.local", senha_hash="hash", criado_em=datetime.now(UTC)))
     agora = datetime.now(UTC)
 
     creds.salvar(CredencialOpenFinance(uid, "cid-cifrado", "csec-cifrado", "1234…7890", agora))
