@@ -8,7 +8,7 @@ import pytest
 
 from pandora_rag.coleta.catalogo import Alvo, ItemCatalogo, carregar_catalogo
 from pandora_rag.coleta.executor import coletar_catalogo, situacao_do_item
-from pandora_rag.coleta.inventario import markdown
+from pandora_rag.coleta.inventario import alertas_do_lock, coletado_em_do_item, markdown
 from pandora_rag.ingest.fontes import carregar_fontes
 
 HTML = b"<!doctype html><html><body>lei</body></html>"
@@ -260,3 +260,62 @@ def test_markdown_lista_os_31_itens():
     texto = markdown(carregar_catalogo(), {"alvos": {}})
     assert all(f"| {n} |" in texto for n in range(1, 32))
     assert "Alvos de tratamento manual" in texto
+    assert "| Coletado em |" in texto
+
+
+def test_inventario_inclui_coletado_em():
+    it = item(alvo("a"))
+    assert coletado_em_do_item(it, {"alvos": {}}) == "—"
+    lock_com_data = {"alvos": {"a": {"situacao": "coletada", "coletado_em": "2026-11-17T14:42:39Z"}}}
+    assert coletado_em_do_item(it, lock_com_data) == "2026-11-17"
+    texto = markdown([it], lock_com_data)
+    assert "| 2026-11-17 |" in texto
+
+
+def test_alerta_apos_duas_falhas_seguidas_e_zera_ao_recuperar(tmp_path, caplog):
+    itens = [item(alvo("a"))]
+    assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(404)})) == {"a": "falha"}
+    assert lock(tmp_path)["alvos"]["a"]["falhas_consecutivas"] == 1
+    assert alertas_do_lock(lock(tmp_path)) == []
+
+    with caplog.at_level("WARNING", logger="pandora.coleta"):
+        assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(404)})) == {"a": "falha"}
+    reg = lock(tmp_path)["alvos"]["a"]
+    assert reg["falhas_consecutivas"] == 2
+    alertas = alertas_do_lock(lock(tmp_path))
+    assert len(alertas) == 1 and alertas[0]["tipo"] == "falha_repetida" and alertas[0]["alvo"] == "a"
+    assert "falhou 2 execuções seguidas" in caplog.text
+    assert "## Alertas" in markdown(itens, lock(tmp_path))
+
+    assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(200, content=HTML)})) == {"a": "coletada"}
+    assert "falhas_consecutivas" not in lock(tmp_path)["alvos"]["a"]
+    assert alertas_do_lock(lock(tmp_path)) == []
+
+
+def test_alerta_quando_tamanho_ou_layout_muda_alem_do_limite(tmp_path, caplog):
+    itens = [item(alvo("a"))]
+    assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(200, content=HTML)})) == {"a": "coletada"}
+
+    # Mesmo texto, mas HTML inchado > 50% (mudança de layout/tamanho)
+    enchimento = b"<div><span></span></div>" * 15
+    html_inchado = HTML.replace(b"<body>", b"<body>" + enchimento)
+    with caplog.at_level("WARNING", logger="pandora.coleta"):
+        sit = rodar(tmp_path, itens, Servidor({"/a": httpx.Response(200, content=html_inchado)}))
+    assert sit == {"a": "sem mudança"}
+    alertas = alertas_do_lock(lock(tmp_path))
+    assert len(alertas) == 1 and alertas[0]["tipo"] == "layout_ou_tamanho"
+    assert "layout/tamanho" in alertas[0]["detalhe"]
+    assert "alerta em a:" in caplog.text
+    # Repetir o mesmo HTML inchado limpa o alerta porque `bytes` foi atualizado
+    assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(200, content=html_inchado)})) == {"a": "sem mudança"}
+    assert alertas_do_lock(lock(tmp_path)) == []
+
+    # Texto também muda com > 50% de diferença de tamanho em relação ao último bruto salvo
+    html_maior = b"<!doctype html><html><body>" + b"conteudo novo " * 60 + b"</body></html>"
+    assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(200, content=html_maior)})) == {"a": "coletada"}
+    assert alertas_do_lock(lock(tmp_path))[0]["tipo"] == "layout_ou_tamanho"
+
+    # Nova coleta com variação pequena limpa o alerta
+    html_normal = html_maior.replace(b"conteudo novo", b"conteudo atual")
+    assert rodar(tmp_path, itens, Servidor({"/a": httpx.Response(200, content=html_normal)})) == {"a": "coletada"}
+    assert alertas_do_lock(lock(tmp_path)) == []

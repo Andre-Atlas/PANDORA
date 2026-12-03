@@ -53,6 +53,7 @@ export const FONTE = {
   ressalva: null,
   origem: "corpus" as const,
   consultado_em: null,
+  data_coleta: "2026-11-17T14:42:39Z",
 };
 
 /** Página oficial consultada agora pela consulta monitorada do RAG. */
@@ -65,6 +66,7 @@ export const FONTE_WEB = {
   trecho: "No Registrato você consulta seus empréstimos e financiamentos.",
   origem: "web" as const,
   consultado_em: "2026-11-24",
+  data_coleta: null,
 };
 
 export const AVISO_WEB =

@@ -1702,6 +1702,7 @@ def _citacao_do_agente(c: Citacao) -> CitacaoAgente:
         ressalva=c.ressalva,
         origem=c.origem,
         consultado_em=c.consultado_em,
+        data_coleta=c.data_coleta,
     )
 
 

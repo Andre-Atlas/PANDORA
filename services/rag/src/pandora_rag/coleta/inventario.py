@@ -13,6 +13,26 @@ GRUPOS = {
 }
 
 
+def coletado_em_do_item(item: ItemCatalogo, lock: dict) -> str:
+    """Data (AAAA-MM-DD) da coleta mais recente entre os alvos do item, ou '—'."""
+    alvos = lock.get("alvos", {})
+    datas = [alvos[a.id]["coletado_em"] for a in item.alvos if alvos.get(a.id, {}).get("coletado_em")]
+    return max(datas)[:10] if datas else "—"
+
+
+def alertas_do_lock(lock: dict) -> list[dict[str, str]]:
+    """Lista alertas ativos no lock: falha em 2+ execuções seguidas ou variação brusca de layout/tamanho."""
+    saida: list[dict[str, str]] = []
+    for alvo_id, reg in sorted(lock.get("alvos", {}).items()):
+        falhas = reg.get("falhas_consecutivas") or 0
+        if falhas >= 2:
+            erro = reg.get("erro", "")
+            saida.append({"alvo": alvo_id, "tipo": "falha_repetida", "detalhe": f"{falhas}x seguidas ({erro})"})
+        if reg.get("alerta"):
+            saida.append({"alvo": alvo_id, "tipo": "layout_ou_tamanho", "detalhe": reg["alerta"]})
+    return saida
+
+
 def resumo(itens: list[ItemCatalogo], lock: dict) -> dict[str, int]:
     contagem: dict[str, int] = {}
     for item in itens:
@@ -34,7 +54,12 @@ def markdown(itens: list[ItemCatalogo], lock: dict) -> str:
         "",
     ]
     for grupo, titulo in GRUPOS.items():
-        linhas += [f"## Grupo {grupo}: {titulo}", "", "| # | Fonte | Órgão | Formato | Frequência | Situação | Alvos |", "|---|---|---|---|---|---|---|"]
+        linhas += [
+            f"## Grupo {grupo}: {titulo}",
+            "",
+            "| # | Fonte | Órgão | Formato | Frequência | Situação | Coletado em | Alvos |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
         for item in (i for i in itens if i.grupo == grupo):
             automaticos = [a for a in item.alvos if not a.manual]
             manuais = [a for a in item.alvos if a.manual]
@@ -43,7 +68,7 @@ def markdown(itens: list[ItemCatalogo], lock: dict) -> str:
                 partes.append(f"{len(manuais)} manual(is)")
             linhas.append(
                 f"| {item.numero} | {item.nome} | {item.orgao} | {', '.join(item.formatos)} | {item.frequencia} "
-                f"| {situacao_do_item(item, lock)} | {', '.join(partes)} |"
+                f"| {situacao_do_item(item, lock)} | {coletado_em_do_item(item, lock)} | {', '.join(partes)} |"
             )
         linhas.append("")
     linhas += ["## Alvos de tratamento manual", "", "| Item | Alvo | Motivo |", "|---|---|---|"]
@@ -56,4 +81,8 @@ def markdown(itens: list[ItemCatalogo], lock: dict) -> str:
     if falhas:
         linhas += ["", "## Alvos com falha na última execução", "", "| Alvo | Situação | Erro |", "|---|---|---|"]
         linhas += [f"| `{i}` | {r['situacao']} | {r.get('erro', '')} |" for i, r in falhas]
+    alertas = alertas_do_lock(lock)
+    if alertas:
+        linhas += ["", "## Alertas", "", "| Alvo | Tipo | Detalhe |", "|---|---|---|"]
+        linhas += [f"| `{a['alvo']}` | {a['tipo']} | {a['detalhe']} |" for a in alertas]
     return "\n".join(linhas) + "\n"

@@ -59,6 +59,7 @@ class CitacaoAgenteSaida(BaseModel):
     ressalva: str | None = None
     origem: Literal["corpus", "web"] = "corpus"
     consultado_em: str | None = None
+    data_coleta: str | None = None
 
 
 class BoletoSaida(BaseModel):

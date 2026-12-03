@@ -17,6 +17,11 @@ from pathlib import Path
 
 import httpx
 
+from pandora_rag.coleta.alertas import LIMITE_VARIACAO_TAMANHO  # noqa: F401
+from pandora_rag.coleta.alertas import registrar_falha as _registrar_falha
+from pandora_rag.coleta.alertas import (
+    verificar_mudanca_tamanho as _verificar_mudanca_tamanho,
+)
 from pandora_rag.config import LOCK_PATH, RAW_DIR, TEXT_DIR
 from pandora_rag.ingest.fontes import Fonte, carregar_fontes
 from pandora_rag.ingest.web import (  # noqa: F401
@@ -77,7 +82,8 @@ def coletar_uma(fonte: Fonte, cliente: ClienteEducado, lock: dict, raiz: Path = 
     caminho = caminho_bruto(fonte, raiz)
     texto_salvo = (texto_dir / f"{fonte.id}.jsonl").exists()
     resp = cliente.get(fonte.url, _condicionais(anterior, caminho.exists() and texto_salvo))
-    entrada = {**anterior, "url": fonte.url, "verificado_em": agora()}
+    entrada = {k: v for k, v in anterior.items() if k not in ("falhas_consecutivas", "erro", "alerta")}
+    entrada.update(url=fonte.url, verificado_em=agora())
     if resp.status == 304:
         lock["fontes"][fonte.id] = entrada
         return SEM_MUDANCA
@@ -106,6 +112,11 @@ def coletar_uma(fonte: Fonte, cliente: ClienteEducado, lock: dict, raiz: Path = 
     caminho.parent.mkdir(parents=True, exist_ok=True)
     caminho.write_bytes(resp.conteudo)
     salvar_texto(fonte, blocos, texto_dir)
+    alerta = _verificar_mudanca_tamanho(
+        len(resp.conteudo), anterior, fonte.id, logger, texto_igual=(situacao == SO_LAYOUT)
+    )
+    if alerta:
+        entrada["alerta"] = alerta
     entrada.update(sha256_bruto=sha_bruto, bytes=len(resp.conteudo), sha256_texto=sha_texto)
     if situacao in (NOVA, TEXTO_MUDOU) or "coletado_em" not in entrada:
         entrada["coletado_em"] = agora()
@@ -131,6 +142,12 @@ def coletar(
                 situacao[fonte.id] = coletar_uma(fonte, cli, lock, raiz, texto_dir)
             except (httpx.HTTPError, AcessoRecusado, ValueError) as erro:
                 logger.warning("falha em %s: %s", fonte.id, erro)
+                anterior = lock["fontes"].get(fonte.id, {})
+                falhas = _registrar_falha(anterior, fonte.id, logger, erro=str(erro))
+                lock["fontes"][fonte.id] = {
+                    **anterior, "url": fonte.url, "verificado_em": agora(),
+                    "erro": str(erro), "falhas_consecutivas": falhas,
+                }
                 situacao[fonte.id] = f"falha: {erro}"
     finally:
         if cliente is None:

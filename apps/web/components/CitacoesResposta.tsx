@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { linkSeguro, resumoDoTrecho, rotuloDoLink, rotuloNorma, seloConsultaWeb } from "@/lib/api/citacoes";
+import { dataCurta, linkSeguro, resumoDoTrecho, rotuloDoLink, rotuloNorma, seloConsultaWeb } from "@/lib/api/citacoes";
 import type { Citacao } from "@/lib/api/tipos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -59,25 +59,36 @@ export function CartoesDeFonte({ citacoes, base }: CartoesProps) {
   const { CitacaoCartao, Selo } = usePandora();
   return (
     <>
-      {citacoes.map((c) => (
-        <div key={c.n} id={idDaFonte(base, c.n)} className="app-fonte">
-          <CitacaoCartao norma={rotuloNorma(c)} href={linkSeguro(c.link)} rotuloLink={rotuloDoLink(c.link)}>
-            {c.origem === "web" ? (
-              <span className="app-selo-web">
-                <Selo tom="alerta" icone="relogio">
-                  {seloConsultaWeb(c)}
-                </Selo>
-              </span>
-            ) : null}
-            <span className="app-trecho">“{resumoDoTrecho(c.trecho)}”</span>
-            {c.ressalva ? (
-              <span className="app-ressalva">
-                <strong>Atenção:</strong> {c.ressalva}
-              </span>
-            ) : null}
-          </CitacaoCartao>
-        </div>
-      ))}
+      {citacoes.map((c) => {
+        const dataColeta = c.origem !== "web" ? dataCurta(c.data_coleta) : "";
+        return (
+          <div key={c.n} id={idDaFonte(base, c.n)} className="app-fonte">
+            <CitacaoCartao norma={rotuloNorma(c)} href={linkSeguro(c.link)} rotuloLink={rotuloDoLink(c.link)}>
+              {c.origem === "web" ? (
+                <span className="app-selo-web">
+                  <Selo tom="alerta" icone="relogio">
+                    {seloConsultaWeb(c)}
+                  </Selo>
+                </span>
+              ) : null}
+              <span className="app-trecho">“{resumoDoTrecho(c.trecho)}”</span>
+              {dataColeta ? (
+                <>
+                  <span className="app-data-fonte">
+                    Coletado em <time dateTime={c.data_coleta ?? undefined}>{dataColeta}</time>
+                  </span>
+                  {c.ressalva ? <span className="pd-oculto">. </span> : null}
+                </>
+              ) : null}
+              {c.ressalva ? (
+                <span className="app-ressalva">
+                  <strong>Atenção:</strong> {c.ressalva}
+                </span>
+              ) : null}
+            </CitacaoCartao>
+          </div>
+        );
+      })}
     </>
   );
 }

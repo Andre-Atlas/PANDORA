@@ -184,6 +184,10 @@ body {
   display: block;
   font-style: italic;
 }
+.app-data-fonte {
+  display: block;
+  margin-top: 4px;
+}
 .app-ressalva {
   display: block;
   margin-top: 6px;
@@ -191,6 +195,10 @@ body {
 .app-selo-web {
   display: block;
   margin-bottom: var(--espaco-2);
+}
+.app-selo-web .pd-selo {
+  white-space: normal;
+  max-width: 100%;
 }
 .app-aviso-web {
   margin-block: var(--espaco-2);

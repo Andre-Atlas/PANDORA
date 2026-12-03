@@ -502,6 +502,7 @@ class CitacaoAgente(BaseModel):
     score: float | None = None
     origem: Literal["corpus", "web"] = "corpus"
     consultado_em: str | None = None
+    data_coleta: str | None = None
 
 
 class EvidenciaNormativa(BaseModel):
