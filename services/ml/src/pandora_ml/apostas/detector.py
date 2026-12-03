@@ -73,6 +73,63 @@ def _regex_termo(termo_normalizado: str) -> re.Pattern[str]:
     return re.compile(rf"\b{re.escape(termo_normalizado)}\b")
 
 
+_PREFIXO_MINIMO = 10
+"""Caracteres do trecho final que precisam casar: abaixo disso, qualquer palavra comum viraria operadora."""
+_PALAVRAS_DO_FIM = 4
+
+
+def _trechos_do_fim(descricao_normalizada: str) -> list[str]:
+    """Os últimos 2 a 4 termos da descrição, com pelo menos `_PREFIXO_MINIMO` caracteres."""
+    palavras = descricao_normalizada.split()
+    trechos = [" ".join(palavras[-k:]) for k in range(2, min(_PALAVRAS_DO_FIM, len(palavras)) + 1)]
+    return [t for t in trechos if len(t) >= _PREFIXO_MINIMO]
+
+
+def _nome_cortado_pelo_banco(
+    descricao_normalizada: str, operadoras: list[Any], apelidos: dict[str, str] | None
+) -> dict[str, Any] | None:
+    """Extratos cortam o campo de detalhes num tamanho fixo: `KAIZEN GAMING` chega como `KAIZEN GAMI`
+    e `ANA GAMING BRASIL S.A.`, como `ANA GAMING`. O nome fica no fim da descrição e é o começo de um nome
+    conhecido (razão social, marca ou apelido).
+
+    Vale só com 2 termos ou mais e 10 caracteres ou mais, e nunca para marca curta ou palavra comum.
+    """
+    trechos = _trechos_do_fim(descricao_normalizada)
+    if not trechos:
+        return None
+
+    def comeca_com_algum(nome_normalizado: str) -> bool:
+        return not marca_ambigua(nome_normalizado) and any(
+            nome_normalizado != t and nome_normalizado.startswith(t) for t in trechos
+        )
+
+    for operadora in operadoras:
+        if isinstance(operadora, str):
+            nomes = [operadora]
+        else:
+            nomes = [operadora.get("nome", ""), operadora.get("marca", ""), *operadora.get("marcas", [])]
+        for nome in nomes:
+            nome_normalizado = normalizar_texto(nome)
+            if nome_normalizado and comeca_com_algum(nome_normalizado):
+                return {
+                    "tipo": "operadora",
+                    "valor": nome,
+                    "pontuacao": 85,
+                    "motivo": "Nome de operadora cortado pelo banco no extrato (começo do nome confere).",
+                }
+    for apelido, canonica in (apelidos or {}).items():
+        apelido_normalizado = normalizar_texto(apelido)
+        if apelido_normalizado and comeca_com_algum(apelido_normalizado):
+            return {
+                "tipo": "apelido",
+                "valor": apelido,
+                "operadora": canonica,
+                "pontuacao": 85,
+                "motivo": f"Apelido de operadora cortado pelo banco no extrato ({canonica}).",
+            }
+    return None
+
+
 def marca_ambigua(nome_normalizado: str) -> bool:
     """Curta demais (BZ, ICE, AI) ou palavra comum (SUPER, PLAY): precisa de outro indício."""
     if "BET" in nome_normalizado:
@@ -269,6 +326,12 @@ def detectar_aposta(
                     "motivo": f"Apelido conhecido de operadora de apostas ({operadora_canonica}).",
                 })
                 break
+
+    # Regra 4b: nome cortado pelo banco, só quando nada acima identificou a operadora
+    if descricao_normalizada and not any(e["tipo"] in ("operadora", "apelido") for e in evidencias):
+        cortado = _nome_cortado_pelo_banco(descricao_normalizada, operadoras, apelidos)
+        if cortado:
+            evidencias.append(cortado)
 
     # Intermediador sozinho não prova nada: ASTROPAY e afins também recebem Pix de loja e de gente comum.
     # Só conta junto de outro indício (MCC 7995 ou BET/APOSTA/CASSINO no texto); o Pix fracionado de

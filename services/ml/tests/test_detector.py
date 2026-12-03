@@ -257,6 +257,44 @@ def test_nome_proprio_e_compra_comum_nao_viram_aposta(descricao):
 
 
 @pytest.mark.parametrize(
+    "descricao",
+    [
+        "PIX ENVIADO KAIZEN GAMI",
+        "PIX ENVIADO KAIZEN GAMIN",
+        "PIX ENVIADO ANA GAMING",
+        "Pix - Enviado ANA GAMING",
+    ],
+)
+def test_nome_cortado_pelo_banco_ainda_e_reconhecido(descricao):
+    resultado = detectar_aposta(5999, descricao)
+
+    assert resultado["is_bet"] is True
+    assert any(e["tipo"] in {"operadora", "apelido"} for e in resultado["evidencias"])
+
+
+@pytest.mark.parametrize(
+    "descricao",
+    [
+        "PIX ENVIADO KAIZEN",
+        "PIX ENVIADO ANA",
+        "PIX ENVIADO MARIA GAMING",
+        "PIX ENVIADO ANA GA",
+        "PIX ENVIADO ANA GAMIN",
+        "PIX ENVIADO KAIZEN G",
+    ],
+)
+def test_comeco_curto_ou_comum_nao_vira_aposta(descricao):
+    assert detectar_aposta(5999, descricao)["is_bet"] is False
+
+
+def test_versao_do_detector_cobre_o_arquivo_de_apelidos():
+    from pandora_ml.apostas import versao
+
+    assert any(a.name == "apelidos_intermediadores.json" for a in versao._ARQUIVOS)
+    assert all(a.exists() for a in versao._ARQUIVOS)
+
+
+@pytest.mark.parametrize(
     "mcc, descricao",
     [
         ("7991", "SESSENTA MINUTOS BETA"),  # atração turística (escape room): a "BETA" não é casa de aposta

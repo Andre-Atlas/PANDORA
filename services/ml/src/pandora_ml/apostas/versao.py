@@ -13,6 +13,7 @@ _ARQUIVOS = (
     _PASTA / "contrapartes.py",
     _PASTA / "operadoras.py",
     _PASTA / "dados" / "operadoras_spa.csv",
+    _PASTA / "dados" / "apelidos_intermediadores.json",
 )
 
 

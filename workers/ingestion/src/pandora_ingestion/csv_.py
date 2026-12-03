@@ -4,9 +4,11 @@ from __future__ import annotations
 import csv
 import io
 import re
+import unicodedata
+from datetime import datetime
 
 from pandora_ingestion.erros import ArquivoIlegivel
-from pandora_ingestion.esquema import Leitura, Origem, Transacao
+from pandora_ingestion.esquema import FUSO_DA_PESSOA, Leitura, Origem, Transacao
 from pandora_ingestion.mascara import mascarar
 from pandora_ingestion.normalizar import (
     aplicar_natureza,
@@ -22,7 +24,8 @@ COLUNAS = {
     "valor": ("amount", "valor", "value"),
     "descricao": ("description_masked", "descricao", "descrição", "historico", "histórico", "lancamento",
                   "lançamento", "description"),
-    "natureza": ("tipo", "natureza", "dc", "d/c", "type"),
+    "detalhes": ("detalhes", "detalhe", "complemento", "informações adicionais", "informacoes adicionais", "memo"),
+    "natureza": ("tipo", "natureza", "dc", "d/c", "type", "tipo lançamento", "tipo lancamento"),
     "forma": ("payment_method", "forma_pagamento"),
     "mcc": ("mcc",),
     "categoria": ("category", "categoria"),
@@ -51,6 +54,8 @@ def ler_csv(conteudo: bytes, nomes: tuple[str, ...] = ()) -> Leitura:
             continue
         try:
             transacoes.append(_transacao(linha, indices, nomes))
+        except _LinhaIgnorada:
+            continue
         except ValueError as erro:
             problemas += 1
             if problemas <= MAXIMO_AVISOS:
@@ -88,10 +93,60 @@ def _booleano(texto: str) -> bool | None:
     )
 
 
+class _LinhaIgnorada(Exception):
+    """Linha que o arquivo traz mas que não é movimentação: não vira transação nem aviso."""
+
+
+_SALDO = re.compile(r"^s\s*a\s*l\s*d\s*o\b")
+_NAO_EFETIVADO = re.compile(r"\b(?:rejeitad[oa]s?|nao efetivad[oa]s?)\b")
+_DETALHE_COM_HORA = re.compile(r"^(\d{2})/(\d{2})(?:/(\d{2,4}))?\s+(\d{2}):(\d{2})(?::(\d{2}))?\s*(.*)$")
+
+
+def _sem_acento_minusculo(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+
+
+def _nao_e_movimentacao(descricao: str) -> bool:
+    """Linha de saldo (`Saldo do dia`, `S A L D O`) e lançamento que o banco não efetivou (`Pix - Rejeitado`)."""
+    texto = _sem_acento_minusculo(descricao).strip()
+    return bool(_SALDO.match(texto) or _NAO_EFETIVADO.search(texto))
+
+
+def _detalhe_com_horario(detalhe: str, publicado: datetime) -> tuple[datetime | None, str]:
+    """Extratos que trazem em `Detalhes` o momento do Pix (`05/10 22:20 NOME`), enquanto `Data` é o dia do lançamento.
+
+    Sem o horário, a regra de rajada de madrugada não enxerga nada: todos os lançamentos ficam à meia-noite.
+    """
+    achada = _DETALHE_COM_HORA.match(detalhe)
+    if not achada:
+        return None, detalhe
+    dia, mes, ano, hora, minuto, segundo, resto = achada.groups()
+    try:
+        if ano:
+            ano_do_pix = int(ano) + (2000 if len(ano) == 2 else 0)
+        else:
+            ano_do_pix = publicado.year
+        momento = datetime(ano_do_pix, int(mes), int(dia), int(hora), int(minuto), int(segundo or 0), tzinfo=FUSO_DA_PESSOA)
+        if not ano and momento.date() > publicado.date():
+            momento = momento.replace(year=ano_do_pix - 1)  # Pix de dezembro lançado em janeiro
+    except ValueError:
+        return None, detalhe
+    return momento, resto
+
+
 def _transacao(linha: list[str], i: dict[str, int | None], nomes: tuple[str, ...]) -> Transacao:
-    bruta = _celula(linha, i["descricao"])
-    if not bruta:
+    base = _celula(linha, i["descricao"])
+    if not base:
         raise ValueError("descrição vazia.")
+    if _nao_e_movimentacao(base):
+        raise _LinhaIgnorada
+    data_hora = data_do_texto(_celula(linha, i["data"]))
+    bruta = base
+    detalhe = _celula(linha, i["detalhes"])
+    if detalhe:
+        momento, resto = _detalhe_com_horario(detalhe, data_hora)
+        data_hora = momento or data_hora
+        bruta = f"{base} {resto}".strip()
     valor = centavos(_celula(linha, i["valor"]))
     if i["natureza"] is not None:
         valor = aplicar_natureza(valor, _celula(linha, i["natureza"]))
@@ -100,7 +155,7 @@ def _transacao(linha: list[str], i: dict[str, int | None], nomes: tuple[str, ...
     categoria = _celula(linha, i["categoria"]).upper() or None
     return Transacao(
         conta_id=_celula(linha, i["conta"]) or "principal",
-        data_hora=data_do_texto(_celula(linha, i["data"])),
+        data_hora=data_hora,
         valor_centavos=valor,
         forma_pagamento=forma,
         descricao_mascarada=descricao,
