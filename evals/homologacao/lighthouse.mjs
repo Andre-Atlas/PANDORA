@@ -63,12 +63,15 @@ try {
   await pedir("/dividas", json({ credor: "Cartão de Teste", modalidade: "rotativo_cartao", saldo_centavos: 420000, cet_anual: "448" }, auth));
 
   navegador = await chromium.launchPersistentContext(pasta, { args: [`--remote-debugging-port=${PORTA}`] });
+  const dadosSessao = { token: sessao.token, expira_em: sessao.expira_em };
+  const origemWeb = new URL(WEB).origin;
+  await navegador.addInitScript(({ s, origem }) => {
+    if (window.location.origin !== origem) return;
+    localStorage.setItem("pandora-sessao", JSON.stringify(s));
+    sessionStorage.setItem("pandora-abertura-vista", "1");
+  }, { s: dadosSessao, origem: origemWeb });
   const pagina = await navegador.newPage();
   await pagina.goto(WEB);
-  await pagina.evaluate((s) => localStorage.setItem("pandora-sessao", JSON.stringify(s)), {
-    token: sessao.token,
-    expira_em: sessao.expira_em,
-  });
 
   for (const tela of TELAS) {
     const saida = path.join(pasta, "relatorio.json");
@@ -79,17 +82,39 @@ try {
       { timeout: 180_000, env: AMBIENTE },
     );
     const r = JSON.parse(readFileSync(saida, "utf8"));
+    if (r.runtimeError) {
+      throw new Error(`Lighthouse falhou em ${tela}: ${r.runtimeError.code ?? ""} ${r.runtimeError.message ?? ""}`.trim());
+    }
+    if (!r.finalDisplayedUrl || typeof r.categories?.accessibility?.score !== "number") {
+      throw new Error(`Relatório inválido do Lighthouse em ${tela}.`);
+    }
+    const abertaEm = new URL(r.finalDisplayedUrl).pathname;
+    if (abertaEm !== tela) {
+      throw new Error(`Tela ${tela} redirecionou para ${abertaEm}; medição abortada.`);
+    }
     const falhas = Object.values(r.audits)
       .filter((a) => a.score !== null && a.score < 1 && a.scoreDisplayMode !== "informative")
       .map((a) => ({ id: a.id, titulo: a.title, elementos: a.details?.items?.length ?? 0 }));
     const nota = Math.round(r.categories.accessibility.score * 100);
-    telas.push({ tela, aberta_em: new URL(r.finalDisplayedUrl).pathname, nota, falhas });
+    telas.push({ tela, aberta_em: abertaEm, nota, falhas });
     console.log(tela, nota, falhas.map((f) => f.id).join(" "));
   }
 } finally {
-  await navegador?.close();
-  await pedir("/eu/dados", { method: "DELETE", headers: auth });
-  rmSync(pasta, { recursive: true, force: true });
+  try {
+    await navegador?.close();
+  } catch (erro) {
+    console.error("Falha ao fechar navegador:", erro);
+  }
+  try {
+    await pedir("/eu/dados", { method: "DELETE", headers: auth });
+  } catch (erro) {
+    console.error("Falha ao apagar conta de teste:", erro);
+  }
+  try {
+    rmSync(pasta, { recursive: true, force: true });
+  } catch (erro) {
+    console.error("Falha ao remover pasta temporária:", erro);
+  }
 }
 const resultado = {
   executado_em: new Date().toISOString(),
