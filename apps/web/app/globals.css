@@ -469,8 +469,13 @@ body {
 /* Diário de humor: cinco opções com rosto e nome, que quebram a linha no celular. */
 .app-humores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
   gap: var(--espaco-2);
+}
+@media (min-width: 540px) {
+  .app-humores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .app-humor {
   display: flex;
