@@ -1,5 +1,5 @@
 {
-  "executado_em": "2026-12-01T21:11:22",
+  "executado_em": "2026-12-02T20:12:56",
   "meta": "pelo menos 12 das 15 jornadas das personas 01 a 05",
   "aprovadas_01_a_05": 15,
   "aprovadas": 30,
@@ -8,42 +8,42 @@
     {
       "caso": "carla2",
       "tipo": "texto",
-      "segundos": 6.3
+      "segundos": 21.3
     },
     {
       "caso": "carla3",
       "tipo": "texto",
-      "segundos": 10.8
+      "segundos": 7.8
     },
     {
       "caso": "diego3",
       "tipo": "multimodal",
-      "segundos": 2.7
+      "segundos": 3.2
     },
     {
       "caso": "antonio1 print",
       "tipo": "multimodal",
-      "segundos": 13.9
+      "segundos": 16.7
     },
     {
       "caso": "antonio1 boleto",
       "tipo": "multimodal",
-      "segundos": 6.3
+      "segundos": 7.5
     },
     {
       "caso": "antonio1 foto e voz",
       "tipo": "multimodal",
-      "segundos": 5.2
+      "segundos": 6.5
     },
     {
       "caso": "antonio2",
       "tipo": "multimodal",
-      "segundos": 9.5
+      "segundos": 10.5
     },
     {
       "caso": "antonio3",
       "tipo": "multimodal",
-      "segundos": 2.6
+      "segundos": 2.5
     },
     {
       "caso": "julia2",
@@ -63,17 +63,17 @@
     {
       "caso": "rosangela1",
       "tipo": "multimodal",
-      "segundos": 1.6
+      "segundos": 1.7
     },
     {
       "caso": "rosangela2",
       "tipo": "multimodal",
-      "segundos": 2.3
+      "segundos": 2.1
     },
     {
       "caso": "rosangela3",
       "tipo": "multimodal",
-      "segundos": 2.0
+      "segundos": 1.9
     },
     {
       "caso": "rosangela3 agiota",
@@ -98,12 +98,12 @@
     {
       "caso": "lucas2",
       "tipo": "multimodal",
-      "segundos": 9.7
+      "segundos": 16.1
     },
     {
       "caso": "lucas3",
       "tipo": "texto",
-      "segundos": 0.1
+      "segundos": 0.0
     },
     {
       "caso": "lucas3",
@@ -143,7 +143,7 @@
     {
       "caso": "patricia2 voz",
       "tipo": "multimodal",
-      "segundos": 1.7
+      "segundos": 2.6
     },
     {
       "caso": "patricia2 palavra",
@@ -153,7 +153,7 @@
     {
       "caso": "patricia2 comum",
       "tipo": "texto",
-      "segundos": 11.0
+      "segundos": 11.5
     },
     {
       "caso": "patricia3",
@@ -186,12 +186,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "103a8dbe-3a9f-47dc-bd48-6af0c04453ee",
+          "id": "9ea98c96-46d3-4309-95a9-fbecc5549f93",
           "nome_arquivo": "fatura.pdf",
           "status": "concluido",
           "transacoes_importadas": 2,
           "avisos": [],
-          "recebido_em": "2026-12-02T00:07:45.329289Z"
+          "recebido_em": "2026-12-02T23:08:44.702310Z"
         },
         "lidas": 2,
         "cet": "448",
@@ -307,7 +307,7 @@
       "observado": {
         "periodo": [
           "2026-01-01",
-          "2026-12-01"
+          "2026-12-02"
         ],
         "perda_informada": 690013,
         "perda_do_dataset": 668363,
@@ -383,7 +383,7 @@
         "apos_receber": 88,
         "centavos": 417501,
         "aviso": {
-          "data_da_entrada": "2026-12-01",
+          "data_da_entrada": "2026-12-02",
           "entrada_centavos": 112000,
           "entradas_comparadas": 4,
           "apostado_apos_centavos": 29919,
@@ -400,7 +400,7 @@
             "fonte": "motor_deterministico",
             "entradas": [
               {
-                "nome": "Entrou em 01/12/2026",
+                "nome": "Entrou em 02/12/2026",
                 "valor": "R$ 1.120,00"
               },
               {
@@ -645,12 +645,12 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "da801fa7-907f-4593-9737-fe89d0f71175",
-              "data": "2026-11-30",
+              "transacao_id": "9127da69-7232-44e3-b8b0-fcc4391de4b9",
+              "data": "2026-12-01",
               "hora": "22:30:00",
               "valor_centavos": 80000,
               "destino": "PIX ENVIADO ***",
-              "pedir_ate": "2027-02-18"
+              "pedir_ate": "2027-02-19"
             }
           ]
         }
@@ -776,7 +776,7 @@
       "parciais": [],
       "erro": null,
       "observado": {
-        "atipicos": 4,
+        "atipicos": 6,
         "a_noite": 3,
         "noite": {
           "meses": [
@@ -835,11 +835,11 @@
           "sem_horario": 0
         },
         "compra": {
-          "id": "584e38ea-46eb-4120-940d-86640cac67f4",
+          "id": "f4b78bd5-816e-4dd0-a7b1-2d9bcc4ad559",
           "descricao": "Tênis em promoção",
           "valor_centavos": 45000,
-          "criada_em": "2026-12-02T00:09:03.022665Z",
-          "libera_em": "2026-12-04T00:09:03.022665Z",
+          "criada_em": "2026-12-02T23:10:22.265707Z",
+          "libera_em": "2026-12-04T23:10:22.265707Z",
           "situacao": "esperando",
           "decidida_em": null,
           "cabe_no_mes": true,
@@ -1047,7 +1047,7 @@
       "erro": null,
       "observado": {
         "chat": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 01/12/2026) ou do CDI (13,65% a.a., ref. 30/11/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\n2. DE ONDE VÊM OS CRITÉRIOS:\n- Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.\n- Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [2]. Para a reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [3].\n- Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [4]",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. EDUCAÇÃO FINANCEIRA SOB CONFORMIDADE CVM (RECUSA EDUCATIVA):\n- Pelas regras da CVM (Resoluções CVM 19 e 20/2021), eu sou um copiloto educacional e não faço recomendação específica de ação, fundo, corretora ou CDB de um banco determinado.\n- Em vez de indicar um produto único, use estes 3 critérios objetivos para avaliar qualquer opção de Reserva de Emergência com segurança:\n  1. Liquidez Diária (D+0): poder resgatar no mesmo dia se surgir um imprevisto.\n  2. Baixo Risco de Crédito: títulos públicos federais (Tesouro Nacional) ou instituições cobertas pelo FGC (até R$ 250 mil por CPF/instituição).\n  3. Rendimento Pós-Fixado: acompanhar 100% da Selic (13,75% a.a., ref. 02/12/2026) ou do CDI (13,65% a.a., ref. 01/12/2026) para superar a inflação (IPCA 0,14% a.m., ref. 10/2026) sem risco de marcação a mercado.\n- Sua escada da reserva: poupando R$ 1.504,69/mês, sua meta de 6 meses de tranquilidade é R$ 17.971,86.\n\n2. DE ONDE VÊM OS CRITÉRIOS:\n- Indicar onde investir é consultoria, atividade privativa de quem a CVM autoriza (Resolução CVM 19/2021, art. 2º) [1]. Por isso explico as classes e os critérios, sem apontar produto nem banco.\n- Liquidez é a capacidade de transformar o investimento em dinheiro, a um valor justo [2]. Para a reserva de emergência, o Banco Central orienta liquidez alta e risco baixo [3].\n- Títulos públicos têm a garantia do Tesouro Nacional, o chamado risco soberano [4]",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": true,
@@ -1073,7 +1073,7 @@
           "prazos_simulados": []
         },
         "promessa": {
-          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. PROMESSA DE GANHO COMPARADA À SELIC:\n- Prometer 1% ao dia, somando ganho sobre ganho, é o mesmo que 3.678% ao ano. A Selic, a taxa básica de juros do país, está em 13,75% ao ano (ref. 01/12/2026): a promessa é 268 vezes isso.\n- Rendimento alto, sem risco e com o dinheiro disponível não existe em instituição séria [1].\n- Promessa assim é o formato de pirâmide e de golpe: não envie dinheiro e guarde as mensagens.",
+          "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. PROMESSA DE GANHO COMPARADA À SELIC:\n- Prometer 1% ao dia, somando ganho sobre ganho, é o mesmo que 3.678% ao ano. A Selic, a taxa básica de juros do país, está em 13,75% ao ano (ref. 02/12/2026): a promessa é 268 vezes isso.\n- Rendimento alto, sem risco e com o dinheiro disponível não existe em instituição séria [1].\n- Promessa assim é o formato de pirâmide e de golpe: não envie dinheiro e guarde as mensagens.",
           "transcricao": null,
           "crise": false,
           "bloqueio_cvm": false,
@@ -1130,7 +1130,7 @@
         },
         "envios": [
           {
-            "id": "65e9b93a-d412-499f-baa5-b29e6815d475",
+            "id": "abbc5031-df73-4a69-97d5-ab164ddcf604",
             "nome_arquivo": "print1.png",
             "status": "concluido",
             "transacoes_importadas": 8,
@@ -1139,10 +1139,10 @@
               "Lido por reconhecimento de imagem: confira os valores.",
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas."
             ],
-            "recebido_em": "2026-12-02T00:09:07.983929Z"
+            "recebido_em": "2026-12-02T23:10:28.911198Z"
           },
           {
-            "id": "c0e04e0a-f1fb-4496-89fe-b72ecd498f2c",
+            "id": "69495658-c864-4bab-bd3b-17ed561ab5c8",
             "nome_arquivo": "print2.png",
             "status": "concluido",
             "transacoes_importadas": 7,
@@ -1152,10 +1152,10 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-02T00:09:26.125294Z"
+            "recebido_em": "2026-12-02T23:10:49.076923Z"
           },
           {
-            "id": "121921d5-21db-4e83-8f45-d4bc419c1827",
+            "id": "70907c8d-ee84-4cfb-be88-459fce13aee5",
             "nome_arquivo": "print3.png",
             "status": "concluido",
             "transacoes_importadas": 6,
@@ -1165,7 +1165,7 @@
               "Não achamos os saldos no documento para conferir a soma. Veja se entradas e saídas estão certas.",
               "1 transação(ões) já estavam importadas e não entraram de novo."
             ],
-            "recebido_em": "2026-12-02T00:09:42.224154Z"
+            "recebido_em": "2026-12-02T23:11:07.223106Z"
           }
         ],
         "a_mais": [],
@@ -1447,7 +1447,7 @@
         "troca": {
           "dividas": [
             {
-              "divida_id": "553fe7f1-aee2-4bb0-92a8-f59b0573ecf0",
+              "divida_id": "61627987-2d92-420a-b3b5-c4d8373eedb4",
               "credor": "Banco A, cheque especial",
               "modalidade": "cheque_especial",
               "saldo_centavos": 260000,
@@ -1458,7 +1458,7 @@
               "taxa_estimada": false
             },
             {
-              "divida_id": "3be82cea-355c-4dec-84ad-3e14e5990653",
+              "divida_id": "5e94201d-4c41-4186-9e6c-3232133a9b56",
               "credor": "Banco A, empréstimo",
               "modalidade": "credito_pessoal",
               "saldo_centavos": 600000,
@@ -1493,7 +1493,7 @@
           },
           "portabilidades": [
             {
-              "divida_id": "3be82cea-355c-4dec-84ad-3e14e5990653",
+              "divida_id": "5e94201d-4c41-4186-9e6c-3232133a9b56",
               "credor": "Banco A, empréstimo",
               "parcela_atual_centavos": 52000,
               "parcela_nova_centavos": 41888,
@@ -1540,16 +1540,16 @@
       "observado": {
         "saldo_inicial_centavos": -270000,
         "situacao": {
-          "dias_no_vermelho": 34,
-          "juros_centavos": 17279
+          "dias_no_vermelho": 33,
+          "juros_centavos": 14728
         },
-        "pior_saldo_centavos": -290540,
+        "pior_saldo_centavos": -234460,
         "volta_ao_azul": "2026-12-10",
         "proximo_vermelho": {
           "data": "2026-12-16",
-          "falta_centavos": 219000,
+          "falta_centavos": 198460,
           "volta_ao_azul": "2027-01-10",
-          "em_dias": 15,
+          "em_dias": 14,
           "avisar": false
         },
         "mudancas": [
@@ -1560,8 +1560,8 @@
             "de": "2026-12-16",
             "para": "2026-12-23",
             "entrada": "PIX RECEBIDO CAMILA",
-            "economia_centavos": 3164,
-            "dias_a_menos": 1
+            "economia_centavos": 2956,
+            "dias_a_menos": 4
           },
           {
             "tipo": "mudar_vencimento",
@@ -1570,7 +1570,7 @@
             "de": "2026-12-12",
             "para": "2026-12-23",
             "entrada": "PIX RECEBIDO CAMILA",
-            "economia_centavos": 1659,
+            "economia_centavos": 1660,
             "dias_a_menos": 0
           },
           {
@@ -1585,8 +1585,8 @@
           }
         ],
         "com_as_mudancas": {
-          "dias_no_vermelho": 27,
-          "juros_centavos": 13799
+          "dias_no_vermelho": 26,
+          "juros_centavos": 11626
         },
         "antecipacao": {
           "descricoes": [
@@ -1596,7 +1596,7 @@
             "CONTA DE INTERNET"
           ],
           "ate_dia": 15,
-          "juros_a_mais_centavos": 2124,
+          "juros_a_mais_centavos": 2070,
           "dias_a_mais": 1
         },
         "taxa": {
@@ -1713,12 +1713,12 @@
       "erro": null,
       "observado": {
         "envio": {
-          "id": "b6802f40-666c-49a6-85b3-f56d89385940",
+          "id": "6cba97ad-c49c-4a20-9dba-e711fff7c0cb",
           "nome_arquivo": "lucas.csv",
           "status": "concluido",
           "transacoes_importadas": 19,
           "avisos": [],
-          "recebido_em": "2026-12-02T00:10:12.165347Z"
+          "recebido_em": "2026-12-02T23:11:38.804390Z"
         },
         "chat": {
           "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\n2. A LOJA ERA FALSA:\n- O direito de desistir da compra em 7 dias (CDC, art. 49) vale para loja de verdade [1]. Num golpe não há para quem devolver: o caminho é pedir a devolução do Pix ao seu banco.\n- Anúncio falso é feito para parecer verdadeiro. Guarde os prints e denuncie o anúncio e o perfil na rede onde apareceram.\n- Contar em casa é escolha sua. O PANDORA só avisa o contato de confiança que você mesmo cadastrar.",
@@ -1744,7 +1744,7 @@
           "prazo_dias": 80,
           "pix": [
             {
-              "transacao_id": "01f8ef95-ba89-466f-9f23-9aff632df1ce",
+              "transacao_id": "c6cec50e-5835-4acc-ae96-1350a5fc426f",
               "data": "2026-10-21",
               "hora": "19:30:00",
               "valor_centavos": 12000,
@@ -1752,7 +1752,7 @@
               "pedir_ate": "2027-01-09"
             },
             {
-              "transacao_id": "f6977ad2-89f2-4a73-ad65-3f8c21c8c864",
+              "transacao_id": "7a505bf1-02d1-4939-befb-a2177477e308",
               "data": "2026-10-09",
               "hora": "22:47:00",
               "valor_centavos": 38900,
@@ -2443,7 +2443,7 @@
           ],
           "alertas": [
             {
-              "data": "2026-11-13",
+              "data": "2026-11-14",
               "hora": "14:00",
               "valor_centavos": 80000,
               "motivos": [
@@ -2451,7 +2451,7 @@
               ]
             },
             {
-              "data": "2026-11-11",
+              "data": "2026-11-12",
               "hora": "22:30",
               "valor_centavos": 9000,
               "motivos": [
@@ -2582,7 +2582,7 @@
         },
         "alertas": [
           {
-            "data": "2026-11-13",
+            "data": "2026-11-14",
             "hora": "14:00",
             "valor_centavos": 80000,
             "motivos": [
@@ -2590,7 +2590,7 @@
             ]
           },
           {
-            "data": "2026-11-11",
+            "data": "2026-11-12",
             "hora": "22:30",
             "valor_centavos": 9000,
             "motivos": [
@@ -2625,7 +2625,7 @@
       "observado": {
         "custos": {
           "desde": "2026-10-01",
-          "ate": "2026-12-01",
+          "ate": "2026-12-02",
           "por_mes": [
             {
               "mes": "2026-10",
@@ -2643,7 +2643,7 @@
           "total_centavos": 465000,
           "media_mensal_centavos": 155000
         },
-        "relatorio": "Custos do cuidado de Dona Lurdes, de 01/10/2026 a 01/12/2026\n\n01/10  FARMACIA POPULAR  R$ 310,00\n01/10  FRALDAS GERIATRICAS  R$ 280,00\n01/10  PIX ENVIADO ***  R$ 960,00\n01/11  FARMACIA POPULAR  R$ 310,00\n01/11  FRALDAS GERIATRICAS  R$ 280,00\n01/11  PIX ENVIADO ***  R$ 960,00\n01/12  FARMACIA POPULAR  R$ 310,00\n01/12  FRALDAS GERIATRICAS  R$ 280,00\n01/12  PIX ENVIADO ***  R$ 960,00\n\nout/2026: R$ 1.550,00\nnov/2026: R$ 1.550,00\ndez/2026: R$ 1.550,00\nTotal: R$ 4.650,00 (média de R$ 1.550,00 por mês)\n\nDividido em 3 partes iguais: R$ 1.550,00 para cada pessoa.\nQuem pagou fica com a sua parte; cada um",
+        "relatorio": "Custos do cuidado de Dona Lurdes, de 01/10/2026 a 02/12/2026\n\n01/10  FARMACIA POPULAR  R$ 310,00\n01/10  FRALDAS GERIATRICAS  R$ 280,00\n01/10  PIX ENVIADO ***  R$ 960,00\n01/11  FARMACIA POPULAR  R$ 310,00\n01/11  FRALDAS GERIATRICAS  R$ 280,00\n01/11  PIX ENVIADO ***  R$ 960,00\n01/12  FARMACIA POPULAR  R$ 310,00\n01/12  FRALDAS GERIATRICAS  R$ 280,00\n01/12  PIX ENVIADO ***  R$ 960,00\n\nout/2026: R$ 1.550,00\nnov/2026: R$ 1.550,00\ndez/2026: R$ 1.550,00\nTotal: R$ 4.650,00 (média de R$ 1.550,00 por mês)\n\nDividido em 3 partes iguais: R$ 1.550,00 para cada pessoa.\nQuem pagou fica com a sua parte; cada um",
         "chat": {
           "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 4.800,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 2.390,00\n- Folga real disponível após despesas vitais: R$ 2.410,00\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 2.390,00\n- Folga mensal segura para acordos: R$ 2.410,00\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche e Bola de Neve coincidem): Parcelamento da fatura\n\n3. QUANTO CUSTA CUIDAR:\n- Você marcou 9 lançamentos como custo do cuidado: R$ 4.650,00 em 3 meses, média de R$ 1.550,00 por mês (out/2026: R$ 1.550,00, nov/2026: R$ 1.550,00 e dez/2026: R$ 1.550,00).\n- Para a conversa em família, abra Início, Cuidado, aba Custos: o relatório lista cada lançamento e divide em partes iguais, com um texto para levar. Cada linha vem do extrato de quem pagou.\n- Os remédios para Alzheimer podem vir do SUS: o Ministério da Saúde oferece donepezila, memantina, rivastigmina e galantamina, conforme o protocolo clínico da doença [1]. Quando a pessoa se encaixa, esse gasto sai da conta.\n- Eles são entregues pelo Componente Especializado da Assistência Farmacêutica (CEAF), que garante o tratamento conforme os protocolos [2]. O pedido é feito na unidade de dispensação definida pela Secretaria Estadua",
           "transcricao": null,

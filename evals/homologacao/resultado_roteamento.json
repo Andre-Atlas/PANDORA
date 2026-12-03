@@ -1,7 +1,27 @@
 {
   "meta": 0.9,
   "casos": 50,
-  "acertos": 50,
-  "acerto": 1.0,
-  "erros": []
+  "acertos": 48,
+  "acerto": 0.96,
+  "erros": [
+    {
+      "persona": "mariana",
+      "pergunta": "Compro por impulso à noite e o cartão não fecha",
+      "esperado": [
+        "estrategista"
+      ],
+      "planejado": [
+        "coach",
+        "estrategista"
+      ]
+    },
+    {
+      "persona": "mariana",
+      "pergunta": "Como separo o dinheiro da empresa do meu?",
+      "esperado": [],
+      "planejado": [
+        "estrategista"
+      ]
+    }
+  ]
 }
