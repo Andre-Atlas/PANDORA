@@ -24,12 +24,37 @@ import { dataCurta, dataEHora, reais } from "@/lib/formato";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const HUMORES = [
-  { nivel: 1, mascara: "mascara-1", nome: "Muito mal" },
-  { nivel: 2, mascara: "mascara-2", nome: "Mal" },
-  { nivel: 3, mascara: "mascara-3", nome: "Mais ou menos" },
-  { nivel: 4, mascara: "mascara-4", nome: "Bem" },
-  { nivel: 5, mascara: "mascara-5", nome: "Muito bem" },
+  { nivel: 1, mascara: "mascara-1", nome: "No limite" },
+  { nivel: 2, mascara: "mascara-2", nome: "Triste" },
+  { nivel: 3, mascara: "mascara-3", nome: "Sereno" },
+  { nivel: 4, mascara: "mascara-4", nome: "Tranquilo" },
+  { nivel: 5, mascara: "mascara-5", nome: "Alegre" },
 ] as const;
+
+function MascaraHumor({ mascara }: { mascara: (typeof HUMORES)[number]["mascara"] }) {
+  return (
+    <span className="app-humor-medalhao" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- ícones estáticos 64×64 com troca claro/escuro via CSS */}
+      <img
+        src={`/humores/${mascara}-claro.png`}
+        alt=""
+        width={64}
+        height={64}
+        loading="lazy"
+        className="app-humor-icone app-humor-icone-claro"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- versão em figura vermelha para [data-theme="dark"] */}
+      <img
+        src={`/humores/${mascara}-escuro.png`}
+        alt=""
+        width={64}
+        height={64}
+        loading="lazy"
+        className="app-humor-icone app-humor-icone-escuro"
+      />
+    </span>
+  );
+}
 
 const CAUSAS: Record<CausaDoHumor, string> = {
   trabalho: "Trabalho",
@@ -94,7 +119,7 @@ function Autorizar({ onAutorizado }: { onAutorizado: () => void }) {
 }
 
 function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
-  const { Botao, Brasao, Cartao } = usePandora();
+  const { Botao, Cartao } = usePandora();
   const acao = useAcao();
   const { abrirCrise } = useCrise();
   const [humor, setHumor] = useState<number | null>(null);
@@ -145,11 +170,12 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
           <button
             key={h.nivel}
             type="button"
+            disabled={acao.enviando}
             aria-pressed={humor === h.nivel}
             className="app-humor"
             onClick={() => escolher(h.nivel)}
           >
-            <Brasao emblema={h.mascara} estado="atual" tamanho={64} />
+            <MascaraHumor mascara={h.mascara} />
             {h.nome}
           </button>
         ))}
@@ -185,6 +211,7 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
         <>
           <Selecao
             rotulo="O que pesou? (se quiser)"
+            disabled={acao.enviando}
             value={causa}
             onChange={(e) => setCausa(e.target.value as CausaDoHumor | "")}
           >

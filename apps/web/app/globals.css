@@ -469,7 +469,7 @@ body {
 /* Diário de humor: cinco opções com rosto e nome, que quebram a linha no celular. */
 .app-humores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: var(--espaco-2);
 }
 .app-humor {
@@ -487,12 +487,40 @@ body {
   font: inherit;
   font-weight: 700;
   text-align: center;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 .app-humor[aria-pressed="true"] {
   border-color: var(--acao);
   background: var(--superficie-2);
   box-shadow: inset 0 0 0 2px var(--acao);
+}
+@media (forced-colors: active) {
+  .app-humor[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}
+.app-humor-medalhao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+}
+.app-humor-icone {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.app-humor-icone-escuro,
+[data-theme="dark"] .app-humor-icone-claro {
+  display: none;
+}
+[data-theme="dark"] .app-humor-icone-escuro {
+  display: block;
 }
 .app-gravacao {
   display: flex;
