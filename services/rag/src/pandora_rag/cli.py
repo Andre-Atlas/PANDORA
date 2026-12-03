@@ -42,11 +42,17 @@ def coletar_catalogo_cmd(
     alvo: Annotated[list[str] | None, typer.Option("--alvo", help="Coleta só estes ids de alvo")] = None,
 ) -> None:
     """Coleta os alvos dos 31 itens do catálogo (HTML, PDF, API) e atualiza catalogo.lock.json."""
-    from pandora_rag.coleta.executor import coletar_catalogo
+    from pandora_rag.coleta.executor import coletar_catalogo, ler_lock
+    from pandora_rag.coleta.inventario import alertas_do_lock
 
     logging.basicConfig(level=logging.WARNING)
     for id_alvo, situacao in coletar_catalogo(apenas=set(alvo) if alvo else None).items():
         typer.echo(f"{id_alvo:34} {situacao}")
+    alertas = alertas_do_lock(ler_lock())
+    if alertas:
+        typer.echo(f"\nALERTAS ({len(alertas)}):")
+        for a in alertas:
+            typer.echo(f"  [{a['tipo']}] {a['alvo']}: {a['detalhe']}")
 
 
 @app.command()
@@ -56,7 +62,12 @@ def inventario(
     """Mostra os 31 itens com formato, frequência e situação (coletada, manual, mista, falha, pendente)."""
     from pandora_rag.coleta.catalogo import carregar_catalogo
     from pandora_rag.coleta.executor import ler_lock, situacao_do_item
-    from pandora_rag.coleta.inventario import markdown, resumo
+    from pandora_rag.coleta.inventario import (
+        alertas_do_lock,
+        coletado_em_do_item,
+        markdown,
+        resumo,
+    )
 
     itens, lock = carregar_catalogo(), ler_lock()
     if md:
@@ -64,10 +75,15 @@ def inventario(
         typer.echo(f"inventário gravado em {md}")
     for item in itens:
         typer.echo(
-            f"{item.numero:2} {situacao_do_item(item, lock):9} {item.frequencia:10} "
-            f"{','.join(item.formatos):12} {item.nome[:70]}"
+            f"{item.numero:2} {situacao_do_item(item, lock):9} {coletado_em_do_item(item, lock):10} "
+            f"{item.frequencia:10} {','.join(item.formatos):12} {item.nome[:70]}"
         )
     typer.echo(f"\n{len(itens)} itens: {resumo(itens, lock)}")
+    alertas = alertas_do_lock(lock)
+    if alertas:
+        typer.echo(f"\nALERTAS ({len(alertas)}):")
+        for a in alertas:
+            typer.echo(f"  [{a['tipo']}] {a['alvo']}: {a['detalhe']}")
 
 
 @app.command()
@@ -477,6 +493,14 @@ def monitorar(
     typer.echo(f"coleta: {len(situacao)} fontes, {len(alteradas)} com texto novo/alterado, {len(falhas)} falha(s)")
     for f, s in falhas.items():
         typer.echo(f"  falha {f}: {s[:120]}")
+    lock_atual = ler_lock()
+    for fid, reg in sorted(lock_atual.get("fontes", {}).items()):
+        falhas_seq = reg.get("falhas_consecutivas") or 0
+        if falhas_seq >= 2:
+            erro = reg.get("erro", "")[:100]
+            typer.echo(f"  ALERTA [falha_repetida] {fid}: {falhas_seq}x seguidas ({erro})")
+        if reg.get("alerta"):
+            typer.echo(f"  ALERTA [layout_ou_tamanho] {fid}: {reg['alerta']}")
     novas = []
     if bcb:
         fontes, cands = carregar_fontes(), carregar_candidatas()

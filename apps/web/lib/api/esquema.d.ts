@@ -2325,6 +2325,11 @@ export interface components {
              * @description Data (AAAA-MM-DD) em que a página oficial foi consultada. Só vem com `origem` = `web`.
              */
             consultado_em?: string | null;
+            /**
+             * Data Coleta
+             * @description Data ISO de coleta da fonte no corpus, quando disponível.
+             */
+            data_coleta?: string | null;
         };
         /**
          * Classe

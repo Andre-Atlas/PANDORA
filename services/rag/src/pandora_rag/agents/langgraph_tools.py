@@ -437,6 +437,9 @@ def executar_busca_evidencias_rag(
             pagina=h.registro.pagina,
             ressalva=h.registro.ressalva,
             score=round(h.score, 4),
+            origem=getattr(h.registro, "origem", "corpus"),
+            consultado_em=getattr(h.registro, "consultado_em", None),
+            data_coleta=getattr(h.registro, "data_coleta", None),
         )
         for idx, h in enumerate(hits_ordenados, start=1)
     ]

@@ -8692,6 +8692,18 @@
             ],
             "title": "Consultado Em",
             "description": "Data (AAAA-MM-DD) em que a página oficial foi consultada. Só vem com `origem` = `web`."
+          },
+          "data_coleta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Coleta",
+            "description": "Data ISO de coleta da fonte no corpus, quando disponível."
           }
         },
         "type": "object",

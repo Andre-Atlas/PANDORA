@@ -37,6 +37,7 @@ class Citacao:
     ressalva: str | None = None
     origem: str = "corpus"  # "web": página oficial lida agora pela consulta monitorada
     consultado_em: str | None = None
+    data_coleta: str | None = None
 
 
 @dataclass
@@ -95,7 +96,8 @@ def montar_citacoes(hits: list[Hit], numeros: list[int]) -> list[Citacao]:
     for n in numeros:
         r = hits[n - 1].registro
         saida.append(Citacao(n, r.norma, r.artigo, r.link, r.texto[:400], r.pagina, r.ressalva,
-                             getattr(r, "origem", "corpus"), getattr(r, "consultado_em", None)))
+                             getattr(r, "origem", "corpus"), getattr(r, "consultado_em", None),
+                             getattr(r, "data_coleta", None)))
     return saida
 
 

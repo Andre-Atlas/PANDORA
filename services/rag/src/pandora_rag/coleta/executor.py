@@ -10,13 +10,18 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
 from urllib.parse import urlsplit
 
 import httpx
 
+from pandora_rag.coleta.alertas import LIMITE_VARIACAO_TAMANHO  # noqa: F401
+from pandora_rag.coleta.alertas import registrar_falha as _registrar_falha
+from pandora_rag.coleta.alertas import (
+    verificar_mudanca_tamanho as _verificar_mudanca_tamanho,
+)
 from pandora_rag.coleta.catalogo import Alvo, ItemCatalogo, carregar_catalogo
 from pandora_rag.coleta.coletores import ConteudoInvalido, coletor_para
 from pandora_rag.coleta.robots import AGENTE, Robots, RobotsIndisponivel
@@ -109,12 +114,26 @@ class _Limitador:
         self._ultimo[origem] = self._relogio()
 
 
-def _registro(situacao: str, url: str | None, anterior: dict, erro: str | None = None) -> dict:
+def _registro(
+    situacao: str,
+    url: str | None,
+    anterior: dict,
+    erro: str | None = None,
+    falhas_consecutivas: int = 0,
+    alerta: str | None = None,
+    bytes_atuais: int | None = None,
+) -> dict:
     """Registro do lock em ordem fixa. Preserva o último bruto bom (arquivo, hash, data) do alvo."""
     registro = {"situacao": situacao, "url": url}
     registro.update({k: anterior[k] for k in ("arquivo", "sha256", "sha256_texto", "bytes", "coletado_em") if k in anterior})
+    if bytes_atuais is not None:
+        registro["bytes"] = bytes_atuais
     if erro:
         registro["erro"] = erro
+    if falhas_consecutivas > 0:
+        registro["falhas_consecutivas"] = falhas_consecutivas
+    if alerta:
+        registro["alerta"] = alerta
     return registro
 
 
@@ -134,7 +153,10 @@ def coletar_alvo(
     try:
         # robots.txt vale para páginas e PDFs; endpoints de API documentados para uso programático ficam de fora
         if alvo.formato != "api" and not robots.permitido(alvo.url):
-            lock["alvos"][alvo.id] = _registro(BLOQUEADA, alvo.url, anterior, "proibido pelo robots.txt")
+            falhas = _registrar_falha(anterior, alvo.id, logger, erro="proibido pelo robots.txt")
+            lock["alvos"][alvo.id] = _registro(
+                BLOQUEADA, alvo.url, anterior, "proibido pelo robots.txt", falhas_consecutivas=falhas
+            )
             return BLOQUEADA
         limitador.aguardar(alvo.url)
         coletor = coletor_para(alvo.formato, alvo.ext)
@@ -143,7 +165,8 @@ def coletar_alvo(
             coletor.validar(conteudo)
     except (httpx.HTTPError, RobotsIndisponivel, ConteudoInvalido) as erro:
         logger.warning("falha em %s: %s", alvo.id, erro)
-        lock["alvos"][alvo.id] = _registro(FALHA, alvo.url, anterior, str(erro))
+        falhas = _registrar_falha(anterior, alvo.id, logger, erro=str(erro))
+        lock["alvos"][alvo.id] = _registro(FALHA, alvo.url, anterior, str(erro), falhas_consecutivas=falhas)
         return FALHA
     impressao = None if conteudo is None else coletor.impressao(conteudo)
     sha_texto = None if impressao is None else hashlib.sha256(impressao).hexdigest()
@@ -151,8 +174,14 @@ def coletar_alvo(
     mesmo = conteudo is None or (
         anterior.get("sha256_texto") == sha_texto if sha_texto else anterior.get("sha256") == hashlib.sha256(conteudo).hexdigest()
     )
+    alerta = (
+        None
+        if conteudo is None
+        else _verificar_mudanca_tamanho(len(conteudo), anterior, alvo.id, logger, texto_igual=mesmo)
+    )
     if mesmo and caminho.exists():
-        lock["alvos"][alvo.id] = _registro(COLETADA, alvo.url, anterior)
+        bytes_atuais = len(conteudo) if conteudo is not None and alerta else None
+        lock["alvos"][alvo.id] = _registro(COLETADA, alvo.url, anterior, alerta=alerta, bytes_atuais=bytes_atuais)
         return SEM_MUDANCA
     assert conteudo is not None
     _gravar(caminho, conteudo)
@@ -165,7 +194,11 @@ def coletar_alvo(
     if sha_texto:
         registro["sha256_texto"] = sha_texto
     registro["bytes"] = len(conteudo)
-    registro["coletado_em"] = agora().strftime("%Y-%m-%dT%H:%M:%SZ")
+    dt = agora()
+    dt_utc = dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
+    registro["coletado_em"] = dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if alerta:
+        registro["alerta"] = alerta
     lock["alvos"][alvo.id] = registro
     return COLETADA
 
@@ -179,7 +212,7 @@ def coletar_catalogo(
     intervalo: float = INTERVALO_POR_ORIGEM,
     dormir: Callable[[float], None] = time.sleep,
     relogio: Callable[[], float] = time.monotonic,
-    agora: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    agora: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> dict[str, str]:
     """Coleta os alvos (todos, ou só os ids em `apenas`) e devolve a situação de cada um."""
     itens = itens if itens is not None else carregar_catalogo()
@@ -199,7 +232,11 @@ def coletar_catalogo(
                     situacao[alvo.id] = coletar_alvo(alvo, cliente, robots, limitador, lock, raiz, dormir, agora)
                 except Exception as erro:  # um alvo nunca derruba os demais
                     logger.exception("erro inesperado em %s", alvo.id)
-                    lock["alvos"][alvo.id] = {"situacao": FALHA, "url": alvo.url, "erro": f"inesperado: {erro}"}
+                    anterior = lock["alvos"].get(alvo.id, {})
+                    falhas = _registrar_falha(anterior, alvo.id, logger, erro=f"inesperado: {erro}")
+                    lock["alvos"][alvo.id] = _registro(
+                        FALHA, alvo.url, anterior, f"inesperado: {erro}", falhas_consecutivas=falhas
+                    )
                     situacao[alvo.id] = FALHA
     finally:
         if proprio:

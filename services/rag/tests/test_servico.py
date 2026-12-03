@@ -267,3 +267,20 @@ def test_preparo_mascara_dados_pessoais_e_ignora_pergunta_sem_fonte():
         assert c.post("/preparar", json={"pergunta": "curta"}).status_code == 422
     assert "529.982" not in retr.perguntas[0][0]
     assert len(gw.aquecidos) == antes
+
+
+def test_responder_propaga_data_coleta_na_citacao():
+    h = hit()
+    h.registro.data_coleta = "2026-11-17T14:42:39Z"
+
+    class RetrComData(RetrieverFalso):
+        def buscar(self, pergunta, k):
+            self.perguntas.append((pergunta, k))
+            return [h]
+
+    c, _, _ = cliente(RetrComData())
+    with c:
+        esperar_pronto(c)
+        r = c.post("/responder", json={"pergunta": "Qual o prazo do plano?"})
+    assert r.status_code == 200
+    assert r.json()["citacoes"][0]["data_coleta"] == "2026-11-17T14:42:39Z"

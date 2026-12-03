@@ -1441,6 +1441,9 @@ class CitacaoSaida(Esquema):
     consultado_em: str | None = Field(
         None, description="Data (AAAA-MM-DD) em que a página oficial foi consultada. Só vem com `origem` = `web`."
     )
+    data_coleta: str | None = Field(
+        None, description="Data ISO de coleta da fonte no corpus, quando disponível."
+    )
 
 
 class BoletoConferidoSaida(Esquema):

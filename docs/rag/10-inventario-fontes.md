@@ -6,59 +6,59 @@ Situação do item: **coletada** (todos os alvos baixados), **mista** (parte bai
 
 ## Grupo 1: Educação, comportamento e psicometria
 
-| # | Fonte | Órgão | Formato | Frequência | Situação | Alvos |
-|---|---|---|---|---|---|---|
-| 1 | Caderno de Educação Financeira: Gestão de Finanças Pessoais (2ª ed., 2026) | Banco Central do Brasil | pdf | anual | coletada | 1 automático(s) |
-| 2 | Série Cidadania Financeira nº 8 (Endividamento de Risco) e RCF 2025 | Banco Central do Brasil | pdf | anual | mista | 1 automático(s), 1 manual(is) |
-| 3 | Guia de Boas Práticas em Educação e Saúde Financeira (v7, 2025) e acervo Meu Bolso em Dia | Febraban e Banco Central do Brasil | manual | anual | manual | 1 manual(is) |
-| 4 | Série CVM Comportamental, vols. 1 a 3 | Comissão de Valores Mobiliários | pdf | estatica | mista | 2 automático(s), 1 manual(is) |
-| 5 | Livro TOP: Planejamento Financeiro Pessoal e Mercado de Valores Mobiliários (cap. 12) | CVM e Planejar | manual | estatica | manual | 1 manual(is) |
-| 6 | Estudo Especial BCB 119/2024 e Raio X do Investidor Brasileiro (7ª a 9ª ed.) | Banco Central do Brasil e ANBIMA | pdf | semestral | mista | 1 automático(s), 1 manual(is) |
-| 7 | Escalas psicométricas (IFDFW, CFPB, ICD-11 6C50) e Nudge | Prawitz et al.; CFPB; OMS; Thaler e Sunstein | manual | estatica | manual | 1 manual(is) |
+| # | Fonte | Órgão | Formato | Frequência | Situação | Coletado em | Alvos |
+|---|---|---|---|---|---|---|---|
+| 1 | Caderno de Educação Financeira: Gestão de Finanças Pessoais (2ª ed., 2026) | Banco Central do Brasil | pdf | anual | coletada | 2026-11-17 | 1 automático(s) |
+| 2 | Série Cidadania Financeira nº 8 (Endividamento de Risco) e RCF 2025 | Banco Central do Brasil | pdf | anual | mista | 2026-11-17 | 1 automático(s), 1 manual(is) |
+| 3 | Guia de Boas Práticas em Educação e Saúde Financeira (v7, 2025) e acervo Meu Bolso em Dia | Febraban e Banco Central do Brasil | manual | anual | manual | — | 1 manual(is) |
+| 4 | Série CVM Comportamental, vols. 1 a 3 | Comissão de Valores Mobiliários | pdf | estatica | mista | 2026-11-17 | 2 automático(s), 1 manual(is) |
+| 5 | Livro TOP: Planejamento Financeiro Pessoal e Mercado de Valores Mobiliários (cap. 12) | CVM e Planejar | manual | estatica | manual | — | 1 manual(is) |
+| 6 | Estudo Especial BCB 119/2024 e Raio X do Investidor Brasileiro (7ª a 9ª ed.) | Banco Central do Brasil e ANBIMA | pdf | semestral | mista | 2026-11-17 | 1 automático(s), 1 manual(is) |
+| 7 | Escalas psicométricas (IFDFW, CFPB, ICD-11 6C50) e Nudge | Prawitz et al.; CFPB; OMS; Thaler e Sunstein | manual | estatica | manual | — | 1 manual(is) |
 
 ## Grupo 2: Superendividamento e defesa patrimonial
 
-| # | Fonte | Órgão | Formato | Frequência | Situação | Alvos |
-|---|---|---|---|---|---|---|
-| 8 | Lei 14.181/2021 (Superendividamento), CDC e decretos do mínimo existencial | Presidência da República | html | eventual | coletada | 4 automático(s) |
-| 9 | Julgamento do STF nas ADPFs 1005, 1006 e 1097 (23/04/2026) | Supremo Tribunal Federal e Ministério Público Federal | html | eventual | mista | 2 automático(s), 1 manual(is) |
-| 10 | Cartilha do Superendividamento do CNJ (2022) e Recomendação CNJ 125/2021 | Conselho Nacional de Justiça | pdf | estatica | mista | 1 automático(s), 1 manual(is) |
-| 11 | Manual do TJSP, Programa de Apoio ao Superendividado (Procon-SP) e cartilha do Procon de Juiz de Fora | TJSP, Procon-SP e Procon Juiz de Fora | pdf | estatica | coletada | 3 automático(s) |
-| 12 | Cenário do Superendividamento (SENACON/PNUD) e cartilhas das Defensorias e do MPCE | SENACON, PNUD e Defensorias Públicas | pdf | estatica | mista | 1 automático(s), 2 manual(is) |
-| 13 | Defesa de bens e serviços: veículo (DL 911/69), imóvel (Lei 9.514/97), bem de família, penhora e serviços essenciais | Presidência da República e ANEEL | html | eventual | mista | 5 automático(s), 2 manual(is) |
+| # | Fonte | Órgão | Formato | Frequência | Situação | Coletado em | Alvos |
+|---|---|---|---|---|---|---|---|
+| 8 | Lei 14.181/2021 (Superendividamento), CDC e decretos do mínimo existencial | Presidência da República | html | eventual | coletada | 2026-11-17 | 4 automático(s) |
+| 9 | Julgamento do STF nas ADPFs 1005, 1006 e 1097 (23/04/2026) | Supremo Tribunal Federal e Ministério Público Federal | html | eventual | mista | 2026-11-17 | 2 automático(s), 1 manual(is) |
+| 10 | Cartilha do Superendividamento do CNJ (2022) e Recomendação CNJ 125/2021 | Conselho Nacional de Justiça | pdf | estatica | mista | 2026-11-17 | 1 automático(s), 1 manual(is) |
+| 11 | Manual do TJSP, Programa de Apoio ao Superendividado (Procon-SP) e cartilha do Procon de Juiz de Fora | TJSP, Procon-SP e Procon Juiz de Fora | pdf | estatica | coletada | 2026-11-17 | 3 automático(s) |
+| 12 | Cenário do Superendividamento (SENACON/PNUD) e cartilhas das Defensorias e do MPCE | SENACON, PNUD e Defensorias Públicas | pdf | estatica | mista | 2026-11-17 | 1 automático(s), 2 manual(is) |
+| 13 | Defesa de bens e serviços: veículo (DL 911/69), imóvel (Lei 9.514/97), bem de família, penhora e serviços essenciais | Presidência da República e ANEEL | html | eventual | mista | 2026-11-17 | 5 automático(s), 2 manual(is) |
 
 ## Grupo 3: Regulação bancária e jurisprudência
 
-| # | Fonte | Órgão | Formato | Frequência | Situação | Alvos |
-|---|---|---|---|---|---|---|
-| 14 | Lei 14.690/2023 e Resolução CMN 5.112/2023 (teto do rotativo) | Presidência da República e Conselho Monetário Nacional | api, html | eventual | coletada | 2 automático(s) |
-| 15 | Resoluções CMN 5.057/2022 e 5.265/2025 e Resolução Conjunta 15/2025 (portabilidade) | Conselho Monetário Nacional e Banco Central do Brasil | api | eventual | mista | 1 automático(s), 2 manual(is) |
-| 16 | Resolução CMN 4.881/2020 (CET) e Resolução BCB 365/2023 (fatura de cartão) | Conselho Monetário Nacional e Banco Central do Brasil | api | eventual | mista | 1 automático(s), 1 manual(is) |
-| 17 | Resoluções CMN 4.558/2017, 4.882/2020 e 4.655/2018 (comissão de permanência e encargos de atraso) | Conselho Monetário Nacional e Banco Central do Brasil | api | eventual | mista | 2 automático(s), 1 manual(is) |
-| 18 | Tema Repetitivo 27 do STJ, Súmula 596/STF e Súmulas 283, 381, 382, 539 e 541/STJ | Superior Tribunal de Justiça e Supremo Tribunal Federal | pdf | eventual | mista | 1 automático(s), 2 manual(is) |
-| 19 | Súmulas 359, 385, 479 e 548/STJ, Código Civil art. 206, Tema 1.264/STJ e Resolução BCB 147/2021 (MED) | STJ, Presidência da República e Banco Central do Brasil | api | eventual | mista | 1 automático(s), 2 manual(is) |
-| 20 | Resoluções CVM 19, 20 e 30/2021 e Lei 13.709/2018 (LGPD) | Comissão de Valores Mobiliários e Presidência da República | pdf | eventual | mista | 3 automático(s), 1 manual(is) |
+| # | Fonte | Órgão | Formato | Frequência | Situação | Coletado em | Alvos |
+|---|---|---|---|---|---|---|---|
+| 14 | Lei 14.690/2023 e Resolução CMN 5.112/2023 (teto do rotativo) | Presidência da República e Conselho Monetário Nacional | api, html | eventual | coletada | 2026-11-17 | 2 automático(s) |
+| 15 | Resoluções CMN 5.057/2022 e 5.265/2025 e Resolução Conjunta 15/2025 (portabilidade) | Conselho Monetário Nacional e Banco Central do Brasil | api | eventual | mista | 2026-11-17 | 1 automático(s), 2 manual(is) |
+| 16 | Resolução CMN 4.881/2020 (CET) e Resolução BCB 365/2023 (fatura de cartão) | Conselho Monetário Nacional e Banco Central do Brasil | api | eventual | mista | 2026-11-17 | 1 automático(s), 1 manual(is) |
+| 17 | Resoluções CMN 4.558/2017, 4.882/2020 e 4.655/2018 (comissão de permanência e encargos de atraso) | Conselho Monetário Nacional e Banco Central do Brasil | api | eventual | mista | 2026-11-17 | 2 automático(s), 1 manual(is) |
+| 18 | Tema Repetitivo 27 do STJ, Súmula 596/STF e Súmulas 283, 381, 382, 539 e 541/STJ | Superior Tribunal de Justiça e Supremo Tribunal Federal | pdf | eventual | mista | 2026-11-17 | 1 automático(s), 2 manual(is) |
+| 19 | Súmulas 359, 385, 479 e 548/STJ, Código Civil art. 206, Tema 1.264/STJ e Resolução BCB 147/2021 (MED) | STJ, Presidência da República e Banco Central do Brasil | api, html | eventual | mista | 2026-11-17 | 2 automático(s), 1 manual(is) |
+| 20 | Resoluções CVM 19, 20 e 30/2021 e Lei 13.709/2018 (LGPD) | Comissão de Valores Mobiliários e Presidência da República | pdf | eventual | mista | 2026-11-17 | 3 automático(s), 1 manual(is) |
 
 ## Grupo 4: APIs dinâmicas e bases abertas
 
-| # | Fonte | Órgão | Formato | Frequência | Situação | Alvos |
-|---|---|---|---|---|---|---|
-| 21 | API Olinda / OData: taxas de juros de operações de crédito (TaxaJuros v2) | Banco Central do Brasil | api | diaria | coletada | 1 automático(s) |
-| 22 | Webservice SGS: séries temporais do Banco Central | Banco Central do Brasil | api | diaria | coletada | 13 automático(s) |
-| 23 | SCR.data: base aberta de operações de crédito (v2) | Banco Central do Brasil | manual | mensal | manual | 1 manual(is) |
-| 24 | Base aberta do Consumidor.gov.br, SINDEC e ranking de reclamações do BCB | SENACON/MJ e Banco Central do Brasil | manual | mensal | manual | 2 manual(is) |
-| 25 | Série histórica da PEIC (CNC) e Mapa da Inadimplência (Serasa) | CNC e Serasa | manual | mensal | manual | 2 manual(is) |
-| 26 | Lista oficial de operadoras de apostas autorizadas (.bet.br) | Secretaria de Prêmios e Apostas (SPA/MF) | html | mensal | mista | 1 automático(s), 1 manual(is) |
+| # | Fonte | Órgão | Formato | Frequência | Situação | Coletado em | Alvos |
+|---|---|---|---|---|---|---|---|
+| 21 | API Olinda / OData: taxas de juros de operações de crédito (TaxaJuros v2) | Banco Central do Brasil | api | diaria | coletada | 2026-11-17 | 1 automático(s) |
+| 22 | Webservice SGS: séries temporais do Banco Central | Banco Central do Brasil | api | diaria | coletada | 2026-11-17 | 13 automático(s) |
+| 23 | SCR.data: base aberta de operações de crédito (v2) | Banco Central do Brasil | manual | mensal | manual | — | 1 manual(is) |
+| 24 | Base aberta do Consumidor.gov.br, SINDEC e ranking de reclamações do BCB | SENACON/MJ e Banco Central do Brasil | manual | mensal | manual | — | 2 manual(is) |
+| 25 | Série histórica da PEIC (CNC) e Mapa da Inadimplência (Serasa) | CNC e Serasa | manual | mensal | manual | — | 2 manual(is) |
+| 26 | Lista oficial de operadoras de apostas autorizadas (.bet.br) | Secretaria de Prêmios e Apostas (SPA/MF) | html | mensal | mista | 2026-11-17 | 1 automático(s), 1 manual(is) |
 
 ## Grupo 5: Datasets de QA, transações e avaliação
 
-| # | Fonte | Órgão | Formato | Frequência | Situação | Alvos |
-|---|---|---|---|---|---|---|
-| 27 | Personal-Finance-Queries e personal-finance-advice-qa | Hugging Face (comunidade) | api | eventual | coletada | 2 automático(s) |
-| 28 | cfpb-consumer-complaints e relatos-consumidor-gov-br | Hugging Face e Kaggle (comunidade) | api | eventual | mista | 1 automático(s), 1 manual(is) |
-| 29 | fiqa-personal-finance-dataset, reclamacao-agua-e-saneamento, juris-tcu e normas-tcu | Hugging Face (comunidade e UFCA) | api | eventual | coletada | 4 automático(s) |
-| 30 | brazilian-real-bank-dataset, ULB Credit Card Fraud, PaySim e amostra sintética das personas | Kaggle, OpenML e PANDORA | manual | estatica | manual | 4 manual(is) |
-| 31 | FinQA, TAT-QA e ConvFinQA (benchmarks de avaliação, fora do banco vetorial) | Hugging Face (IBM Research, NExT, TheFinAI) | api | estatica | coletada | 3 automático(s) |
+| # | Fonte | Órgão | Formato | Frequência | Situação | Coletado em | Alvos |
+|---|---|---|---|---|---|---|---|
+| 27 | Personal-Finance-Queries e personal-finance-advice-qa | Hugging Face (comunidade) | api | eventual | coletada | 2026-11-17 | 2 automático(s) |
+| 28 | cfpb-consumer-complaints e relatos-consumidor-gov-br | Hugging Face e Kaggle (comunidade) | api | eventual | mista | 2026-11-17 | 1 automático(s), 1 manual(is) |
+| 29 | fiqa-personal-finance-dataset, reclamacao-agua-e-saneamento, juris-tcu e normas-tcu | Hugging Face (comunidade e UFCA) | api | eventual | coletada | 2026-11-17 | 4 automático(s) |
+| 30 | brazilian-real-bank-dataset, ULB Credit Card Fraud, PaySim e amostra sintética das personas | Kaggle, OpenML e PANDORA | manual | estatica | manual | — | 4 manual(is) |
+| 31 | FinQA, TAT-QA e ConvFinQA (benchmarks de avaliação, fora do banco vetorial) | Hugging Face (IBM Research, NExT, TheFinAI) | api | estatica | coletada | 2026-11-17 | 3 automático(s) |
 
 ## Alvos de tratamento manual
 
@@ -83,7 +83,6 @@ Situação do item: **coletada** (todos os alvos baixados), **mista** (parte bai
 | 18 | `stj-tema-27` | Tema 27 (REsp 1.061.530/RS) é consultado por número no portal de repetitivos do STJ, sem URL de arquivo estável. |
 | 18 | `stf-sumula-596` | Súmula 596/STF é consultada por número no portal do STF, sem URL de arquivo estável. |
 | 19 | `stj-tema-1264` | Tema 1.264 é consultado por número no portal de repetitivos do STJ, sem URL de arquivo estável. |
-| 19 | `codigo-civil` | Código Civil compilado (art. 206, § 5º, I) fora do manifesto; confirmar a URL no Planalto e incluir em fontes. As súmulas 359, 385, 479 e 548 já vêm do PDF do STJ (item 18). |
 | 20 | `lgpd` | Lei 13.709/2018 fora do manifesto do corpus; confirmar a URL no Planalto e incluir em fontes. |
 | 23 | `scr-data` | Arquivos CSV/ZIP mensais de grande volume (mais de 700 mil séries); a carga em DuckDB/Parquet é tarefa do pipeline analítico, não da coleta bruta. |
 | 24 | `consumidor-gov-br` | Base publicada no portal de dados abertos, com um arquivo por período e links que mudam; baixar à mão até haver URL estável. |

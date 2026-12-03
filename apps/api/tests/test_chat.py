@@ -26,6 +26,7 @@ def test_chat_responde_com_fontes(autenticado, assistente):
             "ressalva": None,
             "origem": "corpus",
             "consultado_em": None,
+            "data_coleta": None,
         }
     ]
     assert d["origem_resposta"] == "corpus" and d["aviso"] is None
@@ -121,6 +122,14 @@ def test_adaptador_le_origem_web_e_aviso_do_rag():
     ).responder("registrato?")
     assert r.origem_resposta == "misto" and r.aviso == AVISO_WEB
     assert r.citacoes[0].origem == "web" and r.citacoes[0].consultado_em == "2026-11-24"
+
+
+def test_adaptador_propaga_data_coleta_do_rag():
+    citacao = {**CITACAO_RAG, "data_coleta": "2026-11-17T14:42:39Z"}
+    r = _rag_que_devolve(
+        {"texto": "Até cinco anos [1].", "abstencao": False, "modelo": "m", "citacoes": [citacao]}
+    ).responder("prazo?")
+    assert r.citacoes[0].data_coleta == "2026-11-17T14:42:39Z"
 
 
 @pytest.mark.parametrize("corpo", [{}, {"pergunta": ""}, {"pergunta": "x" * 2001}])

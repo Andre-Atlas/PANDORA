@@ -150,6 +150,7 @@ def _resposta(d: dict, **extras) -> RespostaElpis:
             c.get("ressalva"),
             origem="web" if c.get("origem") == "web" else "corpus",
             consultado_em=c.get("consultado_em"),
+            data_coleta=c.get("data_coleta"),
         )
         for c in d["citacoes"]
     )

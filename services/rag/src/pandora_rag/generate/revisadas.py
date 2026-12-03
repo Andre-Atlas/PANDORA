@@ -514,7 +514,8 @@ def secoes_com_fonte(
 
 def _citacoes(achados: list) -> list[Citacao]:
     return [
-        Citacao(n, r.norma, r.artigo, r.link, r.texto[inicio : inicio + 400], r.pagina, r.ressalva)
+        Citacao(n, r.norma, r.artigo, r.link, r.texto[inicio : inicio + 400], r.pagina, r.ressalva,
+                data_coleta=getattr(r, "data_coleta", None))
         for n, (r, inicio) in enumerate(achados, start=1)
     ]
 

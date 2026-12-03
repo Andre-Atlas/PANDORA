@@ -20,3 +20,4 @@ class Citacao:
     # "web": página oficial consultada na hora (consulta monitorada), ainda sem curadoria.
     origem: OrigemCitacao = "corpus"
     consultado_em: str | None = None
+    data_coleta: str | None = None

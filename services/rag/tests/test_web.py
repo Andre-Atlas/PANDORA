@@ -122,7 +122,7 @@ def test_coleta_classifica_nova_layout_texto_e_304(tmp_path):
         return httpx.Response(200, text=estado["html"], headers={"content-type": "text/html", "etag": estado["etag"]})
 
     c, _, _ = cliente({"https://www.planalto.gov.br/lei-x.htm": pagina})
-    kw = dict(raiz=tmp_path / "raw", texto_dir=tmp_path / "text", lock_path=tmp_path / "corpus.lock", cliente=c)
+    kw = {"raiz": tmp_path / "raw", "texto_dir": tmp_path / "text", "lock_path": tmp_path / "corpus.lock", "cliente": c}
     assert coletar([fonte()], **kw) == {"lei-x": NOVA}
     assert coletar([fonte()], **kw) == {"lei-x": SEM_MUDANCA}  # 304
     estado.update(html=HTML.replace("<body>", "<body><div><script>x</script></div>"), etag='"v2"')
@@ -148,3 +148,29 @@ def test_fonte_recusa_chave_desconhecida_e_valor_fora_da_lista():
         fonte(modalidade_divida="cripto")
     with pytest.raises(ValueError):
         fonte(data_referencia_normativa="01/07/2021")
+
+
+def test_coletar_registra_falhas_repetidas_e_variacao_de_tamanho(tmp_path):
+    estado = {"status": 200, "html": HTML}
+
+    def pagina(_req):
+        if estado["status"] != 200:
+            return httpx.Response(estado["status"])
+        return httpx.Response(200, text=estado["html"], headers={"content-type": "text/html"})
+
+    c, _, _ = cliente({"https://www.planalto.gov.br/lei-x.htm": pagina})
+    kw = {"raiz": tmp_path / "raw", "texto_dir": tmp_path / "text", "lock_path": tmp_path / "corpus.lock", "cliente": c}
+    assert coletar([fonte()], **kw) == {"lei-x": NOVA}
+
+    # Mudança de layout > 50% gera alerta no lock
+    estado["html"] = HTML.replace("<body>", "<body>" + "<div><span></span></div>" * 30)
+    assert coletar([fonte()], **kw) == {"lei-x": SO_LAYOUT}
+    reg = json.loads((tmp_path / "corpus.lock").read_text())["fontes"]["lei-x"]
+    assert "alerta" in reg and "layout/tamanho" in reg["alerta"]
+
+    # Duas falhas seguidas marcam falhas_consecutivas = 2
+    estado["status"] = 404
+    assert coletar([fonte()], **kw)["lei-x"].startswith("falha:")
+    assert coletar([fonte()], **kw)["lei-x"].startswith("falha:")
+    reg = json.loads((tmp_path / "corpus.lock").read_text())["fontes"]["lei-x"]
+    assert reg["falhas_consecutivas"] == 2

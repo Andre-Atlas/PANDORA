@@ -457,3 +457,35 @@ def test_contexto_vazio_nao_calcula_nada_sobre_a_pessoa():
 )
 def test_pergunta_de_renovacao_aponta_o_simulador(consulta, esperado):
     assert bool(_RE_RENOVACAO.search(_normalizar_texto(consulta))) is esperado
+
+
+def test_executar_busca_evidencias_rag_propaga_data_coleta():
+    from types import SimpleNamespace
+
+    from pandora_rag.agents.langgraph_tools import executar_busca_evidencias_rag
+    from pandora_rag.index.registro import Registro
+    from pandora_rag.retrieve.hybrid import Hit
+
+    reg = Registro(
+        id="cdc#104-a",
+        fonte_id="cdc",
+        titulo="Lei 14.181/2021",
+        orgao="Presidência",
+        tipo="lei",
+        norma="Lei 14.181/2021",
+        artigo="Art. 104-A",
+        texto="O plano de pagamento para superendividamento pode durar até cinco anos.",
+        hash="abc",
+        link="https://www.planalto.gov.br/x",
+        data_coleta="2026-11-17T14:42:39Z",
+        data_referencia_normativa="2021-07-01",
+        camada_dominio="juridico_superendividamento",
+    )
+    hit = Hit(reg, 0.9)
+    hit.score_rerank = 0.9
+    retriever = SimpleNamespace(embedder=SimpleNamespace(dim=0), buscar=lambda _q, k=10: [hit])
+
+    ev = executar_busca_evidencias_rag(["superendividamento plano cinco anos"], retriever)
+    assert len(ev.citacoes) == 1
+    assert ev.citacoes[0].data_coleta == "2026-11-17T14:42:39Z"
+    assert ev.citacoes[0].origem == "corpus"

@@ -17,6 +17,7 @@
 | [09-decisao-llm](09-decisao-llm.md) | Escolha do LLM (#53) |
 | [10-inventario-fontes](10-inventario-fontes.md) | Inventário e coleta das 31 fontes do catálogo (#54) |
 | [10-llm-x-rag](10-llm-x-rag.md) | Semana 3: LLM sozinho × RAG sozinho × RAG + LLM |
+| [11-guia-operacao](11-guia-operacao.md) | Guia de operação: rodar do zero, ler inventário e agir nos alertas |
 | [CHANGELOG](CHANGELOG.md) | Versões do corpus, do golden e dos modelos |
 
 Execuções reproduzíveis ficam em `evals/runs/`, e o histórico de rodadas do teste em `evals/test_log.md`.
