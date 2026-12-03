@@ -51,17 +51,42 @@ def _pix(dia, hora, minuto, centavos, nome):
     return (datetime(2026, 10, dia, hora, minuto), -centavos, f"Pix - Enviado {nome}")
 
 
-def test_deposito_fracionado_em_empresas_diferentes_marca_de_dia():
-    # 11/10, meio-dia: R$ 10 a 50 para empresas que nenhuma lista conhece.
+def test_uma_rajada_forte_num_dia_so_marca_mesmo_de_dia():
+    # 11/10, meio-dia: 6 envios de R$ 10 a 50 a 4 empresas que nenhuma lista conhece, em menos de 2 horas.
     lancamentos = [
         _pix(11, 12, 24, 1000, "TRON GESTAO DE SISTEMA LT"),
         _pix(11, 12, 27, 1000, "PAYSTRATA LTDA"),
         _pix(11, 12, 35, 2000, "TRON GESTAO DE SISTEMA LT"),
         _pix(11, 12, 39, 3000, "VITTA COMERCIO E SERVICOS"),
+        _pix(11, 12, 45, 1000, "PAYSTRATA LTDA"),
         _pix(11, 13, 8, 5000, "WOLRDPAY PAGAMENTOS LTDA"),
     ]
 
-    assert len(depositos_fracionados(lancamentos)) == 5
+    assert len(depositos_fracionados(lancamentos)) == 6
+
+
+def test_um_dia_de_compras_pequenas_e_redondas_nao_marca():
+    # Feira ou festa: 5 Pix de R$ 10 a 30 a 4 barracas, todos no mesmo dia. Sozinho, isso não acusa ninguém.
+    lancamentos = [
+        _pix(11, 12, 24, 1000, "BARRACA DO ZE LTDA"),
+        _pix(11, 12, 27, 2000, "CHURRASCO DA MARIA LTDA"),
+        _pix(11, 12, 35, 1000, "SORVETES ARTESANAIS LTDA"),
+        _pix(11, 12, 39, 3000, "ARTESANATO LOCAL LTDA"),
+        _pix(11, 12, 52, 2000, "BARRACA DO ZE LTDA"),
+    ]
+
+    assert depositos_fracionados(lancamentos) == frozenset()
+
+
+def test_rajadas_pequenas_em_dois_dias_diferentes_marcam():
+    primeiro = [_pix(6, 20, 30, 5000, "WOLRDPAY PAGAMENTOS LTDA"), _pix(6, 20, 34, 1000, "MOVIX GESTAO BR LTDA"),
+                _pix(6, 20, 49, 1000, "ATLAS INTERACTIVE BRASIL")]
+    segundo = [_pix(11, 12, 24, 1000, "TRON GESTAO DE SISTEMA LT"), _pix(11, 12, 27, 1000, "PAYSTRATA LTDA"),
+               _pix(11, 12, 35, 2000, "TRON GESTAO DE SISTEMA LT")]
+
+    assert depositos_fracionados(primeiro) == frozenset()
+    assert depositos_fracionados(segundo) == frozenset()
+    assert len(depositos_fracionados(primeiro + segundo)) == 6
 
 
 def test_deposito_fracionado_a_noite_e_de_madrugada_tambem_marca():
@@ -70,19 +95,21 @@ def test_deposito_fracionado_a_noite_e_de_madrugada_tambem_marca():
     madrugada = [_pix(19, 2, 51, 2000, "ALM TECHNOLOGY LTDA"), _pix(19, 2, 57, 1000, "CAPITAL PARTICIPACOES LTD"),
                  _pix(19, 3, 2, 1000, "CAPITAL PARTICIPACOES LTD")]
 
-    assert len(depositos_fracionados(noite)) == 3
-    assert len(depositos_fracionados(madrugada)) == 3
+    assert len(depositos_fracionados(noite + madrugada)) == 6
 
 
 def test_a_contraparte_da_rajada_leva_junto_o_envio_pequeno_de_outro_dia():
     lancamentos = [
+        _pix(6, 20, 30, 5000, "WOLRDPAY PAGAMENTOS LTDA"),
+        _pix(6, 20, 34, 1000, "MOVIX GESTAO BR LTDA"),
+        _pix(6, 20, 49, 1000, "ATLAS INTERACTIVE BRASIL"),
         _pix(9, 23, 35, 1000, "WLB INTERMEDIACAO DE NEGO"),  # sozinho, noutro dia
         _pix(11, 12, 24, 1000, "TRON GESTAO DE SISTEMA LT"),
         _pix(11, 12, 45, 3000, "WLB INTERMEDIACAO DE NEGO"),
         _pix(11, 12, 52, 2000, "PAYSTRATA LTDA"),
     ]
 
-    assert depositos_fracionados(lancamentos) == {0, 1, 2, 3}
+    assert depositos_fracionados(lancamentos) == {0, 1, 2, 3, 4, 5, 6}
 
 
 def test_racha_de_conta_para_a_mesma_contraparte_nao_marca():

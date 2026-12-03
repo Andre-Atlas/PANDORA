@@ -78,6 +78,11 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
 JANELA_DO_DEPOSITO = timedelta(hours=2)
 DEPOSITOS_NA_JANELA = 3
 CONTRAPARTES_NA_JANELA = 2
+DIAS_COM_DEPOSITOS = 2
+"""Rajadas de depósito em 2 dias diferentes: um dia só (feira, festa, racha) não marca ninguém."""
+DEPOSITOS_NA_RAJADA_FORTE = 6
+CONTRAPARTES_NA_RAJADA_FORTE = 3
+"""Uma rajada só basta se for forte: 6 envios ou mais, a 3 empresas ou mais, em 2 horas."""
 DEPOSITO_MAXIMO_CENTAVOS = 10_000
 """Depósito de casa de aposta é pequeno: até R$ 100."""
 DEPOSITO_MULTIPLO_CENTAVOS = 500
@@ -93,8 +98,10 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
 
     Quem aposta com frequência deposita em pedaços (R$ 10, 20, 50), e cada pedaço sai para uma
     intermediadora diferente, porque as casas giram a conta de recebimento. Por isso a regra não olha o
-    nome nem a hora, e sim o comportamento: 3 envios ou mais em 2 horas, a pelo menos 2 empresas
-    diferentes. Uma contraparte pega numa rajada leva junto os outros envios pequenos e redondos dela.
+    nome nem a hora, e sim o comportamento. Uma rajada é 3 envios ou mais em 2 horas, a pelo menos 2
+    empresas diferentes. Marca quando há rajadas em 2 dias diferentes, ou uma só rajada forte (6 envios ou
+    mais, a 3 empresas ou mais): um dia isolado de compras pequenas (feira, festa) não acusa ninguém.
+    Uma contraparte pega numa rajada leva junto os outros envios pequenos e redondos dela.
 
     `lancamentos` traz (momento, valor, descrição), com valor negativo na saída. Só contam Pix a empresa:
     o nome de pessoa chega mascarado, não forma chave e nunca entra. Vários envios à mesma contraparte
@@ -109,11 +116,20 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
             candidatos.append((momento, chave, posicao))
     candidatos.sort()
 
-    chaves: set[str] = set()
+    rajadas: list[tuple[object, frozenset[str], int]] = []  # (dia, contrapartes, envios)
     for i, (inicio, _, _) in enumerate(candidatos):
         janela = [c for c in candidatos[i:] if c[0] - inicio <= JANELA_DO_DEPOSITO]
-        if len(janela) >= DEPOSITOS_NA_JANELA and len({c[1] for c in janela}) >= CONTRAPARTES_NA_JANELA:
-            chaves.update(c[1] for c in janela)
+        contrapartes = frozenset(c[1] for c in janela)
+        if len(janela) >= DEPOSITOS_NA_JANELA and len(contrapartes) >= CONTRAPARTES_NA_JANELA:
+            rajadas.append((inicio.date(), contrapartes, len(janela)))
+
+    chaves: set[str] = set()
+    if len({dia for dia, _, _ in rajadas}) >= DIAS_COM_DEPOSITOS:
+        for _, contrapartes, _ in rajadas:
+            chaves.update(contrapartes)
+    for _, contrapartes, envios in rajadas:
+        if envios >= DEPOSITOS_NA_RAJADA_FORTE and len(contrapartes) >= CONTRAPARTES_NA_RAJADA_FORTE:
+            chaves.update(contrapartes)
     return frozenset(posicao for _, chave, posicao in candidatos if chave in chaves)
 
 
