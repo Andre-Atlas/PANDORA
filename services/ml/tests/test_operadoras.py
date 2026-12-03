@@ -191,15 +191,22 @@ def test_nao_falso_positivo_em_sigla_ou_apelido_ambiguo():
     )["is_bet"] is True
 
 
-def test_detector_reconhece_intermediador_de_pagamento():
-    resultado = detectar_aposta(mcc="5999", descricao="PIX ENVIADO PAYBROKERS EFX", operadoras=[])
+def test_detector_reconhece_intermediador_de_pagamento_junto_de_outro_indicio():
+    # MCC de jogo de azar ou BET/APOSTA no texto: com um segundo indício, o intermediador conta.
+    resultado = detectar_aposta(mcc="7995", descricao="PIX ENVIADO PAYBROKERS EFX", operadoras=[])
 
     assert resultado["is_bet"] is True
     assert any(e["tipo"] == "intermediador" for e in resultado["evidencias"])
 
-    resultado_alias = detectar_aposta(mcc="5999", descricao="DEPOSITO OKTOPAY", operadoras=[])
+    resultado_alias = detectar_aposta(mcc="5999", descricao="DEPOSITO OKTOPAY APOSTA", operadoras=[])
     assert resultado_alias["is_bet"] is True
     assert any(e["tipo"] == "intermediador" for e in resultado_alias["evidencias"])
+
+
+def test_intermediador_sozinho_nao_vira_aposta():
+    # Carteiras e processadoras também recebem Pix de loja e de gente comum.
+    for descricao in ("PIX ENVIADO PAYBROKERS EFX", "DEPOSITO OKTOPAY", "PIX ENVIADO ASTROPAY", "PIX ENVIADO ZRO BANK"):
+        assert detectar_aposta(mcc="5999", descricao=descricao, operadoras=[])["is_bet"] is False, descricao
 
 
 def test_cli_atualizar_operadoras_preserva_historico_e_cabecalho_limpo(tmp_path):

@@ -63,3 +63,14 @@ export function numerosCitados(texto: string): number[] {
   }
   return vistos;
 }
+
+const AVISO_DE_VIGENCIA = /\s*AVISO DE VIG[ÊE]NCIA:.*?[.!?](?:\s*\[\d+\])*(?=\s+[A-ZÀ-Ý]|\s*$)/gm;
+
+/**
+ * Tira do texto a frase "AVISO DE VIGÊNCIA: …" quando o cartão de alguma fonte citada já mostra a mesma
+ * ressalva ("Atenção: …"). Sem ressalva em nenhum cartão, a frase fica: é o único lugar do aviso.
+ */
+export function semAvisoRepetido(texto: string, citacoes: readonly Pick<Citacao, "ressalva">[]): string {
+  if (!citacoes.some((c) => c.ressalva)) return texto;
+  return texto.replace(AVISO_DE_VIGENCIA, "").trim();
+}

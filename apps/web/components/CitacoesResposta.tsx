@@ -1,7 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { dataCurta, linkSeguro, resumoDoTrecho, rotuloDoLink, rotuloNorma, seloConsultaWeb } from "@/lib/api/citacoes";
+import {
+  dataCurta,
+  linkSeguro,
+  resumoDoTrecho,
+  rotuloDoLink,
+  rotuloNorma,
+  seloConsultaWeb,
+  semAvisoRepetido,
+} from "@/lib/api/citacoes";
 import type { Citacao } from "@/lib/api/tipos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -28,13 +36,15 @@ interface TextoProps {
   citacoes: Citacao[];
   /** Prefixo único da mensagem, para os links não colidirem entre respostas. */
   base: string;
+  /** Use quando os cartões de `citacoes` aparecem junto: o aviso de vigência fica só neles ("Atenção"). */
+  semAvisoRepetido?: boolean;
 }
 
-export function TextoComCitacoes({ texto, citacoes, base }: TextoProps) {
+export function TextoComCitacoes({ texto, citacoes, base, semAvisoRepetido: tirarAviso }: TextoProps) {
   const validas = new Set(citacoes.map((c) => c.n));
   return (
     <>
-      {texto
+      {(tirarAviso ? semAvisoRepetido(texto, citacoes) : texto)
         .split(/\n{2,}/)
         .filter((p) => p.trim())
         .map((paragrafo, i) => (

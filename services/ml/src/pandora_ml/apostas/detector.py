@@ -37,12 +37,18 @@ _PALAVRAS_COMUNS = frozenset({
     "BIG", "BLAZE", "BRAVO", "ENERGIA", "FREE", "HILGARDO", "JOGA LIMPO", "JOGAO", "JOGO ONLINE", "JOGOS",
     "LANCE DE SORTE", "MERIDIAN", "PITACO", "PLAY", "REALS", "RECEBA", "SORTE ONLINE", "STAKE", "SUPER",
     "TRADICIONAL", "VERA", "VERT",
+    # Marcas da lista que a vida real usa sem nada a ver com aposta ("Bingo da igreja", "Pinnacle Academia").
+    "APOSTAR", "APOSTOU", "BINGO", "FANBIT", "HILLSIDE", "JOGO DE OURO", "KING PANDA", "LOTTU", "MATCHBOOK",
+    "PAGOL", "PINNACLE", "PIX NA HORA", "RIVALO", "TROPINO", "VIVARO",
 })
 _INDICIO_NO_TEXTO = re.compile(r"\b(?:\w*BET|BETS?|APOSTAS?|CASSINO|CASINO)\b")
 # Nome que termina em BET, BETS ou BETPLUS (PAGBET, ARENABETS, REDBETPLUS) ou é BET mais uma letra (BETX):
 # padrão de marca de casa de aposta mesmo quando a casa não está na lista da SPA/MF.
-_TOKEN_COM_BET = re.compile(r"^(?:[A-Z0-9]+BET(?:S|PLUS)?|BET[A-Z])$")
-_NOMES_PROPRIOS_COM_BET = frozenset({"BETO", "BETH", "BETE", "ELIZABET", "ELISABET", "ELIBET", "ALFABET"})
+# "BET" mais uma letra só vale com consoante (BETX, BETZ): BETA, BETO e BETE são palavra e nome de gente.
+_TOKEN_COM_BET = re.compile(r"^(?:[A-Z0-9]+BET(?:S|PLUS)?|BET[BCDFGJKLMNPQRTVWXYZ])$")
+_NOMES_PROPRIOS_COM_BET = frozenset({
+    "BETO", "BETH", "BETE", "ELIZABET", "ELISABET", "ELIBET", "ALFABET", "ALPHABET", "SORBET", "SHERBET",
+})
 # Endereço de site (".COM") com palavra de jogo no nome: casa que não está na lista oficial.
 _SITE_DE_JOGO = re.compile(
     r"\b\w*(?:SORTE|CRASH|SLOT|ROLETA|TIGRINHO|JOGAMAIS|GANHAFACIL|FORTUNE|LUCKY|JACKPOT|777)\w*\s+COM(?:\s+BR)?\b"
@@ -52,6 +58,14 @@ _MINIMO_PARA_APROXIMAR = 8
 """Em nomes menores, uma letra de diferença já é outra palavra (7GAMES ≈ GAMES)."""
 # Casas lotéricas usam o mesmo MCC, mas recebem contas e jogos da Caixa, não aposta de quota fixa.
 _CASA_LOTERICA = re.compile(r"\bLOTERIC[AO]S?\b")
+
+
+def indicio_de_aposta_no_texto(descricao_normalizada: str) -> bool:
+    """A descrição traz BET, APOSTA ou CASSINO como palavra (e não um nome próprio ou palavra que termina em BET)."""
+    return any(
+        achado.group(0) not in _NOMES_PROPRIOS_COM_BET
+        for achado in _INDICIO_NO_TEXTO.finditer(descricao_normalizada)
+    )
 
 
 @lru_cache(maxsize=2048)
@@ -165,7 +179,7 @@ def detectar_aposta(
                 break
 
     # Regra 3: Identificação por nome ou marca
-    com_indicio = mcc == "7995" or _INDICIO_NO_TEXTO.search(descricao_normalizada) is not None
+    com_indicio = mcc == "7995" or indicio_de_aposta_no_texto(descricao_normalizada)
 
     for operadora in operadoras:
 
@@ -256,7 +270,10 @@ def detectar_aposta(
                 })
                 break
 
-    if descricao_normalizada and intermediadores:
+    # Intermediador sozinho não prova nada: ASTROPAY e afins também recebem Pix de loja e de gente comum.
+    # Só conta junto de outro indício (MCC 7995 ou BET/APOSTA/CASSINO no texto); o Pix fracionado de
+    # madrugada à mesma contraparte é pego à parte, em `contrapartes.py`.
+    if descricao_normalizada and intermediadores and com_indicio:
         for item in intermediadores:
             termos = (
                 [item]

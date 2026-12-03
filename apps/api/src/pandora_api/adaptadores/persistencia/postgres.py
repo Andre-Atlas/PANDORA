@@ -316,13 +316,39 @@ class TransacoesPostgres:
             ).fetchone()
         return self._de_linha(linha) if linha else None
 
+    # Sem a extensão unaccent: tira os acentos do português na própria consulta.
+    _SEM_ACENTO = (
+        "upper(translate(descricao_mascarada, "
+        "'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ', "
+        "'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC'))"
+    )
+
     def listar(
-        self, usuario_id: UUID, mes: str | None, categoria: Categoria | None, deslocamento: int, limite: int
+        self,
+        usuario_id: UUID,
+        mes: str | None,
+        categoria: Categoria | None,
+        deslocamento: int,
+        limite: int,
+        busca: str | None = None,
     ) -> tuple[list[Transacao], int]:
         filtro = (
-            "usuario_id = %(u)s AND (%(m)s::text IS NULL OR mes = %(m)s) AND (%(c)s::text IS NULL OR categoria = %(c)s)"
+            "usuario_id = %(u)s AND (%(m)s::text IS NULL OR mes = %(m)s) "
+            "AND (%(c)s::text IS NULL OR categoria = %(c)s) "
+            f"AND (%(b)s::text IS NULL OR {self._SEM_ACENTO} LIKE %(b)s ESCAPE '\\')"
         )
-        p = {"u": usuario_id, "m": mes, "c": categoria.value if categoria else None, "o": deslocamento, "l": limite}
+        trecho = None
+        if busca:
+            escapado = busca.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            trecho = f"%{escapado}%"
+        p = {
+            "u": usuario_id,
+            "m": mes,
+            "c": categoria.value if categoria else None,
+            "b": trecho,
+            "o": deslocamento,
+            "l": limite,
+        }
         with self._banco.conexao() as con:
             total = con.execute(f"SELECT count(*) AS n FROM transacoes WHERE {filtro}", p).fetchone()["n"]
             linhas = con.execute(

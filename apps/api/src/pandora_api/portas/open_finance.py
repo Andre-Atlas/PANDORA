@@ -67,6 +67,13 @@ class BancoAberto(Protocol):
 
     def item(self, item_id: UUID) -> ItemNoAgregador | None: ...
 
+    def atualizar_item(self, item_id: UUID) -> bool:
+        """Pede ao agregador que busque os dados de novo, sem a pessoa digitar nada.
+
+        `False` quando o banco exige a pessoa (senha, código ou nova autorização): aí só a tela de conexão resolve.
+        """
+        ...
+
     def transacoes(self, item_id: UUID, desde: date) -> LeituraExtrato:
         """Lançamentos já ocorridos das contas e cartões da conexão, mascarados e com `id_externo`.
 

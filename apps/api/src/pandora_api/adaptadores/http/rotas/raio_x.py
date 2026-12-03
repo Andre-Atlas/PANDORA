@@ -22,6 +22,7 @@ from pandora_api.adaptadores.http.esquemas import (
 )
 from pandora_api.adaptadores.http.problemas import respostas
 from pandora_api.dominio import raio_x as dominio
+from pandora_api.dominio.busca import TAMANHO_MAXIMO_DA_BUSCA
 from pandora_api.dominio.extrato import TAMANHO_MAXIMO_BYTES, Extrato
 from pandora_api.dominio.transacao import Categoria, Transacao
 
@@ -125,10 +126,17 @@ def listar_transacoes(
     c: ConteinerDep,
     mes: Mes | None = None,
     categoria: Categoria | None = None,
+    q: Annotated[
+        str | None,
+        Query(
+            max_length=TAMANHO_MAXIMO_DA_BUSCA,
+            description="Trecho da descrição, sem diferença de acento nem de maiúsculas. Só procura na já mascarada.",
+        ),
+    ] = None,
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> PaginaTransacoes:
-    itens, total = c.transacoes.listar(usuario.id, mes, categoria, pagina, por_pagina)
+    itens, total = c.transacoes.listar(usuario.id, mes, categoria, pagina, por_pagina, q)
     return PaginaTransacoes(itens=[_transacao(t) for t in itens], total=total, pagina=pagina, por_pagina=por_pagina)
 
 

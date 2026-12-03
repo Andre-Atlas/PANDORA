@@ -2,8 +2,13 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { EVENTO_ABRIR_BUSCA } from "@/lib/busca";
 import { ABAS, abaDaRota, rotaDaAba } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
+import { Busca } from "./busca/Busca";
+import { useTema } from "./TemaProvider";
+
+export { EVENTO_ABRIR_BUSCA };
 
 /** Guarda se a pessoa recolheu a navegação, para ela não reabrir a cada tela. */
 export const CHAVE_NAV_RECOLHIDA = "pandora-nav-recolhida";
@@ -31,7 +36,8 @@ function salvarRecolhida(recolhida: boolean) {
  * recolhe para a faixa com Elpis (embaixo) ou para só os ícones (no trilho).
  */
 export function NavegacaoInferior() {
-  const { NavBase } = usePandora();
+  const { NavBase, BotaoIcone } = usePandora();
+  const { tema, definirPreferencia } = useTema();
   const caminho = usePathname();
   const router = useRouter();
   // Só renderiza no navegador (fica dentro do PandoraProvider): pode ler o localStorage já aqui.
@@ -43,17 +49,36 @@ export function NavegacaoInferior() {
   }, [router]);
 
   return (
-    <NavBase
-      ativo={abaDaRota(caminho)}
-      onNavegar={(id) => {
-        const rota = rotaDaAba(id);
-        if (rota) router.push(rota);
-      }}
-      recolhida={recolhida}
-      onAlternar={(nova) => {
-        setRecolhida(nova);
-        salvarRecolhida(nova);
-      }}
-    />
+    <>
+      <NavBase
+        ativo={abaDaRota(caminho)}
+        onNavegar={(id) => {
+          const rota = rotaDaAba(id);
+          if (rota) router.push(rota);
+        }}
+        acoes={
+          <>
+            <BotaoIcone
+              icone="lupa"
+              tom="nav"
+              rotulo="Buscar"
+              onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCA))}
+            />
+            <BotaoIcone
+              icone={tema === "dark" ? "sol" : "lua"}
+              tom="nav"
+              rotulo={tema === "dark" ? "Usar tema claro" : "Usar tema escuro"}
+              onClick={() => definirPreferencia(tema === "dark" ? "claro" : "escuro")}
+            />
+          </>
+        }
+        recolhida={recolhida}
+        onAlternar={(nova) => {
+          setRecolhida(nova);
+          salvarRecolhida(nova);
+        }}
+      />
+      <Busca />
+    </>
   );
 }

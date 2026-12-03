@@ -65,6 +65,10 @@ class PrecisaDeOcr(ArquivoIlegivel):
     """O arquivo é uma imagem (PDF escaneado ou foto): só dá para ler com reconhecimento de texto."""
 
 
+class LayoutDePdfDesconhecido(ArquivoIlegivel):
+    """O PDF tem texto, mas o layout não é um que a leitura de texto conheça: ainda cabe tentar por imagem."""
+
+
 class OcrIndisponivel(ErroDominio):
     """O serviço que lê imagens não respondeu a tempo ou devolveu algo inesperado."""
 
@@ -75,6 +79,10 @@ class OpenFinanceIndisponivel(ErroDominio):
 
 class ConexaoNaoEncontrada(ErroDominio):
     pass
+
+
+class ConexaoPrecisaDaPessoa(ErroDominio):
+    """O banco não atualiza sozinho: pede senha, código ou uma nova autorização na tela do agregador."""
 
 
 class DividaNaoEncontrada(ErroDominio):

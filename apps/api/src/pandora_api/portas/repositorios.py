@@ -72,9 +72,17 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
     def por_id(self, usuario_id: UUID, transacao_id: UUID) -> Transacao | None: ...
 
     def listar(
-        self, usuario_id: UUID, mes: str | None, categoria: Categoria | None, deslocamento: int, limite: int
+        self,
+        usuario_id: UUID,
+        mes: str | None,
+        categoria: Categoria | None,
+        deslocamento: int,
+        limite: int,
+        busca: str | None = None,
     ) -> tuple[list[Transacao], int]:
-        """Da mais nova para a mais antiga. Devolve a página e o total do filtro."""
+        """Da mais nova para a mais antiga. Devolve a página e o total do filtro.
+
+        `busca` já vem normalizada (`normalizar_para_busca`) e vale só para a descrição mascarada."""
         ...
 
     def do_mes(self, usuario_id: UUID, mes: str) -> list[Transacao]: ...

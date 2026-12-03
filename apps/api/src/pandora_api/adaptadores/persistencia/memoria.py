@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
+from pandora_api.dominio.busca import normalizar_para_busca
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
@@ -126,12 +127,20 @@ class TransacoesEmMemoria:
         return [t for dono, t in self.dados.values() if dono == usuario_id]
 
     def listar(
-        self, usuario_id: UUID, mes: str | None, categoria: Categoria | None, deslocamento: int, limite: int
+        self,
+        usuario_id: UUID,
+        mes: str | None,
+        categoria: Categoria | None,
+        deslocamento: int,
+        limite: int,
+        busca: str | None = None,
     ) -> tuple[list[Transacao], int]:
         filtradas = [
             t
             for t in self._do_usuario(usuario_id)
-            if (mes is None or t.mes == mes) and (categoria is None or t.categoria == categoria)
+            if (mes is None or t.mes == mes)
+            and (categoria is None or t.categoria == categoria)
+            and (busca is None or busca in (normalizar_para_busca(t.descricao_mascarada) or ""))
         ]
         filtradas.sort(key=lambda t: (t.data_hora, str(t.id)), reverse=True)
         return filtradas[deslocamento : deslocamento + limite], len(filtradas)

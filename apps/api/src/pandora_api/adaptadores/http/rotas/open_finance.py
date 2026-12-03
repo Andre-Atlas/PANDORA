@@ -67,6 +67,21 @@ def conectar_banco(dados: ConexaoEntrada, usuario: UsuarioDep, c: ConteinerDep) 
     return _saida(c.open_finance.conectar(usuario.id, dados.item_id))
 
 
+@router.post(
+    "/open-finance/conexoes/{conexao_id}/atualizacao",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Pedir ao banco os dados de novo",
+    description=(
+        "Atualiza sem abrir a tela do agregador e importa em segundo plano (consulte `GET /open-finance/conexoes`). "
+        "Exige consentimento ativo. `409` quando o banco pede que a pessoa autorize de novo: aí abra a tela de "
+        "conexão com `POST /open-finance/token` e o `conexao_id`."
+    ),
+    responses=_AUTENTICADA | respostas(403, 404, 409),
+)
+def atualizar_banco(conexao_id: UUID, usuario: UsuarioDep, c: ConteinerDep) -> ConexaoSaida:
+    return _saida(c.open_finance.atualizar(usuario.id, conexao_id))
+
+
 @router.get("/open-finance/conexoes", summary="Listar os bancos conectados", responses=respostas(401))
 def listar_conexoes(usuario: UsuarioDep, c: ConteinerDep) -> list[ConexaoSaida]:
     return [_saida(x) for x in c.open_finance.listar(usuario.id)]

@@ -7,7 +7,7 @@ from pandora_rag.index.registro import Registro
 from pandora_rag.retrieve.hybrid import Hit
 from pandora_rag.trilha import (
     N_OPCOES, ROTEIRO, embaralhar_opcoes, extrair_json, gerar_etapa, gerar_perguntas, limpar_marcadores, montar_documento,
-    numeros_relevantes, validar_pergunta,
+    numeros_relevantes, tirar_aviso_de_vigencia, validar_pergunta,
 )
 
 
@@ -160,3 +160,21 @@ def test_pergunta_nao_pode_citar_fonte_com_aviso_de_vigencia():
 ])
 def test_limpar_marcadores_remove_so_os_que_nao_tem_fonte(texto, esperado):
     assert limpar_marcadores(texto, 4 if "[8]" in texto or "[9]" in texto else 2).replace("  ", " ") == esperado
+
+
+@pytest.mark.parametrize("texto,esperado", [
+    ("Protege a subsistência [1]. AVISO DE VIGÊNCIA: Trechos sobre o consignado foram superados pelo STF em 23/04/2026.",
+     "Protege a subsistência [1]."),
+    ("Primeira frase [1]. AVISO DE VIGÊNCIA: Art. 4º, parágrafo único, foi superado [2]. Segunda frase [3].",
+     "Primeira frase [1]. Segunda frase [3]."),
+    ("Sem aviso nenhum [1].", "Sem aviso nenhum [1]."),
+    ("aviso de vigência: tudo superado.", ""),
+])
+def test_tirar_aviso_de_vigencia_remove_so_a_frase_do_aviso(texto, esperado):
+    assert tirar_aviso_de_vigencia(texto) == esperado
+
+
+def test_gerar_etapa_nao_repete_o_aviso_de_vigencia_na_explicacao():
+    gw = GatewayRoteirizado("O plano pode durar até 60 meses [1]. AVISO DE VIGÊNCIA: Superado pelo STF.", rodada(boa(), boa(enunciado="Quantos meses dura o plano de pagamento?")))
+    e = gerar_etapa(RetrieverFalso(), gw, "x", ROTEIRO[0], limiar=0.02)
+    assert e["licao"]["explicacao"] == "O plano pode durar até 60 meses [1]."

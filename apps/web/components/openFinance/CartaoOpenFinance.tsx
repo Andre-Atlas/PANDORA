@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { BotaoConfirmado } from "@/components/Campos";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { useAcao, useCarregar } from "@/components/useCarregar";
-import { criarTokenOpenFinance, listarConexoes, registrarConexao, removerConexao } from "@/lib/api/cliente";
+import {
+  ErroApi,
+  atualizarConexao,
+  criarTokenOpenFinance,
+  listarConexoes,
+  registrarConexao,
+  removerConexao,
+} from "@/lib/api/cliente";
 import type { ConexaoOpenFinance } from "@/lib/api/tipos";
 import { dataEHora } from "@/lib/formato";
 import { abrirTelaDoBanco } from "@/lib/openFinance/tela";
@@ -56,23 +63,44 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
     return () => clearTimeout(espera);
   }, [conexoes, importando, recarregar, onMudanca]);
 
-  function abrir(conexao?: ConexaoOpenFinance) {
+  /** A tela da Pluggy: nova conexão, ou, com `conexao`, a autorização de uma que já existe. */
+  async function abrirTela(conexao?: ConexaoOpenFinance) {
+    const { token } = await criarTokenOpenFinance(conexao?.id);
+    await abrirTelaDoBanco({
+      token,
+      itemId: conexao?.item_id,
+      aoConectar: (itemId) => {
+        acao.setErro(null);
+        void registro.executar(async () => {
+          await registrarConexao(itemId);
+          setDemorou(false);
+          recarregar();
+        });
+      },
+      aoFalhar: (mensagem) => acao.setErro(mensagem),
+    });
+  }
+
+  function abrir() {
+    registro.setErro(null);
+    void acao.executar(() => abrirTela());
+  }
+
+  /**
+   * "Atualizar" pede a busca nova direto à API. A tela da Pluggy só abre quando o banco exige a pessoa
+   * (autorização vencida, senha ou código): reabri-la sempre falhava para conexões que não precisavam dela.
+   */
+  function atualizar(conexao: ConexaoOpenFinance) {
     registro.setErro(null);
     void acao.executar(async () => {
-      const { token } = await criarTokenOpenFinance(conexao?.id);
-      await abrirTelaDoBanco({
-        token,
-        itemId: conexao?.item_id,
-        aoConectar: (itemId) => {
-          acao.setErro(null);
-          void registro.executar(async () => {
-            await registrarConexao(itemId);
-            setDemorou(false);
-            recarregar();
-          });
-        },
-        aoFalhar: () => acao.setErro("A conexão com o banco não terminou. Tente de novo."),
-      });
+      try {
+        await atualizarConexao(conexao.id);
+        setDemorou(false);
+        recarregar();
+      } catch (falha) {
+        if (!(falha instanceof ErroApi && falha.status === 409)) throw falha;
+        await abrirTela(conexao);
+      }
     });
   }
 
@@ -113,7 +141,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
               ) : null}
               <div className="app-acoes">
                 {c.status !== "sincronizando" ? (
-                  <Botao variante="fantasma" desativado={ocupado} onClick={() => abrir(c)}>
+                  <Botao variante="fantasma" desativado={ocupado} onClick={() => atualizar(c)}>
                     Atualizar
                   </Botao>
                 ) : null}
@@ -139,7 +167,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
         <p className="pd-apoio">A importação está demorando. Volte a esta tela em alguns minutos.</p>
       ) : null}
       <Erro>{acao.erro ?? registro.erro}</Erro>
-      <Botao variante="secundario" icone="banco" desativado={ocupado} onClick={() => abrir()}>
+      <Botao variante="secundario" icone="banco" desativado={ocupado} onClick={abrir}>
         {acao.enviando ? "Abrindo…" : registro.enviando ? "Registrando…" : "Conectar um banco"}
       </Botao>
     </Cartao>

@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 from pandora_api.aplicacao.importacao import Importador
 from pandora_api.dominio.apostas import Detector
+from pandora_api.dominio.busca import normalizar_para_busca
 from pandora_api.dominio.consentimento import Finalidade
 from pandora_api.dominio.erros import (
     ArquivoGrandeDemais,
@@ -17,6 +18,7 @@ from pandora_api.dominio.erros import (
     ConsentimentoNecessario,
     ExtratoNaoEncontrado,
     FormatoNaoSuportado,
+    LayoutDePdfDesconhecido,
     OcrIndisponivel,
     PrecisaDeOcr,
     TransacaoNaoEncontrada,
@@ -80,6 +82,14 @@ class Extratos:
             self._extratos.salvar(extrato)
             self._agendador.agendar(partial(self._ler_imagem, extrato, conteudo))
             return extrato
+        except LayoutDePdfDesconhecido as erro:
+            # O texto do PDF não bateu com nenhum layout: a leitura por imagem é a segunda tentativa.
+            if self._ocr is None or self._agendador is None:
+                return self._falhar(extrato, str(erro))
+            extrato = replace(extrato, avisos=(AVISO_LENDO_IMAGEM,))
+            self._extratos.salvar(extrato)
+            self._agendador.agendar(partial(self._ler_imagem, extrato, conteudo, str(erro)))
+            return extrato
         except (FormatoNaoSuportado, ArquivoIlegivel) as erro:
             return self._falhar(extrato, str(erro))
         return self._importar(extrato, leitura)
@@ -90,7 +100,7 @@ class Extratos:
             raise ExtratoNaoEncontrado()
         return extrato
 
-    def _ler_imagem(self, extrato: Extrato, conteudo: bytes) -> None:
+    def _ler_imagem(self, extrato: Extrato, conteudo: bytes, motivo_anterior: str = "") -> None:
         """A leitura leva minutos: a pessoa pode ter excluído os dados ou revogado o consentimento."""
         assert self._ocr is not None
         try:
@@ -102,7 +112,7 @@ class Extratos:
         except ConsentimentoNecessario:
             self._falhar_se_existir(extrato, AVISO_CONSENTIMENTO_REVOGADO)
         except ArquivoIlegivel as erro:
-            self._falhar_se_existir(extrato, str(erro))
+            self._falhar_se_existir(extrato, f"{motivo_anterior} {erro}".strip())
         except OcrIndisponivel as erro:
             logger.warning("leitura de imagem indisponível: %s", erro)
             self._falhar_se_existir(extrato, AVISO_FALHA_NA_IMAGEM)
@@ -116,6 +126,11 @@ class Extratos:
         avisos = list(leitura.avisos)
         if resultado.repetidas:
             avisos.append(f"{resultado.repetidas} transação(ões) já estavam importadas e não entraram de novo.")
+        if resultado.parecidas_com_banco:
+            avisos.append(
+                f"{resultado.parecidas_com_banco} lançamento(s) têm o mesmo dia e valor de um que veio do banco "
+                "(Open Finance). Se for a mesma conta, eles estão contando duas vezes."
+            )
         extrato = extrato.concluir(resultado.novas, tuple(avisos))
         self._extratos.salvar(extrato)
         return extrato
@@ -137,9 +152,17 @@ class Transacoes:
         self._classificador = classificador
 
     def listar(
-        self, usuario_id: UUID, mes: str | None, categoria: Categoria | None, pagina: int, por_pagina: int
+        self,
+        usuario_id: UUID,
+        mes: str | None,
+        categoria: Categoria | None,
+        pagina: int,
+        por_pagina: int,
+        busca: str | None = None,
     ) -> tuple[list[Transacao], int]:
-        return self._repo.listar(usuario_id, mes, categoria, (pagina - 1) * por_pagina, por_pagina)
+        return self._repo.listar(
+            usuario_id, mes, categoria, (pagina - 1) * por_pagina, por_pagina, normalizar_para_busca(busca)
+        )
 
     def corrigir_categoria(self, usuario_id: UUID, transacao_id: UUID, categoria: Categoria) -> Transacao:
         transacao = self._repo.por_id(usuario_id, transacao_id)

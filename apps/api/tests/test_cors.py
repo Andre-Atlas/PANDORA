@@ -7,11 +7,12 @@ from pandora_api.adaptadores.http.app import criar_app
 from pandora_api.adaptadores.http.conteiner import Conteiner
 from pandora_api.config import Config
 
-REGEX_LAN = (
-    r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+_HOSTS_LAN = (
+    r"localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
     r"172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|"
-    r"192\.168\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9-]{1,63}\.local):3000$"
+    r"192\.168\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9-]{1,63}\.local"
 )
+REGEX_LAN = rf"^(http://({_HOSTS_LAN}):3000|https://({_HOSTS_LAN})(:\d{{1,5}})?)$"
 
 
 def test_cors_aceita_origens_da_rede_local_e_bloqueia_externas(
@@ -40,6 +41,9 @@ def test_cors_aceita_origens_da_rede_local_e_bloqueia_externas(
         "http://10.0.0.15:3000",
         "http://172.16.5.8:3000",
         "http://macbook-andre.local:3000",
+        "https://192.168.1.42",
+        "https://localhost",
+        "https://macbook-andre.local:8443",
     ):
         resp_opt = cliente.options(
             "/saude",
@@ -55,6 +59,9 @@ def test_cors_aceita_origens_da_rede_local_e_bloqueia_externas(
         "http://172.32.0.1:3000",
         "http://192.168.1.42:9999",
         "http://atacante.local",
+        "http://192.168.1.42",
+        "https://192.168.1.42.evil.com",
+        "https://evil.example.com:443",
     ):
         resp_opt = cliente.options(
             "/saude",

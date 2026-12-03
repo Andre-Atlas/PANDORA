@@ -9,10 +9,11 @@ import csv
 from pandora_ingestion import erros as ingestao
 from pandora_ingestion.esquema import Transacao as TransacaoDoArquivo
 from pandora_ingestion.importador import ler
+from pandora_ingestion.pdf import LayoutNaoReconhecido as PdfComLayoutDesconhecido
 from pandora_ingestion.pdf import PrecisaDeOcr as PdfSemTexto
 
 from pandora_api.adaptadores.ingestao.conversao import avisos_de_conferencia
-from pandora_api.dominio.erros import ArquivoIlegivel, FormatoNaoSuportado, PrecisaDeOcr
+from pandora_api.dominio.erros import ArquivoIlegivel, FormatoNaoSuportado, LayoutDePdfDesconhecido, PrecisaDeOcr
 from pandora_api.dominio.transacao import Categoria, FormaPagamento, Parcela, TransacaoLida
 from pandora_api.portas.ingestao import LeituraExtrato
 
@@ -32,6 +33,8 @@ class LeitorPandora:
             leitura = ler(nome_arquivo, conteudo)
         except PdfSemTexto as erro:
             raise PrecisaDeOcr(str(erro)) from None
+        except PdfComLayoutDesconhecido as erro:
+            raise LayoutDePdfDesconhecido(str(erro)) from None
         except ingestao.FormatoNaoSuportado as erro:
             raise FormatoNaoSuportado(str(erro)) from None
         except ingestao.ArquivoIlegivel as erro:
