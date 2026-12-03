@@ -149,7 +149,13 @@ export function Licao() {
             {pergunta.enunciado}
           </h1>
           {pergunta.opcoes.map((texto, i) => (
-            <QuizOpcao key={texto} letra={LETRAS[i] ?? String(i + 1)} estado={estado(i)} onClick={() => escolher(i)}>
+            <QuizOpcao
+              key={texto}
+              letra={LETRAS[i] ?? String(i + 1)}
+              estado={estado(i)}
+              escolhida={resposta === i}
+              onClick={() => escolher(i)}
+            >
               {texto}
             </QuizOpcao>
           ))}

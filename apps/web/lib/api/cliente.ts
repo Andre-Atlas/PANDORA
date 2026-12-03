@@ -104,15 +104,26 @@ const HOST_LAN_SEGURO =
  * Quando o build usa o padrão local (`localhost:8000` / `127.0.0.1:8000`) e o usuário acessa
  * o app por outro endereço da rede local (IP privado RFC 1918 ou `*.local`), redireciona as
  * chamadas da API para o mesmo hostname na porta da API configurada.
+ *
+ * Servido por HTTPS (o proxy do Docker, que o navegador exige para liberar o microfone fora do
+ * localhost), a API vem da mesma origem em `/api`: a API em si fala só HTTP, e uma página HTTPS não
+ * pode chamar `http://…:8000` (conteúdo misto).
  */
 export function resolverUrlApi(
   urlConfigurada: string = URL_API,
-  loc: Pick<Location, "protocol" | "hostname"> | null | undefined = typeof window !== "undefined"
+  loc: (Pick<Location, "protocol" | "hostname"> & { host?: string }) | null | undefined = typeof window !== "undefined"
     ? window.location
     : undefined,
 ): string {
   const base = urlConfigurada.replace(/\/+$/, "");
   const hostAtual = loc?.hostname?.trim().toLowerCase();
+  if (hostAtual && loc?.protocol === "https:" && (HOSTS_LOCAIS.has(hostAtual) || HOST_LAN_SEGURO.test(hostAtual))) {
+    try {
+      if (HOSTS_LOCAIS.has(new URL(base).hostname)) return `https://${loc.host?.trim() || hostAtual}/api`;
+    } catch {
+      return base;
+    }
+  }
   if (!hostAtual || HOSTS_LOCAIS.has(hostAtual) || !HOST_LAN_SEGURO.test(hostAtual)) return base;
   try {
     const analisada = new URL(base);
@@ -488,12 +499,21 @@ export const situacaoExtrato = (extratoId: string, sinal?: AbortSignal) =>
 export interface FiltroTransacoes {
   mes?: string;
   categoria?: Categoria;
+  /** Trecho da descrição; sem acento nem diferença de maiúsculas. */
+  busca?: string;
   pagina?: number;
   porPagina?: number;
 }
 
-export const listarTransacoes = ({ mes, categoria, pagina, porPagina }: FiltroTransacoes = {}, sinal?: AbortSignal) =>
-  pedir<PaginaTransacoes>(`/transacoes${consulta({ mes, categoria, pagina, por_pagina: porPagina })}`, {}, sinal);
+export const listarTransacoes = (
+  { mes, categoria, busca, pagina, porPagina }: FiltroTransacoes = {},
+  sinal?: AbortSignal,
+) =>
+  pedir<PaginaTransacoes>(
+    `/transacoes${consulta({ mes, categoria, q: busca, pagina, por_pagina: porPagina })}`,
+    {},
+    sinal,
+  );
 
 export const corrigirCategoria = (transacaoId: string, categoria: Categoria) =>
   pedir<Transacao>(`/transacoes/${encodeURIComponent(transacaoId)}/categoria`, {
@@ -521,6 +541,10 @@ export const listarConexoes = (sinal?: AbortSignal) =>
 
 export const registrarConexao = (itemId: string) =>
   pedir<ConexaoOpenFinance>("/open-finance/conexoes", post({ item_id: itemId }));
+
+/** Pede ao banco os dados de novo, sem abrir a tela. `ErroApi` com status 409: o banco pede que a pessoa autorize. */
+export const atualizarConexao = (conexaoId: string) =>
+  pedir<ConexaoOpenFinance>(`/open-finance/conexoes/${id(conexaoId)}/atualizacao`, { method: "POST" });
 
 export const removerConexao = (conexaoId: string) => pedir<void>(`/open-finance/conexoes/${id(conexaoId)}`, APAGAR);
 

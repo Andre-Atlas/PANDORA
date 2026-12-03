@@ -111,6 +111,9 @@ class BancoFalso:
         self.antes_de_listar: Callable[[], None] = lambda: None
         self.dividas_no_banco: list[DividaNoBanco] = []
         self.dividas_fora_do_ar = False
+        self.atualizados: list[UUID] = []
+        self.precisa_da_pessoa = False
+        """Simula o banco que não atualiza sozinho (senha, código ou consentimento novo)."""
 
     def criar_item(
         self, dono: str | None, item_id: UUID = ITEM, situacao: SituacaoNoBanco = SituacaoNoBanco.PRONTA, **extra
@@ -135,6 +138,13 @@ class BancoFalso:
                 item.id, item.dono, item.instituicao, item.ambiente_de_testes, self.situacoes.pop(0), item.incompleto
             )
         return item
+
+    def atualizar_item(self, item_id: UUID) -> bool:
+        self._conferir()
+        if self.precisa_da_pessoa:
+            return False
+        self.atualizados.append(item_id)
+        return True
 
     def transacoes(self, item_id: UUID, desde: date) -> LeituraExtrato:
         self._conferir()

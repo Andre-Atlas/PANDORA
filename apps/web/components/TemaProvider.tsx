@@ -8,10 +8,13 @@ import {
   resolverTema,
   salvarPreferencia,
   type PreferenciaTema,
+  type Tema,
 } from "@/lib/tema";
 
 interface ValorTema {
   preferencia: PreferenciaTema;
+  /** O tema que está na tela agora (em "sistema", o do aparelho). */
+  tema: Tema;
   definirPreferencia: (preferencia: PreferenciaTema) => void;
 }
 
@@ -26,9 +29,15 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     typeof window === "undefined" ? "sistema" : lerPreferencia(),
   );
 
+  const [tema, setTema] = useState<Tema>("light");
+
   useEffect(() => {
     const consulta = window.matchMedia(CONSULTA_ESCURO);
-    const atualizar = () => aplicarTema(resolverTema(preferencia, consulta.matches));
+    const atualizar = () => {
+      const resolvido = resolverTema(preferencia, consulta.matches);
+      aplicarTema(resolvido);
+      setTema(resolvido);
+    };
     atualizar();
     if (preferencia !== "sistema") return;
     consulta.addEventListener("change", atualizar);
@@ -40,7 +49,7 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     setPreferencia(nova);
   }, []);
 
-  const valor = useMemo(() => ({ preferencia, definirPreferencia }), [preferencia, definirPreferencia]);
+  const valor = useMemo(() => ({ preferencia, tema, definirPreferencia }), [preferencia, tema, definirPreferencia]);
   return <ContextoTema.Provider value={valor}>{children}</ContextoTema.Provider>;
 }
 

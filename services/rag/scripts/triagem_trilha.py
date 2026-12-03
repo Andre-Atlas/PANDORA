@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from pandora_rag.config import REPO_ROOT  # noqa: E402
-from pandora_rag.trilha import limpar_marcadores  # noqa: E402
+from pandora_rag.trilha import limpar_marcadores, tirar_aviso_de_vigencia  # noqa: E402
 
 ARQUIVO = REPO_ROOT / "apps" / "api" / "src" / "pandora_api" / "dados" / "trilha.v1.json"
 
@@ -58,7 +58,7 @@ def main(caminho: Path = ARQUIVO) -> int:
     ja = doc.get("triagem") or {"removidas": [], "editadas": []}
 
     for licao in por_id.values():  # antes das edições, para o texto bater com o que elas esperam
-        licao["explicacao"] = limpar_marcadores(licao["explicacao"], len(licao["fontes"]))
+        licao["explicacao"] = limpar_marcadores(tirar_aviso_de_vigencia(licao["explicacao"]), len(licao["fontes"]))
 
     for licao_id, trecho, motivo in REMOVER:
         licao = por_id[licao_id]

@@ -153,6 +153,64 @@ def test_conectar_de_novo_atualiza_sem_duplicar(com_consentimento, banco, agenda
     assert conexao["avisos"] == ["1 lançamento(s) foram atualizados pelo banco."]
 
 
+def test_atualizar_pede_ao_agregador_e_importa_sem_abrir_a_tela(com_consentimento, banco, agendador, item):
+    _conectar(com_consentimento)
+    agendador.rodar()
+    conexao = _conexao(com_consentimento)
+    banco.lancamentos = [*banco.lancamentos, lancamento("farmacia", -2000, "FARMACIA", dia=7, mcc="5912")]
+
+    r = com_consentimento.post(f"/open-finance/conexoes/{conexao['id']}/atualizacao")
+
+    assert r.status_code == 202 and r.json()["status"] == "sincronizando"
+    assert banco.atualizados == [item]
+    assert banco.tokens == [], "não abriu a tela de conexão"
+    agendador.rodar()
+    assert _conexao(com_consentimento)["status"] == "atualizada"
+    assert len(_transacoes(com_consentimento)) == 3
+
+
+def test_atualizar_com_importacao_em_andamento_nao_pede_de_novo(com_consentimento, banco, agendador, item):
+    _conectar(com_consentimento)
+    conexao = _conexao(com_consentimento)
+    r = com_consentimento.post(f"/open-finance/conexoes/{conexao['id']}/atualizacao")
+    assert r.status_code == 202 and banco.atualizados == []
+
+
+def test_atualizar_banco_que_pede_a_pessoa_responde_409(com_consentimento, banco, agendador, item):
+    _conectar(com_consentimento)
+    agendador.rodar()
+    banco.precisa_da_pessoa = True
+    r = com_consentimento.post(f"/open-finance/conexoes/{_conexao(com_consentimento)['id']}/atualizacao")
+    assert r.status_code == 409 and r.json()["type"].endswith("conexao-precisa-da-pessoa")
+    assert _conexao(com_consentimento)["status"] == "atualizada", "nada muda"
+
+
+def test_atualizar_exige_consentimento(autenticado, banco):
+    assert autenticado.post(f"/open-finance/conexoes/{uuid4()}/atualizacao").status_code == 403
+    assert banco.atualizados == []
+
+
+def test_ninguem_atualiza_a_conexao_de_outra_pessoa(com_consentimento, cliente, banco, agendador, item):
+    conexao = _conectar(com_consentimento).json()
+    agendador.rodar()
+    cliente.post("/auth/cadastro", json={"email": "outra@exemplo.com", "senha": "senha-forte-1"})
+    sessao = cliente.post("/auth/sessoes", json={"email": "outra@exemplo.com", "senha": "senha-forte-1"}).json()
+    cabecalho = {"Authorization": f"Bearer {sessao['token']}"}
+    aceite = {"finalidade": "diagnostico_financeiro", "versao_termo": "2026-11"}
+    cliente.post("/consentimentos", json=aceite, headers=cabecalho)
+    assert cliente.post(f"/open-finance/conexoes/{conexao['id']}/atualizacao", headers=cabecalho).status_code == 404
+    assert cliente.post(f"/open-finance/conexoes/{uuid4()}/atualizacao", headers=cabecalho).status_code == 404
+    assert banco.atualizados == []
+
+
+def test_atualizar_com_o_agregador_fora_do_ar_responde_503(com_consentimento, banco, agendador, item):
+    _conectar(com_consentimento)
+    agendador.rodar()
+    banco.fora_do_ar = True
+    r = com_consentimento.post(f"/open-finance/conexoes/{_conexao(com_consentimento)['id']}/atualizacao")
+    assert r.status_code == 503
+
+
 def test_lancamento_alterado_pelo_banco_e_reclassificado(com_consentimento, banco, agendador, item):
     _conectar(com_consentimento)
     agendador.rodar()
@@ -188,6 +246,32 @@ def test_avisa_quando_parece_a_mesma_conta_de_um_arquivo(com_consentimento, agen
     agendador.rodar()
     (aviso,) = _conexao(com_consentimento)["avisos"]
     assert aviso.startswith("1 lançamento(s) têm o mesmo dia e valor")
+
+
+def test_pix_recebido_que_o_modelo_chamou_de_gasto_conta_como_renda(com_consentimento, banco, agendador, item):
+    # O treino não conhece entrada como transferência: Pix de família saía como Saúde e sumia do Raio-X.
+    banco.lancamentos = [
+        lancamento("pix", 16700, "Transferência Recebida|***", dia=6, mcc=None, categoria=Categoria.SAUDE),
+        lancamento("estorno", 5000, "ESTORNO COMPRA LOJA", dia=7, mcc=None, categoria=Categoria.ALIMENTACAO),
+        lancamento("fatura", 20000, "Pagamento recebido fatura", dia=8, mcc=None, categoria=Categoria.TRANSPORTE),
+    ]
+    _conectar(com_consentimento)
+    agendador.rodar()
+    categorias = {t["descricao_mascarada"]: t["categoria"] for t in _transacoes(com_consentimento)}
+    assert categorias == {
+        "Transferência Recebida|***": "RENDA",
+        "ESTORNO COMPRA LOJA": "TRANSFERENCIA",
+        "Pagamento recebido fatura": "TRANSFERENCIA",
+    }
+
+
+def test_arquivo_enviado_depois_do_banco_avisa_que_pode_contar_duas_vezes(com_consentimento, agendador, item):
+    _conectar(com_consentimento)
+    agendador.rodar()
+    csv = b"data,valor,descricao\n2026-11-06,-123.45,SUPERMERCADO\n"
+    r = com_consentimento.post("/extratos", files={"arquivo": ("x.csv", csv, "text/csv")})
+    (aviso,) = r.json()["avisos"]
+    assert aviso.startswith("1 lançamento(s) têm o mesmo dia e valor de um que veio do banco")
 
 
 def test_avisos_do_agregador_chegam_na_conexao(com_consentimento, banco, agendador, eu):

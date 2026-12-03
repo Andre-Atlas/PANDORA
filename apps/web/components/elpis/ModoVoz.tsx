@@ -25,6 +25,7 @@ export function ModoVoz({ onGravado, onCancelar, junto }: Props) {
     onGravado,
     nome: "pergunta",
     semGravacao: "Este navegador não grava áudio. Escreva a sua pergunta.",
+    dicaSemEnderecoSeguro: "Ou escreva a sua pergunta.",
   });
 
   useEffect(() => {

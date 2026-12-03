@@ -34,7 +34,14 @@ REGRAS = [
     ),
     (
         "APOSTAS_BETS",
-        [r"BET", r"APOSTA", r"BET BR"],
+        # Palavra inteira: "BET" solto casava Elisabete, Betânia, Betel, Diabetes e "Beta".
+        [
+            r"\bBETS?\b",
+            r"\bBET\d+\b",
+            r"\bBET BR\b",
+            r"\bAPOSTAS?\b",
+            r"\b(?!ALPHABET|ALFABET|SORBET|ELISABET|ELIZABET|ELIBET)[A-Z0-9]{2,}BET(?:S|PLUS)?\b",
+        ],
     ),
     (
         "DIVIDA_JUROS",

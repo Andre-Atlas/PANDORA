@@ -187,6 +187,8 @@ def test_fluxo_completo_e_exclusao(banco):
     assert total == 3 and len(itens) == 2
     assert itens[0].descricao_mascarada == "PIZZA PARC 01/02", "23h30 de Brasília ainda é outubro"
     assert itens[0].parcela is not None and itens[0].parcela.total == 2
+    assert c.transacoes.listar(usuario.id, None, None, 1, 10, "pizza")[1] == 1
+    assert c.transacoes.listar(usuario.id, None, None, 1, 10, "50%")[1] == 0, "% não vira curinga"
     corrigida = c.transacoes.corrigir_categoria(usuario.id, itens[1].id, Categoria.UTILIDADES)
     assert transacoes.por_id(usuario.id, corrigida.id).origem_categoria == OrigemCategoria.PESSOA
     assert [t.id for t in transacoes.corrigidas_pela_pessoa(usuario.id)] == [corrigida.id]

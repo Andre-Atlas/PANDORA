@@ -197,6 +197,31 @@ def test_apagar_item_que_ja_nao_existe_nao_falha(servidor):
         _cliente(servidor).apagar_item(ITEM)
 
 
+def test_atualizar_item_pede_a_busca_nova_com_a_autorizacao_que_ja_existe(servidor):
+    servidor.rotas[("PATCH", f"/items/{ITEM}")] = _item(status="UPDATING")
+    assert _cliente(servidor).atualizar_item(ITEM) is True
+    pedido = servidor.pedidos[-1]
+    assert (pedido.method, pedido.url.path) == ("PATCH", f"/items/{ITEM}")
+    assert json.loads(pedido.content) == {}, "sem credenciais: a senha nunca passa pelo PANDORA"
+
+
+@pytest.mark.parametrize("status", [400, 403, 422])
+def test_atualizar_item_que_pede_a_pessoa_devolve_falso(servidor, status):
+    servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(status, json={"message": "credenciais"})
+    assert _cliente(servidor).atualizar_item(ITEM) is False
+
+
+def test_atualizar_item_que_ja_esta_atualizando_conta_como_pedido(servidor):
+    servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(409, json={"message": "já atualizando"})
+    assert _cliente(servidor).atualizar_item(ITEM) is True
+
+
+def test_atualizar_item_com_erro_do_agregador_vira_indisponivel(servidor):
+    servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(500)
+    with pytest.raises(OpenFinanceIndisponivel):
+        _cliente(servidor).atualizar_item(ITEM)
+
+
 # --- lançamentos ------------------------------------------------------------------
 
 

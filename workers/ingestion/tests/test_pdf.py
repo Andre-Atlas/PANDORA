@@ -45,6 +45,43 @@ def test_layouts_de_extrato_geram_as_transacoes_esperadas(nome):
     assert (leitura.transacoes[6].parcela.numero, leitura.transacoes[6].parcela.total) == (2, 5)
 
 
+def test_extrato_agrupado_por_data_le_sinais_e_descricao_quebrada_entre_paginas():
+    leitura = pdf("layout_d_agrupado_por_data.pdf")
+    assert [(t.data_hora.date().isoformat(), t.valor_centavos) for t in leitura.transacoes] == [
+        ("2026-10-05", 285000),  # "Total de entradas": positivo
+        ("2026-10-06", 15000),
+        ("2026-10-06", -95000),  # "Pagamento de fatura" numa conta de extrato é saída, não entrada
+        ("2026-10-06", -2000),   # dois lançamentos no mesmo grupo
+        ("2026-10-07", -1250),
+    ]
+    assert not leitura.avisos
+    assert leitura.reconciliado is True  # 1.000,00 + 3.000,00 - 982,50 == 3.017,50
+    assert {t.conta_id for t in leitura.transacoes} == {"principal"}
+    assert leitura.transacoes[2].descricao_mascarada == "Pagamento de fatura"
+
+
+def test_extrato_agrupado_por_data_mascara_nome_cpf_agencia_e_conta_mesmo_com_acento_e_quebra_de_pagina():
+    leitura = pdf("layout_d_agrupado_por_data.pdf")
+    texto = " ".join(t.descricao_mascarada for t in leitura.transacoes)
+    for vazou in ("JOAO", "PEREIRA", "MARIA", "EDUARDA", "Carlos", "Souza", "456.789", "1234", "12345", "987654321"):
+        assert vazou not in texto
+    # a conta que atravessa a página ("12345-" / "6") sai inteira mascarada
+    assert "12345" not in texto and not texto.rstrip().endswith("6")
+
+
+def test_extrato_sem_lancamento_legivel_diz_o_motivo_em_vez_de_mensagem_vazia(tmp_path):
+    from reportlab.pdfgen import canvas
+
+    caminho = tmp_path / "qualquer.pdf"
+    c = canvas.Canvas(str(caminho))
+    c.drawString(40, 800, "Movimentações")
+    c.drawString(40, 780, "02 NOV 2026 Total de saídas - 10,00")
+    c.drawString(120, 760, "Pagamento de fatura")  # sem valor na linha: nada para ler
+    c.save()
+    with pytest.raises(ArquivoIlegivel, match="Nenhuma transação pôde ser lida. .+valor"):
+        ler("x.pdf", caminho.read_bytes())
+
+
 def test_fatura_de_cartao_com_ano_vindo_do_vencimento():
     leitura = pdf("layout_c_fatura.pdf")
     assert [(t.data_hora.date().isoformat(), t.valor_centavos, t.descricao_mascarada) for t in leitura.transacoes] == [

@@ -17,7 +17,12 @@ from uuid import UUID, uuid4
 
 from pandora_api.aplicacao.importacao import Importador, Resultado
 from pandora_api.dominio.consentimento import Finalidade
-from pandora_api.dominio.erros import ConexaoNaoEncontrada, ConsentimentoNecessario, OpenFinanceIndisponivel
+from pandora_api.dominio.erros import (
+    ConexaoNaoEncontrada,
+    ConexaoPrecisaDaPessoa,
+    ConsentimentoNecessario,
+    OpenFinanceIndisponivel,
+)
 from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA
 from pandora_api.portas.open_finance import BancoAberto, DividaNoBanco, ItemNoAgregador, SituacaoNoBanco
@@ -103,6 +108,25 @@ class OpenFinance:
                 self._conexoes.salvar(conexao)
             else:
                 return conexao  # já há uma importação na fila
+            self._agendar(conexao)
+            return conexao
+
+    def atualizar(self, usuario_id: UUID, conexao_id: UUID) -> ConexaoOpenFinance:
+        """Pede ao agregador uma busca nova e agenda a importação, sem abrir a tela de conexão.
+
+        `ConexaoPrecisaDaPessoa` quando o banco exige senha, código ou nova autorização.
+        """
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        self._da_pessoa(usuario_id, conexao_id)  # 404 antes de qualquer chamada ao agregador
+        banco = self._agregador()
+        with self._trava:
+            conexao = self._da_pessoa(usuario_id, conexao_id)
+            if conexao.status == StatusConexao.SINCRONIZANDO:
+                return conexao  # já há uma importação na fila
+            if not banco.atualizar_item(conexao.item_id):
+                raise ConexaoPrecisaDaPessoa()
+            conexao = conexao.sincronizando()
+            self._conexoes.salvar(conexao)
             self._agendar(conexao)
             return conexao
 

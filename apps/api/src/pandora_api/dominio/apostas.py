@@ -116,8 +116,16 @@ def e_aposta(transacao: Transacao, detector: Detector) -> IndicioDeAposta | None
         return None
     indicio = detector(transacao)
     if marcada:
+        if indicio is None and _so_pela_regra_de_base(transacao):
+            return None  # marcada por pedaço do nome (versões antigas da regra de base), sem nenhum outro indício
         return indicio or IndicioDeAposta(None, "Categoria de apostas")
     return indicio
+
+
+def _so_pela_regra_de_base(transacao: Transacao) -> bool:
+    """A categoria veio da regra de base do classificador, que já casou nome próprio e palavra comum com "BET"."""
+    versao = transacao.versao_modelo or ""
+    return transacao.origem_categoria == OrigemCategoria.MODELO and versao.startswith("regras-")
 
 
 def _versao_do_detector(detector: object) -> str:

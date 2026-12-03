@@ -1,7 +1,9 @@
 """Parser de PDF de extrato e de fatura de cartão, com pdfplumber.
 
-Lê as palavras com a posição na página e monta as linhas. Dois modos:
+Lê as palavras com a posição na página e monta as linhas. Três modos:
 
+- **Agrupado por data** (Nubank): "02 NOV 2026 Total de saídas - 1.481,02" abre o dia e dá o sinal dos
+  lançamentos de baixo, que vêm sem sinal; a descrição continua em linhas recuadas, até na página seguinte.
 - **Com cabeçalho de colunas** (Data, Descrição, Valor, Débito, Crédito, Saldo): cada valor vai para a
   coluna de cabeçalho mais próxima. Funciona com ou sem grade desenhada.
 - **Fatura de cartão** (sem cabeçalho de colunas): data no começo da linha, valor no fim; compra é saída,
@@ -62,9 +64,29 @@ _CABECALHO = {
 _COLUNAS_DE_VALOR = ("valor", "debito", "credito", "saldo")
 _ENTRADA_NA_FATURA = ("PAGAMENTO", "PGTO", "ESTORNO", "CREDITO", "DEVOLUCAO")
 
+# Extrato "por data" (Nubank): "02 NOV 2026 Total de saídas - 1.481,02" e, embaixo, os lançamentos sem sinal.
+_MESES_CURTOS = {"jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "jun": 6, "jul": 7, "ago": 8, "set": 9, "out": 10, "nov": 11, "dez": 12}
+_MESES_POR_EXTENSO = {
+    "janeiro": 1, "fevereiro": 2, "marco": 3, "abril": 4, "maio": 5, "junho": 6,
+    "julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
+}
+_PERIODO_POR_EXTENSO = re.compile(
+    r"(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})\s+(?:a|ate)\s+(\d{1,2})\s+de\s+([a-z]+)\s+de\s+(\d{4})"
+)
+_MARCAS_DE_EXTRATO = ("saldo inicial", "saldo anterior", "saldo final", "movimentacoes")
+_TOTAL_DO_GRUPO = re.compile(r"^total de (entradas|saidas)\b")
+_INICIO_DE_RODAPE = (
+    "o saldo liquido corresponde", "nao nos responsabilizamos", "asseguramos a autenticidade",
+    "tem alguma duvida", "caso a solucao", "extrato gerado dia",
+)
+
 
 class PrecisaDeOcr(ArquivoIlegivel):
     """O PDF é imagem (escaneado ou foto): sem texto para ler. O OCR é do Agente Multimodal (#73)."""
+
+
+class LayoutNaoReconhecido(ArquivoIlegivel):
+    """O PDF tem texto, mas nenhum parser entendeu o layout: a leitura por imagem ainda pode dar conta."""
 
 
 def _sem_acento(texto: str) -> str:
@@ -107,6 +129,20 @@ def _data_br(texto: str) -> date:
     return date(int(ano), int(mes), int(dia))
 
 
+def _periodo_por_extenso(texto: str) -> tuple[date, date] | None:
+    """'01 DE NOVEMBRO DE 2026 a 30 DE NOVEMBRO DE 2026'."""
+    achado = _PERIODO_POR_EXTENSO.search(_sem_acento(texto))
+    if not achado or achado[2] not in _MESES_POR_EXTENSO or achado[5] not in _MESES_POR_EXTENSO:
+        return None
+    try:
+        return (
+            date(int(achado[3]), _MESES_POR_EXTENSO[achado[2]], int(achado[1])),
+            date(int(achado[6]), _MESES_POR_EXTENSO[achado[5]], int(achado[4])),
+        )
+    except ValueError:
+        return None
+
+
 def _contexto(texto: str) -> _Contexto:
     periodo = None
     achado = _PERIODO.search(texto)
@@ -115,6 +151,7 @@ def _contexto(texto: str) -> _Contexto:
             periodo = (_data_br(achado[1]), _data_br(achado[2]))
         except ValueError:
             periodo = None
+    periodo = periodo or _periodo_por_extenso(texto)
     venc = _VENCIMENTO.search(texto)
     vencimento = None
     if venc:
@@ -122,7 +159,11 @@ def _contexto(texto: str) -> _Contexto:
             vencimento = _data_br(venc[1])
         except ValueError:
             vencimento = None
-    return _Contexto(periodo, vencimento, "fatura" in _sem_acento(texto))
+    # Extrato de conta também tem "Pagamento de fatura" entre os lançamentos: com saldo inicial/final ou
+    # "Movimentações" é extrato, não fatura.
+    sem = _sem_acento(texto)
+    fatura = "fatura" in sem and not any(m in sem for m in _MARCAS_DE_EXTRATO)
+    return _Contexto(periodo, vencimento, fatura)
 
 
 def _data_da_linha(token: str, contexto: _Contexto) -> datetime:
@@ -322,6 +363,196 @@ def _reconciliar_saldos(
     return None, 0
 
 
+def _texto_da_linha(linha: Sequence[_Palavra]) -> str:
+    return _sem_acento(" ".join(p.texto for p in linha))
+
+
+def _data_curta(linha: Sequence[_Palavra]) -> date | None:
+    """'02 NOV 2026' no começo da linha. None se a linha não começa assim; ValueError se o dia não existe."""
+    if len(linha) < 3:
+        return None
+    dia, mes, ano = linha[0].texto, _sem_acento(linha[1].texto).strip("."), linha[2].texto
+    if not (dia.isdigit() and len(dia) <= 2 and mes in _MESES_CURTOS and re.fullmatch(r"\d{4}", ano)):
+        return None
+    try:
+        return date(int(ano), _MESES_CURTOS[mes], int(dia))
+    except ValueError:
+        raise ValueError("data inválida.") from None
+
+
+def _eh_agrupado_por_data(todas: list[list[_Palavra]]) -> bool:
+    """Extrato em que cada data traz 'Total de entradas' ou 'Total de saídas' e, embaixo, os lançamentos."""
+    for linha in todas:
+        try:
+            if _data_curta(linha) and _TOTAL_DO_GRUPO.match(_texto_da_linha(linha[3:])):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _miolo_do_extrato(todas: list[list[_Palavra]]) -> list[list[_Palavra]]:
+    """Tira o cabeçalho (titular, CPF, conta e período) e o rodapé de cada página, que se repetem no meio do extrato."""
+    textos = [_texto_da_linha(linha) for linha in todas]
+    descartar: set[int] = set()
+    for i, texto in enumerate(textos):
+        if "valores em r$" not in texto:
+            continue
+        descartar.add(i)
+        j = i - 1
+        if j >= 0 and re.fullmatch(r"[\d.\-/ ]+", textos[j]):  # número da conta, quebrado para outra linha
+            descartar.add(j)
+            j -= 1
+        if j >= 0 and "cpf" in textos[j]:
+            descartar.add(j)
+            if j - 1 >= 0:  # nome do titular
+                descartar.add(j - 1)
+    rodape = False
+    for i, texto in enumerate(textos):
+        if texto.startswith(_INICIO_DE_RODAPE):
+            rodape = True
+        if rodape:
+            descartar.add(i)
+        if texto.startswith("extrato gerado dia"):
+            rodape = False
+    return [linha for i, linha in enumerate(todas) if i not in descartar]
+
+
+@dataclass
+class _Aberta:
+    """Lançamento em montagem: a descrição pode continuar nas linhas de baixo (e até na página seguinte)."""
+
+    numero: int
+    dia: date
+    sinal: int
+    descricao: list[str]
+    valor: str | None
+
+
+@dataclass
+class _Grupo:
+    dia: date
+    esperado: int | None
+    soma: int = 0
+
+
+class _LeitorAgrupado:
+    """Lê o extrato 'por data' (Nubank): a data abre o dia, 'Total de entradas/saídas' dá o sinal dos lançamentos
+    que vêm abaixo, o valor fica à direita da primeira linha e a descrição continua em linhas recuadas."""
+
+    def __init__(self, contexto: _Contexto, nomes) -> None:
+        self.contexto = contexto
+        self.nomes = nomes
+        self.transacoes: list[Transacao] = []
+        self.avisos: list[str] = []
+        self.problemas = 0
+        self.dia: date | None = None
+        self.sinal = 0
+        self.coluna_do_tipo: float | None = None
+        self.aberta: _Aberta | None = None
+        self.grupo: _Grupo | None = None
+
+    def _problema(self, texto: str) -> None:
+        self.problemas += 1
+        if self.problemas <= MAXIMO_AVISOS:
+            self.avisos.append(texto)
+
+    def _fechar_lancamento(self) -> None:
+        aberta, self.aberta = self.aberta, None
+        if aberta is None:
+            return
+        if aberta.valor is None:
+            self._problema(f"Linha {aberta.numero} do PDF: não foi possível identificar o valor da linha.")
+            return
+        periodo = self.contexto.periodo
+        if periodo and not periodo[0] <= aberta.dia <= periodo[1]:
+            self._problema(f"Linha {aberta.numero} do PDF: data fora do período do documento.")
+            return
+        try:
+            valor = aberta.sinal * abs(centavos(aberta.valor))
+            self.transacoes.append(_montar(_como_data_hora(aberta.dia), valor, " ".join(aberta.descricao), self.nomes, cartao=False))
+        except ValueError as erro:
+            self._problema(f"Linha {aberta.numero} do PDF: {erro}")
+            return
+        if self.grupo:
+            self.grupo.soma += abs(valor)
+
+    def _fechar_grupo(self) -> None:
+        self._fechar_lancamento()
+        grupo, self.grupo = self.grupo, None
+        if grupo and grupo.esperado is not None and grupo.soma != grupo.esperado:
+            self._problema(f"Os lançamentos de {grupo.dia:%d/%m} não somam o total informado no extrato.")
+
+    def alimentar(self, numero: int, linha: list[_Palavra]) -> None:
+        resto = linha
+        try:
+            dia = _data_curta(linha)
+        except ValueError:
+            self._fechar_grupo()
+            self.dia, self.sinal = None, 0
+            self._problema(f"Linha {numero} do PDF: data inválida.")
+            return
+        if dia:
+            self._fechar_grupo()
+            self.dia, self.sinal = dia, 0
+            resto = linha[3:]
+        if not resto:
+            return
+        total = _TOTAL_DO_GRUPO.match(_texto_da_linha(resto))
+        if total:
+            self._fechar_grupo()
+            if self.dia is None:  # o resumo do começo do extrato também tem 'Total de entradas'
+                return
+            self.sinal = 1 if total[1] == "entradas" else -1
+            if self.coluna_do_tipo is None:
+                self.coluna_do_tipo = resto[0].x0
+            esperado = None
+            if _VALOR.match(resto[-1].texto):
+                try:
+                    esperado = abs(centavos(resto[-1].texto))
+                except ValueError:
+                    esperado = None
+            self.grupo = _Grupo(self.dia, esperado)
+            return
+        if self.dia is None:
+            return  # resumo de saldos e títulos antes da primeira data
+        palavras = [p for p in resto if p.texto.upper() != "R$"]
+        if not palavras:
+            return
+        if self.sinal == 0:
+            self._problema(f"Linha {numero} do PDF: lançamento fora de 'Total de entradas' ou 'Total de saídas'.")
+            return
+        textos = [p.texto for p in palavras]
+        termina_em_valor = bool(_VALOR.match(textos[-1]))
+        if len(textos) == 1 and termina_em_valor:  # valor sozinho na linha
+            if self.aberta and self.aberta.valor is None:
+                self.aberta.valor = textos[0]
+            else:
+                self._problema(f"Linha {numero} do PDF: valor sem descrição.")
+            return
+        comeca_lancamento = self.coluna_do_tipo is None or palavras[0].x0 <= self.coluna_do_tipo + 6
+        if comeca_lancamento or self.aberta is None:
+            self._fechar_lancamento()
+            descricao = textos[:-1] if termina_em_valor else textos
+            self.aberta = _Aberta(numero, self.dia, self.sinal, descricao, textos[-1] if termina_em_valor else None)
+        elif termina_em_valor and self.aberta.valor is None:  # continuação da descrição que traz o valor no fim
+            self.aberta.descricao += textos[:-1]
+            self.aberta.valor = textos[-1]
+        else:
+            self.aberta.descricao += textos
+
+    def concluir(self) -> None:
+        self._fechar_grupo()
+
+
+def _ler_agrupado_por_data(todas: list[list[_Palavra]], contexto: _Contexto, nomes) -> tuple[list[Transacao], list[str], int]:
+    leitor = _LeitorAgrupado(contexto, nomes)
+    for numero, linha in enumerate(_miolo_do_extrato(todas), start=1):
+        leitor.alimentar(numero, linha)
+    leitor.concluir()
+    return leitor.transacoes, leitor.avisos, leitor.problemas
+
+
 def _processar_linhas_pdf(
     todas: list[list[_Palavra]],
     nomes: tuple[str, ...] = (),
@@ -330,33 +561,36 @@ def _processar_linhas_pdf(
     texto = "\n".join(" ".join(p.texto for p in linha) for linha in todas)
     contexto = _contexto(texto)
 
-    cabecalho = _cabecalho(todas)
-    if cabecalho is None and not contexto.fatura:
-        raise ArquivoIlegivel("Não reconhecemos o layout do PDF: sem cabeçalho de colunas nem fatura de cartão.")
-    if cabecalho and not contexto.fatura:
-        todas = [_com_sinal(linha) if i > cabecalho[0] or _eh_saldo(linha) else linha for i, linha in enumerate(todas)]
-
     transacoes: list[Transacao] = []
     avisos: list[str] = []
     problemas = 0
-    for numero, linha in _juntar_valor_quebrado(todas):
-        if not _DATA.match(linha[0].texto):
-            continue  # cabeçalho, saldo, rodapé, qualquer texto livre: só linha com data vira transação
-        if cabecalho and numero == cabecalho[0] + 1:
-            continue
-        try:
-            if cabecalho:
-                transacoes.append(_transacao_com_colunas(linha, cabecalho[1], contexto, nomes))
-            else:
-                transacoes.append(_transacao_de_fatura(linha, contexto, nomes))
-        except ValueError as erro:
-            problemas += 1
-            if problemas <= MAXIMO_AVISOS:
-                avisos.append(f"Linha {numero} do PDF: {erro}")
+    if _eh_agrupado_por_data(todas):
+        transacoes, avisos, problemas = _ler_agrupado_por_data(todas, contexto, nomes)
+    else:
+        cabecalho = _cabecalho(todas)
+        if cabecalho is None and not contexto.fatura:
+            raise LayoutNaoReconhecido("Não reconhecemos o layout do PDF: sem cabeçalho de colunas nem fatura de cartão.")
+        if cabecalho and not contexto.fatura:
+            todas = [_com_sinal(linha) if i > cabecalho[0] or _eh_saldo(linha) else linha for i, linha in enumerate(todas)]
+        for numero, linha in _juntar_valor_quebrado(todas):
+            if not _DATA.match(linha[0].texto):
+                continue  # cabeçalho, saldo, rodapé, qualquer texto livre: só linha com data vira transação
+            if cabecalho and numero == cabecalho[0] + 1:
+                continue
+            try:
+                if cabecalho:
+                    transacoes.append(_transacao_com_colunas(linha, cabecalho[1], contexto, nomes))
+                else:
+                    transacoes.append(_transacao_de_fatura(linha, contexto, nomes))
+            except ValueError as erro:
+                problemas += 1
+                if problemas <= MAXIMO_AVISOS:
+                    avisos.append(f"Linha {numero} do PDF: {erro}")
     if problemas > MAXIMO_AVISOS:
         avisos.append(f"Mais {problemas - MAXIMO_AVISOS} linha(s) com problema não listadas.")
     if not transacoes:
-        raise ArquivoIlegivel("Nenhuma transação pôde ser lida. " + " ".join(avisos[:3]))
+        motivo = " ".join(avisos[:3]) or "O PDF tem texto, mas nenhuma linha traz data e valor num layout que a gente reconheça."
+        raise LayoutNaoReconhecido("Nenhuma transação pôde ser lida. " + motivo)
     reconciliado, divergencia = _reconciliar_saldos(todas, transacoes, contexto.fatura)
     return Leitura(
         tuple(transacoes),

@@ -94,6 +94,19 @@ class PluggyHttp:
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise OpenFinanceIndisponivel("resposta inesperada ao consultar a conexão") from exc
 
+    def atualizar_item(self, item_id: UUID) -> bool:
+        # `PATCH /items/{id}` sem corpo refaz a busca com a autorização que já existe. Sem ela (banco que pede
+        # senha, código ou consentimento novo), a Pluggy recusa com 4xx: aí a pessoa precisa passar pela tela.
+        caminho = f"/items/{item_id}"
+        r = self._enviar("PATCH", caminho, headers={"X-API-KEY": self._chave_de_api()}, json={})
+        if r.status_code in (401, 403):  # chave vencida antes da hora: renova uma vez
+            r = self._enviar("PATCH", caminho, headers={"X-API-KEY": self._chave_de_api(renovar=True)}, json={})
+        if r.is_success or r.status_code == 409:  # 409: já está sendo atualizada
+            return True
+        if r.status_code in (400, 401, 403, 422):
+            return False
+        raise OpenFinanceIndisponivel(f"o agregador respondeu {r.status_code}")
+
     def transacoes(self, item_id: UUID, desde: date) -> LeituraExtrato:
         contas = self._json("GET", "/accounts", params={"itemId": str(item_id)})
         lidas: list[TransacaoLida] = []

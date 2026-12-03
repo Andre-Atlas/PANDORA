@@ -46,3 +46,22 @@ def test_compra_no_cartao_na_mesma_loja_de_madrugada_nao_conta():
     )
 
     assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()
+
+
+def test_pix_para_pessoas_diferentes_nao_vira_a_mesma_contraparte():
+    nomes = {chave_da_contraparte(f"Transferência enviada pelo Pix|{n}") for n in ("MARIA EDUARDA DOS ANJOS", "CARLOS SOUZA LIMA")}
+    assert len(nomes) == 2 and "TRANSFERENCIA" not in nomes
+    assert chave_da_contraparte("Transferência enviada pelo Pix|MARIA EDUARDA DOS ANJOS") == "MARIA EDUARDA"
+
+
+def test_destinatario_mascarado_nao_agrupa():
+    assert chave_da_contraparte("Transferência enviada pelo Pix *** - *** - NU PAGAMENTOS - IP (0260) *** ***") == ""
+
+
+def test_pix_noturnos_para_pessoas_diferentes_nao_acusam_ninguem():
+    madrugada = datetime(2026, 6, 24, 23, 50)
+    lancamentos = [
+        (madrugada + timedelta(minutes=20 * i), -2000, f"Transferência enviada pelo Pix|{nome}")
+        for i, nome in enumerate(["ANA PAULA REIS", "BRUNO LIMA COSTA", "CARLA MENDES", "DIEGO ROCHA ALVES"])
+    ]
+    assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()

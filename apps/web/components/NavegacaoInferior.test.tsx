@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
-import { CHAVE_NAV_RECOLHIDA, NavegacaoInferior } from "./NavegacaoInferior";
+import { CHAVE_NAV_RECOLHIDA, EVENTO_ABRIR_BUSCA, NavegacaoInferior } from "./NavegacaoInferior";
+import { TemaProvider } from "./TemaProvider";
 
 const navegacao = vi.hoisted(() => ({ caminho: "/dividas", push: vi.fn(), prefetch: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -14,9 +15,11 @@ vi.mock("next/navigation", () => ({
 // Usa o bundle.js real do design system, não um dublê.
 async function renderizar() {
   render(
-    <PandoraProvider>
-      <NavegacaoInferior />
-    </PandoraProvider>,
+    <TemaProvider>
+      <PandoraProvider>
+        <NavegacaoInferior />
+      </PandoraProvider>
+    </TemaProvider>,
   );
   return screen.findByRole("navigation", { name: "Navegação principal" });
 }
@@ -31,7 +34,7 @@ describe("NavegacaoInferior", () => {
   it("mostra as 5 abas, todas com rótulo", async () => {
     const nav = await renderizar();
     // O primeiro botão é o de recolher; as abas vêm depois.
-    const abas = within(nav).getAllByRole("button").filter((b) => !b.hasAttribute("aria-expanded"));
+    const abas = within(nav).getAllByRole("button").filter((b) => b.classList.contains("pd-nav-item"));
     expect(abas.map((b) => b.textContent?.trim())).toEqual(["Início", "Dívidas", "Elpis", "Trilha", "Guardião"]);
   });
 
@@ -59,5 +62,34 @@ describe("NavegacaoInferior", () => {
   it("faz prefetch de todas as abas", async () => {
     await renderizar();
     expect(navegacao.prefetch).toHaveBeenCalledTimes(5);
+  });
+
+  it("tem lupa e botão de tema na navegação", async () => {
+    const nav = await renderizar();
+    const acoes = within(nav).getByRole("group", { name: "Atalhos" });
+    expect(within(acoes).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Buscar",
+      "Usar tema escuro",
+    ]);
+  });
+
+  it("a lupa pede para abrir a busca", async () => {
+    const nav = await renderizar();
+    const aoAbrir = vi.fn();
+    window.addEventListener(EVENTO_ABRIR_BUSCA, aoAbrir);
+    await userEvent.click(within(nav).getByRole("button", { name: "Buscar" }));
+    window.removeEventListener(EVENTO_ABRIR_BUSCA, aoAbrir);
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("alterna entre tema claro e escuro e lembra a escolha", async () => {
+    localStorage.removeItem("pandora-tema");
+    const nav = await renderizar();
+    await userEvent.click(within(nav).getByRole("button", { name: "Usar tema escuro" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("pandora-tema")).toBe("escuro");
+    await userEvent.click(within(nav).getByRole("button", { name: "Usar tema claro" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem("pandora-tema")).toBe("claro");
   });
 });

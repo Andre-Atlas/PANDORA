@@ -25,11 +25,23 @@ NOITE_ATE = 6
 _RUIDO = re.compile(r"\b(?:PIX ENVIADO|PIX RECEBIDO|PIX|PREMIO|COMPRA DEBITO|COMPRA CARTAO|OPERADORA|LTDA|PAG)\b")
 _REFERENCIA = re.compile(r"\bREF\d+\b")
 _SO_PIX_OU_PAGADOR = re.compile(r"PIX|\*|\bPAG\b")
+# "Transferência enviada pelo Pix|MARIA EDUARDA ..." (Open Finance) e "... Pix *** - *** - NU PAGAMENTOS" (extrato, com a
+# pessoa mascarada): quem recebe vem depois da frase, e a frase nunca é a contraparte.
+_TRANSFERENCIA_POR_PIX = re.compile(r"^\s*TRANSFER.NCIA\s+(?:ENVIADA|RECEBIDA)(?:\s+PELO\s+PIX)?\s*[|:\-]?\s*(.*)$")
 
 
 def chave_da_contraparte(descricao: str) -> str:
-    """Primeira palavra do nome da contraparte: `PAGBET*X`, `X *REF12` e `PIX ENVIADO X LTDA` viram `X`."""
+    """Primeira palavra do nome da contraparte: `PAGBET*X`, `X *REF12` e `PIX ENVIADO X LTDA` viram `X`.
+
+    Transferência para pessoa (`Transferência enviada pelo Pix|NOME SOBRENOME`) usa nome e sobrenome; mascarada, fica vazia."""
     texto = str(descricao or "").upper()
+    transferencia = _TRANSFERENCIA_POR_PIX.match(texto)
+    if transferencia:
+        quem = transferencia.group(1)
+        if quem.lstrip().startswith("*"):
+            return ""  # destinatário mascarado: não dá para saber se é a mesma pessoa, então não agrupa
+        # Pessoa física: nome e sobrenome, para "MARIA EDUARDA" e "MARIA JOSE" não virarem a mesma contraparte.
+        return " ".join(normalizar_texto(quem).split()[:2])
     if "*" in texto:
         antes, depois = texto.split("*", 1)
         texto = antes if depois.strip().startswith("REF") else depois

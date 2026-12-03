@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Comando único do PANDORA para subir, parar, acompanhar ou reiniciar toda a pilha.
-# Uso: ./pandora [subir|parar|status|reiniciar|logs|ajuda]
+# Uso: ./pandora [subir|parar|status|reiniciar|logs|confiar|ajuda]
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")" && pwd)"

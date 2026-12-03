@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -32,6 +33,8 @@ class Resultado:
     atualizadas: int = 0
     parecidas_com_arquivo: int = 0
     """Vieram do banco e batem em dia e valor com algo que a pessoa já tinha enviado em arquivo."""
+    parecidas_com_banco: int = 0
+    """Vieram do arquivo e batem em dia e valor com algo que o banco (Open Finance) já tinha trazido."""
 
 
 class Importador:
@@ -61,8 +64,9 @@ class Importador:
                 ja_importadas[chave] -= 1
             else:
                 novas.append(lida)
+        parecidas = self._parecidas_com_banco(usuario_id, novas)
         self._guardar_novas(usuario_id, novas, [uuid4() for _ in novas])
-        return Resultado(len(novas), repetidas=len(lidas) - len(novas))
+        return Resultado(len(novas), repetidas=len(lidas) - len(novas), parecidas_com_banco=parecidas)
 
     def do_open_finance(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
         """O banco dá um identificador por lançamento: o que mudou é atualizado no lugar."""
@@ -70,6 +74,10 @@ class Importador:
         existentes = {t.id: t for t in self._transacoes.por_ids(usuario_id, list(por_id))}
         novas = {i: lida for i, lida in por_id.items() if i not in existentes}
         mudadas = {i: lida for i, lida in por_id.items() if i in existentes and _mudou(existentes[i], lida)}
+        # Quem foi marcado só pela regra de base ganha uma segunda chance a cada atualização do banco.
+        mudadas |= {
+            i: lida for i, lida in por_id.items() if i in existentes and _marcada_pela_regra_de_base(existentes[i])
+        }
 
         parecidas = self._parecidas_com_arquivo(usuario_id, list(novas.values()))
         self._guardar_novas(usuario_id, list(novas.values()), list(novas))
@@ -112,6 +120,14 @@ class Importador:
         )
         return sum((de_arquivo & Counter(_dia_e_valor(t) for t in lidas)).values())
 
+    def _parecidas_com_banco(self, usuario_id: UUID, lidas: list[TransacaoLida]) -> int:
+        do_banco = Counter(
+            _dia_e_valor(t)
+            for t in self._dos_meses(usuario_id, lidas)
+            if t.conta_id.startswith(PREFIXO_OPEN_FINANCE)
+        )
+        return sum((do_banco & Counter(_dia_e_valor(t) for t in lidas)).values())
+
 
 def _mesma_descricao(t: Transacao) -> tuple[bool, str]:
     """A descrição sem o número da parcela, no mesmo sentido (entrada ou saída)."""
@@ -145,14 +161,30 @@ def _mudou(atual: Transacao, lida: TransacaoLida) -> bool:
     return _chave(atual) != _chave(lida) or atual.mcc != lida.mcc or atual.parcela != lida.parcela
 
 
+_CATEGORIAS_DE_CONSUMO = frozenset(
+    {
+        Categoria.MORADIA, Categoria.UTILIDADES, Categoria.ALIMENTACAO, Categoria.SAUDE, Categoria.TRANSPORTE,
+        Categoria.EDUCACAO, Categoria.LAZER, Categoria.COMPRAS_IMPULSO, Categoria.INSUMO_MEI,
+    }
+)
+_NAO_E_RENDA = re.compile(r"\b(?:ESTORNO|DEVOLUCAO|REEMBOLSO|FATURA|CARTAO|VALOR ADICIONADO|RESGATE|CASHBACK)\b")
+
+
+def _maiusculas_sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto.upper()) if unicodedata.category(c) != "Mn")
+
+
 def _categoria(lida: TransacaoLida, categoria: Categoria) -> Categoria:
+    entrada = lida.valor_centavos > 0
     # Entrada no cartão de crédito é pagamento de fatura ou estorno, nunca renda.
-    if (
-        lida.forma_pagamento == FormaPagamento.CARTAO_CREDITO
-        and lida.valor_centavos > 0
-        and categoria == Categoria.RENDA
-    ):
+    if lida.forma_pagamento == FormaPagamento.CARTAO_CREDITO and entrada and categoria == Categoria.RENDA:
         return Categoria.TRANSFERENCIA
+    if entrada and categoria in _CATEGORIAS_DE_CONSUMO | {Categoria.RENDA}:
+        # O treino não tem entrada de dinheiro como transferência: Pix recebido saía como Saúde ou Alimentação,
+        # categorias de gasto, e a entrada sumia do Raio-X. Entrada é renda, salvo estorno, fatura e saldo emprestado.
+        if _NAO_E_RENDA.search(_maiusculas_sem_acento(lida.descricao_mascarada)):
+            return Categoria.TRANSFERENCIA
+        return Categoria.RENDA
     return categoria
 
 
@@ -171,6 +203,14 @@ def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
         versao_modelo=c.versao_modelo,
         essencial=c.essencial,
         parcela=lida.parcela,
+    )
+
+
+def _marcada_pela_regra_de_base(t: Transacao) -> bool:
+    return (
+        t.origem_categoria == OrigemCategoria.MODELO
+        and t.categoria == Categoria.APOSTAS_BETS
+        and (t.versao_modelo or "").startswith("regras-")
     )
 
 
