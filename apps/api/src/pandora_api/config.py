@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -21,6 +22,7 @@ class Config:
     pluggy_client_secret: str = field(default="", repr=False)
     pluggy_url_webhook: str | None = None
     """URL pública de `POST /webhooks/pluggy`. Vazia, a API só consulta o status das conexões."""
+    origens_cors_regex: str | None = None
 
     @classmethod
     def do_ambiente(cls) -> Config:
@@ -35,18 +37,25 @@ class Config:
             )
         horas = int(os.environ.get("PANDORA_SESSAO_HORAS", "168"))
         origens = os.environ.get("PANDORA_ORIGENS_CORS", "http://localhost:3000")
+        origens_regex = os.environ.get("PANDORA_ORIGENS_CORS_REGEX", "").strip() or None
+        if origens_regex:
+            try:
+                re.compile(origens_regex)
+            except re.error as exc:
+                raise RuntimeError(f"PANDORA_ORIGENS_CORS_REGEX inválida: {exc}") from exc
         trilha = os.environ.get("PANDORA_TRILHA_JSON")
         return cls(
-            url,
-            timedelta(hours=horas),
-            tuple(o.strip() for o in origens.split(",") if o.strip()),
-            os.environ.get("PANDORA_RAG_URL", "http://localhost:8010"),
-            Path(trilha) if trilha else None,
-            Path(modelo),
-            int(os.environ.get("PANDORA_LIMITE_AUTH_POR_MINUTO", "10")),
-            int(os.environ.get("PANDORA_LIMITE_CHAT_POR_MINUTO", "20")),
-            int(os.environ.get("PANDORA_LIMITE_PREPARO_POR_MINUTO", "60")),
-            os.environ.get("PLUGGY_CLIENT_ID", "").strip(),
-            os.environ.get("PLUGGY_CLIENT_SECRET", "").strip(),
-            os.environ.get("PLUGGY_WEBHOOK_URL", "").strip() or None,
+            url_banco=url,
+            duracao_sessao=timedelta(hours=horas),
+            origens_cors=tuple(o.strip() for o in origens.split(",") if o.strip()),
+            url_rag=os.environ.get("PANDORA_RAG_URL", "http://localhost:8010"),
+            caminho_trilha=Path(trilha) if trilha else None,
+            caminho_modelo=Path(modelo),
+            limite_auth_por_minuto=int(os.environ.get("PANDORA_LIMITE_AUTH_POR_MINUTO", "10")),
+            limite_chat_por_minuto=int(os.environ.get("PANDORA_LIMITE_CHAT_POR_MINUTO", "20")),
+            limite_preparo_por_minuto=int(os.environ.get("PANDORA_LIMITE_PREPARO_POR_MINUTO", "60")),
+            pluggy_client_id=os.environ.get("PLUGGY_CLIENT_ID", "").strip(),
+            pluggy_client_secret=os.environ.get("PLUGGY_CLIENT_SECRET", "").strip(),
+            pluggy_url_webhook=os.environ.get("PLUGGY_WEBHOOK_URL", "").strip() or None,
+            origens_cors_regex=origens_regex,
         )

@@ -3,6 +3,8 @@
 > Challenge 2 · CBL · Big Idea **Qualidade de Vida**: *"Empoderando pessoas com IA para compreender melhor, decidir melhor e viver melhor."*
 > Tema do grupo: **Finanças**.
 
+> **Comece em 1 comando:** na raiz do repositório, rode `./pandora` (ou `npm run pandora`). Ele cria o `.env`, inicia o Ollama e baixa os modelos faltantes, sobe os bancos, indexa o RAG na primeira vez, constrói API + Web e exibe o link pronto para este computador e para outros dispositivos na mesma rede local (`http://<seu-ip>:3000`). Use `./pandora parar`, `./pandora status` e `./pandora logs` no dia a dia.
+
 ## Essential Question
 
 > **Como agentes de IA, apoiados em evidências confiáveis, podem ajudar pessoas endividadas ou com comportamento financeiro compulsivo a recuperar o controle das finanças e, com isso, a qualidade de vida?**

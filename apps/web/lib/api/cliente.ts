@@ -95,6 +95,36 @@ import type {
 /** Base da API. Em produção, defina NEXT_PUBLIC_PANDORA_API_URL. */
 export const URL_API = (process.env.NEXT_PUBLIC_PANDORA_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
+const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+const HOST_LAN_SEGURO =
+  /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|[a-z0-9-]{1,63}\.local)$/;
+
+/**
+ * Resolve a URL da API em tempo de execução.
+ * Quando o build usa o padrão local (`localhost:8000` / `127.0.0.1:8000`) e o usuário acessa
+ * o app por outro endereço da rede local (IP privado RFC 1918 ou `*.local`), redireciona as
+ * chamadas da API para o mesmo hostname na porta da API configurada.
+ */
+export function resolverUrlApi(
+  urlConfigurada: string = URL_API,
+  loc: Pick<Location, "protocol" | "hostname"> | null | undefined = typeof window !== "undefined"
+    ? window.location
+    : undefined,
+): string {
+  const base = urlConfigurada.replace(/\/+$/, "");
+  const hostAtual = loc?.hostname?.trim().toLowerCase();
+  if (!hostAtual || HOSTS_LOCAIS.has(hostAtual) || !HOST_LAN_SEGURO.test(hostAtual)) return base;
+  try {
+    const analisada = new URL(base);
+    if (!HOSTS_LOCAIS.has(analisada.hostname)) return base;
+    analisada.protocol = loc?.protocol === "https:" ? "https:" : "http:";
+    analisada.hostname = hostAtual.includes(":") && !hostAtual.startsWith("[") ? `[${hostAtual}]` : hostAtual;
+    return analisada.toString().replace(/\/+$/, "");
+  } catch {
+    return base;
+  }
+}
+
 /**
  * A API espera até 120 s pela Elpis (foto e voz num modelo local passam de 15 s). O app espera um
  * pouco mais, para a pessoa receber o erro da API em vez de um corte no meio.
@@ -143,7 +173,7 @@ async function pedir<T>(
   try {
     let resposta: Response;
     try {
-      resposta = await fetch(`${URL_API}${caminho}`, {
+      resposta = await fetch(`${resolverUrlApi()}${caminho}`, {
         ...init,
         headers: {
           // FormData monta o próprio Content-Type, com o boundary do multipart.

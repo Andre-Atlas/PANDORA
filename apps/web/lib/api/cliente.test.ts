@@ -12,6 +12,7 @@ import {
   obterRaioX,
   perguntarElpis,
   registrarConsentimento,
+  resolverUrlApi,
   sair,
   URL_API,
 } from "./cliente";
@@ -151,6 +152,51 @@ describe("cliente da API", () => {
         vi.fn().mockResolvedValue(json({ title: "Falta o seu consentimento.", status: 403, detail: "POST /consentimentos" }, 403)),
       );
       await expect(listarTransacoes()).rejects.toMatchObject({ message: "Falta o seu consentimento." });
+    });
+  });
+
+  describe("resolução dinâmica da API na rede local", () => {
+    it("mantém localhost quando acessado localmente", () => {
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "http:", hostname: "localhost" })).toBe(
+        "http://localhost:8000",
+      );
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "http:", hostname: "127.0.0.1" })).toBe(
+        "http://localhost:8000",
+      );
+    });
+
+    it("aponta para o mesmo IP ou .local na porta da API quando acessado pela rede", () => {
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "http:", hostname: "192.168.1.42" })).toBe(
+        "http://192.168.1.42:8000",
+      );
+      expect(resolverUrlApi("http://127.0.0.1:8000", { protocol: "http:", hostname: "macbook.local" })).toBe(
+        "http://macbook.local:8000",
+      );
+    });
+
+    it("não sobrescreve quando NEXT_PUBLIC_PANDORA_API_URL aponta para domínio externo", () => {
+      expect(resolverUrlApi("https://api.pandora.app", { protocol: "http:", hostname: "192.168.1.42" })).toBe(
+        "https://api.pandora.app",
+      );
+    });
+
+    it("mantém base local em SSR (null) e ignora domínios públicos (anti DNS rebinding)", () => {
+      expect(resolverUrlApi("http://localhost:8000", null)).toBe("http://localhost:8000");
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "http:", hostname: "LOCALHOST" })).toBe(
+        "http://localhost:8000",
+      );
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "http:", hostname: "evil.example.com" })).toBe(
+        "http://localhost:8000",
+      );
+    });
+
+    it("preserva pathname e porta padrão na resolução dinâmica", () => {
+      expect(resolverUrlApi("http://localhost:8000/api/", { protocol: "http:", hostname: "10.0.0.5" })).toBe(
+        "http://10.0.0.5:8000/api",
+      );
+      expect(resolverUrlApi("http://localhost", { protocol: "http:", hostname: "192.168.0.20" })).toBe(
+        "http://192.168.0.20",
+      );
     });
   });
 });

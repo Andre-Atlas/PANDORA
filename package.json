@@ -6,6 +6,7 @@
     "frontend/design-system"
   ],
   "scripts": {
+    "pandora": "./pandora",
     "dev": "npm run dev -w @pandora/web",
     "build": "npm run build -w @pandora/web",
     "lint": "npm run lint -w @pandora/web",

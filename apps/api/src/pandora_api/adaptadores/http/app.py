@@ -54,7 +54,12 @@ TAGS = [
 ]
 
 
-def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan=None) -> FastAPI:
+def criar_app(
+    conteiner: Conteiner,
+    origens_cors: tuple[str, ...] = (),
+    lifespan=None,
+    origens_cors_regex: str | None = None,
+) -> FastAPI:
     app = FastAPI(
         title="PANDORA API",
         version=__version__,
@@ -65,10 +70,12 @@ def criar_app(conteiner: Conteiner, origens_cors: tuple[str, ...] = (), lifespan
         generate_unique_id_function=lambda rota: rota.name,
     )
     app.state.conteiner = conteiner
-    if origens_cors:
+    origens_regex = origens_cors_regex.strip() or None if origens_cors_regex else None
+    if origens_cors or origens_regex:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(origens_cors),
+            allow_origin_regex=origens_regex,
             allow_methods=["*"],
             allow_headers=["Authorization", "Content-Type"],
         )
