@@ -109,12 +109,12 @@ describe("Diário de humor", () => {
     });
     await renderizar(<DiarioDeHumor />);
     expect(await screen.findByText(/Até agora: 0 e 0/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Mal" }));
-    expect(screen.getByRole("button", { name: "Mal" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Triste" }));
+    expect(screen.getByRole("button", { name: "Triste" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.selectOptions(screen.getByLabelText("O que pesou? (se quiser)"), "dinheiro");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-    expect(await screen.findByText("Anotado: mal.")).toBeInTheDocument();
+    expect(await screen.findByText("Anotado: triste.")).toBeInTheDocument();
     expect(api.chamadas.find((c) => c.rota === "POST /diario")?.corpo).toEqual({
       humor: 2,
       causa: "dinheiro",
@@ -122,10 +122,23 @@ describe("Diário de humor", () => {
     });
   });
 
+  it("exibe os cinco medalhões claro e escuro com as novas frases", async () => {
+    simularApi({ "GET /diario": () => json(diario()) });
+    await renderizar(<DiarioDeHumor />);
+    const grupo = await screen.findByRole("group", { name: "Como você está" });
+    const botoes = within(grupo).getAllByRole("button");
+    expect(botoes.map((b) => b.textContent?.trim())).toEqual(["No limite", "Triste", "Sereno", "Tranquilo", "Alegre"]);
+    const imagens = grupo.querySelectorAll("img");
+    expect(imagens).toHaveLength(10);
+    expect(imagens[0]).toHaveAttribute("src", "/humores/mascara-1-claro.png");
+    expect(imagens[1]).toHaveAttribute("src", "/humores/mascara-1-escuro.png");
+    expect(imagens[0]).toHaveAttribute("alt", "");
+  });
+
   it("depois de um dia muito ruim, o apoio aparece junto do registro", async () => {
     simularApi({ "GET /diario": () => json(diario()), "POST /diario": () => json(REGISTRO, 201) });
     await renderizar(<DiarioDeHumor />);
-    await userEvent.click(await screen.findByRole("button", { name: "Muito mal" }));
+    await userEvent.click(await screen.findByRole("button", { name: "No limite" }));
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByText(/há apoio aqui/)).toBeInTheDocument();
@@ -145,7 +158,7 @@ describe("Diário de humor", () => {
     await falar();
 
     expect(await screen.findByText(/Ouvi: “estou estressada no trabalho”/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mal" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Triste" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("O que pesou? (se quiser)")).toHaveValue("trabalho");
     expect(api.chamadas.some((c) => c.rota === "POST /diario")).toBe(false);
     const audio = api.chamadas.find((c) => c.rota === "POST /diario/voz")?.corpo as FormData;
