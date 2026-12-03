@@ -17,6 +17,8 @@ import type {
   PedidoDeDecisoes,
   PedidoDeFolego,
   ConexaoOpenFinance,
+  CredenciaisOpenFinance,
+  CredenciaisOpenFinanceEntrada,
   Conferencia,
   ConferenciaDeLoja,
   Consentimento,
@@ -532,6 +534,17 @@ export const revogarConsentimento = (consentimentoId: string) =>
 export const apagarMeusDados = () => pedir<void>("/eu/dados", APAGAR);
 
 /* Open Finance (RF01), no ambiente de testes da Pluggy. */
+
+export const obterCredenciaisOpenFinance = (sinal?: AbortSignal) =>
+  pedir<CredenciaisOpenFinance>("/open-finance/credenciais", {}, sinal);
+
+export const salvarCredenciaisOpenFinance = (clientId: string, clientSecret: string) =>
+  pedir<CredenciaisOpenFinance>("/open-finance/credenciais", {
+    method: "PUT",
+    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret } satisfies CredenciaisOpenFinanceEntrada),
+  });
+
+export const removerCredenciaisOpenFinance = () => pedir<void>("/open-finance/credenciais", APAGAR);
 
 export const criarTokenOpenFinance = (conexaoId?: string) =>
   pedir<{ token: string }>("/open-finance/token", post({ conexao_id: conexaoId ?? null }));

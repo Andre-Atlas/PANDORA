@@ -69,6 +69,8 @@ function apiComMes(transacoes = TRANSACOES, extras: Parameters<typeof simularApi
     "GET /apostas/repasse": () => json({ aviso: null }),
     "GET /protecao/beneficio": () => json({ ligado: false, limite_centavos: 5_000, horas: 48, creditos: [] }),
     "GET /open-finance/conexoes": () => json([]),
+    "GET /open-finance/credenciais": () =>
+      json({ configurada: true, origem: "servidor", client_id_dica: null, atualizada_em: null }),
     ...extras,
   });
 }

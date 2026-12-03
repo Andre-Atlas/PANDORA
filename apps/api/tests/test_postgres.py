@@ -410,3 +410,27 @@ def _motores(c, usuario_id):
 
     inteiro = c.diagnostico.dossie(usuario_id)
     assert inteiro.startswith(b"%PDF")
+
+
+def test_credenciais_open_finance_postgres(banco):
+    from datetime import UTC, datetime
+
+    from pandora_api.adaptadores.persistencia.postgres import CredenciaisOpenFinancePostgres, UsuariosPostgres
+    from pandora_api.dominio.open_finance import CredencialOpenFinance
+    from pandora_api.dominio.usuario import Usuario
+
+    usuarios = UsuariosPostgres(banco)
+    creds = CredenciaisOpenFinancePostgres(banco)
+    uid = uuid4()
+    usuarios.adicionar(Usuario(id=uid, email="pg-pluggy@p.local", senha_hash="hash", criada_em=datetime.now(UTC)))
+    agora = datetime.now(UTC)
+
+    creds.salvar(CredencialOpenFinance(uid, "cid-cifrado", "csec-cifrado", "1234…7890", agora))
+    creds.salvar(CredencialOpenFinance(uid, "cid-cifrado-2", "csec-cifrado-2", "abcd…efgh", agora))
+    lida = creds.do_usuario(uid)
+    assert lida is not None
+    assert lida.client_id_cifrado == "cid-cifrado-2"
+    assert lida.client_id_dica == "abcd…efgh"
+
+    creds.remover(uid)
+    assert creds.do_usuario(uid) is None

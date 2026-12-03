@@ -58,8 +58,23 @@ class LeituraDividas:
     avisos: tuple[str, ...] = ()
 
 
+class Cifrador(Protocol):
+    """Cifra e decifra segredos em repouso (ex.: chaves pessoais do agregador)."""
+
+    def cifrar(self, texto: str, contexto: str = "") -> str: ...
+    def decifrar(self, token: str, contexto: str = "") -> str: ...
+
+
 class BancoAberto(Protocol):
     """Todos os métodos levantam `OpenFinanceIndisponivel` quando o agregador falha."""
+
+    def validar(self) -> None:
+        """Confere se as credenciais do agregador são aceitas antes de salvá-las."""
+        ...
+
+    def fechar(self) -> None:
+        """Libera recursos HTTP associados ao cliente, quando houver."""
+        ...
 
     def token_de_conexao(self, dono: str, item_id: UUID | None = None) -> str:
         """Chave de curta duração para o front abrir a tela de conexão. Com `item_id`, reabre uma que existe."""
@@ -88,3 +103,9 @@ class BancoAberto(Protocol):
     def apagar_item(self, item_id: UUID) -> None:
         """Encerra o compartilhamento no agregador. Não falha se a conexão já não existir."""
         ...
+
+
+class FabricaBancoAberto(Protocol):
+    """Cria um cliente de `BancoAberto` para as credenciais pessoais de um usuário."""
+
+    def __call__(self, client_id: str, client_secret: str) -> BancoAberto: ...

@@ -23,6 +23,8 @@ class Config:
     pluggy_url_webhook: str | None = None
     """URL pública de `POST /webhooks/pluggy`. Vazia, a API só consulta o status das conexões."""
     origens_cors_regex: str | None = None
+    chave_credenciais: str | None = field(default=None, repr=False)
+    """Chave usada para cifrar credenciais Pluggy pessoais em repouso (`PANDORA_CHAVE_CREDENCIAIS`)."""
 
     @classmethod
     def do_ambiente(cls) -> Config:
@@ -58,4 +60,5 @@ class Config:
             pluggy_client_secret=os.environ.get("PLUGGY_CLIENT_SECRET", "").strip(),
             pluggy_url_webhook=os.environ.get("PLUGGY_WEBHOOK_URL", "").strip() or None,
             origens_cors_regex=origens_regex,
+            chave_credenciais=os.environ.get("PANDORA_CHAVE_CREDENCIAIS", "").strip() or None,
         )

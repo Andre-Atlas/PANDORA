@@ -51,13 +51,14 @@ from pandora_api.portas.motores import (
     GeradorDeDossie,
     TaxasBCB,
 )
-from pandora_api.portas.open_finance import BancoAberto
+from pandora_api.portas.open_finance import BancoAberto, Cifrador, FabricaBancoAberto
 from pandora_api.portas.repositorios import (
     RepositorioAvisos,
     RepositorioCartoes,
     RepositorioCasais,
     RepositorioConexoes,
     RepositorioConsentimentos,
+    RepositorioCredenciaisOpenFinance,
     RepositorioCustosDoCuidado,
     RepositorioDelegacoes,
     RepositorioDiario,
@@ -132,6 +133,9 @@ class Agregador:
     agendador: Agendador | None = None
     aceita_webhook: bool = False
     esperar: Callable[[float], None] = time.sleep
+    credenciais: RepositorioCredenciaisOpenFinance | None = None
+    cifrador: Cifrador | None = None
+    fabrica_banco: FabricaBancoAberto | None = None
 
 
 @dataclass(frozen=True)
@@ -208,6 +212,9 @@ def montar(
         agregador.agendador,
         dividas,
         agregador.esperar,
+        credenciais=agregador.credenciais,
+        cifrador=agregador.cifrador,
+        fabrica_banco=agregador.fabrica_banco,
     )
     metas = Metas(motores.metas, casos_consentimento, relogio)
     cartoes = Cartoes(repositorio_de_cartoes, financeiro.transacoes, casos_consentimento, relogio)

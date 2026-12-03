@@ -8,7 +8,7 @@ from uuid import UUID
 from pandora_api.dominio.busca import normalizar_para_busca
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
-from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, CredencialOpenFinance, StatusConexao
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria, Transacao
 from pandora_api.dominio.usuario import Sessao, Usuario
 
@@ -189,6 +189,23 @@ class ConexoesEmMemoria:
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [k for k, c in self.dados.items() if c.usuario_id == usuario_id]:
             del self.dados[chave]
+
+
+class CredenciaisOpenFinanceEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict[UUID, CredencialOpenFinance] = {}
+
+    def salvar(self, credencial: CredencialOpenFinance) -> None:
+        self.dados[credencial.usuario_id] = credencial
+
+    def do_usuario(self, usuario_id: UUID) -> CredencialOpenFinance | None:
+        return self.dados.get(usuario_id)
+
+    def remover(self, usuario_id: UUID) -> None:
+        self.dados.pop(usuario_id, None)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        self.remover(usuario_id)
 
 
 class _PorId:

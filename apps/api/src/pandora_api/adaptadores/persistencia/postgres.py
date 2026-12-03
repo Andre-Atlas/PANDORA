@@ -23,7 +23,7 @@ from pandora_api.dominio.espera import CompraEmEspera, Decisao, TipoDeEspera
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro, RegistroDeHumor
 from pandora_api.dominio.meta import Meta
-from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, CredencialOpenFinance, StatusConexao
 from pandora_api.dominio.perfil import Envelope, Perfil, Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PerfilDeInvestidor, ResultadoSuitability
 from pandora_api.dominio.transacao import (
@@ -507,6 +507,15 @@ class _UmPorPessoa(_TabelaDaPessoa):
 
 def _colunas(tipo: type) -> tuple[str, ...]:
     return tuple(c.name for c in fields(tipo))
+
+
+class CredenciaisOpenFinancePostgres(_UmPorPessoa):
+    tabela = "credenciais_open_finance"
+    tipo = CredencialOpenFinance
+    colunas = _colunas(CredencialOpenFinance)
+
+    def remover(self, usuario_id: UUID) -> None:
+        self.apagar_do_usuario(usuario_id)
 
 
 class DividasPostgres(_VariosPorPessoa):

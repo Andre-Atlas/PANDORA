@@ -30,10 +30,46 @@ falha() { printf '\nERRO: %s\n' "$*" >&2; exit 1; }
 carregar_env() {
   if [[ ! -f "$ARQUIVO_ENV" ]]; then
     install -m 600 .env.example "$ARQUIVO_ENV"
-    echo "Criei $ARQUIVO_ENV a partir de .env.example. Preencha PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET se for usar o Open Finance."
+    echo "Criei $ARQUIVO_ENV a partir de .env.example. Preencha PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET se for usar as chaves globais (ou cada pessoa pode informar as suas na tela)."
   else
-    chmod 600 "$ARQUIVO_ENV" 2>/dev/null || true
+    chmod 600 "$ARQUIVO_ENV"
   fi
+  python3 - "$ARQUIVO_ENV" <<'PY'
+import os
+import secrets
+import sys
+from pathlib import Path
+
+caminho = Path(sys.argv[1])
+linhas = caminho.read_text(encoding="utf-8").splitlines()
+indice = None
+valor_atual = ""
+for i, linha in enumerate(linhas):
+    limpa = linha.rstrip("\r")
+    if "=" not in limpa or limpa.lstrip().startswith("#"):
+        continue
+    chave, valor = limpa.split("=", 1)
+    if chave.strip() == "PANDORA_CHAVE_CREDENCIAIS":
+        indice = i
+        v = valor.strip()
+        if (v.startswith('"') and v.endswith('"')) or (v.startswith("'") and v.endswith("'")):
+            v = v[1:-1].strip()
+        valor_atual = v
+        break
+
+if not valor_atual:
+    nova = f"PANDORA_CHAVE_CREDENCIAIS={secrets.token_urlsafe(32)}"
+    if indice is not None:
+        linhas[indice] = nova
+    else:
+        linhas.append(nova)
+    conteudo = ("\n".join(linhas) + "\n").encode("utf-8")
+    fd = os.open(caminho, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, conteudo)
+    finally:
+        os.close(fd)
+PY
   # Faz parsing literal linha a linha sem `source` (evita execução de shell e suporta regex sem aspas).
   local linha chave valor
   while IFS= read -r linha || [[ -n "$linha" ]]; do
