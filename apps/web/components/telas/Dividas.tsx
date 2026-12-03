@@ -68,23 +68,33 @@ export function Dividas() {
         ) : null}
 
         {lista && lista.length === 0 ? (
-          <Cartao titulo="Comece pelo que você lembra">
-            <p>
-              Cadastre uma dívida abaixo, ou conecte o banco no Início para trazer cartões e empréstimos do ambiente de
-              testes.
-            </p>
-          </Cartao>
+          <div className="app-largura-toda">
+            <Cartao titulo="Comece pelo que você lembra">
+              <p>
+                Cadastre uma dívida abaixo, ou conecte o banco no Início para trazer cartões e empréstimos do ambiente
+                de testes.
+              </p>
+            </Cartao>
+          </div>
         ) : null}
 
-        {lista ? <LinkMinhaFatura /> : null}
-
-        {lista ? <Envelopes key={versao} onMudanca={plano.recarregar} /> : null}
+        {lista ? (
+          <div className="app-largura-toda">
+            <LinkMinhaFatura />
+          </div>
+        ) : null}
 
         {lista ? (
-          <>
+          <div className="app-largura-toda">
+            <Envelopes key={versao} onMudanca={plano.recarregar} />
+          </div>
+        ) : null}
+
+        {lista ? (
+          <div className="app-largura-toda">
             <RaioXDoChequeEspecial temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
             <PlanoDoVermelho temDivida={lista.some((d) => d.modalidade === "cheque_especial")} versao={versao} />
-          </>
+          </div>
         ) : null}
 
         {lista && lista.length > 0 ? (
@@ -100,15 +110,21 @@ export function Dividas() {
                 ? "Avalanche começa pelo maior custo total (CET)."
                 : "Bola de Neve começa pelo menor saldo."}
             </p>
-            <ResumoDoPlano carga={plano.carga} plano={calculado} onTentar={plano.tentarDeNovo} />
-            <ListaDeDividas
-              dividas={lista}
-              plano={calculado}
-              onEditar={(d) => setFormulario(d)}
-              onRemovida={recarregar}
-            />
+            <div className="app-largura-toda">
+              <ResumoDoPlano carga={plano.carga} plano={calculado} onTentar={plano.tentarDeNovo} />
+            </div>
+            <div className="app-largura-toda">
+              <ListaDeDividas
+                dividas={lista}
+                plano={calculado}
+                onEditar={(d) => setFormulario(d)}
+                onRemovida={recarregar}
+              />
+            </div>
             {/* A chave desfaz um resultado antigo quando uma dívida muda. */}
-            <TrocaDeDivida key={`troca-${versao}`} dividas={lista} />
+            <div className="app-largura-toda">
+              <TrocaDeDivida key={`troca-${versao}`} dividas={lista} />
+            </div>
           </>
         ) : null}
 
@@ -132,7 +148,11 @@ export function Dividas() {
           )
         ) : null}
 
-        {temDividas ? <Dossie /> : null}
+        {temDividas ? (
+          <div className="app-largura-toda">
+            <Dossie />
+          </div>
+        ) : null}
       </div>
     </>
   );

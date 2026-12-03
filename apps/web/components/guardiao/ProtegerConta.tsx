@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BotaoLink } from "@/components/BotaoLink";
+import { CabecalhoMitoVoltar } from "@/components/Controlados";
 import { LinkApoio } from "@/components/crise/LinkApoio";
 import { Carregando, Falha } from "@/components/Estados";
 import { SaidasDoBeneficio } from "@/components/guardiao/CofreDoBeneficio";
@@ -10,6 +12,7 @@ import { Ouvir } from "@/components/Ouvir";
 import { useCarregar } from "@/components/useCarregar";
 import { listarTravas, obterCofre } from "@/lib/api/cliente";
 import { FONTES, LINKS, type Fonte } from "@/lib/guardiao/fontes";
+import { voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const PASSOS_DA_CONTA = [
@@ -53,11 +56,14 @@ function Citacao({ fonte }: { fonte: Fonte }) {
  * bloqueia a conta de ninguém: orienta o que a titular pode fazer na dela e como conversar.
  */
 export function ProtegerConta() {
-  const { CabecalhoMito, Cartao } = usePandora();
+  const { Cartao } = usePandora();
+  const router = useRouter();
 
   return (
     <>
-      <CabecalhoMito titulo="Proteger a conta" subtitulo="O dinheiro é seu. Estes passos são na sua conta." />
+      <CabecalhoMitoVoltar titulo="Proteger a conta" onVoltar={() => voltarParaPaiOuHistorico(router, "/guardiao")}>
+        <p className="pd-mito-sub">O dinheiro é seu. Estes passos são na sua conta.</p>
+      </CabecalhoMitoVoltar>
       <div className="pd-corpo">
         <Cartao sobre="Passo 1" titulo="Deixe a senha só com você">
           <Passos itens={PASSOS_DA_CONTA} />

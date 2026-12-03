@@ -83,7 +83,9 @@ export function DiarioDeHumor() {
       {diario.registros.length > 0 || diario.consentimento_ativo ? (
         <Registros diario={diario} onMudou={recarregar} />
       ) : null}
-      <LinkApoio />
+      <div className="app-largura-toda">
+        <LinkApoio />
+      </div>
     </>
   );
 }
@@ -92,7 +94,8 @@ function Autorizar({ onAutorizado }: { onAutorizado: () => void }) {
   const { Botao, Cartao } = usePandora();
   const acao = useAcao();
   return (
-    <Cartao titulo="Como você está?">
+    <div className="app-largura-toda">
+      <Cartao titulo="Como você está?">
       <p>
         Anote como você se sentiu, com um toque ou falando. Com alguns dias, o PANDORA compara os dias difíceis com os
         gastos da noite.
@@ -114,7 +117,8 @@ function Autorizar({ onAutorizado }: { onAutorizado: () => void }) {
       >
         Autorizar o diário
       </Botao>
-    </Cartao>
+      </Cartao>
+    </div>
   );
 }
 
@@ -164,7 +168,8 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
   }
 
   return (
-    <Cartao titulo="Como você está?">
+    <div className="app-largura-toda">
+      <Cartao titulo="Como você está?">
       <div className="app-humores" role="group" aria-label="Como você está">
         {HUMORES.map((h) => (
           <button
@@ -246,7 +251,8 @@ function ComoEstou({ onGuardado }: { onGuardado: () => void }) {
           <PedirContato />
         </>
       ) : null}
-    </Cartao>
+      </Cartao>
+    </div>
   );
 }
 

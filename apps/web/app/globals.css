@@ -830,3 +830,91 @@ body {
 .app-busca-transacoes > .app-busca-detalhe {
   padding: var(--espaco-2) var(--espaco-3) 0;
 }
+
+/* Barra de caminho (breadcrumb) nas subpáginas do app. */
+.pd-fluido .pd-tela-conteudo > .app-trilha-nav:first-child {
+  padding-top: calc(var(--espaco-2) + env(safe-area-inset-top, 0px));
+}
+.app-trilha-nav {
+  padding: var(--espaco-2) var(--espaco-4);
+  background: var(--superficie-2);
+  border-bottom: 1px solid var(--linha);
+}
+.app-trilha-caminho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  max-width: 1200px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 26px;
+}
+.app-trilha-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--alvo-minimo);
+  min-height: var(--alvo-minimo);
+  color: var(--acao);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.app-trilha-link:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.app-trilha-sep {
+  color: var(--texto-2);
+}
+.app-trilha-atual {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+/* Regras de grade no desktop: fluxo em ordem de DOM e cartões da mesma linha alinhados sem buracos. */
+.app-largura-toda {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+.app-largura-toda:empty {
+  display: none;
+}
+.app-largura-toda > .pd-cartao:only-child {
+  height: 100%;
+}
+.app-links-grade {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-3);
+  align-items: stretch;
+}
+.app-links-grade > .pd-link-cartao {
+  height: 100%;
+}
+@container pd-tela (min-width: 1024px) {
+  .app-trilha-nav {
+    padding-inline: var(--espaco-8);
+  }
+  .app-tela .pd-corpo:not(.pd-corpo-trilha):not(.pd-conversa) {
+    grid-auto-flow: row;
+    align-items: stretch;
+  }
+  .app-tela .pd-corpo:not(.pd-corpo-trilha):not(.pd-conversa) > .pd-cartao {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .app-largura-toda {
+    gap: var(--espaco-4);
+  }
+  .app-links-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espaco-4);
+  }
+}

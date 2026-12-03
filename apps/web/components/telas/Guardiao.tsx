@@ -63,26 +63,30 @@ function Golpes() {
         Verificar boleto, Pix ou print
       </Botao>
 
-      <LinkConferirLoja />
+      <div className="app-largura-toda">
+        <LinkConferirLoja />
+      </div>
 
-      <Cartao titulo="Já fez o Pix?">
-        <p>Dá para pedir a devolução pelo MED em até 80 dias.</p>
-        <ol className="pd-lista">
-          {PASSOS_MED.map(([titulo, texto], i) => (
-            <li key={titulo}>
-              <span className="pd-divida-ordem app-ordem-pequena">{i + 1}</span>
-              <span className="pd-lista-texto">
-                <strong>{titulo}</strong>
-                <br />
-                <span className="pd-apoio">{texto}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div>
-          <Selo tom="fonte">Res. BCB 147/2021</Selo>
-        </div>
-      </Cartao>
+      <div className="app-largura-toda">
+        <Cartao titulo="Já fez o Pix?">
+          <p>Dá para pedir a devolução pelo MED em até 80 dias.</p>
+          <ol className="pd-lista">
+            {PASSOS_MED.map(([titulo, texto], i) => (
+              <li key={titulo}>
+                <span className="pd-divida-ordem app-ordem-pequena">{i + 1}</span>
+                <span className="pd-lista-texto">
+                  <strong>{titulo}</strong>
+                  <br />
+                  <span className="pd-apoio">{texto}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div>
+            <Selo tom="fonte">Res. BCB 147/2021</Selo>
+          </div>
+        </Cartao>
+      </div>
     </>
   );
 }
@@ -90,7 +94,9 @@ function Golpes() {
 function Compras() {
   return (
     <>
-      <Esperas />
+      <div className="app-largura-toda">
+        <Esperas />
+      </div>
       <ComprasDaSemana />
       <ForaDoPadrao />
     </>
@@ -102,9 +108,11 @@ function Apostas() {
     <>
       <RetratoDasApostas />
       <Travas />
-      <LinkGuiaAutoexclusao />
-      <LinkProtegerConta />
-      <LinkApoio />
+      <div className="app-links-grade">
+        <LinkGuiaAutoexclusao />
+        <LinkProtegerConta />
+        <LinkApoio />
+      </div>
     </>
   );
 }
