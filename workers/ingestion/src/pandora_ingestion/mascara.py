@@ -24,7 +24,8 @@ _DIGITOS_LONGOS = re.compile(r"\d[\d .-]{5,}\d")
 # Depois destas expressões, o que sobra costuma ser o nome da outra parte.
 _ANTES_DE_NOME = re.compile(
     r"\b(PIX(?:\s+(?:ENVIADO|RECEBIDO|ENV|REC|TRANSF(?:ERENCIA)?))?|TRANSF(?:ERENCIA)?(?:\s+(?:ENVIADA|RECEBIDA|PIX))?"
-    r"|TED|DOC|PAGAMENTO\s+PARA|PAGTO\s+PARA|ENVIADO\s+PARA|RECEBIDO\s+DE)\b\s*[-:]?\s*",
+    r"|TED|DOC|PAGAMENTO\s+PARA|PAGTO\s+PARA|ENVIADO\s+PARA|RECEBIDO\s+DE"
+    r"|APLICA[CÇ][AÃ]O(?:\s+POUPAN[CÇ]A)?|RESGATE(?:\s+POUPAN[CÇ]A)?)\b\s*[-:]?\s*",
     re.IGNORECASE,
 )
 _EMPRESA = re.compile(
@@ -32,7 +33,12 @@ _EMPRESA = re.compile(
     r"|RESTAURANTE|PAGSEGURO|MERCADOPAGO|NUBANK|ITAU|BRADESCO|SANTANDER|CAIXA|INSS|IPTU|IPVA|DARF|GPS"
     r"|ALUGUEL|CONDOMINIO|ENERGIA|ELETRICA|LUZ|AGUA|SANEAMENTO|SABESP|ENEL|CEMIG|COPEL|GAS"
     r"|ESCOLA|FACULDADE|CRECHE|HOSPITAL|CLINICA|LABORATORIO|TRANSPORTE|UBER|99POP"
-    r"|APOSTA|APOSTAS|BET|BETS|BETANO|BLAZE|PIXBET|FORTUNE|TIGRINHO|CASSINO|CONSIGNADO|EMPRESTIMO|SEGURO)\b",
+    r"|APOSTA|APOSTAS|BET|BETS|BETANO|BLAZE|PIXBET|FORTUNE|TIGRINHO|CASSINO|CONSIGNADO|EMPRESTIMO|SEGURO"
+    # Razão social de intermediadora, carteira e casa de aposta: nome de empresa não é PII, e é o que o
+    # detector de apostas (RF04) lê. Sem sufixo LTDA o nome parecia de pessoa e virava `***`.
+    r"|LTD|PAGAMENTOS?|INTERMEDIA(?:CAO|COES)|TECHNOLOGY|TECNOLOGIAS?|GESTAO|PARTICIPACOES|INTERACTIVE|CONEXOES"
+    r"|COMERCIO|SERVICOS|SISTEMAS?|NEGOCIOS|INSTITUICAO|SOLUCOES|DIGITAL|HOLDING|ADMINISTRADORA|GAM(?:I|ING|ES)"
+    r"|FUNDACAO|INSTITUTO|ASSOCIACAO|COOPERATIVA|SINDICATO)\b",
     re.IGNORECASE,
 )
 _PALAVRA_DE_NOME = re.compile(r"^[A-Za-zÀ-ÿ'.]+$")
@@ -62,6 +68,17 @@ def _mascarar_nome_depois_de_expressao(texto: str) -> str:
     return texto
 
 
+_NOME_DEPOIS_DE_DOCUMENTO = re.compile(r"(\*\*\*\s+)([^*]+)$")
+
+
+def _mascarar_nome_depois_de_documento(texto: str) -> str:
+    """Extratos com `Detalhes` trazem `50836897587 Maria da Silva`: o CPF já virou `***`, o nome fica."""
+    achada = _NOME_DEPOIS_DE_DOCUMENTO.search(texto)
+    if achada and _parece_nome_de_pessoa(achada[2].strip()):
+        return texto[: achada.start(2)] + "***"
+    return texto
+
+
 def mascarar(texto: str, nomes: Iterable[str] = (), limite: int = 200) -> str:
     """Devolve a descrição sem PII. `nomes` são nomes conhecidos (do titular) a esconder em qualquer posição."""
     for padrao in (_EMAIL, _CNPJ, _CPF, _CPF_PARCIAL, _AGENCIA_CONTA, _TELEFONE, _DIGITOS_LONGOS):
@@ -69,5 +86,6 @@ def mascarar(texto: str, nomes: Iterable[str] = (), limite: int = 200) -> str:
     for nome in nomes:
         if nome and len(nome.strip()) >= 3:
             texto = re.sub(re.escape(nome.strip()), "***", texto, flags=re.IGNORECASE)
+    texto = _mascarar_nome_depois_de_documento(texto)
     texto = _mascarar_nome_depois_de_expressao(texto)
     return " ".join(texto.split())[:limite]

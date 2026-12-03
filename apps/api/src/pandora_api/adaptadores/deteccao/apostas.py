@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from pandora_ml.apostas.contrapartes import (
     chave_da_contraparte,
     contrapartes_com_rajada_noturna,
+    depositos_fracionados,
     e_premio_recebido,
 )
 from pandora_ml.apostas.detector import detectar_aposta
@@ -45,20 +47,28 @@ class DetectorSpa:
 
 
 class DetectorDeContrapartes:
-    """Intermediadoras sem nome de operadora: o Pix fracionado de madrugada à mesma contraparte as entrega."""
+    """Intermediadoras sem nome de operadora, achadas pelo comportamento do Pix.
+
+    - rajada de madrugada: envios fracionados à mesma contraparte, em mais de um dia;
+    - depósito fracionado: Pix pequenos e redondos a empresas diferentes, em qualquer horário.
+    """
 
     versao_modelo: str = VERSAO_DETECTOR
 
     def __call__(self, transacoes: Sequence[Transacao]) -> frozenset[UUID]:
-        suspeitas = contrapartes_com_rajada_noturna(
-            (
-                t.data_hora.astimezone(FUSO_DA_PESSOA).replace(tzinfo=None),
-                t.valor_centavos,
-                t.descricao_mascarada,
-            )
-            for t in transacoes
-            if horario_conhecido(t.data_hora)
-        )
+        com_horario = [t for t in transacoes if horario_conhecido(t.data_hora)]
+        lancamentos = [
+            (t.data_hora.astimezone(FUSO_DA_PESSOA).replace(tzinfo=None), t.valor_centavos, t.descricao_mascarada)
+            for t in com_horario
+        ]
+        fracionados = frozenset(com_horario[posicao].id for posicao in depositos_fracionados(lancamentos))
+        return fracionados | self._rajadas_de_madrugada(transacoes, lancamentos)
+
+    @staticmethod
+    def _rajadas_de_madrugada(
+        transacoes: Sequence[Transacao], lancamentos: Sequence[tuple[datetime, int, str]]
+    ) -> frozenset[UUID]:
+        suspeitas = contrapartes_com_rajada_noturna(lancamentos)
         if not suspeitas:
             return frozenset()
         return frozenset(

@@ -1,6 +1,10 @@
 from datetime import datetime, timedelta
 
-from pandora_ml.apostas.contrapartes import chave_da_contraparte, contrapartes_com_rajada_noturna
+from pandora_ml.apostas.contrapartes import (
+    chave_da_contraparte,
+    contrapartes_com_rajada_noturna,
+    depositos_fracionados,
+)
 
 
 def _envios(descricao, inicio, quantos, passo_min=20):
@@ -38,6 +42,80 @@ def test_rajada_de_dia_nao_marca():
     )
 
     assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()
+
+
+# --- depósito fracionado em empresas de pagamento (extrato real de outubro/2026) ---
+
+
+def _pix(dia, hora, minuto, centavos, nome):
+    return (datetime(2026, 10, dia, hora, minuto), -centavos, f"Pix - Enviado {nome}")
+
+
+def test_deposito_fracionado_em_empresas_diferentes_marca_de_dia():
+    # 11/10, meio-dia: R$ 10 a 50 para empresas que nenhuma lista conhece.
+    lancamentos = [
+        _pix(11, 12, 24, 1000, "TRON GESTAO DE SISTEMA LT"),
+        _pix(11, 12, 27, 1000, "PAYSTRATA LTDA"),
+        _pix(11, 12, 35, 2000, "TRON GESTAO DE SISTEMA LT"),
+        _pix(11, 12, 39, 3000, "VITTA COMERCIO E SERVICOS"),
+        _pix(11, 13, 8, 5000, "WOLRDPAY PAGAMENTOS LTDA"),
+    ]
+
+    assert len(depositos_fracionados(lancamentos)) == 5
+
+
+def test_deposito_fracionado_a_noite_e_de_madrugada_tambem_marca():
+    noite = [_pix(6, 20, 30, 5000, "WOLRDPAY PAGAMENTOS LTDA"), _pix(6, 20, 34, 1000, "MOVIX GESTAO BR LTDA"),
+             _pix(6, 20, 49, 1000, "ATLAS INTERACTIVE BRASIL")]
+    madrugada = [_pix(19, 2, 51, 2000, "ALM TECHNOLOGY LTDA"), _pix(19, 2, 57, 1000, "CAPITAL PARTICIPACOES LTD"),
+                 _pix(19, 3, 2, 1000, "CAPITAL PARTICIPACOES LTD")]
+
+    assert len(depositos_fracionados(noite)) == 3
+    assert len(depositos_fracionados(madrugada)) == 3
+
+
+def test_a_contraparte_da_rajada_leva_junto_o_envio_pequeno_de_outro_dia():
+    lancamentos = [
+        _pix(9, 23, 35, 1000, "WLB INTERMEDIACAO DE NEGO"),  # sozinho, noutro dia
+        _pix(11, 12, 24, 1000, "TRON GESTAO DE SISTEMA LT"),
+        _pix(11, 12, 45, 3000, "WLB INTERMEDIACAO DE NEGO"),
+        _pix(11, 12, 52, 2000, "PAYSTRATA LTDA"),
+    ]
+
+    assert depositos_fracionados(lancamentos) == {0, 1, 2, 3}
+
+
+def test_racha_de_conta_para_a_mesma_contraparte_nao_marca():
+    assert depositos_fracionados([_pix(11, 12 + i // 3, 20 * (i % 3), 5000, "RACHA DA CONTA") for i in range(5)]) == frozenset()
+
+
+def test_compras_de_valor_quebrado_na_mesma_hora_nao_marcam():
+    lancamentos = [
+        _pix(6, 7, 43, 2994, "UBER DO BRASIL TECNOLOGIA"),
+        _pix(6, 8, 40, 705, "ISM ALIMENTACAO E SERVICO"),
+        _pix(6, 11, 57, 2300, "CHURRASCO GREGO IN HOUSE"),
+        _pix(6, 12, 10, 3517, "DONA DE CASA S A"),
+    ]
+
+    assert depositos_fracionados(lancamentos) == frozenset()
+
+
+def test_envio_acima_de_cem_reais_e_pessoa_mascarada_ficam_de_fora():
+    lancamentos = [
+        _pix(6, 6, 36, 60000, "WOLRDPAY PAGAMENTOS LTDA"),
+        _pix(6, 6, 40, 25000, "PAYSTRATA LTDA"),
+        _pix(6, 6, 45, 5000, "***"),
+        _pix(6, 6, 50, 5000, "***"),
+        _pix(6, 6, 55, 5000, "***"),
+    ]
+
+    assert depositos_fracionados(lancamentos) == frozenset()
+
+
+def test_compra_no_cartao_nao_e_deposito():
+    lancamentos = [(datetime(2026, 10, 6, 12, i), -1000, f"COMPRA CARTAO LOJA {i}") for i in range(0, 40, 10)]
+
+    assert depositos_fracionados(lancamentos) == frozenset()
 
 
 def test_compra_no_cartao_na_mesma_loja_de_madrugada_nao_conta():

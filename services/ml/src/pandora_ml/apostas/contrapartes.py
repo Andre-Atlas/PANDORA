@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 
 from pandora_ml.apostas.detector import normalizar_texto
@@ -73,6 +73,48 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
         if len(dias) >= DIAS_COM_RAJADA or rajada_longa:
             suspeitas.add(chave)
     return frozenset(suspeitas)
+
+
+JANELA_DO_DEPOSITO = timedelta(hours=2)
+DEPOSITOS_NA_JANELA = 3
+CONTRAPARTES_NA_JANELA = 2
+DEPOSITO_MAXIMO_CENTAVOS = 10_000
+"""Depósito de casa de aposta é pequeno: até R$ 100."""
+DEPOSITO_MULTIPLO_CENTAVOS = 500
+"""E redondo: múltiplos de R$ 5 (R$ 10, 20, 50). Compra comum raramente cai em valor redondo."""
+
+
+def _deposito_pequeno_e_redondo(valor: int) -> bool:
+    return valor < 0 and -valor <= DEPOSITO_MAXIMO_CENTAVOS and (-valor) % DEPOSITO_MULTIPLO_CENTAVOS == 0
+
+
+def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> frozenset[int]:
+    """Posições dos Pix pequenos e redondos que formam um depósito fracionado em empresas de pagamento.
+
+    Quem aposta com frequência deposita em pedaços (R$ 10, 20, 50), e cada pedaço sai para uma
+    intermediadora diferente, porque as casas giram a conta de recebimento. Por isso a regra não olha o
+    nome nem a hora, e sim o comportamento: 3 envios ou mais em 2 horas, a pelo menos 2 empresas
+    diferentes. Uma contraparte pega numa rajada leva junto os outros envios pequenos e redondos dela.
+
+    `lancamentos` traz (momento, valor, descrição), com valor negativo na saída. Só contam Pix a empresa:
+    o nome de pessoa chega mascarado, não forma chave e nunca entra. Vários envios à mesma contraparte
+    (racha de conta) não bastam. Devolve as posições na sequência recebida.
+    """
+    candidatos: list[tuple[datetime, str, int]] = []
+    for posicao, (momento, valor, descricao) in enumerate(lancamentos):
+        if not _deposito_pequeno_e_redondo(valor) or "PIX" not in normalizar_texto(descricao).split():
+            continue
+        chave = chave_da_contraparte(descricao)
+        if chave:
+            candidatos.append((momento, chave, posicao))
+    candidatos.sort()
+
+    chaves: set[str] = set()
+    for i, (inicio, _, _) in enumerate(candidatos):
+        janela = [c for c in candidatos[i:] if c[0] - inicio <= JANELA_DO_DEPOSITO]
+        if len(janela) >= DEPOSITOS_NA_JANELA and len({c[1] for c in janela}) >= CONTRAPARTES_NA_JANELA:
+            chaves.update(c[1] for c in janela)
+    return frozenset(posicao for _, chave, posicao in candidatos if chave in chaves)
 
 
 def e_premio_recebido(valor: int, descricao: str) -> bool:

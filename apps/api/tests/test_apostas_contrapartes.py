@@ -67,6 +67,30 @@ def test_entrada_nao_vira_aposta_pelo_nome_da_contraparte():
     assert marcadas[4].categoria == Categoria.TRANSFERENCIA
 
 
+def test_deposito_fracionado_de_dia_em_empresas_diferentes_vira_aposta():
+    inicio = datetime(2026, 10, 11, 12, 24)
+    empresas = ["TRON GESTAO DE SISTEMA LT", "PAYSTRATA LTDA", "WLB INTERMEDIACAO DE NEGO", "WOLRDPAY PAGAMENTOS LTDA"]
+    depositos = [
+        _pix(f"Pix - Enviado {empresa}", inicio + timedelta(minutes=12 * i), valor=-1000 * (i + 1))
+        for i, empresa in enumerate(empresas)
+    ]
+    uber = _pix("Pix - Enviado UBER DO BRASIL TECNOLOGIA", inicio + timedelta(minutes=30), valor=-898)
+    entrada = _pix("Pix - Recebido PAYSTRATA LTDA", inicio + timedelta(minutes=40), valor=5000)
+
+    marcadas = marcar_contrapartes_de_aposta([*depositos, uber, entrada], DetectorDeContrapartes())
+
+    assert [t.categoria for t in marcadas[:4]] == [Categoria.APOSTAS_BETS] * 4
+    assert [t.categoria for t in marcadas[4:]] == [Categoria.TRANSFERENCIA] * 2
+
+
+def test_racha_de_conta_de_dia_nao_vira_aposta():
+    racha = _rajada("Pix - Enviado RACHA DA CONTA", datetime(2026, 10, 11, 12, 0), quantos=6)
+
+    marcadas = marcar_contrapartes_de_aposta(racha, DetectorDeContrapartes())
+
+    assert all(t.categoria == Categoria.TRANSFERENCIA for t in marcadas)
+
+
 def test_o_premio_devolvido_pela_mesma_contraparte_entra_como_aposta():
     lancamentos = _rajada("PIX ENVIADO PAYFAST INTERMEDIACAO", datetime(2026, 7, 15, 23, 45))
     premio = _pix("PIX RECEBIDO PREMIO PAYFAST INTERMEDIACAO", datetime(2026, 7, 16, 8, 0), valor=9000)
