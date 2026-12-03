@@ -9,11 +9,14 @@ from __future__ import annotations
 import hashlib
 from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
 from pandora_rag.index.registro import Registro, versao_do_corpus
+
+if TYPE_CHECKING:
+    from pandora_rag.index.store import MemoryStore
 
 
 class StoreIncremental(Protocol):
@@ -121,3 +124,37 @@ class MemoriaIncremental:
     def definir_versao(self, versao: str) -> None:
         for r, _ in self.linhas.values():
             r.versao_corpus = versao
+
+    def copiar_de(self, origem: MemoriaIncremental) -> None:
+        """Substitui o conteúdo em memória por uma cópia independente de `origem`."""
+        self.linhas = {k: (r.model_copy(), v.copy()) for k, (r, v) in origem.linhas.items()}
+
+    def salvar_fonte_de(self, origem: MemoriaIncremental, fonte_id: str) -> int:
+        """Salva apenas os chunks atuais de `fonte_id` de `origem` nesta tabela (preservando outras fontes)."""
+        atuais = [(r.model_copy(), v.copy()) for r, v in origem.linhas.values() if r.fonte_id == fonte_id]
+        if not atuais:
+            return 0
+        self.apagar_fontes([fonte_id])
+        for r, v in atuais:
+            self.linhas[r.id] = (r, v)
+        return len(atuais)
+
+    def restaurar_fonte_de(self, origem: MemoriaIncremental, fonte_id: str) -> int:
+        """Restaura apenas os chunks de `fonte_id` a partir de `origem`, sem afetar outras fontes."""
+        anteriores = [(r.model_copy(), v.copy()) for r, v in origem.linhas.values() if r.fonte_id == fonte_id]
+        if not anteriores:
+            raise ValueError(f"fonte {fonte_id!r} não encontrada em chunks_anterior")
+        self.apagar_fontes([fonte_id])
+        for r, v in anteriores:
+            self.linhas[r.id] = (r, v)
+        regs = self.carregar_registros()
+        self.definir_versao(versao_do_corpus([r.hash for r in regs]))
+        return len(anteriores)
+
+    def como_memory_store(self) -> MemoryStore:
+        from pandora_rag.index.store import MemoryStore
+
+        itens = list(self.linhas.values())
+        regs = [r.model_copy() for r, _ in itens]
+        vets = np.stack([v for _, v in itens]) if itens else np.zeros((0, 1), dtype=np.float32)
+        return MemoryStore(regs, vets)

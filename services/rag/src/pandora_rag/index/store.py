@@ -158,6 +158,62 @@ class PgVectorStore:
             renomear(cur, nova, atual)
         self.tabela = atual
 
+    def salvar_fonte_de(self, origem: str, fonte_id: str) -> int:
+        """Salva apenas os chunks atuais de `fonte_id` de `origem` nesta tabela, preservando outras fontes."""
+        from psycopg import sql
+
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", origem):
+            raise ValueError(f"nome de tabela inválido: {origem!r}")
+        self.criar_esquema(recriar=False)
+        if not self.conn.execute("SELECT to_regclass(%s) IS NOT NULL", [origem]).fetchone()[0]:
+            return 0
+        orig_ident = sql.Identifier(origem)
+        qtd = self.conn.execute(
+            sql.SQL("SELECT count(*) FROM {} WHERE fonte_id = %s").format(orig_ident), [fonte_id]
+        ).fetchone()[0]
+        if not qtd:
+            return 0
+        cols = sql.SQL(", ".join(COLUNAS + ["embedding"]))
+        with self.conn.transaction(), self.conn.cursor() as cur:
+            cur.execute(sql.SQL("DELETE FROM {} WHERE fonte_id = %s").format(self._ident), [fonte_id])
+            cur.execute(
+                sql.SQL("INSERT INTO {} ({}) SELECT {} FROM {} WHERE fonte_id = %s").format(
+                    self._ident, cols, cols, orig_ident
+                ),
+                [fonte_id],
+            )
+            return cur.rowcount
+
+    def restaurar_fonte_de(self, origem: str, fonte_id: str) -> int:
+        """Restaura apenas os chunks de `fonte_id` a partir da tabela `origem` (ex.: `chunks_anterior`)."""
+        from psycopg import sql
+
+        from pandora_rag.index.registro import versao_do_corpus
+
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", origem):
+            raise ValueError(f"nome de tabela inválido: {origem!r}")
+        if not self.conn.execute("SELECT to_regclass(%s) IS NOT NULL", [origem]).fetchone()[0]:
+            raise ValueError(f"tabela de rollback {origem!r} não existe")
+        orig_ident = sql.Identifier(origem)
+        qtd = self.conn.execute(
+            sql.SQL("SELECT count(*) FROM {} WHERE fonte_id = %s").format(orig_ident), [fonte_id]
+        ).fetchone()[0]
+        if not qtd:
+            raise ValueError(f"fonte {fonte_id!r} não encontrada em {origem}")
+        cols = sql.SQL(", ".join(COLUNAS + ["embedding"]))
+        with self.conn.transaction(), self.conn.cursor() as cur:
+            cur.execute(sql.SQL("DELETE FROM {} WHERE fonte_id = %s").format(self._ident), [fonte_id])
+            cur.execute(
+                sql.SQL("INSERT INTO {} ({}) SELECT {} FROM {} WHERE fonte_id = %s").format(
+                    self._ident, cols, cols, orig_ident
+                ),
+                [fonte_id],
+            )
+            restaurados = cur.rowcount
+        regs = self.carregar_registros()
+        self.definir_versao(versao_do_corpus([r.hash for r in regs]))
+        return restaurados
+
     def carregar_registros(self) -> list[Registro]:
         from psycopg import sql
 

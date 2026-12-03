@@ -552,6 +552,81 @@ def consultas(dias: int = typer.Option(7, help="quantos dias para trás")) -> No
 
 
 @app.command()
+def agendar(
+    modelo: str = MODELO_EMBEDDING,
+    recarregar: bool = typer.Option(True, help="pede POST /recarregar se alguma fonte mudar"),
+) -> None:
+    """Dispara apenas as fontes vencidas conforme a frequência em fontes.yaml."""
+    import os
+
+    from pandora_rag.config import DB_URL
+    from pandora_rag.index.embedder import Embedder
+    from pandora_rag.index.store import PgVectorStore
+    from pandora_rag.ingest.agenda import (
+        ReprocessadorFonte,
+        executar_agenda,
+        mapa_frequencias_catalogo,
+    )
+    from pandora_rag.ingest.pipeline import pedir_recarga
+
+    emb = Embedder(modelo)
+    atual = PgVectorStore(DB_URL, "chunks", emb.dim)
+    anterior = PgVectorStore(DB_URL, "chunks_anterior", emb.dim)
+    try:
+        proc = ReprocessadorFonte(
+            store_atual=atual,
+            store_anterior=anterior,
+            embedar=lambda regs: emb.passagens([r.texto_indexado(True) for r in regs]),
+        )
+        res = executar_agenda(proc, mapa_frequencias_catalogo())
+    finally:
+        atual.conn.close()
+        anterior.conn.close()
+    for fid, info in res.items():
+        typer.echo(f"{fid:24} {info}")
+    if recarregar and any(v.get("mudou") for v in res.values()):
+        typer.echo(pedir_recarga(token=os.environ.get("PANDORA_RAG_TOKEN_ADMIN")))
+
+
+@app.command("rollback-fonte")
+def rollback_fonte_cmd(
+    fonte_id: str,
+    recarregar: bool = typer.Option(True, help="pede POST /recarregar após restaurar"),
+) -> None:
+    """Restaura os chunks de uma única fonte a partir de `chunks_anterior`."""
+    import os
+
+    from pandora_rag.config import DB_URL
+    from pandora_rag.index.store import PgVectorStore
+    from pandora_rag.ingest.agenda import (
+        FonteEmExecucaoError,
+        FonteNaoEncontradaError,
+        ReprocessadorFonte,
+        SemVersaoAnteriorError,
+    )
+    from pandora_rag.ingest.pipeline import pedir_recarga
+
+    atual = PgVectorStore(DB_URL, "chunks")
+    anterior = PgVectorStore(DB_URL, "chunks_anterior")
+    try:
+        proc = ReprocessadorFonte(
+            store_atual=atual,
+            store_anterior=anterior,
+            embedar=lambda regs: None,
+        )
+        res = proc.rollback(fonte_id, origem="manual")
+    except (FonteNaoEncontradaError, SemVersaoAnteriorError, FonteEmExecucaoError) as erro:
+        typer.echo(f"erro no rollback: {erro}", err=True)
+        raise typer.Exit(1) from None
+    finally:
+        atual.conn.close()
+        anterior.conn.close()
+    typer.echo(json.dumps(res, ensure_ascii=False))
+    if recarregar:
+        typer.echo(pedir_recarga(token=os.environ.get("PANDORA_RAG_TOKEN_ADMIN")))
+
+
+@app.command()
 def servir(porta: int = 8010, host: str = "127.0.0.1") -> None:
     """Sobe o serviço HTTP (POST /responder), carregando os modelos uma vez."""
     import uvicorn

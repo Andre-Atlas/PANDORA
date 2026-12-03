@@ -9,8 +9,9 @@ import hmac
 import logging
 import threading
 import time
-from contextlib import asynccontextmanager
-from typing import Callable, Literal
+from collections.abc import Callable
+from contextlib import ExitStack, asynccontextmanager, closing
+from typing import Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -24,7 +25,13 @@ from pandora_rag.generate.cache import CacheDeRespostas
 from pandora_rag.generate.normas import NormasConhecidas
 from pandora_rag.generate.pii import mascarar
 from pandora_rag.generate.revisadas import resposta_revisada
+from pandora_rag.ingest.agenda import (
+    FonteEmExecucaoError,
+    FonteNaoEncontradaError,
+    SemVersaoAnteriorError,
+)
 from pandora_rag.ingest.consulta_web import faixa
+from pandora_rag.ingest.fontes import ID_VALIDO
 from pandora_rag.servico.agente import (
     MAX_ANEXO_BASE64,
     AgenteEntrada,
@@ -87,6 +94,26 @@ class Recarga(BaseModel):
     estado: str
     chunks: int | None = None
     versao_corpus: str | None = None
+
+
+class WebhookColetaEntrada(BaseModel):
+    fonte_id: str = Field(min_length=1, max_length=120)
+
+
+class ColetaFonteSaida(BaseModel):
+    fonte_id: str
+    situacao: str
+    mudou: bool
+    chunks_atualizados: int
+    versao_corpus: str | None = None
+    recarregado: bool = False
+
+
+class RollbackFonteSaida(BaseModel):
+    fonte_id: str
+    chunks_restaurados: int
+    versao_corpus: str | None = None
+    recarregado: bool = False
 
 
 class OcrEntrada(BaseModel):
@@ -177,6 +204,9 @@ def criar_app(
     ligar_classificadores: Callable[[object], list[str]] | None = None,
     transcrever: Callable[[bytes], str] | None = None,
     ler_anuncio: Callable[[bytes], str] | None = None,
+    token_webhook: str | None = None,
+    reprocessar_fonte: Callable[[str], dict] | None = None,
+    rollback_fonte: Callable[[str], dict] | None = None,
 ) -> FastAPI:
     """`recarregar(antigo) -> novo` monta o retriever de novo depois de uma reindexação.
     Sem `token_admin`, o /recarregar só aceita chamadas da própria máquina.
@@ -261,6 +291,83 @@ def criar_app(
         finally:
             estado["recarregando"] = False
         return Recarga(estado="recarregado", chunks=len(novo.registros), versao_corpus=versao_de(novo))
+
+    def _autorizar_webhook(request: Request) -> None:
+        esperado = token_webhook or token_admin
+        if not esperado:
+            raise HTTPException(403, "credencial inválida")
+        fornecido = request.headers.get("x-pandora-admin", "")
+        if not fornecido:
+            auth = request.headers.get("authorization", "")
+            if auth.lower().startswith("bearer "):
+                fornecido = auth[7:].strip()
+        if not fornecido or not hmac.compare_digest(fornecido.encode("utf-8"), esperado.encode("utf-8")):
+            raise HTTPException(403, "credencial inválida")
+
+    def _validar_fonte_id(fonte_id: str) -> None:
+        if len(fonte_id) > 120 or not ID_VALIDO.fullmatch(fonte_id):
+            raise HTTPException(422, "identificador de fonte inválido")
+
+    async def _recarregar_se_ativo() -> bool:
+        if recarregar is None or estado["retriever"] is None:
+            return False
+        if estado["recarregando"]:
+            return False
+        estado["recarregando"] = True
+        try:
+            novo = await run_in_threadpool(recarregar, estado["retriever"])
+            with trava:
+                estado["retriever"] = novo
+                cache.limpar()
+            return True
+        finally:
+            estado["recarregando"] = False
+
+    async def _executar_coleta_fonte(fonte_id: str, request: Request) -> ColetaFonteSaida:
+        _autorizar_webhook(request)
+        _validar_fonte_id(fonte_id)
+        if reprocessar_fonte is None:
+            raise HTTPException(501, "reprocessamento por fonte não configurado")
+        try:
+            res = await run_in_threadpool(reprocessar_fonte, fonte_id)
+        except FonteNaoEncontradaError as exc:
+            raise HTTPException(404, str(exc)) from None
+        except FonteEmExecucaoError as exc:
+            raise HTTPException(409, str(exc)) from None
+        except Exception as exc:
+            logger.warning("coleta da fonte %s falhou: %s: %s", fonte_id, type(exc).__name__, exc)
+            raise HTTPException(502, f"falha ao coletar fonte: {type(exc).__name__}") from exc
+        recarregado = await _recarregar_se_ativo() if res.get("mudou") else False
+        return ColetaFonteSaida(**res, recarregado=recarregado)
+
+    @app.post("/coletar/{fonte_id}", response_model=ColetaFonteSaida)
+    async def coletar_fonte_endpoint(fonte_id: str, request: Request) -> ColetaFonteSaida:
+        """Webhook interno autenticado: reprocessa somente a fonte pedida e recarrega o índice."""
+        return await _executar_coleta_fonte(fonte_id, request)
+
+    @app.post("/webhook/coletar", response_model=ColetaFonteSaida)
+    async def webhook_coletar_endpoint(entrada: WebhookColetaEntrada, request: Request) -> ColetaFonteSaida:
+        """Webhook interno autenticado (corpo JSON): reprocessa somente a fonte pedida."""
+        return await _executar_coleta_fonte(entrada.fonte_id, request)
+
+    @app.post("/rollback/{fonte_id}", response_model=RollbackFonteSaida)
+    async def rollback_fonte_endpoint(fonte_id: str, request: Request) -> RollbackFonteSaida:
+        """Restaura apenas `fonte_id` para a versão em `chunks_anterior` sem afetar outras fontes."""
+        _autorizar_webhook(request)
+        _validar_fonte_id(fonte_id)
+        if rollback_fonte is None:
+            raise HTTPException(501, "rollback por fonte não configurado")
+        try:
+            res = await run_in_threadpool(rollback_fonte, fonte_id)
+        except (FonteNaoEncontradaError, SemVersaoAnteriorError) as exc:
+            raise HTTPException(404, str(exc)) from None
+        except FonteEmExecucaoError as exc:
+            raise HTTPException(409, str(exc)) from None
+        except Exception as exc:
+            logger.warning("rollback da fonte %s falhou: %s: %s", fonte_id, type(exc).__name__, exc)
+            raise HTTPException(500, f"falha no rollback: {type(exc).__name__}") from exc
+        recarregado = await _recarregar_se_ativo()
+        return RollbackFonteSaida(**res, recarregado=recarregado)
 
     def _chave_do_cache(pergunta: str, contexto: str | None, k: int) -> str | None:
         """Com contexto, a resposta depende de quem pergunta: não entra no cache."""
@@ -530,11 +637,77 @@ def app_padrao() -> FastAPI:
 
     cfg = Config.carregar()
     consulta = ConsultaMonitorada(cfg) if cfg.ligada else None
-    return criar_app(montar_retriever, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO, recarregar=recarregar_retriever,
+
+    from pandora_rag.config import DB_URL
+    from pandora_rag.index.store import PgVectorStore
+    from pandora_rag.ingest.agenda import RegistroExecucoes, ReprocessadorFonte, TravaPorFonte
+    from pandora_rag.montagem import MODELO_EMBEDDING
+
+    trava_fontes = TravaPorFonte()
+    registro_exec = RegistroExecucoes()
+    trava_corpus = threading.Lock()
+    trava_indice = threading.Lock()
+    trava_embedder = threading.Lock()
+    cache_embedder: dict = {"emb": None}
+
+    def _montar_retriever_compartilhado():
+        retr = montar_retriever()
+        with trava_embedder:
+            cache_embedder["emb"] = retr.embedder
+        return retr
+
+    def _obter_embedder():
+        with trava_embedder:
+            if cache_embedder["emb"] is None:
+                from pandora_rag.index.embedder import Embedder
+
+                cache_embedder["emb"] = Embedder(MODELO_EMBEDDING)
+            return cache_embedder["emb"]
+
+    def _reprocessar_fonte(fonte_id: str) -> dict:
+        emb = _obter_embedder()
+        with ExitStack() as stack:
+            atual = PgVectorStore(DB_URL, "chunks", emb.dim)
+            stack.enter_context(closing(atual.conn))
+            anterior = PgVectorStore(DB_URL, "chunks_anterior", emb.dim)
+            stack.enter_context(closing(anterior.conn))
+            proc = ReprocessadorFonte(
+                store_atual=atual,
+                store_anterior=anterior,
+                embedar=lambda regs: emb.passagens([r.texto_indexado(True) for r in regs]),
+                registro=registro_exec,
+                trava=trava_fontes,
+                trava_corpus=trava_corpus,
+                trava_indice=trava_indice,
+            )
+            return proc.reprocessar(fonte_id, origem="webhook")
+
+    def _rollback_fonte(fonte_id: str) -> dict:
+        with ExitStack() as stack:
+            atual = PgVectorStore(DB_URL, "chunks")
+            stack.enter_context(closing(atual.conn))
+            anterior = PgVectorStore(DB_URL, "chunks_anterior")
+            stack.enter_context(closing(anterior.conn))
+            proc = ReprocessadorFonte(
+                store_atual=atual,
+                store_anterior=anterior,
+                embedar=lambda regs: None,
+                registro=registro_exec,
+                trava=trava_fontes,
+                trava_corpus=trava_corpus,
+                trava_indice=trava_indice,
+            )
+            return proc.rollback(fonte_id, origem="webhook")
+
+    return criar_app(_montar_retriever_compartilhado, montar_gateway, LLM_PADRAO, LIMIAR_ABSTENCAO,
+                     recarregar=recarregar_retriever,
                      token_admin=os.environ.get("PANDORA_RAG_TOKEN_ADMIN") or None, registrar_lacuna=registrar,
                      consulta=consulta, limiar_alto=LIMIAR_ALTO, ler_escaneado=ler_documento_escaneado,
                      ler_anuncio=ler_anuncio,
                      llm_agentes=os.environ.get("PANDORA_LLM_AGENTES") or None,
                      vlm=os.environ.get("PANDORA_VLM") or MODELO_VLM_PADRAO,
                      ligar_classificadores=lambda r: sorted(classificadores.ativar(r.embedder.consultas).modelos),
-                     transcrever=TranscritorVoz().transcrever_bytes)
+                     transcrever=TranscritorVoz().transcrever_bytes,
+                     token_webhook=os.environ.get("PANDORA_RAG_TOKEN_WEBHOOK") or None,
+                     reprocessar_fonte=_reprocessar_fonte,
+                     rollback_fonte=_rollback_fonte)

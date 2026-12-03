@@ -185,4 +185,15 @@ uv run pandora-rag coletar-catalogo --alvo sgs-432   # só um
 uv run pandora-rag inventario --md ../../docs/rag/10-inventario-fontes.md
 ```
 
-Os datasets do Hugging Face entram só pelo cartão da API (`/api/datasets/...`), que traz a revisão e a data de modificação; os dados são baixados no treino e na avaliação. A agenda por frequência e o webhook de reprocessamento são a issue #76.
+Os datasets do Hugging Face entram só pelo cartão da API (`/api/datasets/...`), que traz a revisão e a data de modificação; os dados são baixados no treino e na avaliação.
+
+### Agenda por frequência, webhook por fonte e rollback (`ingest/agenda.py`, #76)
+
+- **Frequência por fonte (`fontes.yaml`)**: cada fonte em `fontes` aceita `frequencia` (`diaria`, `semanal`, `mensal`, `trimestral`, `semestral`, `anual`, `eventual` ou `estatica`); na ausência do campo, vale a frequência do item correspondente em `catalogo` (padrão `eventual`). `estatica` nunca vence na agenda automática.
+- **Planejador determinístico (`executar_agenda`)**: compara o instante atual com `ultima_sucesso_em` de cada fonte e dispara apenas as vencidas, sem dormir nem depender de relógio global (`uv run pandora-rag agendar`).
+- **Webhook interno autenticado**:
+  - `POST /coletar/{fonte_id}` e `POST /webhook/coletar` (`{"fonte_id": "..."}`) reprocessam **somente** a fonte pedida (`remover_ausentes=False`) e recarregam o índice em memória sem reindexar o corpus inteiro.
+  - Exigem credencial válida em `x-pandora-admin` ou `Authorization: Bearer <token>`, comparada contra `PANDORA_RAG_TOKEN_WEBHOOK` (ou `PANDORA_RAG_TOKEN_ADMIN`). Sem credencial válida ou sem token configurado, retornam `403`.
+- **Trava contra execução simultânea**: `TravaPorFonte` mantém uma trava por `fonte_id`; chamadas concorrentes para a mesma fonte retornam `409 Conflict`, sem bloquear outras fontes.
+- **Rollback por fonte (`chunks_anterior`)**: antes de atualizar uma fonte, seus chunks atuais são salvos em `chunks_anterior` (preservando os snapshots das demais fontes). `POST /rollback/{fonte_id}` (ou `uv run pandora-rag rollback-fonte <id>`) restaura somente aquela fonte sem afetar o restante do índice.
+- **Histórico de execuções e falhas**: `data/execucoes_coleta.json` registra cada execução (`sucesso`, `falha` ou `rollback`), origem (`agenda`, `webhook` ou `manual`), duração, chunks atualizados e erro. Falhas não atualizam `ultima_sucesso_em`, garantindo nova tentativa no próximo ciclo da agenda.
