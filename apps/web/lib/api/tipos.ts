@@ -49,6 +49,8 @@ export type ConviteDoCasalPrevia = Esquemas["ConviteDoCasalPrevia"];
 export type Decisao = Esquemas["Decisao"];
 
 export type ConexaoOpenFinance = Esquemas["ConexaoSaida"];
+export type CredenciaisOpenFinance = Esquemas["CredenciaisOpenFinanceSaida"];
+export type CredenciaisOpenFinanceEntrada = Esquemas["CredenciaisOpenFinanceEntrada"];
 
 export type Perfil = Esquemas["PerfilSaida"];
 export type PerfilEntrada = Esquemas["PerfilEntrada"];

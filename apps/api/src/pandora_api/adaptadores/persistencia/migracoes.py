@@ -351,6 +351,22 @@ CARTOES_DE_CREDITO = Migracao(
     ),
 )
 
+CREDENCIAIS_OPEN_FINANCE = Migracao(
+    12,
+    "credenciais pessoais do Open Finance por usuário",
+    (
+        """
+        CREATE TABLE credenciais_open_finance (
+            usuario_id UUID PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+            client_id_cifrado TEXT NOT NULL,
+            client_secret_cifrado TEXT NOT NULL,
+            client_id_dica TEXT NOT NULL,
+            atualizada_em TIMESTAMPTZ NOT NULL
+        )
+        """,
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -363,4 +379,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     PAINEL_DO_CASAL,
     CUIDADO_DE_PESSOA_IDOSA,
     CARTOES_DE_CREDITO,
+    CREDENCIAIS_OPEN_FINANCE,
 )

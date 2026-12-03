@@ -13,7 +13,7 @@ from pandora_api.dominio.espera import CompraEmEspera
 from pandora_api.dominio.extrato import Extrato
 from pandora_api.dominio.humor import RegistroDeHumor
 from pandora_api.dominio.meta import Meta
-from pandora_api.dominio.open_finance import ConexaoOpenFinance
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, CredencialOpenFinance
 from pandora_api.dominio.perfil import Perfil
 from pandora_api.dominio.suitability import ResultadoSuitability
 from pandora_api.dominio.transacao import Categoria, Transacao
@@ -115,6 +115,15 @@ class RepositorioConexoes(ApagaDadosDoUsuario, Protocol):
     def interromper_pendentes(self, aviso: str) -> int:
         """Marca como falha o que ficou `sincronizando` quando o serviço parou. Devolve quantas eram."""
         ...
+
+
+class RepositorioCredenciaisOpenFinance(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, credencial: CredencialOpenFinance) -> None:
+        """Insere ou atualiza as credenciais pessoais do usuário."""
+        ...
+
+    def do_usuario(self, usuario_id: UUID) -> CredencialOpenFinance | None: ...
+    def remover(self, usuario_id: UUID) -> None: ...
 
 
 class RepositorioDividas(ApagaDadosDoUsuario, Protocol):

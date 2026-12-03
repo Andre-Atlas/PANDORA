@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import OrderedDict
 from collections.abc import Callable, Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from threading import Lock
 from typing import Protocol
@@ -22,11 +23,24 @@ from pandora_api.dominio.erros import (
     ConexaoPrecisaDaPessoa,
     ConsentimentoNecessario,
     OpenFinanceIndisponivel,
+    RespostaInvalida,
 )
-from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
+from pandora_api.dominio.open_finance import (
+    ConexaoOpenFinance,
+    CredencialOpenFinance,
+    ResumoCredencialOpenFinance,
+    StatusConexao,
+)
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA
-from pandora_api.portas.open_finance import BancoAberto, DividaNoBanco, ItemNoAgregador, SituacaoNoBanco
-from pandora_api.portas.repositorios import RepositorioConexoes
+from pandora_api.portas.open_finance import (
+    BancoAberto,
+    Cifrador,
+    DividaNoBanco,
+    FabricaBancoAberto,
+    ItemNoAgregador,
+    SituacaoNoBanco,
+)
+from pandora_api.portas.repositorios import RepositorioConexoes, RepositorioCredenciaisOpenFinance
 from pandora_api.portas.servicos import Agendador, Relogio
 
 logger = logging.getLogger("pandora.open_finance")
@@ -63,6 +77,9 @@ class OpenFinance:
         agendador: Agendador | None,
         dividas: SincronizaDividas,
         esperar: Callable[[float], None] = time.sleep,
+        credenciais: RepositorioCredenciaisOpenFinance | None = None,
+        cifrador: Cifrador | None = None,
+        fabrica_banco: FabricaBancoAberto | None = None,
     ) -> None:
         """`consentimentos` é o `ExigeConsentimento` de `raio_x`. `banco` é None sem as chaves do agregador."""
         self._conexoes = conexoes
@@ -73,12 +90,92 @@ class OpenFinance:
         self._agendador = agendador
         self._dividas = dividas
         self._esperar = esperar
+        self._credenciais = credenciais
+        self._cifrador = cifrador
+        self._fabrica_banco = fabrica_banco
         self._trava = Lock()  # dois pedidos juntos para o mesmo item não podem criar duas conexões
+        self._trava_clientes = Lock()
+        self._clientes_pessoais: OrderedDict[UUID, tuple[datetime, BancoAberto]] = OrderedDict()
+        self._maximo_clientes = 128
+
+    def fechar(self) -> None:
+        with self._trava_clientes:
+            clientes = list(self._clientes_pessoais.values())
+            self._clientes_pessoais.clear()
+        for _, cliente in clientes:
+            cliente.fechar()
+
+    def _credenciais_pessoais_ativas(self) -> bool:
+        return self._credenciais is not None and self._cifrador is not None and self._fabrica_banco is not None
+
+    def status_credenciais(self, usuario_id: UUID) -> ResumoCredencialOpenFinance:
+        if self._credenciais_pessoais_ativas():
+            assert self._credenciais is not None
+            pessoal = self._credenciais.do_usuario(usuario_id)
+            if pessoal is not None:
+                return ResumoCredencialOpenFinance(
+                    configurada=True,
+                    origem="pessoal",
+                    client_id_dica=pessoal.client_id_dica,
+                    atualizada_em=pessoal.atualizada_em,
+                )
+        if self._banco is not None:
+            return ResumoCredencialOpenFinance(configurada=True, origem="servidor")
+        return ResumoCredencialOpenFinance(configurada=False, origem="nenhuma")
+
+    def salvar_credenciais(
+        self, usuario_id: UUID, client_id: str, client_secret: str
+    ) -> ResumoCredencialOpenFinance:
+        self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+        if not self._credenciais_pessoais_ativas():
+            raise OpenFinanceIndisponivel("armazenamento de credenciais pessoais não está configurado no servidor")
+        assert self._credenciais is not None and self._cifrador is not None and self._fabrica_banco is not None
+        cid = client_id.strip()
+        csec = client_secret.strip()
+        if not cid or not csec:
+            raise RespostaInvalida("informe Client ID e Client Secret válidos")
+        cliente = self._fabrica_banco(cid, csec)
+        try:
+            cliente.validar()
+        except Exception:
+            cliente.fechar()
+            raise
+        agora = self._relogio.agora()
+        registro = CredencialOpenFinance(
+            usuario_id=usuario_id,
+            client_id_cifrado=self._cifrador.cifrar(cid, f"{usuario_id}:client_id"),
+            client_secret_cifrado=self._cifrador.cifrar(csec, f"{usuario_id}:client_secret"),
+            client_id_dica=_mascarar_dica(cid),
+            atualizada_em=agora,
+        )
+        with self._trava_clientes:
+            self._credenciais.salvar(registro)
+            antigo = self._clientes_pessoais.pop(usuario_id, None)
+            self._clientes_pessoais[usuario_id] = (agora, cliente)
+            evictado = self._evictar_excedente()
+        if antigo is not None:
+            antigo[1].fechar()
+        if evictado is not None:
+            evictado.fechar()
+        return ResumoCredencialOpenFinance(
+            configurada=True,
+            origem="pessoal",
+            client_id_dica=registro.client_id_dica,
+            atualizada_em=agora,
+        )
+
+    def remover_credenciais(self, usuario_id: UUID) -> None:
+        with self._trava_clientes:
+            if self._credenciais is not None:
+                self._credenciais.remover(usuario_id)
+            antigo = self._clientes_pessoais.pop(usuario_id, None)
+        if antigo is not None:
+            antigo[1].fechar()
 
     def token(self, usuario_id: UUID, conexao_id: UUID | None = None) -> str:
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
         item_id = self._da_pessoa(usuario_id, conexao_id).item_id if conexao_id else None
-        return self._agregador().token_de_conexao(str(usuario_id), item_id)
+        return self._agregador_do_usuario(usuario_id).token_de_conexao(str(usuario_id), item_id)
 
     def conectar(self, usuario_id: UUID, item_id: UUID) -> ConexaoOpenFinance:
         """Registra a conexão feita na tela do agregador e agenda a importação.
@@ -86,12 +183,14 @@ class OpenFinance:
         Chamar de novo com o mesmo item atualiza os dados.
         """
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
-        item = self._agregador().item(item_id)
+        item = self._agregador_do_usuario(usuario_id).item(item_id)
         # Item de outra pessoa responde igual a item que não existe.
         if item is None or item.dono != str(usuario_id):
             raise ConexaoNaoEncontrada()
         with self._trava:
             conexao = self._conexoes.por_item(item_id)
+            if conexao is not None and conexao.usuario_id != usuario_id:
+                raise ConexaoNaoEncontrada()
             if conexao is None:
                 conexao = ConexaoOpenFinance(
                     id=uuid4(),
@@ -118,7 +217,7 @@ class OpenFinance:
         """
         self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
         self._da_pessoa(usuario_id, conexao_id)  # 404 antes de qualquer chamada ao agregador
-        banco = self._agregador()
+        banco = self._agregador_do_usuario(usuario_id)
         with self._trava:
             conexao = self._da_pessoa(usuario_id, conexao_id)
             if conexao.status == StatusConexao.SINCRONIZANDO:
@@ -136,7 +235,7 @@ class OpenFinance:
     def desconectar(self, usuario_id: UUID, conexao_id: UUID) -> None:
         """Encerra o compartilhamento no agregador e apaga o que veio por esta conexão."""
         conexao = self._da_pessoa(usuario_id, conexao_id)
-        self._agregador().apagar_item(conexao.item_id)
+        self._agregador_do_usuario(usuario_id).apagar_item(conexao.item_id)
         self._conexoes.remover(usuario_id, conexao.id)
         self._esquecer(conexao)
 
@@ -151,23 +250,72 @@ class OpenFinance:
             self._agendar(conexao)
 
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
-        """Exclusão total (RNF01): primeiro encerra o compartilhamento no agregador.
+        """Exclusão total (RNF01): encerra o compartilhamento no agregador e apaga tudo da pessoa.
 
-        Se ele não responder, a exclusão falha e a pessoa pode pedir de novo: melhor que dizer que apagou
-        enquanto o acesso ao banco continua aberto.
+        Se o usuário já tiver removido/perdido as chaves pessoais ou a chave de cifragem tiver mudado,
+        prossegue com a remoção local (best-effort) para não bloquear a exclusão LGPD.
         """
         conexoes = self._conexoes.do_usuario(usuario_id)
-        if self._banco is not None:
-            for conexao in conexoes:
-                self._banco.apagar_item(conexao.item_id)
-        elif conexoes:
-            raise OpenFinanceIndisponivel("sem as chaves do agregador para encerrar as conexões")
+        if conexoes:
+            try:
+                banco = self._resolver_banco(usuario_id)
+            except OpenFinanceIndisponivel:
+                banco = None
+            if banco is not None:
+                for conexao in conexoes:
+                    banco.apagar_item(conexao.item_id)
+            elif self._banco is None and self._credenciais is None:
+                raise OpenFinanceIndisponivel("sem as chaves do agregador para encerrar as conexões")
+            else:
+                logger.warning("exclusão local de conexões sem credenciais ativas para usuario_id=%s", usuario_id)
         self._conexoes.apagar_do_usuario(usuario_id)
+        self.remover_credenciais(usuario_id)
 
-    def _agregador(self) -> BancoAberto:
-        if self._banco is None or self._agendador is None:
-            raise OpenFinanceIndisponivel("o Open Finance não está configurado")
+    def _evictar_excedente(self) -> BancoAberto | None:
+        if len(self._clientes_pessoais) > self._maximo_clientes:
+            _, (_, antigo) = self._clientes_pessoais.popitem(last=False)
+            return antigo
+        return None
+
+    def _resolver_banco(self, usuario_id: UUID) -> BancoAberto | None:
+        if self._credenciais is not None:
+            pessoal = self._credenciais.do_usuario(usuario_id)
+            if pessoal is not None:
+                if self._cifrador is None or self._fabrica_banco is None:
+                    raise OpenFinanceIndisponivel("chave de cifragem de credenciais não configurada")
+                with self._trava_clientes:
+                    em_cache = self._clientes_pessoais.get(usuario_id)
+                    if em_cache is not None and em_cache[0] == pessoal.atualizada_em:
+                        self._clientes_pessoais.move_to_end(usuario_id)
+                        return em_cache[1]
+                try:
+                    cid = self._cifrador.decifrar(pessoal.client_id_cifrado, f"{usuario_id}:client_id")
+                    csec = self._cifrador.decifrar(pessoal.client_secret_cifrado, f"{usuario_id}:client_secret")
+                except ValueError as exc:
+                    raise OpenFinanceIndisponivel("não foi possível ler as credenciais salvas") from exc
+                cliente = self._fabrica_banco(cid, csec)
+                atual = self._credenciais.do_usuario(usuario_id)
+                if atual is None or atual.atualizada_em != pessoal.atualizada_em:
+                    cliente.fechar()
+                    return self._resolver_banco(usuario_id) if atual is not None else self._banco
+                with self._trava_clientes:
+                    antigo = self._clientes_pessoais.pop(usuario_id, None)
+                    self._clientes_pessoais[usuario_id] = (pessoal.atualizada_em, cliente)
+                    evictado = self._evictar_excedente()
+                if antigo is not None:
+                    antigo[1].fechar()
+                if evictado is not None:
+                    evictado.fechar()
+                return cliente
         return self._banco
+
+    def _agregador_do_usuario(self, usuario_id: UUID) -> BancoAberto:
+        if self._agendador is None:
+            raise OpenFinanceIndisponivel("o Open Finance não está configurado")
+        banco = self._resolver_banco(usuario_id)
+        if banco is None:
+            raise OpenFinanceIndisponivel("o Open Finance não está configurado")
+        return banco
 
     def _da_pessoa(self, usuario_id: UUID, conexao_id: UUID) -> ConexaoOpenFinance:
         conexao = self._conexoes.por_id(usuario_id, conexao_id)
@@ -181,10 +329,14 @@ class OpenFinance:
 
     def _sincronizar(self, usuario_id: UUID, conexao_id: UUID) -> None:
         conexao = self._conexoes.por_id(usuario_id, conexao_id)
-        if conexao is None or self._banco is None:
+        if conexao is None:
             return
         try:
-            self._importar(conexao, self._banco)
+            banco = self._resolver_banco(usuario_id)
+            if banco is None:
+                self._salvar_se_existir(conexao.falhou(AVISO_INDISPONIVEL))
+                return
+            self._importar(conexao, banco)
         except ConsentimentoNecessario:
             self._salvar_se_existir(conexao.falhou(AVISO_CONSENTIMENTO_REVOGADO))
         except OpenFinanceIndisponivel as erro:
@@ -273,3 +425,9 @@ def _avisos(item: ItemNoAgregador, resultado: Resultado) -> list[str]:
             "Se for a mesma conta, eles estão contando duas vezes."
         )
     return avisos
+
+
+def _mascarar_dica(client_id: str) -> str:
+    if len(client_id) <= 12:
+        return "***"
+    return f"{client_id[:4]}…{client_id[-4:]}"

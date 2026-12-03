@@ -24,6 +24,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
     CasaisPostgres,
     ConexoesPostgres,
     ConsentimentosPostgres,
+    CredenciaisOpenFinancePostgres,
     CustosDoCuidadoPostgres,
     DelegacoesPostgres,
     DiarioPostgres,
@@ -41,6 +42,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
 )
 from pandora_api.adaptadores.rag.http import AssistenteHttp
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
+from pandora_api.adaptadores.seguranca.cifra import CifradorFernet
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.open_finance import AVISO_INTERROMPIDA
 from pandora_api.aplicacao.raio_x import AVISO_INTERROMPIDO
@@ -60,6 +62,8 @@ def criar_app_padrao():
         if config.pluggy_client_id and config.pluggy_client_secret
         else None
     )
+    cifrador = CifradorFernet(config.chave_credenciais) if config.chave_credenciais else None
+    credenciais_open_finance = CredenciaisOpenFinancePostgres(banco)
 
     @asynccontextmanager
     async def ciclo(_app):
@@ -69,6 +73,9 @@ def criar_app_padrao():
         yield
         agendador.encerrar()
         agendador_open_finance.encerrar()
+        conteiner.open_finance.fechar()
+        if pluggy is not None:
+            pluggy.fechar()
         banco.fechar()
 
     conteiner = montar(
@@ -89,7 +96,15 @@ def criar_app_padrao():
             OcrHttp(config.url_rag),
             agendador,
         ),
-        Agregador(conexoes, pluggy, agendador_open_finance, aceita_webhook=bool(config.pluggy_url_webhook)),
+        Agregador(
+            conexoes,
+            pluggy,
+            agendador_open_finance,
+            aceita_webhook=bool(config.pluggy_url_webhook),
+            credenciais=credenciais_open_finance,
+            cifrador=cifrador,
+            fabrica_banco=lambda cid, csec: PluggyHttp(cid, csec, config.pluggy_url_webhook),
+        ),
         Motores(
             DividasPostgres(banco),
             PerfisPostgres(banco),

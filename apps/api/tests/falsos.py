@@ -125,6 +125,12 @@ class BancoFalso:
         if self.fora_do_ar:
             raise OpenFinanceIndisponivel("fora do ar")
 
+    def validar(self) -> None:
+        self._conferir()
+
+    def fechar(self) -> None:
+        pass
+
     def token_de_conexao(self, dono: str, item_id: UUID | None = None) -> str:
         self._conferir()
         self.tokens.append((dono, item_id))

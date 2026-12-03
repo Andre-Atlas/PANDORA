@@ -4,19 +4,21 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep
+from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_auth
 from pandora_api.adaptadores.http.esquemas import (
     AvisoDoAgregador,
     AvisoRecebido,
     ConexaoEntrada,
     ConexaoSaida,
+    CredenciaisOpenFinanceEntrada,
+    CredenciaisOpenFinanceSaida,
     TokenOpenFinanceEntrada,
     TokenOpenFinanceSaida,
 )
 from pandora_api.adaptadores.http.problemas import respostas
-from pandora_api.dominio.open_finance import ConexaoOpenFinance
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, ResumoCredencialOpenFinance
 
 router = APIRouter(tags=["open-finance"])
 
@@ -35,6 +37,51 @@ def _saida(c: ConexaoOpenFinance) -> ConexaoSaida:
         transacoes_importadas=c.transacoes_importadas,
         avisos=list(c.avisos),
     )
+
+
+def _resumo_saida(r: ResumoCredencialOpenFinance) -> CredenciaisOpenFinanceSaida:
+    return CredenciaisOpenFinanceSaida(
+        configurada=r.configurada,
+        origem=r.origem,
+        client_id_dica=r.client_id_dica,
+        atualizada_em=r.atualizada_em,
+    )
+
+
+@router.get(
+    "/open-finance/credenciais",
+    summary="Consultar origem das credenciais do agregador para o usuário",
+    responses=respostas(401),
+)
+def obter_credenciais_open_finance(usuario: UsuarioDep, c: ConteinerDep) -> CredenciaisOpenFinanceSaida:
+    return _resumo_saida(c.open_finance.status_credenciais(usuario.id))
+
+
+@router.put(
+    "/open-finance/credenciais",
+    summary="Salvar credenciais pessoais da Pluggy para este usuário",
+    description=(
+        "Valida o Client ID e Client Secret junto à Pluggy e os armazena cifrados para este usuário. "
+        "O segredo nunca é devolvido nas respostas."
+    ),
+    dependencies=[Depends(limite_de_auth)],
+    responses=_AUTENTICADA | respostas(403, 422, 429),
+)
+def salvar_credenciais_open_finance(
+    dados: CredenciaisOpenFinanceEntrada, usuario: UsuarioDep, c: ConteinerDep
+) -> CredenciaisOpenFinanceSaida:
+    return _resumo_saida(c.open_finance.salvar_credenciais(usuario.id, dados.client_id, dados.client_secret))
+
+
+@router.delete(
+    "/open-finance/credenciais",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remover credenciais pessoais da Pluggy deste usuário",
+    responses=respostas(401),
+)
+def remover_credenciais_open_finance(usuario: UsuarioDep, c: ConteinerDep) -> Response:
+    c.open_finance.remover_credenciais(usuario.id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

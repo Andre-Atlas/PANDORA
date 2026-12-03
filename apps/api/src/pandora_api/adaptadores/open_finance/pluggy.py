@@ -18,7 +18,7 @@ from pandora_ingestion.mascara import mascarar
 from pandora_ingestion.normalizar import forma_de_pagamento, mcc_valido, parcela_da_descricao
 
 from pandora_api.dominio.divida import Modalidade
-from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.erros import OpenFinanceIndisponivel, RespostaInvalida
 from pandora_api.dominio.financeiro import mensal_para_anual
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Parcela, TransacaoLida
 from pandora_api.portas.ingestao import LeituraExtrato
@@ -54,6 +54,7 @@ class PluggyHttp:
         self._client_id = client_id
         self._client_secret = client_secret
         self._url_webhook = url_webhook
+        self._dono_do_cliente = cliente is None
         self._cliente = cliente or httpx.Client(base_url=URL, timeout=httpx.Timeout(30.0, connect=5.0))
         self._segundos = segundos
         self._agora = agora
@@ -65,6 +66,20 @@ class PluggyHttp:
         return "PluggyHttp(***)"
 
     # --- porta BancoAberto ---
+
+    def validar(self) -> None:
+        r = self._enviar("POST", "/auth", json={"clientId": self._client_id, "clientSecret": self._client_secret})
+        if r.status_code in (400, 401, 403):
+            raise RespostaInvalida("Client ID ou Client Secret da Pluggy não foram aceitos.")
+        if r.status_code != 200:
+            raise OpenFinanceIndisponivel(f"as chaves do agregador não foram aceitas ({r.status_code})")
+        with self._trava:
+            self._chave = _texto(_corpo(r), "apiKey")
+            self._chave_expira = self._segundos() + VALIDADE_DA_CHAVE_S
+
+    def fechar(self) -> None:
+        if self._dono_do_cliente:
+            self._cliente.close()
 
     def token_de_conexao(self, dono: str, item_id: UUID | None = None) -> str:
         opcoes = {"clientUserId": dono, "avoidDuplicates": True}

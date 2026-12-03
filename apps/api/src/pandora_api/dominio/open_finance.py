@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 
@@ -54,3 +55,20 @@ class ConexaoOpenFinance:
 
     def falhou(self, motivo: str) -> ConexaoOpenFinance:
         return replace(self, status=StatusConexao.FALHOU, avisos=(motivo,))
+
+
+@dataclass(frozen=True)
+class CredencialOpenFinance:
+    usuario_id: UUID
+    client_id_cifrado: str
+    client_secret_cifrado: str
+    client_id_dica: str
+    atualizada_em: datetime
+
+
+@dataclass(frozen=True)
+class ResumoCredencialOpenFinance:
+    configurada: bool
+    origem: Literal["pessoal", "servidor", "nenhuma"]
+    client_id_dica: str | None = None
+    atualizada_em: datetime | None = None

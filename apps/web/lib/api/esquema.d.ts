@@ -238,6 +238,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/open-finance/credenciais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar origem das credenciais do agregador para o usuário */
+        get: operations["obter_credenciais_open_finance"];
+        /**
+         * Salvar credenciais pessoais da Pluggy para este usuário
+         * @description Valida o Client ID e Client Secret junto à Pluggy e os armazena cifrados para este usuário. O segredo nunca é devolvido nas respostas.
+         */
+        put: operations["salvar_credenciais_open_finance"];
+        post?: never;
+        /** Remover credenciais pessoais da Pluggy deste usuário */
+        delete: operations["remover_credenciais_open_finance"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/open-finance/token": {
         parameters: {
             query?: never;
@@ -2998,6 +3020,36 @@ export interface components {
             email: string;
             /** Senha */
             senha: string;
+        };
+        /** CredenciaisOpenFinanceEntrada */
+        CredenciaisOpenFinanceEntrada: {
+            /**
+             * Client Id
+             * @description Client ID pessoal no painel da Pluggy.
+             */
+            client_id: string;
+            /**
+             * Client Secret
+             * @description Client Secret pessoal no painel da Pluggy.
+             */
+            client_secret: string;
+        };
+        /** CredenciaisOpenFinanceSaida */
+        CredenciaisOpenFinanceSaida: {
+            /** Configurada */
+            configurada: boolean;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "pessoal" | "servidor" | "nenhuma";
+            /**
+             * Client Id Dica
+             * @description Prefixo e sufixo mascarados do Client ID pessoal, quando houver.
+             */
+            client_id_dica?: string | null;
+            /** Atualizada Em */
+            atualizada_em?: string | null;
         };
         /** CreditoDeBeneficioSaida */
         CreditoDeBeneficioSaida: {
@@ -6428,6 +6480,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_credenciais_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredenciaisOpenFinanceSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    salvar_credenciais_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredenciaisOpenFinanceEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredenciaisOpenFinanceSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    remover_credenciais_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };

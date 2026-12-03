@@ -102,6 +102,29 @@ class TokenOpenFinanceSaida(Esquema):
     token: str = Field(description="Chave da tela de conexão (Pluggy Connect). Vale 30 minutos.")
 
 
+class CredenciaisOpenFinanceEntrada(Esquema):
+    client_id: str = Field(min_length=1, max_length=200, description="Client ID pessoal no painel da Pluggy.")
+    client_secret: str = Field(min_length=1, max_length=200, description="Client Secret pessoal no painel da Pluggy.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _limpar_espacos(cls, dados):
+        if isinstance(dados, dict):
+            for campo in ("client_id", "client_secret"):
+                if isinstance(dados.get(campo), str):
+                    dados[campo] = dados[campo].strip()
+        return dados
+
+
+class CredenciaisOpenFinanceSaida(Esquema):
+    configurada: bool
+    origem: Literal["pessoal", "servidor", "nenhuma"]
+    client_id_dica: str | None = Field(
+        None, description="Prefixo e sufixo mascarados do Client ID pessoal, quando houver."
+    )
+    atualizada_em: datetime | None = None
+
+
 class ConexaoEntrada(Esquema):
     item_id: UUID = Field(description="O `item.id` que a tela de conexão devolve em `onSuccess`.")
 

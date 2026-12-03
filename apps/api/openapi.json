@@ -839,6 +839,161 @@
         }
       }
     },
+    "/open-finance/credenciais": {
+      "get": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Consultar origem das credenciais do agregador para o usuário",
+        "operationId": "obter_credenciais_open_finance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredenciaisOpenFinanceSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Salvar credenciais pessoais da Pluggy para este usuário",
+        "description": "Valida o Client ID e Client Secret junto à Pluggy e os armazena cifrados para este usuário. O segredo nunca é devolvido nas respostas.",
+        "operationId": "salvar_credenciais_open_finance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredenciaisOpenFinanceEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredenciaisOpenFinanceSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Remover credenciais pessoais da Pluggy deste usuário",
+        "operationId": "remover_credenciais_open_finance",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/open-finance/token": {
       "post": {
         "tags": [
@@ -10431,6 +10586,77 @@
           "senha"
         ],
         "title": "Credenciais"
+      },
+      "CredenciaisOpenFinanceEntrada": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Id",
+            "description": "Client ID pessoal no painel da Pluggy."
+          },
+          "client_secret": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Secret",
+            "description": "Client Secret pessoal no painel da Pluggy."
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "title": "CredenciaisOpenFinanceEntrada"
+      },
+      "CredenciaisOpenFinanceSaida": {
+        "properties": {
+          "configurada": {
+            "type": "boolean",
+            "title": "Configurada"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "pessoal",
+              "servidor",
+              "nenhuma"
+            ],
+            "title": "Origem"
+          },
+          "client_id_dica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id Dica",
+            "description": "Prefixo e sufixo mascarados do Client ID pessoal, quando houver."
+          },
+          "atualizada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configurada",
+          "origem"
+        ],
+        "title": "CredenciaisOpenFinanceSaida"
       },
       "CreditoDeBeneficioSaida": {
         "properties": {
