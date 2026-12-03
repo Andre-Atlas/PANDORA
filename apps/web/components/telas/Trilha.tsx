@@ -82,7 +82,7 @@ export function Trilha() {
           {feitas} de {etapas.length} etapas concluídas · sem prazo, no seu ritmo
         </p>
       </CabecalhoMito>
-      <div className="pd-corpo">
+      <div className="pd-corpo pd-corpo-trilha">
         <TrilhaCaminho etapas={etapas} />
         {atual ? (
           <Cartao sobre={`Etapa ${atual.n} · cerca de 4 minutos`} titulo={atual.t}>

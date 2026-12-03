@@ -35,7 +35,9 @@
     pausa: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 9v6M14 9v6',
     coracao: 'M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.7A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z',
     alvo: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-    jarro: 'M9 3h6M10 3v3C7 8 5 11 5 14c0 4 3 7 7 7s7-3 7-7c0-3-2-6-5-8V3'
+    jarro: 'M9 3h6M10 3v3C7 8 5 11 5 14c0 4 3 7 7 7s7-3 7-7c0-3-2-6-5-8V3',
+    sol: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
+    lua: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'
   };
 
   function Icone(p) {
@@ -285,9 +287,13 @@
       }));
   }
   function QuizOpcao(p) {
-    return h('button', { type: 'button', className: 'pd-quiz-opcao', 'data-estado': p.estado || 'neutra', 'aria-pressed': p.estado === 'certa', onClick: p.onClick },
+    /* `escolhida` diz qual opção a pessoa marcou (a certa também pode ser a dela); sem ela, só o erro conta como marcado. */
+    var escolhida = p.escolhida !== undefined ? !!p.escolhida : p.estado === 'revisar';
+    return h('button', { type: 'button', className: 'pd-quiz-opcao', 'data-estado': p.estado || 'neutra', 'aria-pressed': escolhida, onClick: p.onClick },
       h('span', { className: 'pd-quiz-letra', 'aria-hidden': true }, p.estado === 'certa' ? h(Icone, { nome: 'check', tamanho: 18, traco: 3 }) : p.letra),
-      h('span', { className: 'pd-quiz-texto' }, p.children));
+      h('span', { className: 'pd-quiz-texto' }, p.children),
+      p.estado === 'certa' ? h('span', { className: 'pd-oculto' }, ' Resposta certa.') : null,
+      escolhida ? h('span', { className: 'pd-quiz-marca' }, 'Sua resposta') : null);
   }
 
   /* Moldura */
@@ -338,8 +344,9 @@
       h('div', { className: 'pd-nav-itens', id: id }, ITENS_NAV.map(function (it) {
         var ativo = p.ativo === it[0], elpis = it[0] === 'elpis';
         return h('button', { key: it[0], type: 'button', className: cx('pd-nav-item', elpis && 'pd-nav-item-elpis'), 'aria-current': ativo ? 'page' : undefined, onClick: function () { if (p.onNavegar) p.onNavegar(it[0]); } },
-          elpis ? h('span', { className: 'pd-nav-elpis-disco' }, h(Elpis, { tamanho: 60 })) : h(Icone, { nome: it[2], tamanho: 26 }), h('span', { className: 'pd-nav-rotulo' }, it[1]));
-      })));
+          elpis ? h('span', { className: 'pd-nav-elpis-disco' }, h(Elpis, { tamanho: 60 })) : h('span', { className: 'pd-nav-icone' }, h(Icone, { nome: it[2], tamanho: 26 })), h('span', { className: 'pd-nav-rotulo' }, it[1]));
+      })),
+      p.acoes ? h('div', { className: 'pd-nav-acoes', role: 'group', 'aria-label': 'Atalhos' }, p.acoes) : null);
   }
 
   /* Telas */

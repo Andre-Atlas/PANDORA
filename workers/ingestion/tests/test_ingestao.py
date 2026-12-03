@@ -183,3 +183,14 @@ def test_cli_devolve_erro_sem_ecoar_conteudo(tmp_path, capsys):
     ruim.write_text("a;b\n123.456.789-09;x\n", encoding="utf-8")
     assert main([str(ruim), "--saida", str(tmp_path / "s.jsonl")]) == 1
     assert "123.456.789-09" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bruto, esperado", [
+    # extrato do Nubank e Open Finance: acento em "Transferência"/"Agência" e "|" antes do nome
+    ("Transferência Recebida|MARIA EDUARDA DOS ANJOS MARTINS", "Transferência Recebida|***"),
+    ("Transferência recebida pelo Pix RONALD ACIOLI DA SILVEIRA - •••.048.758-•• - BCO DO BRASIL S.A. (0001) Agência: 2727 Conta: 5441- 0",
+     "Transferência recebida pelo Pix *** - *** - BCO DO BRASIL S.A. (0001) *** ***"),
+    ("Pagamento de boleto efetuado PLANO VIVA F D CONT DEFINIDA", "Pagamento de boleto efetuado PLANO VIVA F D CONT DEFINIDA"),
+])
+def test_mascara_com_acento_e_barra_vertical(bruto, esperado):
+    assert mascarar(bruto) == esperado

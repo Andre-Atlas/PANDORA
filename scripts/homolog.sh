@@ -7,6 +7,7 @@
 #   ./pandora status           (mostra estado e endereços de acesso)
 #   ./pandora reiniciar        (para e sobe novamente)
 #   ./pandora logs             (acompanha logs de API e Web)
+#   ./pandora confiar          (exporta o certificado do HTTPS local e mostra como instalá-lo)
 #
 # Configura automaticamente apps/api/.env, inicia o Ollama e baixa os modelos faltantes,
 # coleta/indexa o corpus do RAG na primeira execução e libera acesso na rede local (LAN).
@@ -168,7 +169,10 @@ conferir_ligacoes() {
     "import urllib.request; urllib.request.urlopen('http://host.docker.internal:8010/saude', timeout=5)" ||
     falha "a API (no Docker) não alcança o RAG no host."
   curl -fsS --max-time 10 http://localhost:3000 >/dev/null || falha "o web não responde em http://localhost:3000."
-  echo "API -> banco e RAG: ok. Web: ok."
+  # -k: o certificado é da CA local do Caddy, que este computador pode ainda não ter instalado.
+  curl -fsSk --max-time 10 "https://localhost:${PANDORA_HTTPS_PORT:-443}/api/saude" >/dev/null ||
+    falha "o proxy HTTPS não responde em https://localhost:${PANDORA_HTTPS_PORT:-443} (veja './pandora logs')."
+  echo "API -> banco e RAG: ok. Web: ok. HTTPS (proxy): ok."
 }
 
 ip_rede_local() {
@@ -185,15 +189,29 @@ ip_rede_local() {
   echo "$ip"
 }
 
-mostrar_enderecos() {
-  local ip
+# O proxy HTTPS atende por localhost e pelo IP da rede: o certificado precisa nomear os dois.
+definir_enderecos_do_proxy() {
+  local ip enderecos="https://localhost"
   ip="$(ip_rede_local)"
+  if [[ -n "$ip" && "${PANDORA_HOST_BIND:-0.0.0.0}" != "127.0.0.1" ]]; then
+    enderecos+=", https://$ip"
+    export PANDORA_PROXY_SNI="$ip"
+  fi
+  export PANDORA_PROXY_ENDERECOS="$enderecos"
+}
+
+mostrar_enderecos() {
+  local ip porta_https=""
+  ip="$(ip_rede_local)"
+  [[ "${PANDORA_HTTPS_PORT:-443}" != "443" ]] && porta_https=":${PANDORA_HTTPS_PORT}"
   echo ""
   echo "============================================================"
   echo "  PANDORA no ar!"
   echo "  Neste computador:   http://localhost:3000"
   if [[ -n "$ip" && "${PANDORA_HOST_BIND:-0.0.0.0}" != "127.0.0.1" ]]; then
-    echo "  Na mesma rede LAN:  http://$ip:3000  (HTTP local, sem TLS)"
+    echo "  Na mesma rede LAN:  https://$ip$porta_https  (microfone e PIN só funcionam em HTTPS)"
+    echo "                      http://$ip:3000  (sem TLS: sem microfone)"
+    echo "  1ª vez em cada aparelho: ./pandora confiar (instala o certificado local)"
     echo "  API (Swagger):      http://$ip:8000/docs"
   else
     echo "  API (Swagger):      http://localhost:8000/docs"
@@ -215,8 +233,9 @@ subir() {
   preparar_indice
   diz "RAG e agentes (host)"
   subir_rag
-  diz "API e web"
-  compose up -d --build --wait api web
+  diz "API, web e HTTPS"
+  definir_enderecos_do_proxy
+  compose up -d --build --wait api web proxy
   diz "Conferindo as ligações"
   conferir_ligacoes
   mostrar_enderecos
@@ -257,6 +276,31 @@ status() {
   fi
 }
 
+confiar() {
+  conferir_ferramentas
+  carregar_env
+  docker info >/dev/null 2>&1 || falha "o Docker não está rodando."
+  mkdir -p -m 700 "$PASTA"
+  local certificado="$PASTA/pandora-ca.crt"
+  compose cp proxy:/data/caddy/pki/authorities/local/root.crt "$certificado" >/dev/null 2>&1 ||
+    falha "o certificado ainda não existe: suba o PANDORA antes (./pandora)."
+  cat <<TEXTO
+
+Certificado da CA local do PANDORA: $certificado
+Instale UMA vez em cada aparelho que vai abrir o PANDORA por HTTPS.
+
+  macOS (este computador), pede a senha de administrador:
+    sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$certificado"
+  iPhone/iPad: mande o arquivo por AirDrop, abra e instale em Ajustes > Perfil baixado; depois ative em
+    Ajustes > Geral > Sobre > Ajuste de Confiança em Certificados.
+  Android: Configurações > Segurança > Criptografia e credenciais > Instalar um certificado > Certificado de CA.
+  Windows: clique duas vezes no arquivo > Instalar certificado > Máquina local > Autoridades de Certificação Raiz Confiáveis.
+
+Reinicie o navegador depois de instalar. Sem instalar, o Chrome mostra um aviso, mas o microfone funciona
+depois de "Avançado > Continuar".
+TEXTO
+}
+
 logs() {
   conferir_ferramentas
   carregar_env
@@ -275,6 +319,7 @@ Comandos:
   reiniciar   Para e sobe novamente toda a pilha
   status      Mostra estado dos serviços e o link de acesso na rede local
   logs        Mostra os logs em tempo real de API e Web
+  confiar     Exporta o certificado do HTTPS local e mostra como instalá-lo nos aparelhos
   ajuda       Mostra esta ajuda
 EOF
 }
@@ -285,6 +330,7 @@ case "${1:-subir}" in
   reiniciar) parar && subir ;;
   status) status ;;
   logs) logs ;;
+  confiar) confiar ;;
   ajuda|-h|--help) ajuda ;;
-  *) falha "comando desconhecido '$1'. Use: ./pandora [subir|parar|reiniciar|status|logs|ajuda]" ;;
+  *) falha "comando desconhecido '$1'. Use: ./pandora [subir|parar|reiniciar|status|logs|confiar|ajuda]" ;;
 esac

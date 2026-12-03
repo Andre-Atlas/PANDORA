@@ -33,7 +33,7 @@ def test_pix_fracionado_de_madrugada_a_uma_intermediadora_vira_aposta():
 
     marcadas = marcar_contrapartes_de_aposta([*lancamentos, comum], DetectorDeContrapartes())
 
-    assert [t.categoria for t in marcadas[:8]] == [Categoria.APOSTAS_BETS] * 8
+    assert [t.categoria for t in marcadas[:4]] == [Categoria.APOSTAS_BETS] * 4
     assert [t.versao_modelo for t in marcadas[:4]] == [DetectorDeContrapartes.versao_modelo] * 4
     assert marcadas[4].categoria == Categoria.TRANSFERENCIA
 
@@ -69,7 +69,12 @@ def test_entrada_nao_vira_aposta_pelo_nome_da_contraparte():
 
 def test_deposito_fracionado_de_dia_em_empresas_diferentes_vira_aposta():
     inicio = datetime(2026, 10, 11, 12, 24)
-    empresas = ["TRON GESTAO DE SISTEMA LT", "PAYSTRATA LTDA", "WLB INTERMEDIACAO DE NEGO", "WOLRDPAY PAGAMENTOS LTDA"] * 2
+    empresas = [
+        "TRON GESTAO DE SISTEMA LT",
+        "PAYSTRATA LTDA",
+        "WLB INTERMEDIACAO DE NEGO",
+        "WOLRDPAY PAGAMENTOS LTDA",
+    ] * 2
     depositos = [
         _pix(f"Pix - Enviado {empresa}", inicio + timedelta(minutes=12 * i), valor=-1000 * (i % 5 + 1))
         for i, empresa in enumerate(empresas)

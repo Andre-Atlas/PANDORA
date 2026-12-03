@@ -1,0 +1,27 @@
+# Proxy HTTPS do ambiente local (veja docker-compose.yml, serviço `proxy`).
+#
+# O navegador só libera o microfone (e o PIN da conta, que usa crypto.subtle) em HTTPS ou em localhost.
+# Acessando o PANDORA pelo IP da rede (http://192.168.x.x:3000), nenhum dos dois funciona. Este proxy serve o
+# web e a API na MESMA origem (/api), com um certificado da CA local do próprio Caddy: instale-a uma vez em
+# cada aparelho com `./pandora confiar`.
+{
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	# Quem abre pelo IP (https://192.168.x.x) não manda nome (SNI), e dentro do Docker o Caddy não vê esse IP:
+	# sem isto o handshake falha. O homolog.sh preenche com o IP da rede.
+	default_sni {$PANDORA_PROXY_SNI:localhost}
+}
+
+# scripts/homolog.sh preenche com `https://localhost, https://<IP da rede>`.
+{$PANDORA_PROXY_ENDERECOS} {
+	tls internal
+	encode zstd gzip
+
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

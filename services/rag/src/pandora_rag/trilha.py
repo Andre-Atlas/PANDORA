@@ -79,6 +79,18 @@ def limpar_marcadores(texto: str, n_fontes: int) -> str:
     return re.sub(r" +([.,;])", r"\1", re.sub(r"[ \t]{2,}", " ", sem)).strip()
 
 
+# O modelo repete a ressalva da fonte como "AVISO DE VIGÊNCIA: …". Na lição ela já aparece no cartão da fonte
+# ("Atenção: …"), então a frase sai do texto: repetida, o aviso vira ruído e a explicação fica com meia frase a mais.
+_AVISO_DE_VIGENCIA = re.compile(
+    r"\s*AVISO DE VIG[ÊE]NCIA:.*?[.!?](?:\s*\[\d+\])*(?=\s+[A-ZÀ-ÝÁÉÍÓÚÂÊÔÃÕÇ]|\s*$)", re.IGNORECASE | re.MULTILINE
+)
+
+
+def tirar_aviso_de_vigencia(texto: str) -> str:
+    """Tira as frases "AVISO DE VIGÊNCIA: …", que o cartão da fonte já mostra como "Atenção"."""
+    return _AVISO_DE_VIGENCIA.sub("", texto).strip()
+
+
 def _normalizar_numero(s: str) -> str:
     """`1.000,00` e `1000` são o mesmo número; separadores de milhar e decimal zero saem."""
     return re.sub(r"[.,]", "", re.sub(r"[.,]0+$", "", s))
@@ -190,7 +202,7 @@ def gerar_etapa(retriever, gateway, modelo: str, etapa: dict, limiar: float | No
         "marco": etapa["marco"], "emblema": etapa["emblema"],
         "licao": {
             "id": etapa["id"], "titulo": etapa["t"], "pergunta_guia": etapa["guia"],
-            "explicacao": "" if resp.abstencao else limpar_marcadores(resp.texto, len(hits)),
+            "explicacao": "" if resp.abstencao else limpar_marcadores(tirar_aviso_de_vigencia(resp.texto), len(hits)),
             "fontes": _fontes(hits),
             "citacoes_explicacao": [c.n for c in resp.citacoes],
             "perguntas": perguntas.perguntas,

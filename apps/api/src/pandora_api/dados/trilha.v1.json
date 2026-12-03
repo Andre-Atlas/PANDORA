@@ -4,7 +4,7 @@
   "corpus": "515669eb8f54",
   "modelo": "qwen2.5:14b",
   "validacao": "automatica+triagem",
-  "hash": "4527dd6c8f2df423b43977b61652b3207e32e9abfd74368211b0b72397e88648",
+  "hash": "2b2c1423417ed9a3fdaef06fd1326914feb9e9f779218164348a7647cf2e0d2b",
   "etapas": [
     {
       "id": "minimo-existencial",
@@ -18,7 +18,7 @@
         "id": "minimo-existencial",
         "titulo": "Mínimo existencial",
         "pergunta_guia": "O que é o mínimo existencial e como ele protege quem está superendividado?",
-        "explicacao": "O mínimo existencial é a parcela da renda que deve ser preservada para garantir a subsistência do consumidor superendividado [1]. O valor dessa parcela é definido por decreto, e o Supremo Tribunal Federal determinou que o Conselho Monetário Nacional faça estudos técnicos todo ano para avaliar a atualização dele [2]. Ele protege o superendividado ao assegurar que a pessoa não comprometa sua subsistência ao pagar suas dívidas. A Lei do Superendividamento (Lei 14.181/2021) e o Código de Defesa do Consumidor estabelecem que a repactuação de dívidas deve preservar o mínimo existencial, impedindo que o consumidor fique sem recursos essenciais para sobreviver [1][3]. AVISO DE VIGÊNCIA: Trechos sobre a exclusão do consignado foram superados pelo STF em 23/04/2026.",
+        "explicacao": "O mínimo existencial é a parcela da renda que deve ser preservada para garantir a subsistência do consumidor superendividado [1]. O valor dessa parcela é definido por decreto, e o Supremo Tribunal Federal determinou que o Conselho Monetário Nacional faça estudos técnicos todo ano para avaliar a atualização dele [2]. Ele protege o superendividado ao assegurar que a pessoa não comprometa sua subsistência ao pagar suas dívidas. A Lei do Superendividamento (Lei 14.181/2021) e o Código de Defesa do Consumidor estabelecem que a repactuação de dívidas deve preservar o mínimo existencial, impedindo que o consumidor fique sem recursos essenciais para sobreviver [1][3].",
         "fontes": [
           {
             "n": 1,
@@ -248,7 +248,7 @@
         "id": "repactuacao",
         "titulo": "Repactuação",
         "pergunta_guia": "Como funciona a repactuação de dívidas pela Lei do Superendividamento?",
-        "explicacao": "A repactuação de dívidas pela Lei do Superendividamento, conforme o artigo 104-A do Código de Defesa do Consumidor [1][2], ocorre quando o consumidor superendividado solicita ao juiz a instauração de um processo para revisão e integração dos contratos e repactuação das dívidas remanescentes. O juiz então convoca uma audiência conciliatória com a presença de todos os credores, onde o consumidor apresenta uma proposta de plano de pagamento com prazo máximo de 5 anos, preservando o mínimo existencial e as garantias e formas de pagamento originalmente pactuadas. Se algum credor não comparecer injustificado, a dívida dele é suspensa e o consumidor é obrigado a seguir o plano de pagamento, pagando o credor ausente após os presentes. Se houver conciliação, a sentença judicial homologará o acordo e terá eficácia de título executivo e coisa julgada. O plano de pagamento deve incluir medidas para facilitar o pagamento, suspensão ou extinção de ações judiciais e data para exclusão do consumidor de bancos de dados de inadimplentes. AVISO DE VIGÊNCIA: Trechos sobre a exclusão do consignado foram superados pelo STF em 23/04/2026.",
+        "explicacao": "A repactuação de dívidas pela Lei do Superendividamento, conforme o artigo 104-A do Código de Defesa do Consumidor [1][2], ocorre quando o consumidor superendividado solicita ao juiz a instauração de um processo para revisão e integração dos contratos e repactuação das dívidas remanescentes. O juiz então convoca uma audiência conciliatória com a presença de todos os credores, onde o consumidor apresenta uma proposta de plano de pagamento com prazo máximo de 5 anos, preservando o mínimo existencial e as garantias e formas de pagamento originalmente pactuadas. Se algum credor não comparecer injustificado, a dívida dele é suspensa e o consumidor é obrigado a seguir o plano de pagamento, pagando o credor ausente após os presentes. Se houver conciliação, a sentença judicial homologará o acordo e terá eficácia de título executivo e coisa julgada. O plano de pagamento deve incluir medidas para facilitar o pagamento, suspensão ou extinção de ações judiciais e data para exclusão do consumidor de bancos de dados de inadimplentes.",
         "fontes": [
           {
             "n": 1,

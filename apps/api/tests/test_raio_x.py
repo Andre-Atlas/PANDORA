@@ -100,6 +100,26 @@ def test_listar_filtra_pagina_e_ordena(com_consentimento):
     }
 
 
+def test_busca_por_texto_ignora_acento_e_caixa_e_nao_vaza_wildcards(com_consentimento):
+    csv = (
+        "data;valor;descricao\n"
+        "05/10/2026;-8,50;Padaria São João\n"
+        "06/10/2026;-30,00;PADARIA 100% PÃO_QUENTE\n"
+        "07/10/2026;-12,00;Farmácia Central\n"
+    ).encode()
+    _enviar(com_consentimento, csv)
+
+    achadas = com_consentimento.get("/transacoes?q=sao joao").json()
+    assert achadas["total"] == 1 and achadas["itens"][0]["descricao_mascarada"] == "Padaria São João"
+    assert com_consentimento.get("/transacoes?q=PADARIA").json()["total"] == 2
+    assert com_consentimento.get("/transacoes?q=farmacia&por_pagina=1").json()["total"] == 1
+    assert com_consentimento.get("/transacoes?q=padaria&mes=2026-09").json()["total"] == 0
+    assert com_consentimento.get("/transacoes?q=%25").json()["total"] == 1, "o % é só o caractere %"
+    assert com_consentimento.get("/transacoes?q=_").json()["total"] == 1, "o _ é só o caractere _"
+    assert com_consentimento.get("/transacoes?q=%20%20").json()["total"] == 3, "busca vazia não filtra"
+    assert com_consentimento.get("/transacoes?q=" + "a" * 81).status_code == 422
+
+
 def test_corrigir_categoria_com_um_toque(com_consentimento):
     _enviar(com_consentimento, _carla())
     mercado = com_consentimento.get("/transacoes?categoria=ALIMENTACAO").json()["itens"][0]
@@ -238,3 +258,35 @@ def test_aposta_reconhecida_pelo_detector_nao_vira_outra_categoria(com_consentim
     raio_x = com_consentimento.get("/raio-x?mes=2026-10").json()
     gastos = {g["categoria"]: g["total_centavos"] for g in raio_x["gastos"]}
     assert gastos["APOSTAS_BETS"] == 12_000
+
+
+# --- PDF com texto num layout que a leitura de texto não conhece ----------------------------------------------
+
+SEM_LAYOUT = Path(__file__).resolve().parents[3] / "workers/ingestion/tests/fixtures/sem_layout.pdf"
+
+
+def test_pdf_de_layout_desconhecido_tenta_a_leitura_por_imagem(com_consentimento, ocr, agendador):
+    from falsos import OcrFalso  # noqa: F401  (a fixture `ocr` é uma OcrFalso)
+
+    from pandora_api.dominio.transacao import TransacaoLida
+    from pandora_api.portas.ingestao import LeituraExtrato
+
+    momento = datetime(2026, 11, 3, tzinfo=FUSO_DA_PESSOA)
+    ocr.leitura = LeituraExtrato((TransacaoLida("principal", momento, -1000, FormaPagamento.PIX, "PIX ***"),))
+    r = _enviar(com_consentimento, SEM_LAYOUT.read_bytes(), "extrato.pdf")
+    assert r.status_code == 202 and r.json()["status"] == "processando"
+    agendador.rodar()
+    extrato = com_consentimento.get(f"/extratos/{r.json()['id']}").json()
+    assert extrato["status"] == "concluido" and extrato["transacoes_importadas"] == 1 and ocr.chamadas == 1
+
+
+def test_leitura_por_imagem_que_tambem_falha_mantem_o_motivo_do_texto(com_consentimento, ocr, agendador):
+    from pandora_api.dominio.erros import ArquivoIlegivel
+
+    ocr.erro = ArquivoIlegivel("A imagem não tem lançamentos.")
+    r = _enviar(com_consentimento, SEM_LAYOUT.read_bytes(), "extrato.pdf")
+    agendador.rodar()
+    extrato = com_consentimento.get(f"/extratos/{r.json()['id']}").json()
+    assert extrato["status"] == "falhou"
+    aviso = extrato["avisos"][0]
+    assert "Não reconhecemos o layout" in aviso and "A imagem não tem lançamentos." in aviso

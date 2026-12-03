@@ -338,6 +338,20 @@ describe("Elpis por voz", () => {
     expect(api.chamadas).toEqual([]);
   });
 
+  it("em endereço http da rede, avisa que precisa de https e não tenta gravar", async () => {
+    const getUserMedia = vi.fn();
+    comMicrofone(getUserMedia);
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: false });
+    try {
+      await renderizar(<Elpis />);
+      await userEvent.click(screen.getByRole("button", { name: "Falar com Elpis" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/https:\/\/ ou por localhost.*escreva a sua pergunta/i);
+      expect(getUserMedia).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(window, "isSecureContext");
+    }
+  });
+
   it("sem permissão para o microfone, explica e deixa voltar", async () => {
     comMicrofone(() => Promise.reject(new DOMException("negado", "NotAllowedError")));
     await renderizar(<Elpis />);
@@ -382,6 +396,24 @@ describe("Lição", () => {
     await userEvent.click(screen.getByRole("button", { name: /O valor original da dívida/ }));
     expect(screen.getByRole("heading", { name: "Isso mesmo" })).toBeInTheDocument();
     expect(seguir).toBeEnabled();
+  });
+
+  it("marca com 'Sua resposta' a opção escolhida, errada ou certa, e diz qual é a certa", async () => {
+    api();
+    await abrirPergunta();
+    const errada = screen.getByRole("button", { name: /Não há teto/ });
+    await userEvent.click(errada);
+    expect(errada).toHaveAttribute("aria-pressed", "true");
+    expect(errada).toHaveAttribute("data-estado", "revisar");
+    expect(errada).toHaveTextContent("Sua resposta");
+    const certa = screen.getByRole("button", { name: /O valor original da dívida/ });
+    expect(certa).toHaveAttribute("aria-pressed", "false");
+    expect(certa).toHaveAccessibleName(/Resposta certa/);
+    expect(certa).not.toHaveTextContent("Sua resposta");
+    await userEvent.click(certa);
+    expect(certa).toHaveAttribute("aria-pressed", "true");
+    expect(certa).toHaveTextContent("Sua resposta");
+    expect(errada).toHaveAttribute("aria-pressed", "false");
   });
 
   it("'Por quê?' pede a explicação à Elpis com a opção escolhida", async () => {

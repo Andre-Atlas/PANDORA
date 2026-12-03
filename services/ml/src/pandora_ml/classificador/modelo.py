@@ -17,6 +17,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
+from pandora_ml.apostas.detector import indicio_de_aposta_no_texto, normalizar_texto
 from pandora_ml.classificador import baseline
 from pandora_ml.classificador.config import NUNCA_ESSENCIAIS
 from pandora_ml.classificador.features import quadro
@@ -25,7 +26,6 @@ SENSIVEIS = frozenset({"APOSTAS_BETS", "FRAUDE_SUSPEITA"})
 _PARTE_CONHECIDA_MINIMA = 0.6
 # No holdout, 0,7 não tira nenhum acerto de aposta e elimina os falsos positivos (medição no README).
 _CONFIANCA_MINIMA_SENSIVEL = 0.7
-_INDICIO_DE_APOSTA = re.compile(r"\b(?:\w*BET|BETS?|APOSTAS?|CASSINO|BINGO)\b")
 
 
 @dataclass(frozen=True)
@@ -79,12 +79,14 @@ class Classificador:
     def _decidir(self, descricao: str, mcc: str, probabilidades: dict[str, float]) -> tuple[str, float, str]:
         categoria = max(probabilidades, key=probabilidades.__getitem__)
         conhecida = self.conhece(descricao)
+        indicio = mcc == "7995" or indicio_de_aposta_no_texto(normalizar_texto(descricao))
         if not conhecida:
             regra = baseline.classificar_transacao({"description_masked": descricao, "mcc": mcc})
-            if regra["saida"]["categoria"] != "NAO_CLASSIFICADO":
-                return regra["saida"]["categoria"], float(regra["confianca"]), f"regras-{regra['versao']}"
+            achada = regra["saida"]["categoria"]
+            # A regra de base também passa pela trava: aposta só com indício de verdade, nunca por casar um pedaço do nome.
+            if achada != "NAO_CLASSIFICADO" and (achada != "APOSTAS_BETS" or indicio):
+                return achada, float(regra["confianca"]), f"regras-{regra['versao']}"
         firme = conhecida and probabilidades[categoria] >= _CONFIANCA_MINIMA_SENSIVEL
-        indicio = mcc == "7995" or _INDICIO_DE_APOSTA.search(descricao) is not None
         if categoria in SENSIVEIS and not firme and not indicio:
             categoria = max(probabilidades.keys() - SENSIVEIS, key=probabilidades.__getitem__)
         return categoria, float(probabilidades[categoria]), self.versao

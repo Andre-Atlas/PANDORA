@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CascaApp } from "@/components/CascaApp";
+import { TemaProvider } from "@/components/TemaProvider";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
 import { CHAVE_CRISE, CriseProvider } from "./CriseProvider";
 import { LinkApoio } from "./LinkApoio";
@@ -14,15 +15,17 @@ vi.mock("next/navigation", () => ({
 // App real: bundle do design system, casca e navegação.
 async function renderizarGuardiao() {
   render(
-    <PandoraProvider>
-      <CriseProvider>
-        <CascaApp>
-          <h1>Guardião</h1>
-          <p>Meta do mês: guardar R$ 200</p>
-          <LinkApoio />
-        </CascaApp>
-      </CriseProvider>
-    </PandoraProvider>,
+    <TemaProvider>
+      <PandoraProvider>
+        <CriseProvider>
+          <CascaApp>
+            <h1>Guardião</h1>
+            <p>Meta do mês: guardar R$ 200</p>
+            <LinkApoio />
+          </CascaApp>
+        </CriseProvider>
+      </PandoraProvider>
+    </TemaProvider>,
   );
   await screen.findByRole("main");
 }
@@ -74,14 +77,16 @@ describe("fluxo de crise", () => {
 
   it("o que a pessoa estava fazendo continua ali na volta", async () => {
     render(
-      <PandoraProvider>
-        <CriseProvider>
-          <CascaApp>
-            <input aria-label="Rascunho" />
-            <LinkApoio />
-          </CascaApp>
-        </CriseProvider>
-      </PandoraProvider>,
+      <TemaProvider>
+        <PandoraProvider>
+          <CriseProvider>
+            <CascaApp>
+              <input aria-label="Rascunho" />
+              <LinkApoio />
+            </CascaApp>
+          </CriseProvider>
+        </PandoraProvider>
+      </TemaProvider>,
     );
     await userEvent.type(await screen.findByLabelText("Rascunho"), "não terminei de escrever");
     await userEvent.click(screen.getByRole("button", { name: /Precisa de apoio agora\?/ }));

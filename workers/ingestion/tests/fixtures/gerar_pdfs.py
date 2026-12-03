@@ -107,6 +107,82 @@ def layout_c() -> None:
     c.save()
 
 
+def layout_d() -> None:
+    """Extrato 'por data' (estilo Nubank): 'Total de entradas/saídas' dá o sinal, descrição recuada e quebrada,
+    cabeçalho e rodapé repetidos em cada página, e uma descrição que atravessa a quebra de página."""
+    c = canvas.Canvas(str(AQUI / "layout_d_agrupado_por_data.pdf"), pagesize=A4)
+
+    def cabecalho_da_pagina() -> float:
+        c.setFont("Helvetica", 9)
+        c.drawRightString(555, ALTURA - 60, "Maria Aparecida da Silva")
+        c.drawRightString(555, ALTURA - 73, "CPF ***.456.789-** Agência 0001 Conta")
+        c.drawRightString(555, ALTURA - 86, "12345-6")
+        c.setFont("Helvetica-Bold", 9)
+        c.drawString(57, ALTURA - 120, "01 DE OUTUBRO DE 2026 a 31 DE OUTUBRO DE 2026")
+        c.setFont("Helvetica", 9)
+        c.drawRightString(555, ALTURA - 120, "VALORES EM R$")
+        return ALTURA - 150
+
+    def rodape(numero: int) -> None:
+        c.setFont("Helvetica", 7)
+        c.drawString(57, 90, "O saldo líquido corresponde ao total de depósitos e rendimentos em conta.")
+        c.drawString(57, 80, "Tem alguma dúvida? Mande uma mensagem para nosso time de atendimento.")
+        c.drawString(110, 60, f"Extrato gerado dia 03 de novembro de 2026 às 10:26 {numero} de 2")
+
+    def dia(y: float, data: str, total: str) -> float:
+        c.setFont("Helvetica-Bold", 9)
+        c.drawString(58, y, data)
+        c.drawString(120, y, total.split("|")[0])
+        c.drawString(480, y, total.split("|")[1])
+        return y
+
+    def lancamento(y: float, tipo: str, valor: str, *descricao: str) -> float:
+        c.setFont("Helvetica", 9)
+        c.drawString(120, y, tipo)
+        if descricao:
+            c.drawString(262, y, descricao[0])
+        c.drawRightString(555, y, valor)
+        for resto in descricao[1:]:
+            y -= 13
+            c.drawString(262, y, resto)
+        return y
+
+    y = cabecalho_da_pagina()
+    c.setFont("Helvetica", 9)
+    for rotulo, valor in [("Saldo inicial", "1.000,00"), ("Rendimento líquido", "+0,00"),
+                          ("Total de entradas", "+3.000,00"), ("Total de saídas", "-982,50"),
+                          ("Saldo final do período", "3.017,50")]:
+        c.drawString(340, y, rotulo)
+        c.drawRightString(555, y, valor)
+        y -= 13
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(57, y - 10, "Movimentações")
+    y -= 40
+    y = dia(y, "05 OUT 2026", "Total de entradas|+ 2.850,00") - 16
+    # a descrição atravessa a quebra de página: o "6" da conta fica na página 2
+    y = lancamento(y, "Transferência Recebida", "2.850,00", "JOAO PEREIRA DOS SANTOS - ***.456.789-** - BCO",
+                   "FICTICIO (0001) Agência: 1234 Conta: 12345-")
+    rodape(1)
+    c.showPage()
+
+    y = cabecalho_da_pagina()
+    c.setFont("Helvetica", 9)
+    c.drawString(262, y, "6")
+    y -= 36
+    y = dia(y, "06 OUT 2026", "Total de entradas|+ 150,00") - 16
+    y = lancamento(y, "Transferência recebida pelo Pix", "150,00", "MARIA EDUARDA DOS ANJOS - ***.222.333-** - NU",
+                   "Agência: 1 Conta: 987654321-0") - 24
+    y = dia(y, "", "Total de saídas|- 970,00") - 16
+    y = lancamento(y, "Pagamento de fatura", "950,00") - 16
+    y = lancamento(y, "Débito em conta", "20,00") - 24
+    y = dia(y, "07 OUT 2026", "Total de saídas|- 12,50") - 16
+    y = lancamento(y, "Transferência enviada pelo Pix", "12,50", "Carlos Souza Lima - ***.111.222-** - NU",
+                   "PAGAMENTOS - IP (0260)",
+                   "Agência: 1 Conta: 123456789-0")
+    rodape(2)
+    c.save()
+
+
 def injecao() -> None:
     """Texto que tenta dar ordens ao leitor: tem de continuar sendo só dado (ou ser ignorado)."""
     c = canvas.Canvas(str(AQUI / "injecao.pdf"), pagesize=A4)
@@ -168,5 +244,5 @@ def ilegivel() -> None:
 
 
 if __name__ == "__main__":
-    for gerar in (layout_a, layout_b, layout_c, injecao, escaneado, sem_layout, ilegivel):
+    for gerar in (layout_a, layout_b, layout_c, layout_d, injecao, escaneado, sem_layout, ilegivel):
         gerar()

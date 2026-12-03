@@ -190,6 +190,27 @@ describe("cliente da API", () => {
       );
     });
 
+    it("por HTTPS (proxy do Docker) usa a API na mesma origem, em /api", () => {
+      expect(
+        resolverUrlApi("http://localhost:8000", { protocol: "https:", hostname: "192.168.10.31", host: "192.168.10.31" }),
+      ).toBe("https://192.168.10.31/api");
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "https:", hostname: "localhost", host: "localhost:8443" })).toBe(
+        "https://localhost:8443/api",
+      );
+      expect(resolverUrlApi("http://127.0.0.1:8000", { protocol: "https:", hostname: "macbook.local" })).toBe(
+        "https://macbook.local/api",
+      );
+    });
+
+    it("por HTTPS não troca uma API externa nem aceita domínio público", () => {
+      expect(resolverUrlApi("https://api.pandora.app", { protocol: "https:", hostname: "192.168.1.42" })).toBe(
+        "https://api.pandora.app",
+      );
+      expect(resolverUrlApi("http://localhost:8000", { protocol: "https:", hostname: "evil.example.com" })).toBe(
+        "http://localhost:8000",
+      );
+    });
+
     it("preserva pathname e porta padrão na resolução dinâmica", () => {
       expect(resolverUrlApi("http://localhost:8000/api/", { protocol: "http:", hostname: "10.0.0.5" })).toBe(
         "http://10.0.0.5:8000/api",

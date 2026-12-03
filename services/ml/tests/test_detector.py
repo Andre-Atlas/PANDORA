@@ -292,3 +292,36 @@ def test_versao_do_detector_cobre_o_arquivo_de_apelidos():
 
     assert any(a.name == "apelidos_intermediadores.json" for a in versao._ARQUIVOS)
     assert all(a.exists() for a in versao._ARQUIVOS)
+
+
+@pytest.mark.parametrize(
+    "mcc, descricao",
+    [
+        ("7991", "SESSENTA MINUTOS BETA"),  # atração turística (escape room): a "BETA" não é casa de aposta
+        ("5999", "PIX ENVIADO BETA LABORATORIOS"),
+        ("5999", "PIX ENVIADO IGREJA BETEL"),
+        ("5999", "COMPRA DEBITO FARMACIA DIABETES"),
+        ("5999", "PIX ENVIADO ALPHABET LTDA"),
+        ("5999", "PIX ENVIADO SORBET GELATERIA"),
+        ("5999", "COMPRA DEBITO CASA DO BINGO"),  # marca da lista que também é palavra do dia a dia
+        ("5999", "PIX ENVIADO BINGO DA IGREJA"),
+        ("5999", "COMPRA DEBITO PINNACLE ACADEMIA"),
+        ("5999", "PIX ENVIADO HILLSIDE CONDOMINIO"),
+    ],
+)
+def test_falsos_positivos_de_nome_nao_viram_aposta(mcc, descricao):
+    assert detectar_aposta(mcc, descricao)["is_bet"] is False, descricao
+
+
+@pytest.mark.parametrize(
+    "mcc, descricao",
+    [
+        ("5999", "PIX ENVIADO BETANO"),
+        ("5999", "PAG*SUPERBET"),
+        ("5999", "BINGO BET ONLINE"),  # palavra comum com outro indício no texto
+        ("7995", "COMPRA BINGO"),  # ... ou com MCC de jogo de azar
+        ("5999", "PIX ENVIADO BETZ PAG"),
+    ],
+)
+def test_apostas_de_verdade_continuam_sendo_pegas(mcc, descricao):
+    assert detectar_aposta(mcc, descricao)["is_bet"] is True, descricao

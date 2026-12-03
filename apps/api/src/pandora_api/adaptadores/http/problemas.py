@@ -52,6 +52,12 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.ArquivoGrandeDemais, 413, "arquivo-grande-demais", "O arquivo é grande demais."),
         (erros.ArquivoIlegivel, 422, "arquivo-ilegivel", "Não deu para ler este arquivo."),
         (erros.ConexaoNaoEncontrada, 404, "conexao-nao-encontrada", "Conexão não encontrada."),
+        (
+            erros.ConexaoPrecisaDaPessoa,
+            409,
+            "conexao-precisa-da-pessoa",
+            "O banco pede que você autorize de novo na tela da conexão.",
+        ),
         (erros.OpenFinanceIndisponivel, 503, "open-finance-indisponivel", "O Open Finance não está disponível agora."),
         (erros.DividaNaoEncontrada, 404, "divida-nao-encontrada", "Dívida não encontrada."),
         (erros.TravaNaoEncontrada, 404, "trava-nao-encontrada", "Trava não encontrada."),

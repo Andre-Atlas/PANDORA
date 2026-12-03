@@ -41,7 +41,7 @@ export interface BotaoProps { variante?: "primario" | "secundario" | "fantasma" 
 export function Botao(props: BotaoProps): React.ReactElement;
 
 /** Botão redondo de 44px só com ícone. */
-export interface BotaoIconeProps { icone: string; rotulo: string; tom?: "mito" | "acao"; onClick?: () => void }
+export interface BotaoIconeProps { icone: string; rotulo: string; tom?: "mito" | "acao" | "nav"; onClick?: () => void }
 export function BotaoIcone(props: BotaoIconeProps): React.ReactElement;
 
 /** Botão grande de microfone, canal principal de quem digita com dificuldade. */
@@ -129,7 +129,7 @@ export interface TrilhaCaminhoProps { etapas?: {n: number; t: string; x: number;
 export function TrilhaCaminho(props: TrilhaCaminhoProps): React.ReactElement;
 
 /** Resposta de quiz com retorno que explica. */
-export interface QuizOpcaoProps { letra: string; estado?: "neutra" | "certa" | "revisar"; onClick?: () => void; children: React.ReactNode }
+export interface QuizOpcaoProps { letra: string; estado?: "neutra" | "certa" | "revisar"; escolhida?: boolean; onClick?: () => void; children: React.ReactNode }
 export function QuizOpcao(props: QuizOpcaoProps): React.ReactElement;
 
 /** Área rolável com a barra em forma de coluna. */
@@ -145,7 +145,7 @@ export interface CabecalhoMitoProps { titulo?: string; subtitulo?: string; volta
 export function CabecalhoMito(props: CabecalhoMitoProps): React.ReactElement;
 
 /** Navegação na base preta do vaso, com Elpis ao centro. Retrátil. */
-export interface NavBaseProps { ativo?: "inicio" | "dividas" | "elpis" | "trilha" | "guardiao"; onNavegar?: (id: string) => void; recolhida?: boolean; onAlternar?: (recolhida: boolean) => void }
+export interface NavBaseProps { ativo?: "inicio" | "dividas" | "elpis" | "trilha" | "guardiao"; onNavegar?: (id: string) => void; recolhida?: boolean; onAlternar?: (recolhida: boolean) => void; acoes?: React.ReactNode }
 export function NavBase(props: NavBaseProps): React.ReactElement;
 
 /** Mapa completo do app: 7 telas e 2 estados. */

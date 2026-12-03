@@ -65,7 +65,7 @@ export function RespostaElpis({
           </Selo>
         </div>
       ) : null}
-      <TextoComCitacoes texto={resposta.texto} citacoes={resposta.citacoes} base={base} />
+      <TextoComCitacoes texto={resposta.texto} citacoes={resposta.citacoes} base={base} semAvisoRepetido />
       {resposta.audio_wav_base64 ? (
         // Sem legenda à parte: o texto inteiro da resposta está logo acima.
         // eslint-disable-next-line jsx-a11y/media-has-caption

@@ -230,6 +230,7 @@ function Gravacao({ onGravado, onCancelar }: { onGravado: (audio: File) => void;
     onGravado,
     nome: "diario",
     semGravacao: "Este navegador não grava áudio. Toque em uma das opções.",
+    dicaSemEnderecoSeguro: "Ou toque em uma das opções.",
   });
 
   useEffect(() => {

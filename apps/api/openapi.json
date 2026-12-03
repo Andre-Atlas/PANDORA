@@ -618,6 +618,25 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Trecho da descrição, sem diferença de acento nem de maiúsculas. Só procura na já mascarada.",
+              "title": "Q"
+            },
+            "description": "Trecho da descrição, sem diferença de acento nem de maiúsculas. Só procura na já mascarada."
+          },
+          {
             "name": "pagina",
             "in": "query",
             "required": false,
@@ -1046,6 +1065,110 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/open-finance/conexoes/{conexao_id}/atualizacao": {
+      "post": {
+        "tags": [
+          "open-finance"
+        ],
+        "summary": "Pedir ao banco os dados de novo",
+        "description": "Atualiza sem abrir a tela do agregador e importa em segundo plano (consulte `GET /open-finance/conexoes`). Exige consentimento ativo. `409` quando o banco pede que a pessoa autorize de novo: aí abra a tela de conexão com `POST /open-finance/token` e o `conexao_id`.",
+        "operationId": "atualizar_banco",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conexao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conexao Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConexaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/open-finance/conexoes/{conexao_id}": {

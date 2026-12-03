@@ -92,3 +92,24 @@ def test_estrutura_da_resposta():
     assert "categoria" in resultado["saida"]
     assert isinstance(resultado["confianca"], float)
     assert isinstance(resultado["evidencia"], list)
+
+
+@pytest.mark.parametrize(
+    "descricao",
+    [
+        "Sessenta Minutos Beta",
+        "PIX ENVIADO ELISABETE SILVA",
+        "Transferência enviada pelo Pix ELIZABETH SOUZA",
+        "CONFECCOES BETANIA",
+        "IGREJA BETEL",
+        "FARMACIA DIABETES",
+        "COMPRA ALPHABET",
+    ],
+)
+def test_pedaco_do_nome_nao_vira_aposta(descricao):
+    assert classificar_transacao({"description_masked": descricao, "mcc": "0000"})["saida"]["categoria"] != "APOSTAS_BETS"
+
+
+@pytest.mark.parametrize("descricao", ["PIX ENVIADO BETANO BET", "PAG*SUPERBET", "APOSTAS ONLINE", "CASA DE APOSTA", "BET365", "SITE.BET.BR"])
+def test_palavra_de_aposta_continua_marcando(descricao):
+    assert classificar_transacao({"description_masked": descricao, "mcc": "0000"})["saida"]["categoria"] == "APOSTAS_BETS"

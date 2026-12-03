@@ -16,16 +16,17 @@ _CPF = re.compile(r"(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)")
 _CPF_PARCIAL = re.compile(r"[*•x]{3}\.?\d{3}\.?\d{3}-?[*•x]{2}", re.IGNORECASE)
 _TELEFONE = re.compile(r"(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}(?!\d)")
 _AGENCIA_CONTA = re.compile(
-    r"\b(?:AG(?:ENCIA|\.)?|C/?C|CONTA(?: CORRENTE| POUPANCA)?|CC|CP)\s*[:.]?\s*\d(?:[\d.\-/ ]*\d)?",
+    r"\b(?:AG(?:[EÊ]NCIA|\.)?|C/?C|CONTA(?: CORRENTE| POUPAN[CÇ]A)?|CC|CP)\s*[:.]?\s*\d(?:[\d.\-/ ]*\d)?",
     re.IGNORECASE,
 )
 _DIGITOS_LONGOS = re.compile(r"\d[\d .-]{5,}\d")
 
 # Depois destas expressões, o que sobra costuma ser o nome da outra parte.
 _ANTES_DE_NOME = re.compile(
-    r"\b(PIX(?:\s+(?:ENVIADO|RECEBIDO|ENV|REC|TRANSF(?:ERENCIA)?))?|TRANSF(?:ERENCIA)?(?:\s+(?:ENVIADA|RECEBIDA|PIX))?"
+    r"\b(PIX(?:\s+(?:ENVIADO|RECEBIDO|ENV|REC|TRANSF(?:ER[EÊ]NCIA)?))?"
+    r"|TRANSF(?:ER[EÊ]NCIA)?(?:\s+(?:ENVIADA|RECEBIDA|PIX))?(?:\s+PELO\s+PIX)?"
     r"|TED|DOC|PAGAMENTO\s+PARA|PAGTO\s+PARA|ENVIADO\s+PARA|RECEBIDO\s+DE"
-    r"|APLICA[CÇ][AÃ]O(?:\s+POUPAN[CÇ]A)?|RESGATE(?:\s+POUPAN[CÇ]A)?)\b\s*[-:]?\s*",
+    r"|APLICA[CÇ][AÃ]O(?:\s+POUPAN[CÇ]A)?|RESGATE(?:\s+POUPAN[CÇ]A)?)\b\s*[-:|]?\s*",
     re.IGNORECASE,
 )
 _EMPRESA = re.compile(
