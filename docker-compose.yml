@@ -33,10 +33,11 @@ services:
       # Dentro do Docker os endereços são estes, qualquer que seja o .env.
       PANDORA_DB_URL: postgresql://pandora:${POSTGRES_PASSWORD:-pandora_local}@db:5432/pandora
       PANDORA_RAG_URL: http://host.docker.internal:8010
+      PANDORA_ORIGENS_CORS_REGEX: ${PANDORA_ORIGENS_CORS_REGEX-^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9-]{1,63}\.local):3000$}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "${PANDORA_HOST_BIND:-0.0.0.0}:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -48,7 +49,7 @@ services:
       args:
         NEXT_PUBLIC_PANDORA_API_URL: ${NEXT_PUBLIC_PANDORA_API_URL:-http://localhost:8000}
     ports:
-      - "127.0.0.1:3000:3000"
+      - "${PANDORA_HOST_BIND:-0.0.0.0}:3000:3000"
     depends_on:
       api:
         condition: service_healthy

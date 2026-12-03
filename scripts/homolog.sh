@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
-# Ambiente local de homologação: bancos, API e web no Docker; RAG e agentes no host (GPU e Ollama).
+# Ambiente local do PANDORA: bancos, API e web no Docker; RAG e agentes no host (GPU e Ollama).
 #
-# Uso: scripts/homolog.sh [subir|parar|status]
+# Uso:
+#   ./pandora                  (ou scripts/homolog.sh subir)
+#   ./pandora parar            (para RAG e contêineres)
+#   ./pandora status           (mostra estado e endereços de acesso)
+#   ./pandora reiniciar        (para e sobe novamente)
+#   ./pandora logs             (acompanha logs de API e Web)
 #
-# Os modelos do Ollama precisam estar baixados; o script só confere. Os modelos de embedding,
-# reordenação e voz são baixados do Hugging Face pelo próprio RAG na primeira execução.
+# Configura automaticamente apps/api/.env, inicia o Ollama e baixa os modelos faltantes,
+# coleta/indexa o corpus do RAG na primeira execução e libera acesso na rede local (LAN).
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd -- "$(dirname -- "$0")/.."
 RAIZ="$PWD"
 ARQUIVO_ENV="apps/api/.env"
 PASTA="$RAIZ/.homolog"
 LOG_RAG="$PASTA/rag.log"
 PID_RAG="$PASTA/rag.pid"
+LOG_OLLAMA="$PASTA/ollama.log"
 URL_RAG="http://127.0.0.1:8010"
 MODELOS_OLLAMA=("qwen2.5:7b" "qwen2.5:14b" "qwen2.5vl:7b")
 ESPERA_RAG_S="${ESPERA_RAG_S:-900}"
@@ -22,13 +28,27 @@ falha() { printf '\nERRO: %s\n' "$*" >&2; exit 1; }
 
 carregar_env() {
   if [[ ! -f "$ARQUIVO_ENV" ]]; then
-    cp .env.example "$ARQUIVO_ENV"
-    echo "Criei $ARQUIVO_ENV a partir de .env.example. Preencha PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET para o Open Finance."
+    install -m 600 .env.example "$ARQUIVO_ENV"
+    echo "Criei $ARQUIVO_ENV a partir de .env.example. Preencha PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET se for usar o Open Finance."
+  else
+    chmod 600 "$ARQUIVO_ENV" 2>/dev/null || true
   fi
-  set -a
-  # shellcheck disable=SC1090
-  . "$ARQUIVO_ENV"
-  set +a
+  # Faz parsing literal linha a linha sem `source` (evita execução de shell e suporta regex sem aspas).
+  local linha chave valor
+  while IFS= read -r linha || [[ -n "$linha" ]]; do
+    linha="${linha%$'\r'}"
+    [[ -z "$linha" || "$linha" =~ ^[[:space:]]*# ]] && continue
+    [[ "$linha" == *=* ]] || continue
+    chave="${linha%%=*}"
+    chave="${chave#"${chave%%[![:space:]]*}"}"
+    chave="${chave%"${chave##*[![:space:]]}"}"
+    [[ "$chave" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    valor="${linha#*=}"
+    if [[ ( "$valor" == \"*\" && "$valor" == *\" ) || ( "$valor" == \'*\' && "$valor" == *\' ) ]]; then
+      valor="${valor:1:${#valor}-2}"
+    fi
+    export "$chave=$valor"
+  done < "$ARQUIVO_ENV"
 }
 
 compose() { docker compose --env-file "$ARQUIVO_ENV" "$@"; }
@@ -38,23 +58,53 @@ conferir_ferramentas() {
   for f in docker uv curl; do
     command -v "$f" >/dev/null || falha "instale '$f' antes de continuar."
   done
-  docker info >/dev/null 2>&1 || falha "o Docker não está rodando."
 }
 
-conferir_ollama() {
-  local url="${OLLAMA_URL:-http://localhost:11434}" instalados modelo faltam=()
-  instalados="$(curl -fsS --max-time 5 "$url/api/tags")" || falha "o Ollama não responde em $url."
-  for modelo in "${MODELOS_OLLAMA[@]}"; do
-    grep -q "\"name\":\"$modelo\"" <<<"$instalados" || faltam+=("$modelo")
-  done
-  if ((${#faltam[@]})); then
-    falha "modelos do Ollama que faltam: ${faltam[*]}. Baixe cada um com 'ollama pull <modelo>'."
+preparar_docker() {
+  if ! docker info >/dev/null 2>&1; then
+    if [[ "$(uname -s)" == "Darwin" && -d "/Applications/Docker.app" ]]; then
+      echo "Docker parado. Abrindo o Docker Desktop..."
+      open -a Docker
+      local inicio=$SECONDS
+      while ! docker info >/dev/null 2>&1; do
+        ((SECONDS - inicio < 60)) || falha "o Docker não iniciou em 60s. Abra o Docker Desktop manualmente e tente de novo."
+        sleep 2
+      done
+    else
+      falha "o Docker não está rodando. Inicie o serviço Docker e tente de novo."
+    fi
   fi
-  echo "Modelos do Ollama: ${MODELOS_OLLAMA[*]}"
+}
+
+preparar_ollama() {
+  local url="${OLLAMA_URL:-http://localhost:11434}" instalados modelo
+  if ! curl -fsS --max-time 3 "$url/api/tags" >/dev/null 2>&1; then
+    if command -v ollama >/dev/null 2>&1; then
+      echo "Ollama parado. Iniciando 'ollama serve' em segundo plano..."
+      mkdir -p -m 700 "$PASTA"
+      nohup ollama serve >"$LOG_OLLAMA" 2>&1 &
+      local inicio=$SECONDS
+      while ! curl -fsS --max-time 2 "$url/api/tags" >/dev/null 2>&1; do
+        ((SECONDS - inicio < 30)) || falha "o Ollama não respondeu em $url (veja $LOG_OLLAMA)."
+        sleep 1
+      done
+    else
+      falha "o Ollama não está instalado nem respondendo em $url. Instale com 'brew install ollama' (ou https://ollama.com)."
+    fi
+  fi
+
+  instalados="$(curl -fsS --max-time 5 "$url/api/tags")"
+  for modelo in "${MODELOS_OLLAMA[@]}"; do
+    if ! grep -Fq "\"name\":\"$modelo\"" <<<"$instalados"; then
+      command -v ollama >/dev/null 2>&1 || falha "modelo '$modelo' faltando e CLI 'ollama' indisponível."
+      echo "Baixando modelo '$modelo' (primeira execução)..."
+      ollama pull "$modelo"
+    fi
+  done
+  echo "Modelos do Ollama prontos: ${MODELOS_OLLAMA[*]}"
 }
 
 subir_bancos() {
-  # Antes, o banco do RAG pertencia ao projeto "rag" do compose. O volume com o índice é preservado.
   local projeto
   projeto="$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' pandora-rag-db 2>/dev/null || true)"
   if [[ -n "$projeto" && "$projeto" != "pandora" ]]; then
@@ -85,23 +135,26 @@ preparar_indice() {
 campo_saude() { curl -fsS --max-time 3 "$URL_RAG/saude" 2>/dev/null || true; }
 
 subir_rag() {
-  mkdir -p "$PASTA"
+  mkdir -p -m 700 "$PASTA"
   if [[ -n "$(campo_saude)" ]]; then
     echo "O RAG já está no ar em $URL_RAG."
   else
     nohup services/rag/.venv/bin/pandora-rag servir >"$LOG_RAG" 2>&1 &
     echo $! >"$PID_RAG"
   fi
-  local inicio=$SECONDS saude
+  local inicio=$SECONDS saude pid_rag
   while true; do
     saude="$(campo_saude)"
-    grep -q '"pronto":true' <<<"$saude" && break
-    if [[ -n "$saude" ]] && ! grep -q '"estado":"carregando"' <<<"$saude"; then
+    grep -Fq '"pronto":true' <<<"$saude" && break
+    if [[ -n "$saude" ]] && ! grep -Fq '"estado":"carregando"' <<<"$saude"; then
       falha "o RAG não carregou: $saude (veja $LOG_RAG)"
     fi
-    if [[ -f "$PID_RAG" ]] && ! kill -0 "$(cat "$PID_RAG")" 2>/dev/null; then
-      tail -n 20 "$LOG_RAG" >&2
-      falha "o processo do RAG terminou (veja $LOG_RAG)."
+    if [[ -f "$PID_RAG" ]]; then
+      pid_rag="$(cat "$PID_RAG" 2>/dev/null || true)"
+      if [[ "$pid_rag" =~ ^[0-9]+$ ]] && ! kill -0 "$pid_rag" 2>/dev/null; then
+        tail -n 20 "$LOG_RAG" >&2
+        falha "o processo do RAG terminou (veja $LOG_RAG)."
+      fi
     fi
     ((SECONDS - inicio < ESPERA_RAG_S)) || falha "o RAG não ficou pronto em ${ESPERA_RAG_S}s (veja $LOG_RAG)."
     sleep 3
@@ -118,11 +171,44 @@ conferir_ligacoes() {
   echo "API -> banco e RAG: ok. Web: ok."
 }
 
+ip_rede_local() {
+  local ip=""
+  if command -v ipconfig >/dev/null 2>&1; then
+    ip="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+  fi
+  if [[ -z "$ip" ]] && command -v hostname >/dev/null 2>&1; then
+    ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+  fi
+  if [[ -z "$ip" ]] && command -v ifconfig >/dev/null 2>&1; then
+    ip="$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2; exit}' || true)"
+  fi
+  echo "$ip"
+}
+
+mostrar_enderecos() {
+  local ip
+  ip="$(ip_rede_local)"
+  echo ""
+  echo "============================================================"
+  echo "  PANDORA no ar!"
+  echo "  Neste computador:   http://localhost:3000"
+  if [[ -n "$ip" && "${PANDORA_HOST_BIND:-0.0.0.0}" != "127.0.0.1" ]]; then
+    echo "  Na mesma rede LAN:  http://$ip:3000  (HTTP local, sem TLS)"
+    echo "  API (Swagger):      http://$ip:8000/docs"
+  else
+    echo "  API (Swagger):      http://localhost:8000/docs"
+  fi
+  echo "  RAG (local):        $URL_RAG/saude"
+  echo "  Comandos:           ./pandora status | ./pandora logs | ./pandora parar"
+  echo "============================================================"
+}
+
 subir() {
   conferir_ferramentas
   carregar_env
-  diz "Modelos locais"
-  conferir_ollama
+  preparar_docker
+  diz "Modelos locais (Ollama)"
+  preparar_ollama
   diz "Bancos"
   subir_bancos
   diz "Acervo do RAG"
@@ -133,35 +219,72 @@ subir() {
   compose up -d --build --wait api web
   diz "Conferindo as ligações"
   conferir_ligacoes
-  diz "Pronto"
-  echo "Web:  http://localhost:3000"
-  echo "API:  http://localhost:8000/docs"
-  echo "RAG:  $URL_RAG/saude   (log em $LOG_RAG)"
+  mostrar_enderecos
 }
 
 parar() {
   conferir_ferramentas
   carregar_env
   if [[ -f "$PID_RAG" ]]; then
-    kill "$(cat "$PID_RAG")" 2>/dev/null || true
+    local pid_rag
+    pid_rag="$(cat "$PID_RAG" 2>/dev/null || true)"
+    if [[ "$pid_rag" =~ ^[0-9]+$ ]]; then
+      kill "$pid_rag" 2>/dev/null || true
+    fi
     rm -f "$PID_RAG"
     echo "RAG parado."
   fi
-  compose stop
+  if docker info >/dev/null 2>&1; then
+    compose stop
+  else
+    echo "Docker não está rodando; nada para parar nos contêineres."
+  fi
 }
 
 status() {
   conferir_ferramentas
   carregar_env
-  compose ps
+  if docker info >/dev/null 2>&1; then
+    compose ps
+  else
+    echo "Docker: parado"
+  fi
   local saude
   saude="$(campo_saude)"
   echo "RAG: ${saude:-fora do ar}"
+  if [[ -n "$saude" ]]; then
+    mostrar_enderecos
+  fi
+}
+
+logs() {
+  conferir_ferramentas
+  carregar_env
+  docker info >/dev/null 2>&1 || falha "o Docker não está rodando."
+  echo "Acompanhando logs de API e Web (Ctrl+C para sair)..."
+  compose logs -f --tail=50 api web
+}
+
+ajuda() {
+  cat <<'EOF'
+Uso: ./pandora [comando]
+
+Comandos:
+  subir       Prepara .env, Ollama/modelos, bancos, RAG, API e Web (padrão)
+  parar       Para o RAG e os contêineres Docker
+  reiniciar   Para e sobe novamente toda a pilha
+  status      Mostra estado dos serviços e o link de acesso na rede local
+  logs        Mostra os logs em tempo real de API e Web
+  ajuda       Mostra esta ajuda
+EOF
 }
 
 case "${1:-subir}" in
   subir) subir ;;
   parar) parar ;;
+  reiniciar) parar && subir ;;
   status) status ;;
-  *) falha "use: scripts/homolog.sh [subir|parar|status]" ;;
+  logs) logs ;;
+  ajuda|-h|--help) ajuda ;;
+  *) falha "comando desconhecido '$1'. Use: ./pandora [subir|parar|reiniciar|status|logs|ajuda]" ;;
 esac
