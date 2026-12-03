@@ -25,13 +25,14 @@ ModalidadeDivida = Literal[
 NivelUrgencia = Literal["critico_imediato", "alto_atraso_90d", "moderado_reorganizacao", "preventivo"]
 Tipo = Literal["lei", "decreto", "resolucao", "sumula", "jurisprudencia", "cartilha", "estudo"]
 Formato = Literal["html", "pdf", "bcb_api"]
+Frequencia = Literal["diaria", "semanal", "mensal", "trimestral", "semestral", "anual", "eventual", "estatica"]
 
 CAMADAS: tuple[str, ...] = CamadaDominio.__args__
 MODALIDADES: tuple[str, ...] = ModalidadeDivida.__args__
 URGENCIAS: tuple[str, ...] = NivelUrgencia.__args__
 TIPOS: tuple[str, ...] = Tipo.__args__
 DATA_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-ID_VALIDO = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+ID_VALIDO = re.compile(r"^[a-z0-9][a-z0-9-]*\Z")
 
 
 class Fonte(BaseModel):
@@ -55,6 +56,7 @@ class Fonte(BaseModel):
     recorte_inicio: str | None = None  # páginas de notícia: começa no bloco com este texto
     recorte_fim: str | None = None  # e termina antes do bloco com este texto
     origem: str | None = None  # como a fonte entrou: None (catálogo), "ampliacao", "crawler", "bcb_busca", "lacuna"
+    frequencia: Frequencia | None = None  # periodicidade da coleta automática; sem ela, usa a do catálogo
 
     @field_validator("id")
     @classmethod

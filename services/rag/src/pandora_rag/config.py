@@ -55,6 +55,7 @@ TEXT_DIR = DATA_DIR / "text"
 CRAWL_DIR = DATA_DIR / "crawl"  # brutos e textos das candidatas, fora do corpus
 LACUNAS_PATH = DATA_DIR / "lacunas.jsonl"
 INDICE_PATH = DATA_DIR / "indice.json"  # sha256_texto de cada fonte na última indexação
+EXECUCOES_PATH = DATA_DIR / "execucoes_coleta.json"  # histórico de execuções e falhas por fonte
 
 LIMIAR_PATH = REPO_ROOT / "training" / "abstencao" / "limiar.json"
 _LIMIARES = json.loads(LIMIAR_PATH.read_text(encoding="utf-8")) if LIMIAR_PATH.exists() else {}
