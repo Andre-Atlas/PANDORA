@@ -297,6 +297,9 @@ class Diagnostico:
             self._perfis.do_usuario(usuario_id),
             apostas,
             paga_dividas,
+            dias_de_extrato=(hoje - min(t.data_hora.astimezone(FUSO_DA_PESSOA).date() for t in historico)).days
+            if historico
+            else 0,
         )
         if score is None:
             falta_so_o_cadastro = orcamento is not None and paga_dividas and not dividas

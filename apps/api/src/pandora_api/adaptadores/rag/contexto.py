@@ -41,6 +41,9 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
             "renda_mensal": _reais(orcamento.renda_centavos),
             "minimo_existencial": _reais(orcamento.minimo_existencial_centavos),
             "folga_disponivel": _reais(max(0, orcamento.folga_centavos)),
+            "sobra_real_mensal": (
+                _reais(orcamento.sobra_centavos) if orcamento.sobra_centavos is not None else None
+            ),
             "gasto_dividas_mensal": _reais(soma),
             "total_dividas": _reais(sum(a.divida.saldo_centavos for a in dividas)),
             "comprometimento_dividas_pct": (

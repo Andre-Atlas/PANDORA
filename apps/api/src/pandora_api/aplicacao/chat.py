@@ -42,7 +42,7 @@ from pandora_api.dominio.vinculo import TipoAviso
 from pandora_api.portas.assistente import AssistenteElpis, PedidoDeConversa, RespostaElpis
 
 MENSAGEM_CRISE = (
-    "Sinto muito que esteja tão pesado. Você não precisa passar por isso sozinho. "
+    "Sinto muito que esteja tão pesado. Você não precisa passar por isso sem apoio. "
     "Se pensa em se machucar, ligue agora para o CVV no 188 (24 horas, gratuito) ou para o SAMU no 192. "
     "Deixei os contatos de apoio na tela. Quando quiser, a gente volta às dívidas, no seu ritmo."
 )

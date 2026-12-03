@@ -139,7 +139,13 @@ class ContextoDaPessoa:
 
     @property
     def sobra_para_poupar_centavos(self) -> int:
-        return max(0, self.orcamento.folga_centavos - self.parcelas_centavos) if self.orcamento else 0
+        """A folga menos as parcelas, limitada ao que de fato sobrou nos últimos meses."""
+        if not self.orcamento:
+            return 0
+        pela_folga = self.orcamento.folga_centavos - self.parcelas_centavos
+        if self.orcamento.sobra_centavos is not None:
+            pela_folga = min(pela_folga, self.orcamento.sobra_centavos)
+        return max(0, pela_folga)
 
     @property
     def meta_de_reserva_centavos(self) -> int:

@@ -42,6 +42,12 @@ _NAO_E_ASSINATURA = frozenset(
         Categoria.FRAUDE_SUSPEITA, Categoria.INSUMO_MEI, Categoria.RENDA,
     }
 )  # fmt: skip
+_NUNCA_E_ASSINATURA = frozenset(
+    {
+        Categoria.DIVIDA_JUROS, Categoria.INVESTIMENTO, Categoria.TRANSFERENCIA, Categoria.FRAUDE_SUSPEITA,
+        Categoria.RENDA,
+    }
+)  # fmt: skip
 _COBRANCA_AUTOMATICA = frozenset({FormaPagamento.CARTAO_CREDITO, FormaPagamento.DEBITO_AUTOMATICO})
 
 
@@ -126,7 +132,10 @@ def assinaturas(transacoes: Sequence[Transacao], hoje: date) -> tuple[Assinatura
     mes_de_hoje = hoje.strftime("%Y-%m")
     grupos: dict[str, list[Transacao]] = {}
     for t in transacoes:
-        if t.valor_centavos >= 0 or t.parcela or t.categoria in _NAO_E_ASSINATURA:
+        if t.valor_centavos >= 0 or t.parcela or t.categoria in _NUNCA_E_ASSINATURA:
+            continue
+        # Serviço conhecido vale mesmo com categoria errada (Spotify classificado como alimentação, por exemplo).
+        if t.categoria in _NAO_E_ASSINATURA and not _RE_SERVICO.search(_texto_da_cobranca(t.descricao_mascarada)):
             continue
         if -t.valor_centavos > TETO_DE_ASSINATURA or not 0 <= meses_entre(t.mes, mes_de_hoje) <= MESES_DE_ASSINATURA:
             continue

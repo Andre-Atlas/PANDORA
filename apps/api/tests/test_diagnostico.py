@@ -141,6 +141,26 @@ def test_orcamento_usa_a_media_dos_tres_ultimos_meses_fechados():
     assert (o.renda_centavos, o.minimo_existencial_centavos, o.folga_centavos) == (300_000, 200_000, 100_000)
 
 
+def test_sobra_desconta_todos_os_gastos_e_limita_o_quanto_poupar():
+    """Teste de uso de 03/12/2026: folga de R$ 2.129 para quem terminava o mês com R$ 15."""
+    from pandora_api.dominio.conversa import ContextoDaPessoa
+
+    transacoes = [
+        mov(date(2026, 10, 5), 340_000, "SALARIO", Categoria.RENDA),
+        mov(date(2026, 10, 6), -88_000, "ALUGUEL", Categoria.MORADIA, essencial=True),
+        mov(date(2026, 10, 9), -230_000, "IFOOD", Categoria.ALIMENTACAO, essencial=False),
+        mov(date(2026, 10, 20), -21_000, "SHOPEE", Categoria.COMPRAS_IMPULSO, essencial=False),
+        mov(date(2026, 10, 21), -50_000, "APLICACAO CDB", Categoria.INVESTIMENTO),
+    ]
+
+    [raio] = _raios(transacoes)
+    o = montar_orcamento([raio], "2026-11", None)
+
+    assert (raio.folga_centavos, raio.gasto_total_centavos, raio.sobra_centavos) == (252_000, 339_000, 1_000)
+    assert o.sobra_centavos == 1_000
+    assert ContextoDaPessoa(orcamento=o).sobra_para_poupar_centavos == 1_000
+
+
 def test_sem_renda_medida_vale_a_declarada_e_sem_nenhuma_nao_ha_orcamento():
     so_gastos = [mov(date(2026, 10, 3), -20_000)]
     perfil = Perfil(uuid4(), datetime.now(FUSO_DA_PESSOA), renda_mensal_centavos=250_000)
@@ -237,6 +257,23 @@ def test_parcela_no_extrato_sem_divida_cadastrada_nao_vale_nota_maxima():
 
     assert [c.nome for c in score.componentes] == [Componente.RESERVA]
     assert any("nenhuma está cadastrada" in a for a in score.ausentes)
+
+
+def test_extrato_longo_sem_aposta_vale_nota_maxima_no_componente(detector_apostas):
+    """Teste de uso de 03/12/2026: sem aposta, o componente sumia e o score ficava só com a reserva (0)."""
+    o = montar_orcamento(_raios(mes_a_mes()), "2026-11", None)
+    sem_apostas = resumir(mes_a_mes(), detector_apostas, date(2026, 6, 1), HOJE)
+    perfil = Perfil(uuid4(), datetime.now(FUSO_DA_PESSOA), reserva_centavos=0)
+
+    curto = calcular_score(o, [], perfil, sem_apostas, paga_dividas_no_extrato=True, dias_de_extrato=20)
+    longo = calcular_score(o, [], perfil, sem_apostas, paga_dividas_no_extrato=True, dias_de_extrato=90)
+
+    assert [c.nome for c in curto.componentes] == [Componente.RESERVA]
+    assert [(c.nome, c.valor) for c in longo.componentes] == [
+        (Componente.RESERVA, 0),
+        (Componente.DIAS_SEM_APOSTAS, 100),
+    ]
+    assert longo.valor == 50
 
 
 def test_divida_quitada_no_cadastro_continua_contando():

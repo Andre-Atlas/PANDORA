@@ -114,6 +114,26 @@ def test_servico_conhecido_e_cobranca_repetida_no_cartao_sao_assinaturas():
     assert achadas[0].ultima == date(2026, 10, 8)
 
 
+def test_servico_conhecido_com_categoria_errada_continua_assinatura():
+    """Teste de uso de 03/12/2026: só a Disney aparecia, as outras tinham saído como alimentação, moradia e aposta."""
+    DEBITO, AUTOMATICO = FormaPagamento.CARTAO_DEBITO, FormaPagamento.DEBITO_AUTOMATICO
+    transacoes = [
+        mov(date(2026, 11, 8), -2_190, "COMPRA DEBITO SPOTIFY", Categoria.ALIMENTACAO, forma=DEBITO),
+        mov(date(2026, 11, 14), -2_990, "COMPRA DEBITO HBO MAX", Categoria.MORADIA, forma=DEBITO),
+        mov(date(2026, 11, 3), -4_490, "COMPRA DEBITO NETFLIX.COM", Categoria.APOSTAS_BETS),
+        mov(date(2026, 11, 5), -11_990, "DEB AUT SMART FIT", Categoria.TRANSPORTE, forma=AUTOMATICO),
+        mov(date(2026, 11, 3), -987, "JUROS NETFLIX", Categoria.DIVIDA_JUROS),
+        mov(date(2026, 11, 6), -88_000, "PIX ALUGUEL", Categoria.MORADIA, forma=FormaPagamento.PIX),
+    ]
+
+    assert [a.descricao for a in assinaturas(transacoes, HOJE)] == [
+        "DEB AUT SMART FIT",
+        "COMPRA DEBITO NETFLIX.COM",
+        "COMPRA DEBITO HBO MAX",
+        "COMPRA DEBITO SPOTIFY",
+    ]
+
+
 def test_nao_vira_assinatura_o_que_e_da_casa_parcela_ou_compra_repetida_no_mes():
     transacoes = [
         mov(date(2026, 9, 10), -12_000, "ALUGUEL", Categoria.MORADIA, forma=FormaPagamento.DEBITO_AUTOMATICO),
