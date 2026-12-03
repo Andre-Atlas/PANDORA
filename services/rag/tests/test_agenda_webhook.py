@@ -403,11 +403,20 @@ def test_lei_alterada_reprocessa_so_uma_fonte_e_atualiza_busca_e_resposta(tmp_pa
         rollback_fonte=lambda fid: proc.rollback(fid, origem="webhook"),
     )
 
+    def _esperar_pronto(cliente: TestClient, timeout_s: float = 10.0) -> None:
+        limite = time.monotonic() + timeout_s
+        saude: dict[str, object] = {}
+        while time.monotonic() < limite:
+            saude = cliente.get("/saude").json()
+            if saude.get("pronto"):
+                return
+            if saude.get("estado") == "erro":
+                raise AssertionError(f"serviço falhou ao iniciar: {saude}")
+            time.sleep(0.02)
+        raise AssertionError(f"serviço não ficou pronto em {timeout_s}s: {saude}")
+
     with TestClient(app) as c:
-        for _ in range(100):
-            if c.get("/saude").json()["pronto"]:
-                break
-            time.sleep(0.01)
+        _esperar_pronto(c)
 
         # Antes da alteração: traz 30 dias, não 90 dias
         r_antes = c.post("/responder", json={"pergunta": "Qual o prazo de garantia legal?"})
