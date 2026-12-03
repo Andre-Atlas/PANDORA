@@ -1052,6 +1052,7 @@ class ResumoApostas(Esquema):
     operadoras: list[str]
     transacoes: list[TransacaoSaida] = Field(description="As 100 mais recentes.")
     aviso_legal: str
+    versao_modelo: str = Field(description="Versão do detector de apostas usado.")
     calculo: Calculo
 
 
@@ -1059,6 +1060,7 @@ class LancamentoAtipico(Esquema):
     transacao: TransacaoSaida
     pontuacao: float = Field(ge=0, le=1, description="A partir de 0,80 o lançamento é tratado como atípico.")
     motivos: list[str]
+    versao_modelo: str = Field(description="Versão do modelo de anomalias usado.")
 
 
 # --- Travas voluntárias ----------------------------------------------------

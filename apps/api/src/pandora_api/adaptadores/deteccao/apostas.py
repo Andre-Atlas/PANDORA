@@ -12,6 +12,7 @@ from pandora_ml.apostas.contrapartes import (
 )
 from pandora_ml.apostas.detector import detectar_aposta
 from pandora_ml.apostas.operadoras import carregar_operadoras
+from pandora_ml.apostas.versao import VERSAO_DETECTOR
 
 from pandora_api.dominio.apostas import IndicioDeAposta, horario_conhecido
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, Transacao
@@ -21,6 +22,8 @@ _NUNCA_APOSTA = frozenset({Categoria.RENDA})
 
 
 class DetectorSpa:
+    versao_modelo: str = VERSAO_DETECTOR
+
     def __init__(self, operadoras: list[dict] | None = None) -> None:
         self._operadoras = operadoras if operadoras is not None else carregar_operadoras()
 
@@ -37,6 +40,8 @@ class DetectorSpa:
 
 class DetectorDeContrapartes:
     """Intermediadoras sem nome de operadora: o Pix fracionado de madrugada à mesma contraparte as entrega."""
+
+    versao_modelo: str = VERSAO_DETECTOR
 
     def __call__(self, transacoes: Sequence[Transacao]) -> frozenset[UUID]:
         suspeitas = contrapartes_com_rajada_noturna(

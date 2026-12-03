@@ -42,6 +42,9 @@ DetectorDeContrapartes = Callable[[Sequence[Transacao]], frozenset[UUID]]
 """Olha um conjunto de lançamentos e devolve os que vão para a mesma contraparte com jeito de aposta."""
 
 
+VERSAO_DO_DETECTOR = "detector-apostas"
+
+
 @dataclass(frozen=True)
 class MesDeApostas:
     mes: str
@@ -77,6 +80,7 @@ class ResumoDeApostas:
     """Só os dias em que houve aposta, do maior valor para o menor."""
     depois_da_proibicao: int = 0
     depois_da_proibicao_centavos: int = 0
+    versao_modelo: str = VERSAO_DO_DETECTOR
 
     @property
     def perda_liquida_centavos(self) -> int:
@@ -116,7 +120,9 @@ def e_aposta(transacao: Transacao, detector: Detector) -> IndicioDeAposta | None
     return indicio
 
 
-VERSAO_DO_DETECTOR = "detector-apostas"
+def _versao_do_detector(detector: object) -> str:
+    versao = getattr(detector, "versao_modelo", None)
+    return versao if isinstance(versao, str) and versao else VERSAO_DO_DETECTOR
 
 
 def marcar_aposta(transacao: Transacao, detector: Detector) -> Transacao:
@@ -126,7 +132,7 @@ def marcar_aposta(transacao: Transacao, detector: Detector) -> Transacao:
     """
     if transacao.valor_centavos >= 0 or detector(transacao) is None:
         return transacao
-    return _como_aposta(transacao)
+    return _como_aposta(transacao, _versao_do_detector(detector))
 
 
 def marcar_contrapartes_de_aposta(
@@ -134,10 +140,14 @@ def marcar_contrapartes_de_aposta(
 ) -> list[Transacao]:
     """O envio, e o prêmio devolvido, que o detector aponta entram em apostas, salvo se a pessoa já corrigiu."""
     ids = detector(transacoes)
-    return [_como_aposta(t) if t.id in ids and t.origem_categoria != OrigemCategoria.PESSOA else t for t in transacoes]
+    versao = _versao_do_detector(detector)
+    return [
+        _como_aposta(t, versao) if t.id in ids and t.origem_categoria != OrigemCategoria.PESSOA else t
+        for t in transacoes
+    ]
 
 
-def _como_aposta(transacao: Transacao) -> Transacao:
+def _como_aposta(transacao: Transacao, versao_modelo: str = VERSAO_DO_DETECTOR) -> Transacao:
     if transacao.categoria == Categoria.APOSTAS_BETS:
         return transacao
     return replace(
@@ -145,7 +155,7 @@ def _como_aposta(transacao: Transacao) -> Transacao:
         categoria=Categoria.APOSTAS_BETS,
         essencial=False,
         confianca_categoria=None,
-        versao_modelo=VERSAO_DO_DETECTOR,
+        versao_modelo=versao_modelo,
     )
 
 
@@ -206,6 +216,7 @@ def resumir(transacoes: Sequence[Transacao], detector: Detector, desde: date, at
         dias_da_semana=por_dia_da_semana((_dia(t.data_hora), -t.valor_centavos) for t in saidas),
         depois_da_proibicao=len(proibidas),
         depois_da_proibicao_centavos=-sum(t.valor_centavos for t in proibidas),
+        versao_modelo=_versao_do_detector(detector),
     )
 
 

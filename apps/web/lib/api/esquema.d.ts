@@ -3802,6 +3802,11 @@ export interface components {
             pontuacao: number;
             /** Motivos */
             motivos: string[];
+            /**
+             * Versao Modelo
+             * @description Versão do modelo de anomalias usado.
+             */
+            versao_modelo: string;
         };
         /** LancamentoDoCuidadoSaida */
         LancamentoDoCuidadoSaida: {
@@ -5089,6 +5094,11 @@ export interface components {
             transacoes: components["schemas"]["TransacaoSaida"][];
             /** Aviso Legal */
             aviso_legal: string;
+            /**
+             * Versao Modelo
+             * @description Versão do detector de apostas usado.
+             */
+            versao_modelo: string;
             calculo: components["schemas"]["Calculo"];
         };
         /** ResumoDoCalendarioSaida */

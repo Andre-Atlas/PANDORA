@@ -14,9 +14,12 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 from sklearn.ensemble import IsolationForest
+
+from pandora_ml._versao import versao_componente
 
 LIMIAR = 0.80
 PERCENTIL_DO_LIMIAR = 95.5
@@ -44,11 +47,15 @@ class Lancamento:
     renda: bool = False
 
 
+VERSAO_MODELO = versao_componente("anomalias", (Path(__file__).resolve(),))
+
+
 @dataclass(frozen=True)
 class Resultado:
     id: str
     pontuacao: float
     motivos: tuple[str, ...]
+    versao_modelo: str = VERSAO_MODELO
 
 
 @dataclass(frozen=True)
