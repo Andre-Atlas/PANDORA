@@ -279,6 +279,7 @@ export const APOSTAS: ResumoApostas = {
   operadoras: ["BET EXEMPLO"],
   transacoes: [],
   aviso_legal: "Apostas de quota fixa estão proibidas.",
+  versao_modelo: "apostas-0.2.0-teste",
   calculo: CALCULO,
 };
 

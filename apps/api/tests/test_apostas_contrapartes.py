@@ -34,6 +34,7 @@ def test_pix_fracionado_de_madrugada_a_uma_intermediadora_vira_aposta():
     marcadas = marcar_contrapartes_de_aposta([*lancamentos, comum], DetectorDeContrapartes())
 
     assert [t.categoria for t in marcadas[:4]] == [Categoria.APOSTAS_BETS] * 4
+    assert [t.versao_modelo for t in marcadas[:4]] == [DetectorDeContrapartes.versao_modelo] * 4
     assert marcadas[4].categoria == Categoria.TRANSFERENCIA
 
 

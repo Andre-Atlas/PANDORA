@@ -14,3 +14,4 @@ class Atipica:
     transacao_id: UUID
     pontuacao: float
     motivos: tuple[str, ...]
+    versao_modelo: str = "isolation-forest"

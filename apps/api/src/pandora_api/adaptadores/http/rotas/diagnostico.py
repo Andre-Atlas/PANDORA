@@ -450,6 +450,7 @@ def obter_apostas(
         operadoras=list(r.operadoras),
         transacoes=[transacao(t) for t in r.transacoes[:TRANSACOES_NA_RESPOSTA]],
         aviso_legal=AVISO_PROIBICAO,
+        versao_modelo=r.versao_modelo,
         calculo=calculo(r.entradas),
     )
 
@@ -526,6 +527,11 @@ def listar_atipicos(
     usuario: UsuarioDep, c: ConteinerDep, dias: Annotated[int, Query(ge=1, le=90)] = 30
 ) -> list[LancamentoAtipico]:
     return [
-        LancamentoAtipico(transacao=transacao(t), pontuacao=a.pontuacao, motivos=list(a.motivos))
+        LancamentoAtipico(
+            transacao=transacao(t),
+            pontuacao=a.pontuacao,
+            motivos=list(a.motivos),
+            versao_modelo=a.versao_modelo,
+        )
         for t, a in c.diagnostico.atipicas(usuario.id, dias)
     ]

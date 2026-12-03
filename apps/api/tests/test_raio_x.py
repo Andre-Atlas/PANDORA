@@ -224,10 +224,13 @@ def test_aposta_reconhecida_pelo_detector_nao_vira_outra_categoria(com_consentim
 
     itens = com_consentimento.get("/transacoes").json()["itens"]
     por_descricao = {t["descricao_mascarada"]: t for t in itens}
+    from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
+
     aposta = por_descricao["PIX ENVIADO BET.BR APOSTAS"]
     assert (aposta["categoria"], aposta["essencial"], aposta["versao_modelo"], aposta["origem_categoria"]) == (
-        "APOSTAS_BETS", False, "detector-apostas", "modelo",
+        "APOSTAS_BETS", False, DetectorSpa.versao_modelo, "modelo",
     )
+    assert aposta["versao_modelo"].startswith("apostas-")
     assert aposta["confianca_categoria"] is None
     # Só a saída muda: o prêmio recebido continua como o modelo classificou, e o mercado também.
     assert por_descricao["PREMIO RECEBIDO BET.BR"]["categoria"] != "APOSTAS_BETS"

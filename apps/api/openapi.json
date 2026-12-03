@@ -12319,13 +12319,19 @@
             },
             "type": "array",
             "title": "Motivos"
+          },
+          "versao_modelo": {
+            "type": "string",
+            "title": "Versao Modelo",
+            "description": "Versão do modelo de anomalias usado."
           }
         },
         "type": "object",
         "required": [
           "transacao",
           "pontuacao",
-          "motivos"
+          "motivos",
+          "versao_modelo"
         ],
         "title": "LancamentoAtipico"
       },
@@ -15615,6 +15621,11 @@
             "type": "string",
             "title": "Aviso Legal"
           },
+          "versao_modelo": {
+            "type": "string",
+            "title": "Versao Modelo",
+            "description": "Versão do detector de apostas usado."
+          },
           "calculo": {
             "$ref": "#/components/schemas/Calculo"
           }
@@ -15642,6 +15653,7 @@
           "operadoras",
           "transacoes",
           "aviso_legal",
+          "versao_modelo",
           "calculo"
         ],
         "title": "ResumoApostas"

@@ -26,16 +26,22 @@ class TaxasBCB(Protocol):
 
 
 class DetectorDeApostas(Protocol):
+    versao_modelo: str
+
     def __call__(self, transacao: Transacao) -> IndicioDeAposta | None: ...
 
 
 class DetectorDeContrapartes(Protocol):
+    versao_modelo: str
+
     def __call__(self, transacoes: Sequence[Transacao]) -> frozenset[UUID]:
         """Ids dos envios que vão para a mesma contraparte com jeito de casa de aposta (RF04)."""
         ...
 
 
 class DetectorDeAnomalias(Protocol):
+    versao_modelo: str
+
     def avaliar(self, historico: Sequence[Transacao], novas: frozenset[UUID]) -> list[Atipica]:
         """Pontua as transações `novas` comparando com o restante do histórico da própria pessoa."""
         ...

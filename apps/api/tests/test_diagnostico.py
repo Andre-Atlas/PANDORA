@@ -332,18 +332,23 @@ def test_saldo_de_hoje_nao_serve_para_outra_data(consentido, lancar):
 
 
 def test_apostas_pela_api_com_o_aviso_legal(consentido, lancar):
+    from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
+
     lancar([_aposta(date(2026, 11, 5), -20_000, hora=23), _aposta(date(2026, 10, 1), -10_000)])
 
     r = consentido.get("/apostas", params={"meses": 2}).json()
 
     assert (r["perda_liquida_centavos"], r["noturnas"]) == (30_000, 1)
     assert "1.394" in r["aviso_legal"]
+    assert r["versao_modelo"] == DetectorSpa.versao_modelo
     assert len(r["transacoes"]) == 2
     assert consentido.get("/apostas", params={"meses": 1}).json()["perda_liquida_centavos"] == 20_000
     assert consentido.get("/apostas", params={"meses": 13}).status_code == 422
 
 
 def test_golpe_aparece_nos_atipicos_e_compra_comum_nao(consentido, lancar):
+    from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
+
     rotina = [
         mov(HOJE - timedelta(days=n), -3_000 - (n % 7) * 100, "PADARIA PAO QUENTE", hora=8 + n % 10)
         for n in range(8, 120, 2)
@@ -356,6 +361,7 @@ def test_golpe_aparece_nos_atipicos_e_compra_comum_nao(consentido, lancar):
 
     assert [a["transacao"]["id"] for a in achados] == [str(golpe.id)]
     assert achados[0]["pontuacao"] >= 0.8 and achados[0]["motivos"]
+    assert achados[0]["versao_modelo"] == AnomaliasIsolationForest.versao_modelo
 
 
 def test_piso_de_renda_e_score_pela_api(consentido, lancar):
