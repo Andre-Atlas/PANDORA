@@ -1,30 +1,30 @@
 {
-  "executado_em": "2026-12-01T17:57:09",
+  "executado_em": "2026-12-02T21:21:13",
   "pausa_depois_do_preparo_s": 3.0,
   "resumo": {
     "fria": {
       "n": 23,
-      "mediana_s": 6.19,
-      "p95_s": 14.52,
-      "maximo_s": 20.8
+      "mediana_s": 15.34,
+      "p95_s": 23.25,
+      "maximo_s": 29.8
     },
     "preparo": {
       "n": 23,
-      "mediana_s": 3.58,
-      "p95_s": 9.56,
-      "maximo_s": 17.61
+      "mediana_s": 11.57,
+      "p95_s": 22.77,
+      "maximo_s": 24.38
     },
     "repetida": {
       "n": 23,
-      "mediana_s": 0.01,
-      "p95_s": 0.05,
-      "maximo_s": 0.05
+      "mediana_s": 0.02,
+      "p95_s": 0.06,
+      "maximo_s": 0.16
     },
     "com_arquivo": {
       "n": 10,
-      "mediana_s": 5.74,
-      "p95_s": 10.26,
-      "maximo_s": 10.26
+      "mediana_s": 7.33,
+      "p95_s": 18.56,
+      "maximo_s": 18.56
     }
   },
   "cache_na_repeticao": {
@@ -34,148 +34,148 @@
     "chamadas_ao_modelo_evitadas_pct": 100.0,
     "respondidas_antes": {
       "n": 23,
-      "mediana_s": 0.01,
-      "p95_s": 0.05,
-      "maximo_s": 0.05
+      "mediana_s": 0.02,
+      "p95_s": 0.06,
+      "maximo_s": 0.16
     }
   },
   "fases": {
     "fria": [
       {
         "pergunta": "Qual é o valor considerado como mínimo existencial para a renda mensal de um consumidor pessoa natural em casos de superendividamento?",
-        "segundos": 20.8,
+        "segundos": 29.8,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que o MPF alega sobre o valor do mínimo existencial de consumo estabelecido pelos decretos?",
-        "segundos": 14.52,
+        "segundos": 22.61,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "A partir de quando a Resolução CMN 5.112/2023 se aplica às operações de cartão de crédito?",
-        "segundos": 11.41,
+        "segundos": 11.0,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Qual documento a instituição credora original deve enviar à instituição proponente após a confirmação do recebimento dos recursos na portabilidade de crédito imobiliário?",
-        "segundos": 6.77,
+        "segundos": 14.81,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é calculado o valor do crédito presumido em caso de falência ou liquidação extrajudicial de um agente financeiro?",
-        "segundos": 6.19,
+        "segundos": 16.62,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Qual é a penalidade para quem comete uma infração na lei das apostas de quota fixa?",
-        "segundos": 11.21,
+        "segundos": 20.75,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que acontece se uma denúncia sobre apostas de quota fixa tiver informações insuficientes ou defeitos?",
-        "segundos": 9.84,
+        "segundos": 12.67,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que é a finalidade das companhias securitizadoras de créditos imobiliários?",
-        "segundos": 4.6,
+        "segundos": 11.84,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quem pode regulamentar a lei sobre alienação fiduciária de imóveis?",
-        "segundos": 3.97,
+        "segundos": 10.51,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "A Lei 14.015/2020 se aplica a quais serviços públicos?",
-        "segundos": 4.42,
+        "segundos": 7.79,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Um consultor de valores mobiliários pode pedir para suspender temporariamente suas atividades? Se sim, por quanto tempo?",
-        "segundos": 6.24,
+        "segundos": 13.42,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quando um profissional de investimento não pode recomendar um produto ou serviço para um cliente?",
-        "segundos": 4.85,
+        "segundos": 22.84,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quem pode promover uma execução coletiva de acordo com o Código de Defesa do Consumidor?",
-        "segundos": 2.91,
+        "segundos": 15.34,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que é considerado serviço no contexto do Código de Defesa do Consumidor?",
-        "segundos": 4.66,
+        "segundos": 13.92,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso planejar meus sonhos para a aposentadoria?",
-        "segundos": 5.9,
+        "segundos": 14.76,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como se compara a situação financeira de pessoas endividadas de risco (ER) com a de pessoas inadimplentes que não são ER em relação aos gastos e renda nos últimos 12 meses?",
-        "segundos": 5.58,
+        "segundos": 9.51,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Se eu declarar falência, o banco pode tirar os bens que já paguei?",
-        "segundos": 7.35,
+        "segundos": 14.65,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Diego, estou tentando me organizar financeiramente, mas sempre caio na tentação de fazer novas apostas para recuperar as perdas. Isso é prejudicial para o meu plano de pagamento?",
-        "segundos": 5.95,
+        "segundos": 17.13,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso aprender mais sobre educação financeira sem gastar dinheiro?",
-        "segundos": 5.72,
+        "segundos": 18.53,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é que os bancos estão tentando atrair mais pessoas para usar serviços financeiros?",
-        "segundos": 6.69,
+        "segundos": 20.54,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é que alguém é considerado endividado de risco? Preciso entender se é só um mês ou mais de um para ser marcado nessa categoria.",
-        "segundos": 5.54,
+        "segundos": 20.24,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Se uma empresa de análise de valores mobiliários não atender ao requisito de ter 80% de analistas credenciados, quanto tempo ela tem para corrigir essa situação?",
-        "segundos": 6.32,
+        "segundos": 15.88,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso saber se estou em uma situação de endividamento de risco e o que isso significa?",
-        "segundos": 7.92,
+        "segundos": 23.25,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       }
@@ -183,139 +183,139 @@
     "preparo": [
       {
         "pergunta": "Qual é o valor considerado como mínimo existencial para a renda mensal de um consumidor pessoa natural em casos de superendividamento?",
-        "segundos": 17.61,
+        "segundos": 21.58,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que o MPF alega sobre o valor do mínimo existencial de consumo estabelecido pelos decretos?",
-        "segundos": 5.32,
+        "segundos": 22.61,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "A partir de quando a Resolução CMN 5.112/2023 se aplica às operações de cartão de crédito?",
-        "segundos": 4.16,
+        "segundos": 22.77,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Qual documento a instituição credora original deve enviar à instituição proponente após a confirmação do recebimento dos recursos na portabilidade de crédito imobiliário?",
-        "segundos": 4.08,
+        "segundos": 16.07,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é calculado o valor do crédito presumido em caso de falência ou liquidação extrajudicial de um agente financeiro?",
-        "segundos": 3.79,
+        "segundos": 24.38,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Qual é a penalidade para quem comete uma infração na lei das apostas de quota fixa?",
-        "segundos": 9.56,
+        "segundos": 13.91,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que acontece se uma denúncia sobre apostas de quota fixa tiver informações insuficientes ou defeitos?",
-        "segundos": 6.93,
+        "segundos": 11.57,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que é a finalidade das companhias securitizadoras de créditos imobiliários?",
-        "segundos": 2.93,
+        "segundos": 22.16,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quem pode regulamentar a lei sobre alienação fiduciária de imóveis?",
-        "segundos": 2.7,
+        "segundos": 3.14,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "A Lei 14.015/2020 se aplica a quais serviços públicos?",
-        "segundos": 3.58,
+        "segundos": 4.17,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Um consultor de valores mobiliários pode pedir para suspender temporariamente suas atividades? Se sim, por quanto tempo?",
-        "segundos": 2.32,
+        "segundos": 2.24,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quando um profissional de investimento não pode recomendar um produto ou serviço para um cliente?",
-        "segundos": 3.2,
+        "segundos": 4.28,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quem pode promover uma execução coletiva de acordo com o Código de Defesa do Consumidor?",
-        "segundos": 1.93,
+        "segundos": 2.11,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que é considerado serviço no contexto do Código de Defesa do Consumidor?",
-        "segundos": 3.13,
+        "segundos": 3.73,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso planejar meus sonhos para a aposentadoria?",
-        "segundos": 3.61,
+        "segundos": 15.2,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como se compara a situação financeira de pessoas endividadas de risco (ER) com a de pessoas inadimplentes que não são ER em relação aos gastos e renda nos últimos 12 meses?",
-        "segundos": 2.82,
+        "segundos": 9.46,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Se eu declarar falência, o banco pode tirar os bens que já paguei?",
-        "segundos": 4.18,
+        "segundos": 7.44,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Diego, estou tentando me organizar financeiramente, mas sempre caio na tentação de fazer novas apostas para recuperar as perdas. Isso é prejudicial para o meu plano de pagamento?",
-        "segundos": 3.18,
+        "segundos": 4.23,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso aprender mais sobre educação financeira sem gastar dinheiro?",
-        "segundos": 3.29,
+        "segundos": 4.07,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é que os bancos estão tentando atrair mais pessoas para usar serviços financeiros?",
-        "segundos": 3.58,
+        "segundos": 5.11,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é que alguém é considerado endividado de risco? Preciso entender se é só um mês ou mais de um para ser marcado nessa categoria.",
-        "segundos": 3.38,
+        "segundos": 14.12,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Se uma empresa de análise de valores mobiliários não atender ao requisito de ter 80% de analistas credenciados, quanto tempo ela tem para corrigir essa situação?",
-        "segundos": 2.75,
+        "segundos": 16.83,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso saber se estou em uma situação de endividamento de risco e o que isso significa?",
-        "segundos": 4.87,
+        "segundos": 20.37,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       }
@@ -323,7 +323,7 @@
     "repetida": [
       {
         "pergunta": "Qual é o valor considerado como mínimo existencial para a renda mensal de um consumidor pessoa natural em casos de superendividamento?",
-        "segundos": 0.04,
+        "segundos": 0.16,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
@@ -335,43 +335,43 @@
       },
       {
         "pergunta": "A partir de quando a Resolução CMN 5.112/2023 se aplica às operações de cartão de crédito?",
-        "segundos": 0.01,
-        "abstencao": false,
-        "modelo": "qwen2.5:14b"
-      },
-      {
-        "pergunta": "Qual documento a instituição credora original deve enviar à instituição proponente após a confirmação do recebimento dos recursos na portabilidade de crédito imobiliário?",
-        "segundos": 0.01,
-        "abstencao": false,
-        "modelo": "qwen2.5:14b"
-      },
-      {
-        "pergunta": "Como é calculado o valor do crédito presumido em caso de falência ou liquidação extrajudicial de um agente financeiro?",
-        "segundos": 0.01,
-        "abstencao": false,
-        "modelo": "qwen2.5:14b"
-      },
-      {
-        "pergunta": "Qual é a penalidade para quem comete uma infração na lei das apostas de quota fixa?",
         "segundos": 0.02,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
+        "pergunta": "Qual documento a instituição credora original deve enviar à instituição proponente após a confirmação do recebimento dos recursos na portabilidade de crédito imobiliário?",
+        "segundos": 0.02,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como é calculado o valor do crédito presumido em caso de falência ou liquidação extrajudicial de um agente financeiro?",
+        "segundos": 0.02,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Qual é a penalidade para quem comete uma infração na lei das apostas de quota fixa?",
+        "segundos": 0.04,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
         "pergunta": "O que acontece se uma denúncia sobre apostas de quota fixa tiver informações insuficientes ou defeitos?",
-        "segundos": 0.01,
+        "segundos": 0.02,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "O que é a finalidade das companhias securitizadoras de créditos imobiliários?",
-        "segundos": 0.01,
+        "segundos": 0.04,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Quem pode regulamentar a lei sobre alienação fiduciária de imóveis?",
-        "segundos": 0.01,
+        "segundos": 0.03,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
@@ -389,7 +389,7 @@
       },
       {
         "pergunta": "Quando um profissional de investimento não pode recomendar um produto ou serviço para um cliente?",
-        "segundos": 0.05,
+        "segundos": 0.01,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
@@ -401,13 +401,13 @@
       },
       {
         "pergunta": "O que é considerado serviço no contexto do Código de Defesa do Consumidor?",
-        "segundos": 0.02,
+        "segundos": 0.01,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso planejar meus sonhos para a aposentadoria?",
-        "segundos": 0.03,
+        "segundos": 0.01,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
@@ -419,37 +419,37 @@
       },
       {
         "pergunta": "Se eu declarar falência, o banco pode tirar os bens que já paguei?",
-        "segundos": 0.05,
+        "segundos": 0.01,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Diego, estou tentando me organizar financeiramente, mas sempre caio na tentação de fazer novas apostas para recuperar as perdas. Isso é prejudicial para o meu plano de pagamento?",
-        "segundos": 0.02,
+        "segundos": 0.06,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como posso aprender mais sobre educação financeira sem gastar dinheiro?",
-        "segundos": 0.04,
+        "segundos": 0.06,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é que os bancos estão tentando atrair mais pessoas para usar serviços financeiros?",
-        "segundos": 0.02,
+        "segundos": 0.04,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Como é que alguém é considerado endividado de risco? Preciso entender se é só um mês ou mais de um para ser marcado nessa categoria.",
-        "segundos": 0.01,
+        "segundos": 0.06,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
       {
         "pergunta": "Se uma empresa de análise de valores mobiliários não atender ao requisito de ter 80% de analistas credenciados, quanto tempo ela tem para corrigir essa situação?",
-        "segundos": 0.01,
+        "segundos": 0.02,
         "abstencao": false,
         "modelo": "qwen2.5:14b"
       },
@@ -464,61 +464,61 @@
       {
         "arquivo": "jornada2_boleto_adulterado.pdf",
         "rodada": 1,
-        "segundos": 9.79,
+        "segundos": 17.73,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada4_boleto_condominio_legitimo.png",
         "rodada": 1,
-        "segundos": 6.36,
+        "segundos": 7.67,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada3_print_whatsapp_pix_injection.png",
         "rodada": 1,
-        "segundos": 5.23,
+        "segundos": 6.04,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada2_pergunta_voz.wav",
         "rodada": 1,
-        "segundos": 10.26,
+        "segundos": 12.64,
         "modelo": "qwen2.5:14b"
       },
       {
         "arquivo": "jornada4_pergunta_voz.wav",
         "rodada": 1,
-        "segundos": 2.65,
+        "segundos": 18.56,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada2_boleto_adulterado.pdf",
         "rodada": 2,
-        "segundos": 8.15,
+        "segundos": 9.27,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada4_boleto_condominio_legitimo.png",
         "rodada": 2,
-        "segundos": 6.24,
+        "segundos": 6.98,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada3_print_whatsapp_pix_injection.png",
         "rodada": 2,
-        "segundos": 5.14,
+        "segundos": 5.62,
         "modelo": "regras"
       },
       {
         "arquivo": "jornada2_pergunta_voz.wav",
         "rodada": 2,
-        "segundos": 0.98,
+        "segundos": 1.4,
         "modelo": "qwen2.5:14b"
       },
       {
         "arquivo": "jornada4_pergunta_voz.wav",
         "rodada": 2,
-        "segundos": 1.77,
+        "segundos": 2.06,
         "modelo": "regras"
       }
     ]
