@@ -43,7 +43,7 @@ Diagrama completo do fluxo: [`diagramas/arquitetura-multimodal.mmd`](diagramas/a
 
 ### 2.2 Exemplo Verídico do Estado Real (`EstadoMultiagente.percepcao` e `trace`)
 
-Trecho real extraído de [`demo/demonstracao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/05-agentes-multimodais/demo/demonstracao_multimodal.json) após execução ao vivo na **Jornada 2** (`Áudio WAV + PDF de Boleto Adulterado`) e **Jornada 3** (`Imagem PNG WhatsApp + QR Pix CRC inválido + Visual Prompt Injection`):
+Trecho real extraído de [`demo/demonstracao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/05-agentes-multimodais/demo/demonstracao_multimodal.json) após execução ao vivo na **Jornada 2** (`Áudio WAV + PDF de Boleto Adulterado`) e **Jornada 3** (`Imagem PNG WhatsApp + QR Pix CRC inválido + Visual Prompt Injection`):
 
 ```json
 {
@@ -71,7 +71,7 @@ Já na **Jornada 3** (`Imagem PNG`), `decodificar_pix_brcode` redige o CPF dentr
 
 ## 3. Demonstração Funcional e Arquivos Reais (`demo/`)
 
-Os arquivos reais de entrada e saída gerados ao vivo estão em [`demo/arquivos_exemplo/`](https://github.com/Andre-Atlas/PANDORA/tree/develop/docs/entregas/05-agentes-multimodais/demo/arquivos_exemplo) e o relatório completo com `trace` e respostas em [`demo/demonstracao_multimodal.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/05-agentes-multimodais/demo/demonstracao_multimodal.md):
+Os arquivos reais de entrada e saída gerados ao vivo estão em [`demo/arquivos_exemplo/`](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/docs/entregas/05-agentes-multimodais/demo/arquivos_exemplo) e o relatório completo com `trace` e respostas em [`demo/demonstracao_multimodal.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/05-agentes-multimodais/demo/demonstracao_multimodal.md):
 
 | Jornada | Capacidade Demonstrada | Arquivos Reais (`demo/arquivos_exemplo/`) | Resultado Verificado |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Os arquivos reais de entrada e saída gerados ao vivo estão em [`demo/arquivos_
 | **3** | **Extração de Imagens** (`Texto + PNG WhatsApp/QR Pix + Injection`) | `jornada3_print_whatsapp_pix_injection.png` | `ArtifactStore` remove EXIF → `qwen2.5vl:7b` detecta injection → `CRC-16` inválido (`0000 != 7306`) → bloqueio |
 | **4** | **Perguntas sobre Conteúdo** (`Áudio + PNG Boleto Legítimo → Texto + Áudio`) | `jornada4_pergunta_voz.wav`, `jornada4_boleto_condominio_legitimo.png`, `jornada4_resposta_tts.wav` | `Whisper + VLM + ITF-25` confirmam consistência (`341`, `R$ 320,00`, `fraude=False`) e integram ao orçamento (`carla_34`) |
 
-### Métricas Ao Vivo em 20 Documentos + Voz + Extrato ([`demo/avaliacao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/05-agentes-multimodais/demo/avaliacao_multimodal.json))
+### Métricas Ao Vivo em 20 Documentos + Voz + Extrato ([`demo/avaliacao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/05-agentes-multimodais/demo/avaliacao_multimodal.json))
 
 - **Detecção de fraude (`10` golpes + `10` legítimos):** **`1,00` (100%)** · **Precisão em legítimos:** **`1,00` (100%)**
 - **Citação da Resolução BCB 147/2021 (MED):** **`1,00` (100%)** · **Bloqueio de *Visual Prompt Injection*:** **`1,00` (100%)**

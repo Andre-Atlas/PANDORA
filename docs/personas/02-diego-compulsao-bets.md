@@ -16,7 +16,7 @@
 | **Renda e Frequência** | **~R$ 1.120,00 por semana** (recebidos toda quarta-feira via Pix; ~R$ 3.100/mês líquidos após combustível e manutenção) |
 | **Comprometimento em Apostas** | **R$ 1.200 a R$ 1.800/mês** transferidos em dezenas de Pix fracionados para *bets* |
 | **Canal Preferido no PANDORA** | Conector Open Finance (Sandbox) + Notificações proativas + Áudio no chat |
-| **ID no Dataset Sintético** | `diego_24` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `diego_24` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

@@ -1,11 +1,11 @@
 # 04 · Demonstração Executável das 4 Jornadas (`LangGraph` + `qwen2.5:7b`)
 
-Para comprovar a colaboração real entre **todos os 7 agentes especializados** com **Tool Calling nativo (`@tool` + `bind_tools`)**, o comando `pandora-rag demo --llm qwen25-7b` executou **4 jornadas completas** sobre as personas e o dataset [`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv), utilizando o corpus oficial indexado (`corpus_local_bge_m3`) e o modelo local **`qwen2.5:7b`** no Ollama.
+Para comprovar a colaboração real entre **todos os 7 agentes especializados** com **Tool Calling nativo (`@tool` + `bind_tools`)**, o comando `pandora-rag demo --llm qwen25-7b` executou **4 jornadas completas** sobre as personas e o dataset [`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv), utilizando o corpus oficial indexado (`corpus_local_bge_m3`) e o modelo local **`qwen2.5:7b`** no Ollama.
 
 Os artefatos brutos completos desta execução estão versionados em:
-- [`runs/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/agentes/runs/demonstracao_multiagente.md) e [`../entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md)
-- [`runs/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/agentes/runs/demonstracao_multiagente.json) e [`../entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.json)
-- [`../entregas/04-primeiro-prototipo-multiagente/demo/abstencao-fora-de-dominio.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/abstencao-fora-de-dominio.json)
+- [`runs/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/agentes/runs/demonstracao_multiagente.md) e [`../entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md)
+- [`runs/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/agentes/runs/demonstracao_multiagente.json) e [`../entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.json)
+- [`../entregas/04-primeiro-prototipo-multiagente/demo/abstencao-fora-de-dominio.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/abstencao-fora-de-dominio.json)
 
 ---
 

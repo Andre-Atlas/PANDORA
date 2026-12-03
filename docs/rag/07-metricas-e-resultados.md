@@ -54,4 +54,4 @@ Configuração final: qwen2.5:14b, top-3, resposta de até 350 tokens, portão d
 - A latência média cumpre, mas o p95 não.
 - Os números do teste não guiaram nenhuma escolha.
 
-Registro completo das rodadas: [evals/test_log.md](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/test_log.md).
+Registro completo das rodadas: [evals/test_log.md](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/test_log.md).

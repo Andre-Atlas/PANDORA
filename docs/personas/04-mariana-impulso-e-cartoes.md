@@ -16,7 +16,7 @@
 | **Renda Mensal (Volátil)** | **R$ 3.200,00 (meses fracos) a R$ 5.800,00 (meses de pico)** |
 | **Situação Financeira** | Fragmentada em **4 bancos digitais**; 22 parcelamentos ativos (R$ 2.150/mês); começou a pagar fatura de um cartão usando limite de outro |
 | **Canal Preferido no PANDORA** | Conector Open Finance multi-banco (4 instituições) + Dashboard de Fluxo de Caixa |
-| **ID no Dataset Sintético** | `mariana_28` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `mariana_28` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

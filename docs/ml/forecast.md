@@ -64,7 +64,7 @@ O `sazonal_mensal` existe porque o salário cai num dia do mês, não a cada 30 
 
 ## 6. Resultados (01/12/2026, modo de desenvolvimento)
 
-Tabelas completas, por persona e horizonte, em [`services/ml/resultados/forecast/baselines.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/ml/resultados/forecast/baselines.md); análise exploratória em [`eda.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/ml/resultados/forecast/eda.md). Python 3.12.16, statsmodels 0.15.0. O backtest leva cerca de 4,5 minutos (quase tudo é o ETS).
+Tabelas completas, por persona e horizonte, em [`services/ml/resultados/forecast/baselines.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/ml/resultados/forecast/baselines.md); análise exploratória em [`eda.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/ml/resultados/forecast/eda.md). Python 3.12.16, statsmodels 0.15.0. O backtest leva cerca de 4,5 minutos (quase tudo é o ETS).
 
 ### Análise exploratória (meses 1 a 9)
 

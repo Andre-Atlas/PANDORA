@@ -12,7 +12,7 @@ Foco desta etapa: qualidade da recuperação, fundamentação das respostas e ra
 | Estratégia de chunking | [02-estrategia-de-chunking.md](02-estrategia-de-chunking.md) |
 | Estratégia de embeddings | [03-estrategia-de-embeddings.md](03-estrategia-de-embeddings.md) |
 | Banco vetorial implementado | [04-banco-vetorial.md](04-banco-vetorial.md): PostgreSQL + pgvector (HNSW), 1.183 chunks |
-| Consulta, recuperação, resposta e fontes (demonstração) | [06-demonstracao.md](06-demonstracao.md) e [demo/](https://github.com/Andre-Atlas/PANDORA/tree/develop/docs/entregas/02-base-conhecimento-e-prototipo-rag/demo) |
+| Consulta, recuperação, resposta e fontes (demonstração) | [06-demonstracao.md](06-demonstracao.md) e [demo/](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/docs/entregas/02-base-conhecimento-e-prototipo-rag/demo) |
 | Diagrama de arquitetura | [05-arquitetura-e-pipeline.md](05-arquitetura-e-pipeline.md), imagem em [diagramas/arquitetura.png](diagramas/arquitetura.png) |
 | Pipeline de ingestão | [05-arquitetura-e-pipeline.md](05-arquitetura-e-pipeline.md), imagem em [diagramas/pipeline-ingestao.png](diagramas/pipeline-ingestao.png) |
 | Qualidade e limitações (extra) | [07-qualidade-e-limitacoes.md](07-qualidade-e-limitacoes.md) |

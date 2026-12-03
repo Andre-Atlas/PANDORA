@@ -1,6 +1,6 @@
 # 02 · Responsabilidades dos Agentes Especializados
 
-O sistema conta com **7 agentes especializados** implementados em [`services/rag/src/pandora_rag/agents/specialists.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/rag/src/pandora_rag/agents/specialists.py), cada um dotado de seu **`System Prompt` exclusivo** e de uma **`@tool` nativa do LangChain/LangGraph** em [`langgraph_tools.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/rag/src/pandora_rag/agents/langgraph_tools.py), cobrindo os papéis *Research*, *Analysis*, *Validation* e *Communication*.
+O sistema conta com **7 agentes especializados** implementados em [`services/rag/src/pandora_rag/agents/specialists.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/rag/src/pandora_rag/agents/specialists.py), cada um dotado de seu **`System Prompt` exclusivo** e de uma **`@tool` nativa do LangChain/LangGraph** em [`langgraph_tools.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/rag/src/pandora_rag/agents/langgraph_tools.py), cobrindo os papéis *Research*, *Analysis*, *Validation* e *Communication*.
 
 ---
 

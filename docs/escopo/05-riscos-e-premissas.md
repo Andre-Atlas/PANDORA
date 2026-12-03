@@ -22,7 +22,7 @@
 ## 2. Premissas do Projeto
 
 1. **Ambiente Acadêmico Seguro (Dados Sintéticos e Sandbox):**
-   O projeto é desenvolvido em 7 semanas por uma equipe de 3 a 5 integrantes no contexto do Challenge 2 (CBL). Nenhum dado bancário real de terceiros é coletado ou armazenado; a validação utiliza conectores de *sandbox* e o dataset sintético calibrado pelas estatísticas oficiais ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)).
+   O projeto é desenvolvido em 7 semanas por uma equipe de 3 a 5 integrantes no contexto do Challenge 2 (CBL). Nenhum dado bancário real de terceiros é coletado ou armazenado; a validação utiliza conectores de *sandbox* e o dataset sintético calibrado pelas estatísticas oficiais ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)).
 2. **Operação Estritamente *Read-Only* (Sem Custódia ou Movimentação):**
    O PANDORA atua exclusivamente como copiloto de diagnóstico, planejamento, proteção e educação. O sistema não movimenta valores, não inicia Pix e não executa ordens de investimento. As travas são mecanismos comportamentais de fricção positiva e guias para os bloqueios nativos dos bancos e plataformas `.bet.br`.
 3. **Caráter Informativo e Preparatório (Não Substituição Profissional):**

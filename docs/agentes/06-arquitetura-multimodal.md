@@ -50,7 +50,7 @@ flowchart TD
 
 ## 4. Métricas Ao Vivo Verificadas (Issues `#73` e `#74`)
 
-Fonte versionada: [`runs/avaliacao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/agentes/runs/avaliacao_multimodal.json) (`modo_execucao: "ao_vivo"`, `llm: "qwen25-7b"`, `vlm: "qwen25-vl-7b"`, `STT: faster-whisper small`, `TTS: Luciana`).
+Fonte versionada: [`runs/avaliacao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/agentes/runs/avaliacao_multimodal.json) (`modo_execucao: "ao_vivo"`, `llm: "qwen25-7b"`, `vlm: "qwen25-vl-7b"`, `STT: faster-whisper small`, `TTS: Luciana`).
 
 | Métrica | Resultado Medido | Meta do Plano | Status |
 |---|---|---|---|

@@ -140,11 +140,11 @@ Por que não os outros:
 
 | Arquivo | O que é |
 | --- | --- |
-| [`evals/llm_x_rag.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/llm_x_rag.py) | Roda os 4 testes e calcula as métricas |
-| [`evals/rubrica_cega.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/rubrica_cega.py) | Gera a folha às cegas e pontua a rubrica |
-| [`evals/golden/fora_de_dominio.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/golden/fora_de_dominio.py) | 15 perguntas novas fora de domínio (`DEV_EXTRA`) |
-| [`evals/metrics/textos.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/metrics/textos.py) | Correção do normalizador de números, com teste |
-| [`evals/runs/`](https://github.com/Andre-Atlas/PANDORA/tree/develop/evals/runs) (`2026-11-12-s3-*`) | Configuração, métricas e respostas de cada teste, mais a rubrica |
+| [`evals/llm_x_rag.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/llm_x_rag.py) | Roda os 4 testes e calcula as métricas |
+| [`evals/rubrica_cega.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/rubrica_cega.py) | Gera a folha às cegas e pontua a rubrica |
+| [`evals/golden/fora_de_dominio.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/golden/fora_de_dominio.py) | 15 perguntas novas fora de domínio (`DEV_EXTRA`) |
+| [`evals/metrics/textos.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/metrics/textos.py) | Correção do normalizador de números, com teste |
+| [`evals/runs/`](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/evals/runs) (`2026-11-12-s3-*`) | Configuração, métricas e respostas de cada teste, mais a rubrica |
 | [`docs/rag/10-llm-x-rag.md`](../../rag/10-llm-x-rag.md) | Resumo técnico deste relatório |
 
 **Para reproduzir** (de `services/rag`, com Ollama instalado; cerca de 2 h num M4 base):

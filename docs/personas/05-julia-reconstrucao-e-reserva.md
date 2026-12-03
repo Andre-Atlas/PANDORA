@@ -16,7 +16,7 @@
 | **Renda Líquida Mensal** | **R$ 4.500,00** (fixa; custo de vida essencial de **R$ 2.800,00/mês**) |
 | **Capacidade de Poupança** | **R$ 500,00/mês** (terminou de pagar o último acordo de dívida antiga há 3 meses) |
 | **Canal Preferido no PANDORA** | Chat em texto + Simuladores Determinísticos + Trilha Educacional RAG |
-| **ID no Dataset Sintético** | `julia_31` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
+| **ID no Dataset Sintético** | `julia_31` ([`amostra_transacoes_sinteticas_personas.csv`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/evidencias/datasets/amostra_transacoes_sinteticas_personas.csv)) |
 
 ---
 

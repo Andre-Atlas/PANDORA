@@ -16,7 +16,7 @@ scripts/homolog.sh subir
 
 Web em `http://localhost:3000`, API em `http://localhost:8000/docs`, RAG em `http://127.0.0.1:8010/saude`. Pré-requisitos: Docker, `uv` e o Ollama com `qwen2.5:7b`, `qwen2.5:14b` e `qwen2.5vl:7b`. As chaves da Pluggy (sandbox) ficam em `apps/api/.env`, fora do git.
 
-Os testes e medições desta entrega estão em [`evals/homologacao`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/README.md) e em [`apps/web`](../../modulos/web.md#teste-de-ponta-a-ponta). Máquina usada: Apple M5 Pro com 24 GB.
+Os testes e medições desta entrega estão em [`evals/homologacao`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/README.md) e em [`apps/web`](../../modulos/web.md#teste-de-ponta-a-ponta). Máquina usada: Apple M5 Pro com 24 GB.
 
 ## Requisitos
 
@@ -63,7 +63,7 @@ Metas de [06 · Métricas](../../escopo/06-metricas-e-validacoes.md). "Sintétic
 | Abstenção em perguntas fora de domínio | ≥ 90% | 17 de 20 (85%), contando 2 recusas de investimento; 15 de 20 só com a mensagem padrão | **Não atingida.** Das 3 restantes, 2 negam corretamente uma promessa de resultado e 1 indica como achar o telefone do Procon. |
 | Ganho sobre o LLM sem fontes | ≥ 25 p.p. | +85 p.p. no conjunto de desenvolvimento (12/11/2026) | Atingida nessa medição, com juiz automático e sem revisão humana ([detalhes](../../rag/10-llm-x-rag.md)). |
 
-O conjunto de teste (`golden.v1`) teve 1 das 3 rodadas permitidas, em 09/11/2026: citação 96%, abstenção 70% e p95 de 14,4 s. Nesta fase não houve rodada nova; as duas que restam ficam para depois da revisão humana. Um item do conjunto (g-157) foi visto durante o desenvolvimento e motivou uma correção, então deixou de valer como pergunta inédita ([registro](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/test_log.md)).
+O conjunto de teste (`golden.v1`) teve 1 das 3 rodadas permitidas, em 09/11/2026: citação 96%, abstenção 70% e p95 de 14,4 s. Nesta fase não houve rodada nova; as duas que restam ficam para depois da revisão humana. Um item do conjunto (g-157) foi visto durante o desenvolvimento e motivou uma correção, então deixou de valer como pergunta inédita ([registro](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/test_log.md)).
 
 ### Agentes, multimodal e uso
 

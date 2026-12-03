@@ -1,6 +1,6 @@
 # 6. Demonstração
 
-Cada execução abaixo é a saída literal do comando `pandora-rag ask`, rodando localmente (bge-m3 + BM25 + reranker + qwen2.5:14b via Ollama, sem API externa, custo zero). Em cada uma aparecem: **a consulta**, **os chunks recuperados** com score e trecho, **a resposta fundamentada** com marcadores `[n]` e **as fontes** com link oficial e trecho. Os arquivos brutos estão em [demo/](https://github.com/Andre-Atlas/PANDORA/tree/develop/docs/entregas/02-base-conhecimento-e-prototipo-rag/demo).
+Cada execução abaixo é a saída literal do comando `pandora-rag ask`, rodando localmente (bge-m3 + BM25 + reranker + qwen2.5:14b via Ollama, sem API externa, custo zero). Em cada uma aparecem: **a consulta**, **os chunks recuperados** com score e trecho, **a resposta fundamentada** com marcadores `[n]` e **as fontes** com link oficial e trecho. Os arquivos brutos estão em [demo/](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/docs/entregas/02-base-conhecimento-e-prototipo-rag/demo).
 
 ```bash
 cd services/rag

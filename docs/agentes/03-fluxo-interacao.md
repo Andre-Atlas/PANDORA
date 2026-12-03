@@ -1,12 +1,12 @@
 # 03 · Fluxo de Interação e Colaboração Entre Agentes (`StateGraph`)
 
-A colaboração entre os 7 agentes do PANDORA acontece por meio de um **`StateGraph(EstadoMultiagente)` compilado no `LangGraph`** ([`graph.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/rag/src/pandora_rag/agents/graph.py)), em que cada nó aciona seu LLM com **`bind_tools`** sobre sua `@tool` ([`langgraph_tools.py`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/rag/src/pandora_rag/agents/langgraph_tools.py)) e registra cada handoff em **`MensagemAgente`** no `estado.trace`.
+A colaboração entre os 7 agentes do PANDORA acontece por meio de um **`StateGraph(EstadoMultiagente)` compilado no `LangGraph`** ([`graph.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/rag/src/pandora_rag/agents/graph.py)), em que cada nó aciona seu LLM com **`bind_tools`** sobre sua `@tool` ([`langgraph_tools.py`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/rag/src/pandora_rag/agents/langgraph_tools.py)) e registra cada handoff em **`MensagemAgente`** no `estado.trace`.
 
 ---
 
 ## 1. Estrutura da Mensagem e Observabilidade (`MensagemAgente` + `Tool Calls`)
 
-Cada transição no `StateGraph` grava um registro sequencial em `estado.trace` ([`models.py#L30-L38`](https://github.com/Andre-Atlas/PANDORA/blob/develop/services/rag/src/pandora_rag/agents/models.py#L30-L38)), incluindo os metadados de execução do LLM (`llm_modelo`), as `@tool`s efetivamente invocadas pelo modelo (`tool_calls`) e seus argumentos:
+Cada transição no `StateGraph` grava um registro sequencial em `estado.trace` ([`models.py#L30-L38`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/services/rag/src/pandora_rag/agents/models.py#L30-L38)), incluindo os metadados de execução do LLM (`llm_modelo`), as `@tool`s efetivamente invocadas pelo modelo (`tool_calls`) e seus argumentos:
 
 ```json
 {

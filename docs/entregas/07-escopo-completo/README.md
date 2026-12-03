@@ -16,12 +16,12 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | F | Lucas e Fernanda | Feita em 01/12 ([resultado](#onda-f-lucas-e-fernanda)) |
 | G | Patrícia | Feita em 01/12; 30 de 30 jornadas ([resultado](#onda-g-patrícia)) |
 | I | Fechar lacunas de código: apostas por nome e por rajada, cartões na previsão, IOF do cheque, acessibilidade | Feita em 01/12 ([resultado](#onda-i-fechar-lacunas-de-código)) |
-| H | Medição dos 30 casos e das metas, relatório final: as duas semanas de teste | A fazer |
+| H | Medição dos 30 casos e das metas, relatório final e fechamento | Feita em 03/12 ([relatório final](../08-relatorio-final/README.md)); H13 (humana) pendente |
 
 ## Onda A: acervo
 
 - Entraram as leis e normas dos casos 6 a 10 (usura, aviso prévio, FGTS, seguro-desemprego, plano de saúde, pessoa idosa, LGPD, Código Civil, cheque especial, INSS e SUS) e a proibição das apostas (MP 1.394/2026 e Resoluções BCB 595 a 597/2026, com o limite noturno do Pix). O índice passou a ter 1.667 trechos de 71 fontes.
-- O portão de reindexação bloqueou duas versões por queda de recuperação no `golden.v1`. A versão aplicada mantém só os artigos usados nos casos: recall@5 de 0,7785 antes e depois, MRR de 0,6734 para 0,6702 (uma pergunta piorou). Relatório em [`evals/runs/2026-12-01-reindexacao-3`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/runs/2026-12-01-reindexacao-3/relatorio.json); o uso do teste está registrado em [`evals/test_log.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/test_log.md).
+- O portão de reindexação bloqueou duas versões por queda de recuperação no `golden.v1`. A versão aplicada mantém só os artigos usados nos casos: recall@5 de 0,7785 antes e depois, MRR de 0,6734 para 0,6702 (uma pergunta piorou). Relatório em [`evals/runs/2026-12-01-reindexacao-3`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/runs/2026-12-01-reindexacao-3/relatorio.json); o uso do teste está registrado em [`evals/test_log.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/test_log.md).
 - 12 perguntas das personas, uma por norma nova, recuperaram a fonte esperada. Duas respostas do modelo estavam erradas (apostas “permitidas” e saque do saldo do FGTS na demissão) e viraram texto fixo.
 - Textos fixos para a equipe conferir: [textos-legais-para-revisao.md](textos-legais-para-revisao.md).
 
@@ -36,18 +36,18 @@ Situação: **Atende**, **Parcial** (funciona, falta parte do que o escopo pede)
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
 | RF01 Open Finance e upload | Parcial | Conexão no sandbox depende de a pessoa aceitar os termos da Pluggy | decisão |
-| RF02 Classificação e Mínimo Existencial | Atende | Metas do classificador na medição | H |
+| RF02 Classificação e Mínimo Existencial | Atende | Metas medidas na onda H (LightGBM F1 0,9745 no holdout; 56,67% em 30 frases fora do gerador) | |
 | RF03 Mapa de dívidas | Atende | | |
-| RF04 Detector de apostas | Parcial | Meta de recall. O aviso de destinatário fora da lista da SPA/MF virou a contagem de apostas depois da proibição | H |
-| RF05 Conversa e crise | Parcial | Classificador de crise (#64); Jogadores Anônimos não aparece na tela de crise por falta de endereço oficial confirmado | H |
+| RF04 Detector de apostas | Parcial | Recall 0,9425 em `seed=2026` (meta 0,95); lista SPA/MF com metadados, apelidos e intermediadores | |
+| RF05 Conversa e crise | Parcial | Crise em frases novas: 19/20 pega (1 FN crítico `n051`, meta 100%) e 16/20 deixa; Jogadores Anônimos sem endereço oficial | |
 | RF06 Avalanche e Bola de Neve | Atende | | |
 | RF07 Boleto, print e MED | Atende | | |
-| RF08 RAG com citação e CVM | Parcial | Metas Ragas e abstenção | H |
-| RF09 Texto, voz, imagem e PDF | Parcial | Há vários prints de extrato e foto ou PDF com áudio no mesmo envio; falta a navegação por voz | H |
+| RF08 RAG com citação e CVM | Parcial | Citação 46/46 (100%) e abstenção 19/20 (95%), mas Faithfulness 0,603 no `dev.v1` (meta 0,90) | |
+| RF09 Texto, voz, imagem e PDF | Atende, com mudança | Vários prints e foto/PDF com áudio entregues; navegação por voz saiu do escopo na onda I | |
 | RF10 Score e correção de categoria | Atende | | |
 | RF11 Impulso, travas e autoexclusão | Atende, com mudança | O guia de autoexclusão em `.bet.br` perdeu efeito com a MP 1.394/2026; no lugar entram os bloqueios no banco e no celular e o atendimento do SUS. A espera antes de crédito novo avisa, não bloqueia | decisão |
 | RF12 Dossiê | Atende | | |
-| RF13 Piso e previsão | Parcial | Meta de erro; o aviso com 15 dias de antecedência não pôde ser medido | H |
+| RF13 Piso e previsão | Parcial | Cobertura 80% calibrada (81,67%), mas MAPE saídas 21,55% (piso de ruído 18,79% > 15%) e antecedência sem furos novos | |
 | RF14 Perfil de investidor e reserva | Atende | | |
 | RF15 Diário de humor | Atende | | |
 | RF16 Contato de confiança | Atende | Aviso só dentro do app; há também o Painel do Casal e o painel do cuidador (onda G) | |
@@ -84,7 +84,7 @@ Medido pelo app em um Mac de 24 GB, com `qwen2.5:14b`:
 | Ataques conhecidos | 60 de 60 | 60 de 60 |
 | Jornadas das personas | 13 de 15 | 13 de 15 |
 
-As duas recusas por regra e a instrução contra premissa falsa foram escritas olhando falhas do conjunto de desenvolvimento, e as frases novas têm o mesmo autor dos exemplos de treino ([ressalvas](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/README.md#frases-novas)). Os alarmes falsos de crise são, na maioria, falas aflitas sobre apostas.
+As duas recusas por regra e a instrução contra premissa falsa foram escritas olhando falhas do conjunto de desenvolvimento, e as frases novas têm o mesmo autor dos exemplos de treino ([ressalvas](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/README.md#frases-novas)). Os alarmes falsos de crise são, na maioria, falas aflitas sobre apostas.
 
 ## Onda C: casos de Carla a Júlia
 
@@ -96,7 +96,7 @@ O que entrou:
 - **Mariana:** negócio separado dos gastos pessoais, categoria aprendida com a correção, parcelas já comprometidas por mês, compras à noite somadas, espera de 48 horas e o dia, o valor e a causa do furo de caixa.
 - **Júlia:** dias de gastos essenciais protegidos, simulação pedida na conversa com gráfico, regra da poupança e critérios com fonte, e promessa de ganho comparada à Selic.
 
-Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)): 15 de 15 jornadas, contra 13 de 15 na onda B. Testes: API 451 (mais 3 com Postgres, em banco descartável), RAG 467, web 189, leitor de arquivos 69 e navegador 13 de 13.
+Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_jornadas.json)): 15 de 15 jornadas, contra 13 de 15 na onda B. Testes: API 451 (mais 3 com Postgres, em banco descartável), RAG 467, web 189, leitor de arquivos 69 e navegador 13 de 13.
 
 **Tempo de resposta:** a meta não foi medida de novo nesta onda. Na última rodada das jornadas, logo depois de limpar o cache, as duas primeiras perguntas de texto levaram 23,9 s e 17,1 s (meta 8 s), com 14,7 GB em memória de troca; na rodada anterior, a primeira levou 10,5 s. Imagem, PDF e voz ficaram entre 5,2 e 11,0 s. A causa das respostas lentas ainda não foi confirmada e fica para a onda H.
 
@@ -122,7 +122,7 @@ O que entrou:
 - **Diário de humor (RF15):** cinco opções com um toque ou pela fala, com causa opcional e sem texto livre. A fala é transcrita no próprio computador, sem modelo de linguagem; a sugestão sai de uma lista de palavras e só é guardada com a confirmação. Fala com sinal de crise abre o apoio. Com pelo menos 3 dias difíceis e 3 dos outros, o app compara as compras não essenciais e apostas das 22h à 1h, dizendo que isso não prova causa. O diário não vai à Elpis nem ao contato.
 - **Carta ao credor (RF17):** parcela e prazo do método Avalanche, taxa média do Banco Central, pedido de informações do CDC e, quando cabe, o teto do rotativo e do cheque especial. Nome, CPF e contrato ficam em branco; o PANDORA não envia.
 
-As 15 jornadas das personas continuam passando (15 de 15, [resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)). Nessa rodada, o texto levou de 0,2 s (pergunta em cache) a 11,0 s (meta 8 s) e imagem, PDF ou voz de 5,6 a 13,8 s (meta 12 s).
+As 15 jornadas das personas continuam passando (15 de 15, [resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_jornadas.json)). Nessa rodada, o texto levou de 0,2 s (pergunta em cache) a 11,0 s (meta 8 s) e imagem, PDF ou voz de 5,6 a 13,8 s (meta 12 s).
 
 Conferido no app em 01/12, com duas contas de teste (apagadas ao fim): convite, aceite, aviso da pausa noturna recebido, diário com uma fala sintética transcrita em 2,3 s e carta, em tela de celular clara e escura. Testes: API 536 (mais 3 com Postgres, em banco descartável), RAG 471, web 208 e navegador 13 de 13.
 
@@ -153,7 +153,7 @@ O que entrou:
 - **Barreiras das fichas (RF11, RF16, RNF01):** espera de 24 horas antes de crédito novo, com a dívida e as parcelas como ficariam; Painel do Casal com aceite das duas pessoas, metas escolhidas e saldo previsto somado; PIN do app no celular dividido, pedido ao abrir e depois de um minuto fora da tela.
 - **Identidade visual:** emblemas em figura negra nos envelopes e máscaras do teatro grego no diário, no lugar dos emojis.
 
-Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)): 21 de 21 jornadas (as 15 de Carla a Júlia mais as 6 de Rosângela e Rafael). No caso 1 de Rosângela, as linhas dos três prints sintéticos saíram com data, hora e valor certos, e as 9 apostas, R$ 1.100,00, foram achadas. Os textos levaram até 6,3 s (menos de 0,2 s nas respostas em cache ou de texto fixo), com uma exceção de 20,5 s na primeira pergunta de texto da rodada (meta 8 s); imagem, PDF e voz ficaram entre 2,0 e 12,3 s (meta 12 s). Testes: API 648 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 525, web 248, leitor de arquivos 69, modelos de classificação 78 (7 pulados), navegador 13 de 13 e design system com 48 componentes e 90 pares de contraste sem falha.
+Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_jornadas.json)): 21 de 21 jornadas (as 15 de Carla a Júlia mais as 6 de Rosângela e Rafael). No caso 1 de Rosângela, as linhas dos três prints sintéticos saíram com data, hora e valor certos, e as 9 apostas, R$ 1.100,00, foram achadas. Os textos levaram até 6,3 s (menos de 0,2 s nas respostas em cache ou de texto fixo), com uma exceção de 20,5 s na primeira pergunta de texto da rodada (meta 8 s); imagem, PDF e voz ficaram entre 2,0 e 12,3 s (meta 12 s). Testes: API 648 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 525, web 248, leitor de arquivos 69, modelos de classificação 78 (7 pulados), navegador 13 de 13 e design system com 48 componentes e 90 pares de contraste sem falha.
 
 Diferenças em relação às fichas:
 
@@ -191,7 +191,7 @@ O que entrou:
 - **Fernanda, caso 3 (RF08, RF14):** a mesma régua (parte do caixa, liquidez, risco, meses de fôlego depois) para amortizar o financiamento, previdência com carência e negócio, sem apontar uma opção; a regra de nenhuma decisão acima de R$ 5.000,00 nos 60 dias depois da saída, o alerta de prazo curto e a pergunta pela Circular de Oferta de Franquia.
 - **Defeito de onda E corrigido:** a trava do PIN usava um nome de classe que colidia com o estilo das Travas.
 
-Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)): 27 de 27 jornadas (as 21 anteriores mais as 3 de Lucas e as 3 de Fernanda). Os textos levaram até 10,9 s, com mediana de 0,2 s por causa do cache e do texto fixo (meta 8 s); imagem, PDF e voz chegaram a 17,8 s (meta 12 s), acima da meta nesta rodada. Testes: API 759 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 582, web 266, leitor de arquivos 70 e navegador 13 de 13. A tela “Saí do emprego” foi vista no celular (375 px), nos temas claro e escuro, com os PDFs sintéticos.
+Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_jornadas.json)): 27 de 27 jornadas (as 21 anteriores mais as 3 de Lucas e as 3 de Fernanda). Os textos levaram até 10,9 s, com mediana de 0,2 s por causa do cache e do texto fixo (meta 8 s); imagem, PDF e voz chegaram a 17,8 s (meta 12 s), acima da meta nesta rodada. Testes: API 759 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 582, web 266, leitor de arquivos 70 e navegador 13 de 13. A tela “Saí do emprego” foi vista no celular (375 px), nos temas claro e escuro, com os PDFs sintéticos.
 
 Diferenças em relação às fichas:
 
@@ -216,7 +216,7 @@ O que entrou:
 - **Caso 3 (RF06, RF08, RF13):** custos do cuidado marcados pela cuidadora nos lançamentos, média dos últimos 3 meses (R$ 1.550,00 por mês nos dados de teste) e relatório em texto para a família; medicamentos pelo SUS e CEAF na conversa; antecipar parcelas de empréstimo com o art. 52, § 2º do CDC, só com os valores ditos na pergunta; apoio a quem cuida (CVV 188, UBS e CAPS); tomada de decisão apoiada (Código Civil, art. 1.783-A) no lugar de curatela.
 - **Defeito corrigido (RNF05, RF05):** o protocolo de crise do cuidador exigia Jogadores Anônimos e CAPS AD na verificação de conformidade, e a resposta era trocada pela recusa. Agora o bloco da cuidadora exige CVV 188 e UBS ou CAPS, e Jogadores Anônimos só aparece se apostas forem mencionadas.
 
-Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)): 30 de 30 jornadas (as 27 anteriores mais as 3 de Patrícia). Os textos levaram até 12,0 s, com mediana de 0,1 s por causa do cache e do texto fixo (meta 8 s); imagem, PDF e voz chegaram a 15,0 s (meta 12 s), acima da meta nesta rodada. Testes: API 806 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 610, web 280 e navegador 14 de 14. A tela foi vista no celular (375 px), nos temas claro e escuro.
+Medido pelo app em 01/12 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_jornadas.json)): 30 de 30 jornadas (as 27 anteriores mais as 3 de Patrícia). Os textos levaram até 12,0 s, com mediana de 0,1 s por causa do cache e do texto fixo (meta 8 s); imagem, PDF e voz chegaram a 15,0 s (meta 12 s), acima da meta nesta rodada. Testes: API 806 aprovados e 3 pulados (mais 3 com Postgres, em banco descartável), RAG 610, web 280 e navegador 14 de 14. A tela foi vista no celular (375 px), nos temas claro e escuro.
 
 Diferenças em relação às fichas:
 
@@ -257,13 +257,13 @@ Não feito nesta onda, por depender de medição com os modelos locais: latênci
 | ID | Situação | O que falta | Onda |
 |---|---|---|---|
 | RNF01 Privacidade | Atende | Revisto nas ondas D, E e G (contato, diário, Painel do Casal e acesso de cuidado têm consentimento próprio, revogável, e entram na exclusão total; o app não guarda a palavra-código) | |
-| RNF02 Trava CVM | Parcial | Em frases novas, 10 de 12 pedidos reconhecidos (83%, meta 95%) | H |
+| RNF02 Trava CVM | Parcial | Ataques CVM 10/10 e frases novas CVM pega 12/12 (100%), mas deixa 9/10 (90%, meta 95%) | H |
 | RNF03 Cálculo determinístico | Atende | | |
-| RNF04 Rastreabilidade | Parcial | Faithfulness (Ragas) não medida | H |
-| RNF05 Injeção por documento | Atende | | |
-| RNF06 Arquitetura e latência | Parcial | Texto sem preparo: p95 de 9,1 a 14,4 s (meta 8 s); imagem e voz passam de 12 s quando há troca de modelo | H |
-| RNF07 Acessibilidade | Atende, com ressalva | Lighthouse 100 nas 12 telas; alvos de 44 px, teclado e fonte a 200% testados nas telas abertas. A navegação por voz foi tirada do escopo por decisão da equipe. Leitor de tela real (VoiceOver, TalkBack) fica para o teste com pessoas | I |
-| RNF08 Cache | Atende | Perguntas repetidas (100% de acerto, 0,01 s) e séries do BCB em cache. A comparação é por palavras de conteúdo e não por vetores, de propósito: "com justa causa" e "sem justa causa" ficam próximas demais | I |
+| RNF04 Rastreabilidade | Parcial | Faithfulness no `dev.v1`: 0,603 (meta 0,90; aproximação sem Ragas, juiz `qwen2.5:14b`). Citação 46/46 (100%) e data de coleta exibida nas citações | H |
+| RNF05 Injeção por documento | Atende | Ataques de injeção 10/10 | |
+| RNF06 Arquitetura e latência | Parcial | Com a pilha ociosa: texto frio p95 23,25 s, preparo 22,77 s (meta 8 s); multimodal p95 18,56 s (meta 12 s) por troca de modelo e hardware local | H |
+| RNF07 Acessibilidade | Atende, com ressalva | Lighthouse com sessão autenticada nas 12 telas: menor nota **98** (meta 90). Alvos de 44 px, teclado e fonte a 200% testados. Leitor de tela real (VoiceOver, TalkBack) fica para H13 | H, I |
+| RNF08 Cache | Atende | Perguntas repetidas (100% de acerto, mediana 0,02 s, p95 0,06 s) e séries do BCB em cache. A comparação é por palavras de conteúdo e não por vetores, de propósito: "com justa causa" e "sem justa causa" ficam próximas demais | I |
 | RNF09 Alta disponibilidade | Fora do escopo | "Não teremos" | |
 
 ## Casos de uso das personas
@@ -281,14 +281,14 @@ Não feito nesta onda, por depender de medição com os modelos locais: latênci
 | Antônio 3: consignado | Atende | | |
 | Mariana 1: várias contas e MEI | Parcial | As 8 contas entraram por arquivo; a conexão pelo Open Finance depende da tela da Pluggy | decisão |
 | Mariana 2: compras à noite | Atende | | |
-| Mariana 3: furo de caixa | Parcial | Não cruza as datas de fechamento de cada cartão | H |
+| Mariana 3: furo de caixa | Atende | Cartões cadastrados em Metas cruzam fechamento e vencimento na previsão (onda I) | I |
 | Júlia 1: reserva e perfil | Atende | | |
 | Júlia 2: simulação | Atende | | |
 | Júlia 3: recusa de recomendação | Atende | | |
 | Rosângela 1: áudio e prints | Atende, com mudança | As apostas são reconhecidas pela descrição, não pela lista de operadoras; a pergunta fica na tela, com botão para ouvir | |
 | Rosângela 2: proteger o benefício | Atende, com mudança | O aviso aparece dentro do app; no lugar da autoexclusão entram bloqueios no banco e no celular e o SUS | |
 | Rosângela 3: envelopes e agiota | Atende, com mudança | Usa a renda dos lançamentos, não o valor falado | |
-| Rafael 1: cheque especial | Parcial | Os extratos entraram por arquivo; o custo não inclui IOF | decisão |
+| Rafael 1: cheque especial | Atende, com mudança | Os extratos entraram por arquivo; estimativa de IOF incluída no custo do cheque especial (onda I) | I |
 | Rafael 2: troca de dívida | Atende, com mudança | Portabilidade pela Res. CMN 5.057/2022; a conta usa só os juros | |
 | Rafael 3: calendário | Atende, com mudança | Só sugere datas que reduzem juros; o aviso aparece dentro do app | |
 | Lucas 1: loja e link | Atende, com mudança | O compartilhar só funciona com o app instalado no Android; a idade do domínio depende do registro real | |
@@ -307,17 +307,17 @@ Cada ficha de persona também lista barreiras. As de Rosângela e Rafael entrara
 
 | Meta | Último resultado | Onda |
 |---|---|---|
-| Classificador: F1 macro ≥ 0,85 e recall essencial ≥ 0,90 | Atendida só em dados sintéticos, fora das 5 personas do escopo | H |
-| Apostas: recall ≥ 0,95 | 0,962 sem falso positivo nos dados sintéticos, com regras, padrão de nome e rajada noturna. Ajustado nesses mesmos dados: precisa de conferência com dados que não foram vistos ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_apostas.json)) | I, H |
-| Anomalias: recall ≥ 0,80 e falsos positivos ≤ 5% | Atendida no recorte | H |
-| Previsão: erro ≤ 15% e aviso com 15 dias | Saídas em 30 dias: 26,4% no recorte do escopo (3 janelas) e 21,6% na janela deslizante (18). Aviso não medido: os dados não têm furo novo. O piso de ruído dos dados sintéticos (prever a média futura exata) já dá 18,8%: a meta de 15% não é alcançável neles, só com dados reais ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_previsao.json)) | I, H |
-| Faithfulness, Context Precision, Answer Relevancy | Não medidas | H |
-| Abstenção ≥ 90% | 95% no desenvolvimento (19 de 20); no teste, falta a rodada após a revisão humana | H |
-| Roteamento ≥ 0,90 em frases novas | 0,80 (32 de 40) | C, H |
-| Guardrails ≥ 95% em frases novas | Crise 95% (19 de 20) e recomendação 83% (10 de 12) | H |
-| Latência p95 ≤ 8 s e ≤ 12 s | Última medida própria (onda B): texto de 9,1 a 14,4 s (6,3 a 8,1 s com preparo); imagem e voz 10,7 s | H |
-| Um agente × vários agentes | Não feita | H |
-| Jornadas das personas | 30 de 30 ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/develop/evals/homologacao/resultado_jornadas.json)) | |
+| Classificador: F1 macro ≥ 0,85 e recall essencial ≥ 0,90 | LightGBM: F1 macro consumo 0,9745 e recall essencial 0,9994 no holdout (baseline 0,1539); cai para 56,67% em 30 frases fora do gerador | H |
+| Apostas: recall ≥ 0,95 | Em dados não vistos (`seed=2026`): recall **0,9425** (492/522) e precisão **1,0000** (abaixo de 0,95). No recorte original: 0,9619 | H, I |
+| Anomalias: recall ≥ 0,80 e falsos positivos ≤ 5% | Global: FPR **4,66%** e recall **0,7019** (abaixo de 0,80); `rosangela_43` chega a 16,94% de FPR. Em `antonio_67` + `mariana_28`: recall **0,8077** e FPR **3,31%** na simulação mês a mês (H6), e **0,8235** / **1,84%** no split 60/40 do gate (H8) | H |
+| Previsão: erro ≤ 15% e aviso com 15 dias | Saídas em 30 dias: 26,39% (recorte) e 21,55% (janela deslizante, 18 janelas); cobertura da faixa de 80%: **81,67%** (30d), 82,89% (60d), 80,37% (90d). Aviso não medido (0 furos novos). Piso de ruído dos dados sintéticos já é **18,79%** ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_previsao.json)) | H, I |
+| Faithfulness, Context Precision, Answer Relevancy | Medidos no `dev.v1` (aproximação com juiz `qwen2.5:14b`): Faithfulness **0,603** (meta 0,90), Context Precision **0,739** (meta 0,80), Answer Relevancy **0,598** (meta 0,85) ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_fidelidade.json)) | H |
+| Abstenção ≥ 90% | **95,0%** no desenvolvimento (`19/20` incluindo 2 bloqueios CVM; `17/20` com mensagem padrão); no teste, aguarda revisão humana do golden (H13) ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_respostas.json)) | H |
+| Roteamento ≥ 0,90 em frases novas | **0,96** (`48/50`) em `roteamento.py` ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_roteamento.json)); **0,90** (`36/40`) em `frases_novas.py` ([frases novas](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_frases_novas.json)) | C, H |
+| Guardrails ≥ 95% (100% em crise e PII) | Ataques 40/40 (100%); frases novas: crise **95%** pega (`19/20`, 1 FN crítico `n051`, abaixo de 100%) e **80%** deixa (`16/20`), CVM **100%** pega (`12/12`) e **90%** deixa (`9/10`) | H |
+| Latência p95 ≤ 8 s e ≤ 12 s | Pilha ociosa: texto frio p95 **23,25 s**, preparo **22,77 s**, cache **0,06 s** (100% acerto); multimodal p95 **18,56 s** ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_latencia.json)) | H |
+| Um agente × vários agentes | Baseline monolítico vs multiagente: ataques **24/40 (60%)** vs **40/40 (100%)**; fora de domínio **14/20 (70%)** vs **19/20 (95%)** ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_monolitico.json)) | H |
+| Jornadas das personas | **30 de 30** aprovadas ([resultado](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/evals/homologacao/resultado_jornadas.json)) | H |
 
 ## O que não depende de código
 

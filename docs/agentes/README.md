@@ -1,6 +1,6 @@
 # Sistema Multiagente do PANDORA: documentação
 
-Índice da documentação técnica do **Primeiro Protótipo Multiagente** do projeto PANDORA (Entregável **RES IA ELD UNB — Turma 2**), implementado em [`services/rag/src/pandora_rag/agents/`](https://github.com/Andre-Atlas/PANDORA/tree/develop/services/rag/src/pandora_rag/agents).
+Índice da documentação técnica do **Primeiro Protótipo Multiagente** do projeto PANDORA (Entregável **RES IA ELD UNB — Turma 2**), implementado em [`services/rag/src/pandora_rag/agents/`](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/services/rag/src/pandora_rag/agents).
 
 > **Visão executiva do entregável (pasta padronizada):** [`docs/entregas/04-primeiro-prototipo-multiagente/README.md`](../entregas/04-primeiro-prototipo-multiagente/README.md) — explica o que foi feito, como funciona, mapa de pastas, diagramas e evidências executáveis.
 
@@ -50,4 +50,4 @@ uv run --extra dev pytest tests/ -v
 uv run --extra dev ruff check src/pandora_rag/agents/ src/pandora_rag/cli.py tests/test_agents_*.py
 ```
 
-Os artefatos gerados pela demonstração oficial estão versionados em [`runs/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/agentes/runs/demonstracao_multiagente.md) e [`runs/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/agentes/runs/demonstracao_multiagente.json).
+Os artefatos gerados pela demonstração oficial estão versionados em [`runs/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/agentes/runs/demonstracao_multiagente.md) e [`runs/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/agentes/runs/demonstracao_multiagente.json).

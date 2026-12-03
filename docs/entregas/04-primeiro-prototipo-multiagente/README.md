@@ -21,7 +21,7 @@ Construímos e validamos o **Primeiro Protótipo Multiagente do PANDORA** (Camad
   - **Visão & OCR (`PerceiverAgent`, nó `0`, zero `@tools`):** `qwen2.5vl:7b` co-residente em `num_ctx=2048` + `zxing-cpp` (`ITF-25` 44↔47 dígitos, Módulo 10/11 e `EMV BRCode` Pix `CRC-16/CCITT-FALSE`), com *pass-by-reference* no `ArtifactStore` (`0o700`, sem EXIF, TTL 15 min).
   - **Análise de Relatórios / Extratos em 2 Estágios (`ingestao_adapter.py` + `workers/ingestion`):** Estágio 1 (`pdfplumber`/CSV/OFX com reconciliação em centavos) e descarte automático para Estágio 2 VLM (`ExtratoDocumentalVLM`) quando incompleto.
   - **Áudio PT-BR (`voz.py`):** entrada via `PyAV` (16 kHz) + `faster-whisper (small, int8)` e saída falada auditada pelo `ComplianceAgent` via `say -v Luciana` / WAV PCM.
-- **Execução Simples & Suíte Completa (`206 testes passing`):** script único [`executar_entrega.sh`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/executar_entrega.sh), gerador de pacote autocontido [`montar_zip.sh`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/montar_zip.sh) e comandos `pandora-rag demo` / `pandora-rag agent` (incluindo `--imagem`, `--pdf`, `--extrato`, `--audio`, `--qrcode-pix` e `--saida-audio`).
+- **Execução Simples & Suíte Completa (`206 testes passing`):** script único [`executar_entrega.sh`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/executar_entrega.sh), gerador de pacote autocontido [`montar_zip.sh`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/montar_zip.sh) e comandos `pandora-rag demo` / `pandora-rag agent` (incluindo `--imagem`, `--pdf`, `--extrato`, `--audio`, `--qrcode-pix` e `--saida-audio`).
 
 ---
 
@@ -61,14 +61,14 @@ Construímos e validamos o **Primeiro Protótipo Multiagente do PANDORA** (Camad
 | Caminho | Conteúdo |
 |---|---|
 | [`README.md`](README.md) | Este guia executivo do entregável (o que foi feito, como funciona, resultados e comandos) |
-| [`executar_entrega.sh`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/executar_entrega.sh) | Script em 1 comando que roda os **65 testes (`pytest`)**, o **lint (`ruff`)** e a **demo completa** |
-| [`montar_zip.sh`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/montar_zip.sh) | Script que empacota o entregável completo em `PANDORA-entregavel-04-multiagente.zip` |
+| [`executar_entrega.sh`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/executar_entrega.sh) | Script em 1 comando que roda os **65 testes (`pytest`)**, o **lint (`ruff`)** e a **demo completa** |
+| [`montar_zip.sh`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/montar_zip.sh) | Script que empacota o entregável completo em `PANDORA-entregavel-04-multiagente.zip` |
 | [`diagramas/arquitetura.mmd`](diagramas/arquitetura.mmd) | Diagrama Mermaid do `StateGraph` (`LangGraph`), `@tool`s e camadas de segurança |
 | [`diagramas/fluxo-colaboracao.mmd`](diagramas/fluxo-colaboracao.mmd) | Diagrama de sequência com *Tool Calling* e ciclo de revisão do *Compliance Judge* |
-| [`demo/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md) | Trace completo legível das 4 jornadas executadas com **`qwen2.5:7b` + `corpus_local_bge_m3`** |
-| [`demo/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.json) | Saída JSON estruturada com estado, pareceres, *tool calls*, veredito e mensagens |
-| [`demo/abstencao-fora-de-dominio.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/abstencao-fora-de-dominio.json) | Prova executável do portão de abstenção (`RNF04`) fora de domínio |
-| [`demo/avaliacao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/avaliacao_multimodal.json) | Evidência ao vivo das 4 modalidades: 20 documentos (`100%` detecção fraude/injection, `p95=6,46s`), voz PT-BR (`10,06s`) e extrato Estágio 2 (`reconciliado=true`) |
+| [`demo/demonstracao_multiagente.md`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md) | Trace completo legível das 4 jornadas executadas com **`qwen2.5:7b` + `corpus_local_bge_m3`** |
+| [`demo/demonstracao_multiagente.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.json) | Saída JSON estruturada com estado, pareceres, *tool calls*, veredito e mensagens |
+| [`demo/abstencao-fora-de-dominio.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/abstencao-fora-de-dominio.json) | Prova executável do portão de abstenção (`RNF04`) fora de domínio |
+| [`demo/avaliacao_multimodal.json`](https://github.com/Andre-Atlas/PANDORA/blob/origin/develop/docs/entregas/04-primeiro-prototipo-multiagente/demo/avaliacao_multimodal.json) | Evidência ao vivo das 4 modalidades: 20 documentos (`100%` detecção fraude/injection, `p95=6,46s`), voz PT-BR (`10,06s`) e extrato Estágio 2 (`reconciliado=true`) |
 
 ### Documentação técnica, arquitetura geral e código-fonte
 
@@ -77,8 +77,8 @@ Construímos e validamos o **Primeiro Protótipo Multiagente do PANDORA** (Camad
 | **Documentação dos Agentes** | [`docs/agentes/README.md`](../../agentes/README.md) | Capítulos [01-arquitetura](../../agentes/01-arquitetura.md) a [06-arquitetura-multimodal](../../agentes/06-arquitetura-multimodal.md) (modalidades, limitações e mitigações) |
 | **Arquitetura Geral do Sistema** | [`docs/arquitetura-geral.md`](../../arquitetura-geral.md) | Visão canônica em 6 camadas ligando Frontend, API Hexagonal, RAG, LangGraph, ML e Infra |
 | **Decisões Arquiteturais** | [`docs/adr/README.md`](../../adr/README.md) | `ADR-0001`, `ADR-0002`, `ADR-0003` e `ADR-0004` (multimodal em quarentena) |
-| **Código dos Agentes** | [`services/rag/src/pandora_rag/agents/`](https://github.com/Andre-Atlas/PANDORA/tree/develop/services/rag/src/pandora_rag/agents) | `perceiver.py`, `artifact_store.py`, `codecs_financeiros.py`, `ingestao_adapter.py`, `voz.py`, `eval_multimodal.py`, `specialists.py`, `graph.py`, `models.py` |
-| **Ingestão & Testes** | [`services/rag/tests/`](https://github.com/Andre-Atlas/PANDORA/tree/develop/services/rag/tests) | `workers/ingestion/` + suíte unificada (`206 testes passing`) |
+| **Código dos Agentes** | [`services/rag/src/pandora_rag/agents/`](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/services/rag/src/pandora_rag/agents) | `perceiver.py`, `artifact_store.py`, `codecs_financeiros.py`, `ingestao_adapter.py`, `voz.py`, `eval_multimodal.py`, `specialists.py`, `graph.py`, `models.py` |
+| **Ingestão & Testes** | [`services/rag/tests/`](https://github.com/Andre-Atlas/PANDORA/tree/origin/develop/services/rag/tests) | `workers/ingestion/` + suíte unificada (`206 testes passing`) |
 
 ---
 
