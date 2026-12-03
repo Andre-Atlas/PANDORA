@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import sys
 from pathlib import Path
 
 
@@ -16,11 +18,41 @@ def main(argumentos: list[str] | None = None) -> None:
     avaliar = comandos.add_parser("avaliar", help="mede o classificador contra as metas do escopo")
     avaliar.add_argument("--dados", type=Path, required=True)
     avaliar.add_argument("--saida", type=Path, help="grava o relatório em JSON")
+    atualizar = comandos.add_parser(
+        "atualizar-operadoras",
+        help="atualiza a lista oficial SPA/MF preservando histórico",
+    )
+    atualizar.add_argument("--arquivo", type=Path, required=True, help="lista oficial SPA/MF em CSV ou JSON")
+    atualizar.add_argument("--data", dest="data_versao", help="data da versão (YYYY-MM-DD)")
+    atualizar.add_argument("--fonte", help="portaria ou fonte oficial da versão")
+    atualizar.add_argument("--destino", type=Path, help="caminho de saída (padrão: operadoras_spa.csv)")
     _comandos_do_forecast(comandos)
     a = parser.parse_args(argumentos)
 
     if a.comando.startswith("forecast-"):
         _rodar_forecast(a)
+        return
+    if a.comando == "atualizar-operadoras":
+        from pandora_ml.apostas.operadoras import atualizar_operadoras
+
+        try:
+            resumo = atualizar_operadoras(
+                a.arquivo,
+                data_versao=a.data_versao,
+                fonte=a.fonte,
+                destino=a.destino,
+            )
+        except (
+            FileNotFoundError,
+            ValueError,
+            json.JSONDecodeError,
+            csv.Error,
+            UnicodeDecodeError,
+            OSError,
+        ) as exc:
+            print(f"Erro ao atualizar operadoras: {exc}", file=sys.stderr)
+            raise SystemExit(1) from exc
+        print(json.dumps(resumo, ensure_ascii=False, indent=2))
         return
     if a.comando == "treinar":
         from pandora_ml.classificador.treino import treinar_arquivo

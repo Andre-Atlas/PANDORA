@@ -34,7 +34,13 @@ class DetectorSpa:
         if not resultado["is_bet"]:
             return None
         evidencias = resultado["evidencias"]
-        operadora = next((e["valor"] for e in evidencias if e["tipo"] == "operadora"), None)
+        operadora = next(
+            (e["valor"] for e in evidencias if e["tipo"] == "operadora"),
+            None,
+        ) or next(
+            (e.get("operadora") for e in evidencias if e["tipo"] == "apelido"),
+            None,
+        )
         return IndicioDeAposta(operadora, evidencias[0]["motivo"])
 
 
