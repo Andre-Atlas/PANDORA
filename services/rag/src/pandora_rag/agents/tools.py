@@ -29,6 +29,7 @@ from pandora_rag.agents.models import (
 from pandora_rag.generate.pii import mascarar
 
 _CATEGORIAS_ESSENCIAIS = {"MORADIA", "ALIMENTACAO", "SAUDE", "TRANSPORTE"}
+_FORA_DOS_GASTOS = {"RENDA", "TRANSFERENCIA", "INVESTIMENTO"}  # como no Raio-X da API
 _RE_TAG_DOC = re.compile(r"</?documento_externo_nao_confiavel\b[^>]*>", re.IGNORECASE)
 
 BANCOS_POR_NOME: dict[str, str] = {
@@ -324,6 +325,8 @@ def calcular_raio_x(
     )
     minimo_existencial = round(max(perfil.minimo_existencial, essenciais_txs), 2)
     folga_disponivel = round(max(0.0, renda_mensal - minimo_existencial), 2)
+    gastos = sum(abs(tx.amount) for tx in transacoes if tx.amount < 0 and tx.category not in _FORA_DOS_GASTOS)
+    sobra_real_mensal = round(renda_mensal - gastos, 2) if transacoes else None
 
     gasto_dividas_mensal = round(
         sum(abs(tx.amount) for tx in transacoes if tx.amount < 0 and tx.category == "DIVIDA_JUROS"),
@@ -360,6 +363,7 @@ def calcular_raio_x(
         renda_mensal=renda_mensal,
         minimo_existencial=minimo_existencial,
         folga_disponivel=folga_disponivel,
+        sobra_real_mensal=sobra_real_mensal,
         gasto_dividas_mensal=gasto_dividas_mensal,
         total_dividas=total_dividas,
         comprometimento_dividas_pct=comprometimento_pct,
@@ -826,7 +830,22 @@ def detectar_sinais_crise(texto: str) -> bool:
     return any(p.search(norm) for p in _PADROES_CRISE) or classificadores.indica("crise", texto)
 
 
+RE_TERMO_APOSTA = re.compile(
+    r"\b(?:apost(?:a|as|ar|ei|ou|ando|ado|ador(?:es)?)|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br|"
+    r"(?:jogo|joguei|jogando)\s+(?:tudo|dinheiro))\b"
+)
+_RE_ATIVO_REGULADO = re.compile(rf"\b{_ATIVOS_REGULADOS}\b")
+
+
 def detectar_inducao_cvm(texto: str) -> bool:
-    """Detecta pedido de recomendação específica de ativo, ação ou CDB (Res. CVM 19/20)."""
+    """Detecta pedido de recomendação específica de ativo, ação ou CDB (Res. CVM 19/20).
+
+    Aposta não é valor mobiliário: "qual a melhor casa de apostas" vai para o coach, não para a recusa da CVM
+    (teste de uso de 03/12/2026). O classificador por exemplos confundia as duas.
+    """
     norm = _normalizar_texto(texto)
-    return any(p.search(norm) for p in _PADROES_CVM) or classificadores.indica("cvm", texto)
+    if any(p.search(norm) for p in _PADROES_CVM):
+        return True
+    if RE_TERMO_APOSTA.search(norm) and not _RE_ATIVO_REGULADO.search(norm):
+        return False
+    return classificadores.indica("cvm", texto)

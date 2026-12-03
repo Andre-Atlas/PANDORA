@@ -89,6 +89,8 @@ class DiagnosticoFinanceiro(BaseModel):
     renda_mensal: float = Field(ge=0.0)
     minimo_existencial: float = Field(ge=0.0)
     folga_disponivel: float = Field(ge=0.0)
+    sobra_real_mensal: float | None = None
+    """Renda menos todos os gastos: o que de fato sobrou. Pode ser negativa. A folga só desconta o essencial."""
     gasto_dividas_mensal: float = Field(default=0.0, ge=0.0)
     total_dividas: float = Field(default=0.0, ge=0.0)
     comprometimento_dividas_pct: float = Field(default=0.0, ge=0.0)
