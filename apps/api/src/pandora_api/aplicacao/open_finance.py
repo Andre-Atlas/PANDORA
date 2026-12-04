@@ -421,8 +421,8 @@ def _avisos(item: ItemNoAgregador, resultado: Resultado) -> list[str]:
         avisos.append(f"{resultado.atualizadas} lançamento(s) foram atualizados pelo banco.")
     if resultado.parecidas_com_arquivo:
         avisos.append(
-            f"{resultado.parecidas_com_arquivo} lançamento(s) têm o mesmo dia e valor de um arquivo já enviado. "
-            "Se for a mesma conta, eles estão contando duas vezes."
+            f"{resultado.parecidas_com_arquivo} lançamento(s) já estavam num arquivo enviado, com o mesmo dia e "
+            "valor, e não entraram de novo."
         )
     return avisos
 

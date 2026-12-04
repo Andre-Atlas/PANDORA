@@ -7,10 +7,12 @@ import unicodedata
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from pandora_api.dominio.apostas import Detector, DetectorDeContrapartes, marcar_aposta, marcar_contrapartes_de_aposta
 from pandora_api.dominio.transacao import (
+    FUSO_DA_PESSOA,
     Categoria,
     FormaPagamento,
     OrigemCategoria,
@@ -32,9 +34,9 @@ class Resultado:
     repetidas: int = 0
     atualizadas: int = 0
     parecidas_com_arquivo: int = 0
-    """Vieram do banco e batem em dia e valor com algo que a pessoa já tinha enviado em arquivo."""
+    """Vieram do banco, já estavam num arquivo enviado (mesmo dia e valor) e não entraram de novo."""
     parecidas_com_banco: int = 0
-    """Vieram do arquivo e batem em dia e valor com algo que o banco (Open Finance) já tinha trazido."""
+    """Vieram do arquivo, o banco (Open Finance) já tinha trazido (mesmo dia e valor) e não entraram de novo."""
 
 
 class Importador:
@@ -51,22 +53,28 @@ class Importador:
         self._contrapartes = detector_de_contrapartes
 
     def de_arquivo(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
-        """Arquivo não tem identificador confiável: descarta o que já foi importado, contando repetições.
+        """Arquivo não tem identificador confiável: descarta o que já está no app, contando repetições.
 
-        Dois cafés iguais no mesmo dia são duas transações. Se o mesmo extrato
-        vier de novo, as duas já existem e nenhuma entra outra vez.
+        Dois cafés iguais no mesmo dia são duas transações. Se o mesmo extrato vier de novo, as duas já existem
+        e nenhuma entra outra vez. O mesmo vale para o mesmo mês em outro formato (PDF e CSV), para um arquivo
+        reenviado depois de a máscara mudar e para o que o banco (Open Finance) já trouxe: o texto muda, mas o
+        dia, o valor e o sentido são os mesmos.
         """
-        ja_importadas = Counter(_chave(t) for t in self._dos_meses(usuario_id, lidas))
-        novas: list[TransacaoLida] = []
+        existentes = self._em_volta(usuario_id, lidas)
+        ja_importadas = Counter(_chave(t) for t in existentes)
+        restantes: list[TransacaoLida] = []
         for lida in lidas:
             chave = _chave(lida)
             if ja_importadas[chave] > 0:
                 ja_importadas[chave] -= 1
             else:
-                novas.append(lida)
-        parecidas = self._parecidas_com_banco(usuario_id, novas)
+                restantes.append(lida)
+        sobrou = Counter(_chave(t) for t in existentes) - Counter(_chave(t) for t in lidas)
+        livres = [t for t in existentes if _consumir(sobrou, _chave(t))]
+        novas, achadas = _sem_as_mesmas(restantes, livres)
+        do_banco = sum(1 for t in achadas if _do_banco(t))
         self._guardar_novas(usuario_id, novas, [uuid4() for _ in novas])
-        return Resultado(len(novas), repetidas=len(lidas) - len(novas), parecidas_com_banco=parecidas)
+        return Resultado(len(novas), repetidas=len(lidas) - len(novas) - do_banco, parecidas_com_banco=do_banco)
 
     def do_open_finance(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
         """O banco dá um identificador por lançamento: o que mudou é atualizado no lugar."""
@@ -79,7 +87,11 @@ class Importador:
             i: lida for i, lida in por_id.items() if i in existentes and _marcada_pela_regra_de_base(existentes[i])
         }
 
-        parecidas = self._parecidas_com_arquivo(usuario_id, list(novas.values()))
+        # O que um arquivo já trouxe não entra de novo pelo banco: a cópia do arquivo tem a descrição completa.
+        de_arquivo = [t for t in self._em_volta(usuario_id, list(novas.values())) if not _do_banco(t)]
+        restantes, achadas = _sem_as_mesmas(list(novas.values()), de_arquivo)
+        parecidas = len(achadas)
+        novas = {i: lida for i, lida in novas.items() if any(lida is r for r in restantes)}
         self._guardar_novas(usuario_id, list(novas.values()), list(novas))
         classificacoes = self._classificador.classificar(list(mudadas.values()))
         for (i, lida), classificacao in zip(mudadas.items(), classificacoes, strict=True):
@@ -108,25 +120,10 @@ class Importador:
     def _com_apostas(self, transacao: Transacao) -> Transacao:
         return transacao if self._detector is None else marcar_aposta(transacao, self._detector)
 
-    def _dos_meses(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> list[Transacao]:
-        meses = {mes_local(t.data_hora) for t in lidas}
-        return [t for mes in meses for t in self._transacoes.do_mes(usuario_id, mes)]
-
-    def _parecidas_com_arquivo(self, usuario_id: UUID, lidas: list[TransacaoLida]) -> int:
-        de_arquivo = Counter(
-            _dia_e_valor(t)
-            for t in self._dos_meses(usuario_id, lidas)
-            if not t.conta_id.startswith(PREFIXO_OPEN_FINANCE)
-        )
-        return sum((de_arquivo & Counter(_dia_e_valor(t) for t in lidas)).values())
-
-    def _parecidas_com_banco(self, usuario_id: UUID, lidas: list[TransacaoLida]) -> int:
-        do_banco = Counter(
-            _dia_e_valor(t)
-            for t in self._dos_meses(usuario_id, lidas)
-            if t.conta_id.startswith(PREFIXO_OPEN_FINANCE)
-        )
-        return sum((do_banco & Counter(_dia_e_valor(t) for t in lidas)).values())
+    def _em_volta(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> list[Transacao]:
+        """Os meses dos lançamentos e os vizinhos de um dia: o banco pode datar no dia seguinte, virando o mês."""
+        meses = {mes_local(t.data_hora + timedelta(days=d)) for t in lidas for d in (-1, 0, 1)}
+        return self._transacoes.dos_meses(usuario_id, sorted(meses)) if meses else []
 
 
 def _mesma_descricao(t: Transacao) -> tuple[bool, str]:
@@ -147,8 +144,58 @@ def _chave(t: Transacao | TransacaoLida) -> tuple:
     return (t.conta_id, t.data_hora, t.valor_centavos, t.descricao_mascarada)
 
 
-def _dia_e_valor(t: Transacao | TransacaoLida) -> tuple:
-    return (t.data_hora.date(), t.valor_centavos)
+DIAS_DE_DIFERENCA_DO_BANCO = 1
+"""O banco às vezes data o Pix no dia seguinte ao do extrato (fuso ou horário de corte)."""
+
+
+def _do_banco(t: Transacao) -> bool:
+    return t.conta_id.startswith(PREFIXO_OPEN_FINANCE)
+
+
+def _consumir(contador: Counter, chave: tuple) -> bool:
+    if contador[chave] > 0:
+        contador[chave] -= 1
+        return True
+    return False
+
+
+def _sem_as_mesmas(
+    lidas: Sequence[TransacaoLida], existentes: Sequence[Transacao]
+) -> tuple[list[TransacaoLida], list[Transacao]]:
+    """Separa as lidas que já estão no app com outro texto: mesmo valor (e sentido) e mesmo dia.
+
+    Entre arquivo e banco o dia pode diferir em um. Cada lançamento existente corresponde a uma lida só,
+    para dois cafés iguais continuarem sendo dois.
+    """
+    disponiveis = list(existentes)
+    novas: list[TransacaoLida] = []
+    achadas: list[Transacao] = []
+    for lida in lidas:
+        dia = _dia_local(lida)
+        igual = next(
+            (
+                t
+                for t in disponiveis
+                if t.valor_centavos == lida.valor_centavos
+                and abs((_dia_local(t) - dia).days)
+                <= (DIAS_DE_DIFERENCA_DO_BANCO if _do_banco(t) != _de_banco(lida) else 0)
+            ),
+            None,
+        )
+        if igual is None:
+            novas.append(lida)
+        else:
+            disponiveis.remove(igual)
+            achadas.append(igual)
+    return novas, achadas
+
+
+def _de_banco(lida: TransacaoLida) -> bool:
+    return lida.conta_id.startswith(PREFIXO_OPEN_FINANCE)
+
+
+def _dia_local(t: Transacao | TransacaoLida) -> date:
+    return t.data_hora.astimezone(FUSO_DA_PESSOA).date()
 
 
 def _id_estavel(usuario_id: UUID, lida: TransacaoLida) -> UUID:
@@ -166,8 +213,15 @@ FORA_DO_ESSENCIAL = frozenset({Categoria.RENDA, Categoria.TRANSFERENCIA, Categor
 
 _CATEGORIAS_DE_CONSUMO = frozenset(
     {
-        Categoria.MORADIA, Categoria.UTILIDADES, Categoria.ALIMENTACAO, Categoria.SAUDE, Categoria.TRANSPORTE,
-        Categoria.EDUCACAO, Categoria.LAZER, Categoria.COMPRAS_IMPULSO, Categoria.INSUMO_MEI,
+        Categoria.MORADIA,
+        Categoria.UTILIDADES,
+        Categoria.ALIMENTACAO,
+        Categoria.SAUDE,
+        Categoria.TRANSPORTE,
+        Categoria.EDUCACAO,
+        Categoria.LAZER,
+        Categoria.COMPRAS_IMPULSO,
+        Categoria.INSUMO_MEI,
     }
 )
 _NAO_E_RENDA = re.compile(r"\b(?:ESTORNO|DEVOLUCAO|REEMBOLSO|FATURA|CARTAO|VALOR ADICIONADO|RESGATE|CASHBACK)\b")
