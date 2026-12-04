@@ -16,6 +16,7 @@ from pandora_rag.agents.models import (
     DescontosContexto,
     EstadoMultiagente,
     FolegoContexto,
+    GastosContexto,
     MinimoContexto,
     PalavraContexto,
     SimulacaoContexto,
@@ -998,6 +999,50 @@ def antecipacao(a: AntecipacaoContexto) -> tuple[Secao, str]:
     return ("SAIR DO PARCELAMENTO", tuple(paragrafos)), resumo
 
 
+# --- Para onde vai o dinheiro ---------------------------------------------------------------------------
+
+_TITULO_DOS_GASTOS = "PARA ONDE VAI O SEU DINHEIRO"
+_FATURA_SEM_DETALHE = "Fatura do cartão, sem o detalhe das compras"
+
+_GASTOS_SEM_DADOS: Secao = (
+    _TITULO_DOS_GASTOS,
+    (
+        Paragrafo(
+            "Para dizer onde você mais gasta, preciso do seu extrato de pelo menos um mês inteiro. Envie o arquivo "
+            "do banco em Início, Enviar extrato, ou conecte o banco pelo Open Finance.",
+            essencial=False,
+        ),
+    ),
+)
+
+
+def maiores_gastos(g: GastosContexto) -> tuple[Secao, str]:
+    """Os maiores gastos por categoria, com a média calculada pela API, e a versão falada."""
+    maior = g.categorias[0]
+    meses = _lista([_mes(m) for m in g.meses])
+    periodo = f"em {meses}" if len(g.meses) == 1 else f"na média de {meses}"
+    linhas = [
+        f"{periodo[0].upper()}{periodo[1:]}, o seu maior gasto foi {maior.nome.lower()}: "
+        f"{_reais(maior.media_mensal)} por mês"
+        + (f", {_numero(maior.media_mensal * 100 / g.total_medio, 0)}% de tudo o que saiu." if g.total_medio else "."),
+    ]
+    if len(g.categorias) > 1:
+        outros = _lista([f"{c.nome.lower()} ({_reais(c.media_mensal)})" for c in g.categorias[1:]])
+        linhas.append(f"Depois vêm {outros}.")
+    linhas.append(f"Ao todo, os gastos somam {_reais(g.total_medio)} por mês.")
+    if any(c.nome == _FATURA_SEM_DETALHE for c in g.categorias):
+        linhas.append(
+            "A fatura do cartão entra inteira porque as compras dela não chegaram até mim. Envie a fatura ou "
+            "conecte o cartão para eu separar o que foi mercado, transporte, lazer e o resto."
+        )
+    linhas.append(
+        "Pix para outras pessoas e o dinheiro que só muda de conta não entram nessa conta. Para ver mês a mês, abra "
+        "Início, Raio-X."
+    )
+    resumo = f"O seu maior gasto é {maior.nome.lower()}: {_reais(maior.media_mensal)} por mês."
+    return (_TITULO_DOS_GASTOS, tuple(Paragrafo(linha, essencial=False) for linha in linhas)), resumo
+
+
 # --- Montagem ----------------------------------------------------------------------------------------
 
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
@@ -1073,6 +1118,11 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
             secoes.append(secao)
         elif contexto and contexto.antecipacao_sem_divida:
             secoes.append(_SEM_DIVIDA_PARCELADA)
+        if contexto and contexto.gastos:
+            secao, resumo = maiores_gastos(contexto.gastos)
+            secoes.append(secao)
+        elif contexto and contexto.gastos_sem_dados:
+            secoes.append(_GASTOS_SEM_DADOS)
         decisao = comparacao_de_decisoes(consulta)
         if decisao:
             secoes.append(decisao)

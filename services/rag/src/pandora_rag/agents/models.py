@@ -307,6 +307,20 @@ class CenarioDeAntecipacao(BaseModel):
     pago: float = Field(ge=0)
 
 
+class GastoDaCategoria(BaseModel):
+    nome: str = Field(max_length=80)
+    media_mensal: float = Field(ge=0)
+    essencial: float = Field(default=0.0, ge=0)
+
+
+class GastosContexto(BaseModel):
+    """Os maiores gastos por categoria, na média dos meses do orçamento, calculados pela API (RNF03)."""
+
+    meses: list[str] = Field(min_length=1, max_length=12)
+    total_medio: float = Field(ge=0)
+    categorias: list[GastoDaCategoria] = Field(min_length=1, max_length=10)
+
+
 class AntecipacaoContexto(BaseModel):
     """Antecipar parcelas de uma dívida, calculado pela API com os valores da pergunta (RNF03)."""
 
@@ -352,6 +366,9 @@ class ContextoPessoa(BaseModel):
     palavra_da_familia: PalavraContexto | None = None
     antecipacao: AntecipacaoContexto | None = None
     antecipacao_sem_divida: bool = False
+    gastos: GastosContexto | None = None
+    gastos_sem_dados: bool = False
+    """Perguntou dos maiores gastos e ainda não há extrato para a conta."""
 
     @property
     def tem_dados(self) -> bool:
