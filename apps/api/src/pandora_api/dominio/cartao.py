@@ -185,7 +185,8 @@ def assinaturas(transacoes: Sequence[Transacao], hoje: date) -> tuple[Assinatura
 
 
 MESES_DO_PIX_NO_CREDITO = 6
-_RE_PIX_NO_CREDITO = re.compile(r"\bPIX NO CR[EÉ]DITO\b")
+_RE_PIX_NO_CREDITO = re.compile(r"\bPIX NO CREDITO\b|^VALOR ADICIONADO NA CONTA POR CARTAO DE CREDITO\b")
+"""A máscara de PII troca "Pix no Crédito" por "Pix ***": o começo da descrição do Nubank fica."""
 
 
 @dataclass(frozen=True)

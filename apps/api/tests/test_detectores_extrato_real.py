@@ -18,6 +18,7 @@ import pytest
 
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
 from pandora_api.adaptadores.deteccao.apostas import DetectorDeContrapartes, DetectorSpa
+from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
 from pandora_api.dominio.anomalia import LIMIAR, VERSAO_DESVIO, desvios_do_mesmo_destino
 from pandora_api.dominio.apostas import e_aposta
 from pandora_api.dominio.cartao import assinaturas, pix_no_credito
@@ -43,11 +44,12 @@ def _id(chave: str = "") -> UUID:
 def _extrato() -> list[Transacao]:
     with (PASTA / "gabarito.csv").open(encoding="utf-8") as f:
         gabarito = list(csv.DictReader(f))
+    # A descrição já mascarada pelo leitor, como fica guardada: nome, CPF e conta viram "***".
     descricoes: dict[tuple[str, int], str] = {}
     for arquivo in {g["arquivo"] for g in gabarito}:
-        with (PASTA / arquivo).open(encoding="utf-8") as f:
-            for numero, linha in enumerate(csv.DictReader(f), start=2):
-                descricoes[(arquivo, numero)] = linha["Descrição"]
+        lidas = LeitorPandora().ler(arquivo, (PASTA / arquivo).read_bytes()).transacoes
+        for numero, lida in enumerate(lidas, start=2):
+            descricoes[(arquivo, numero)] = lida.descricao_mascarada
     transacoes = []
     for g in gabarito:
         dia, mes, ano = (int(p) for p in g["data"].split("/"))
@@ -102,7 +104,7 @@ def test_pix_no_credito_acha_os_sete_pares_do_extrato():
 
 def test_pix_no_credito_sem_a_saida_no_mesmo_dia_nao_conta():
     extrato = _extrato()
-    pares = [t for t in extrato if "Pix no Crédito" in t.descricao_mascarada]
+    pares = [t for t in extrato if t.descricao_mascarada.startswith("Valor adicionado na conta por cartão")]
     # Tira a saída do par de 22/08 (R$ 298,50): sobra a entrada sozinha, que pode ser estorno.
     sem_saida = [t for t in extrato if not (t.valor_centavos == -29850)]
     achado = pix_no_credito(sem_saida, HOJE)
@@ -165,8 +167,8 @@ def test_extrato_curto_nao_tem_atipica_falsa():
 
 def test_pix_muito_acima_do_costume_para_a_mesma_pessoa_e_atipico():
     """A Isolation Forest sozinha dava 0,70 para este Pix: abaixo do limiar."""
-    camila = next(t for t in _extrato() if "Camila" in t.descricao_mascarada and t.valor_centavos < 0)
-    golpe = _saida(date(2026, 12, 2), 45000, camila.descricao_mascarada, categoria=Categoria.TRANSFERENCIA)
+    pessoa = next(t for t in _extrato() if "NU PAGAMENTOS" in t.descricao_mascarada and t.valor_centavos < 0)
+    golpe = _saida(date(2026, 12, 2), 45000, pessoa.descricao_mascarada, categoria=Categoria.TRANSFERENCIA)
     extrato = [*_extrato(), golpe]
     avaliadas = AnomaliasIsolationForest().avaliar(extrato, _ultimos_30_dias(extrato))
     achadas = [a for a in avaliadas if a.pontuacao >= LIMIAR]
@@ -176,7 +178,7 @@ def test_pix_muito_acima_do_costume_para_a_mesma_pessoa_e_atipico():
 
 def test_desvio_do_mesmo_destino_explica_o_motivo():
     extrato = _extrato()
-    referencia = [t for t in extrato if "FERNANDA" in t.descricao_mascarada and t.valor_centavos < 0]
+    referencia = [t for t in extrato if "CLOUDWALK" in t.descricao_mascarada and t.valor_centavos < 0]
     golpe = _saida(date(2026, 12, 2), 45000, referencia[0].descricao_mascarada)
     achadas = desvios_do_mesmo_destino([*referencia, golpe], frozenset({golpe.id}))
     assert [(a.transacao_id, a.versao_modelo) for a in achadas] == [(golpe.id, VERSAO_DESVIO)]
@@ -186,9 +188,9 @@ def test_desvio_do_mesmo_destino_explica_o_motivo():
 
 def test_desvio_pequeno_ou_destino_novo_nao_e_atipico():
     extrato = _extrato()
-    camila = next(t for t in extrato if "Camila" in t.descricao_mascarada and t.valor_centavos < 0)
+    pessoa = next(t for t in extrato if "NU PAGAMENTOS" in t.descricao_mascarada and t.valor_centavos < 0)
     # R$ 20 para quem costuma receber R$ 4: cinco vezes, mas só R$ 16 acima. Não vale o alarme.
-    pouco = replace(camila, id=_id(), valor_centavos=-2000, data_hora=datetime(2026, 12, 2, tzinfo=FUSO_DA_PESSOA))
+    pouco = replace(pessoa, id=_id(), valor_centavos=-2000, data_hora=datetime(2026, 12, 2, tzinfo=FUSO_DA_PESSOA))
     novo = _saida(date(2026, 12, 2), 90000, "Transferência enviada pelo Pix - LOJA NOVA LTDA")
     assert desvios_do_mesmo_destino([*extrato, pouco, novo], frozenset({pouco.id, novo.id})) == []
 
@@ -211,7 +213,7 @@ def test_rajada_de_pix_a_mesma_pessoa_nao_e_impulso_mesmo_mal_classificada():
     ]  # fmt: skip
     dia = date(2026, 10, 22)
     extra = [
-        _saida(dia, 300, "Transferência enviada pelo Pix - Camila Duarte de Araújo - •••.871.345-••",
+        _saida(dia, 300, "Transferência enviada pelo Pix - *** - *** - NU PAGAMENTOS - IP (0260) *** ***",
                categoria=Categoria.LAZER)
         for _ in range(3)
     ]  # fmt: skip
