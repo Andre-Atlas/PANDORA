@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Campo } from "@/components/Campos";
-import { BotaoEnviar } from "@/components/Controlados";
+import { BotaoEnviar, CabecalhoMitoVoltar } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { Ouvir } from "@/components/Ouvir";
 import { useAcao, useCarregar } from "@/components/useCarregar";
 import { obterPrimeiraFatura, simularMinimo } from "@/lib/api/cliente";
 import type { PagamentoMinimo, PrimeiraFatura } from "@/lib/api/tipos";
 import { centavosDeTexto, diaEMes, mesAtual, mesDaData, nomeDoMes, porcento, reais } from "@/lib/formato";
-import { ROTA_DIVIDAS } from "@/lib/navegacao";
+import { ROTA_DIVIDAS, voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const meses = (n: number) => `${n} ${n === 1 ? "mês" : "meses"}`;
@@ -20,12 +21,14 @@ const meses = (n: number) => `${n} ${n === 1 ? "mês" : "meses"}`;
  * próximos meses já está comprometido. As contas são da API; a tela só mostra.
  */
 export function MinhaFatura() {
-  const { CabecalhoMito } = usePandora();
+  const router = useRouter();
   const { carga, tentarDeNovo } = useCarregar(obterPrimeiraFatura);
 
   return (
     <>
-      <CabecalhoMito titulo="Minha fatura" subtitulo="O que custa, o que se repete e o que ainda vem." />
+      <CabecalhoMitoVoltar titulo="Minha fatura" onVoltar={() => voltarParaPaiOuHistorico(router, ROTA_DIVIDAS)}>
+        <p className="pd-mito-sub">O que custa, o que se repete e o que ainda vem.</p>
+      </CabecalhoMitoVoltar>
       <div className="pd-corpo">
         <Minimo />
         {carga.tipo === "carregando" ? <Carregando texto="Lendo os seus lançamentos…" /> : null}

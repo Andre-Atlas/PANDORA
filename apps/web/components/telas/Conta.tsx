@@ -7,6 +7,7 @@ import { BotaoConfirmado, Campo, Selecao } from "@/components/Campos";
 import { ROTA_ENTRAR } from "@/components/conta/PortaoConta";
 import { TravaComPin } from "@/components/conta/TravaComPin";
 import { BotaoEnviar, CabecalhoMitoVoltar } from "@/components/Controlados";
+import { voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { Carregando, Erro, Falha } from "@/components/Estados";
 import { SeletorTema } from "@/components/SeletorTema";
 import { useAcao, useCarregar } from "@/components/useCarregar";
@@ -46,7 +47,7 @@ export function Conta() {
 
   return (
     <>
-      <CabecalhoMitoVoltar titulo="Minha conta" onVoltar={() => router.push("/inicio")}>
+      <CabecalhoMitoVoltar titulo="Minha conta" onVoltar={() => voltarParaPaiOuHistorico(router, "/inicio")}>
         {usuario.carga.tipo === "pronto" ? <p className="pd-mito-sub">{usuario.carga.dados.email}</p> : null}
       </CabecalhoMitoVoltar>
 
@@ -56,7 +57,9 @@ export function Conta() {
         {usuario.carga.tipo === "pronto" ? <TravaComPin email={usuario.carga.dados.email} /> : null}
         <ContatoDeConfianca />
         <SeletorTema />
-        <ApagarTudo />
+        <div className="app-largura-toda">
+          <ApagarTudo />
+        </div>
         <Botao variante="fantasma" onClick={() => void sairDaConta()}>
           Sair da conta
         </Botao>

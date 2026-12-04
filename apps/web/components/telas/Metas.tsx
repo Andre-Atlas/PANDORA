@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CabecalhoMitoVoltar } from "@/components/Controlados";
+import { voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { MeusCartoes } from "@/components/metas/MeusCartoes";
 import { MinhasMetas } from "@/components/metas/MinhasMetas";
 import { PainelDoCasal } from "@/components/metas/PainelDoCasal";
@@ -20,7 +21,7 @@ export function Metas() {
 
   return (
     <>
-      <CabecalhoMitoVoltar titulo="Metas e previsão" onVoltar={() => router.push("/inicio")}>
+      <CabecalhoMitoVoltar titulo="Metas e previsão" onVoltar={() => voltarParaPaiOuHistorico(router, "/inicio")}>
         {guardado ? (
           <>
             <p className="pd-mito-sub" style={{ fontWeight: 700 }}>

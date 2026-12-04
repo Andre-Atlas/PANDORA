@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BotaoLink } from "@/components/BotaoLink";
+import { CabecalhoMitoVoltar } from "@/components/Controlados";
 import { LinkApoio } from "@/components/crise/LinkApoio";
 import { FONTES, LINKS, type Fonte } from "@/lib/guardiao/fontes";
+import { voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const dataPorExtenso = (iso: string) =>
@@ -24,11 +27,14 @@ function Citacao({ fonte }: { fonte: Fonte }) {
  * Toda afirmação sobre lei leva `CitacaoCartao`, como pede o design system.
  */
 export function GuiaAutoexclusao() {
-  const { CabecalhoMito, Cartao } = usePandora();
+  const { Cartao } = usePandora();
+  const router = useRouter();
 
   return (
     <>
-      <CabecalhoMito titulo="Autoexclusão" subtitulo="Passos para manter distância das apostas, no seu ritmo." />
+      <CabecalhoMitoVoltar titulo="Autoexclusão" onVoltar={() => voltarParaPaiOuHistorico(router, "/guardiao")}>
+        <p className="pd-mito-sub">Passos para manter distância das apostas, no seu ritmo.</p>
+      </CabecalhoMitoVoltar>
       <div className="pd-corpo">
         <Cartao tom="apoio" sobre="O que mudou" titulo="As bets estão proibidas no Brasil">
           <p>

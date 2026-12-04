@@ -132,26 +132,36 @@ export function Inicio() {
         {mes?.tipo === "pronto" ? (
           <>
             <ResumoDaSemana key={`semana-${dados}`} />
-            <CartaoRaioX raioX={mes.raioX} />
-            <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
+            <CartaoScore key={`score-${dados}`} />
+            <div className="app-largura-toda">
+              <CartaoRaioX raioX={mes.raioX} />
+            </div>
+            <div className="app-largura-toda">
+              <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
+            </div>
           </>
+        ) : mes ? (
+          <div className="app-largura-toda">
+            <CartaoScore key={`score-${dados}`} />
+          </div>
         ) : null}
-        {mes ? <CartaoScore key={`score-${dados}`} /> : null}
 
-        <LinkCartao
-          icone="alvo"
-          titulo="Metas e previsão"
-          descricao="Próximos 30, 60 e 90 dias"
-          onClick={() => router.push(ROTA_METAS)}
-        />
-        <LinkTransicao />
-        <LinkCuidado />
-        <LinkCartao
-          icone="pessoas"
-          titulo="Minha conta e dados"
-          descricao="Seus números, autorização, tema e saída"
-          onClick={() => router.push(ROTA_CONTA)}
-        />
+        <div className="app-links-grade">
+          <LinkCartao
+            icone="alvo"
+            titulo="Metas e previsão"
+            descricao="Próximos 30, 60 e 90 dias"
+            onClick={() => router.push(ROTA_METAS)}
+          />
+          <LinkTransicao />
+          <LinkCuidado />
+          <LinkCartao
+            icone="pessoas"
+            titulo="Minha conta e dados"
+            descricao="Seus números, autorização, tema e saída"
+            onClick={() => router.push(ROTA_CONTA)}
+          />
+        </div>
       </div>
     </>
   );
