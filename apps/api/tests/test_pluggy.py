@@ -216,6 +216,14 @@ def test_atualizar_item_que_ja_esta_atualizando_conta_como_pedido(servidor):
     assert _cliente(servidor).atualizar_item(ITEM) is True
 
 
+def test_meu_pluggy_nao_pede_busca_nova_e_so_rele_os_dados(servidor):
+    """O MeuPluggy só atualiza pelo app dele, uma vez por dia; o PATCH e a tela da Pluggy são recusados."""
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item(connector={"id": 200, "name": "MeuPluggy", "isSandbox": False})
+    servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(400, json={"message": "atualize pelo aplicativo"})
+    assert _cliente(servidor).atualizar_item(ITEM) is True
+    assert all(p.method != "PATCH" for p in servidor.pedidos)
+
+
 def test_atualizar_item_com_erro_do_agregador_vira_indisponivel(servidor):
     servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(500)
     with pytest.raises(OpenFinanceIndisponivel):
