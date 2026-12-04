@@ -161,6 +161,9 @@ def _mudou(atual: Transacao, lida: TransacaoLida) -> bool:
     return _chave(atual) != _chave(lida) or atual.mcc != lida.mcc or atual.parcela != lida.parcela
 
 
+FORA_DO_ESSENCIAL = frozenset({Categoria.RENDA, Categoria.TRANSFERENCIA, Categoria.INVESTIMENTO})
+"""Quando a regra muda a categoria para uma destas, a marca de essencial do modelo deixa de valer."""
+
 _CATEGORIAS_DE_CONSUMO = frozenset(
     {
         Categoria.MORADIA, Categoria.UTILIDADES, Categoria.ALIMENTACAO, Categoria.SAUDE, Categoria.TRANSPORTE,
@@ -168,6 +171,11 @@ _CATEGORIAS_DE_CONSUMO = frozenset(
     }
 )
 _NAO_E_RENDA = re.compile(r"\b(?:ESTORNO|DEVOLUCAO|REEMBOLSO|FATURA|CARTAO|VALOR ADICIONADO|RESGATE|CASHBACK)\b")
+
+
+_PREVIDENCIA = re.compile(r"\b(?:PREVIDENCIA|PGBL|VGBL|CONT(?:RIBUICAO)? DEFINIDA|FUNDO DE PENSAO)\b")
+"""Contribuição para previdência privada é aplicação. O modelo, sem exemplos dela no treino, a punha em
+Água, luz e telefone, como essencial, e ela inflava o Mínimo Existencial."""
 
 
 def _maiusculas_sem_acento(texto: str) -> str:
@@ -185,6 +193,8 @@ def _categoria(lida: TransacaoLida, categoria: Categoria) -> Categoria:
         if _NAO_E_RENDA.search(_maiusculas_sem_acento(lida.descricao_mascarada)):
             return Categoria.TRANSFERENCIA
         return Categoria.RENDA
+    if not entrada and _PREVIDENCIA.search(_maiusculas_sem_acento(lida.descricao_mascarada)):
+        return Categoria.INVESTIMENTO
     return categoria
 
 
@@ -197,11 +207,11 @@ def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
         forma_pagamento=lida.forma_pagamento,
         descricao_mascarada=lida.descricao_mascarada,
         mcc=lida.mcc,
-        categoria=_categoria(lida, c.categoria),
+        categoria=(categoria := _categoria(lida, c.categoria)),
         origem_categoria=OrigemCategoria.MODELO,
         confianca_categoria=c.confianca,
         versao_modelo=c.versao_modelo,
-        essencial=c.essencial,
+        essencial=c.essencial and categoria not in FORA_DO_ESSENCIAL,
         parcela=lida.parcela,
     )
 
