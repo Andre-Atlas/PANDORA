@@ -66,6 +66,23 @@ def test_classifica_casos_do_dia_a_dia(modelo):
     assert 0 < mercado.confianca <= 1
 
 
+def test_pix_no_texto_do_banco_vai_pelo_destinatario(modelo):
+    """Extrato real (#154): Pix a pessoa saía como Saúde essencial, pelas palavras do banco (CONTA, PAGAMENTOS)."""
+    pessoa, drogaria, mascarado = modelo.classificar(
+        [
+            _tx("Transferência enviada pelo Pix - Fulana Souza - •••.123.456-•• - NU PAGAMENTOS - IP (0260) "
+                "Agência: 1 Conta: 1234-5", valor=-12.0, forma="PIX"),
+            _tx("Transferência enviada pelo Pix - DROGARIA SAUDE TOTAL - 11.444.777/0001-61 - ITAÚ UNIBANCO S.A. "
+                "(0341) Agência: 1011 Conta: 54-2", valor=-35.0, forma="PIX"),
+            _tx("Transferência enviada pelo Pix - *** - *** - NU PAGAMENTOS - IP (0260) *** ***", valor=-4.0,
+                forma="PIX"),
+        ]
+    )
+    assert (pessoa.categoria, pessoa.essencial) == ("TRANSFERENCIA", False)
+    assert (mascarado.categoria, mascarado.essencial) == ("TRANSFERENCIA", False)
+    assert drogaria.categoria == "SAUDE"
+
+
 def test_lazer_e_entrada_de_dinheiro_nunca_sao_essenciais(modelo):
     assert modelo.essencial(_tx("CINEMA", mcc="7832"), "LAZER") is False
     assert modelo.essencial(_tx("ESTORNO SUPERMERCADO", valor=50.0), "ALIMENTACAO") is False
