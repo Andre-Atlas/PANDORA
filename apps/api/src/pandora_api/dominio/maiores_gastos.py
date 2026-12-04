@@ -71,8 +71,11 @@ def maiores_gastos(raios: Iterable[RaioX], quantos: int = QUANTAS_CATEGORIAS) ->
         if raio.fatura_sem_detalhe_centavos:
             total[FATURA_SEM_DETALHE] = total.get(FATURA_SEM_DETALHE, 0) + raio.fatura_sem_detalhe_centavos
     meses = len(raios)
+    medias = (
+        GastoMedio(nome, round(v / meses), round(essencial.get(nome, 0) / meses)) for nome, v in total.items() if v > 0
+    )
     gastos = sorted(
-        (GastoMedio(nome, round(v / meses), round(essencial.get(nome, 0) / meses)) for nome, v in total.items() if v > 0),
+        medias,
         key=lambda g: (-g.media_mensal_centavos, g.nome),
     )
     if not gastos:
