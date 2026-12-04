@@ -128,8 +128,8 @@ class Extratos:
             avisos.append(f"{resultado.repetidas} transação(ões) já estavam importadas e não entraram de novo.")
         if resultado.parecidas_com_banco:
             avisos.append(
-                f"{resultado.parecidas_com_banco} lançamento(s) têm o mesmo dia e valor de um que veio do banco "
-                "(Open Finance). Se for a mesma conta, eles estão contando duas vezes."
+                f"{resultado.parecidas_com_banco} lançamento(s) já tinham vindo do banco (Open Finance), com o "
+                "mesmo dia e valor, e não entraram de novo."
             )
         extrato = extrato.concluir(resultado.novas, tuple(avisos))
         self._extratos.salvar(extrato)

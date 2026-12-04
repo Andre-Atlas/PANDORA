@@ -245,7 +245,7 @@ def test_avisa_quando_parece_a_mesma_conta_de_um_arquivo(com_consentimento, agen
     _conectar(com_consentimento)
     agendador.rodar()
     (aviso,) = _conexao(com_consentimento)["avisos"]
-    assert aviso.startswith("1 lançamento(s) têm o mesmo dia e valor")
+    assert aviso.startswith("1 lançamento(s) já estavam num arquivo enviado")
 
 
 def test_pix_recebido_que_o_modelo_chamou_de_gasto_conta_como_renda(com_consentimento, banco, agendador, item):
@@ -271,7 +271,7 @@ def test_arquivo_enviado_depois_do_banco_avisa_que_pode_contar_duas_vezes(com_co
     csv = b"data,valor,descricao\n2026-11-06,-123.45,SUPERMERCADO\n"
     r = com_consentimento.post("/extratos", files={"arquivo": ("x.csv", csv, "text/csv")})
     (aviso,) = r.json()["avisos"]
-    assert aviso.startswith("1 lançamento(s) têm o mesmo dia e valor de um que veio do banco")
+    assert aviso.startswith("1 lançamento(s) já tinham vindo do banco")
 
 
 def test_avisos_do_agregador_chegam_na_conexao(com_consentimento, banco, agendador, eu):
