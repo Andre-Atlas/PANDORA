@@ -38,6 +38,7 @@ O extrato original não entra no repositório.
 
 - **Pix no Crédito:** 7 pares de `Valor adicionado na conta por cartão de crédito` (+X) e `Transferência enviada pelo Pix` (−X), com o mesmo `Identificador`. A entrada nunca é renda. Se a coluna `Identificador` passar a ser usada como id único, o par não pode virar um lançamento só.
 - **Fatura do cartão ausente:** `Pagamento de fatura` é transferência. Como a fatura não está na fixture, o gasto do mês fica muito abaixo do real. É isso que o app deveria avisar (#160).
+- **Pix a pessoa física é transferência** (decisão do dono do extrato): sai dos gastos e nunca é essencial. O classificador `lightgbm-0.3.0` (#165) aprendeu isso; a 0.2.0 punha esses Pix em Saúde, como essenciais. Pix a empresa (o pet shop) continua gasto.
 - **Rajada de Pix pequenos** (R$ 2 a R$ 7) para a mesma pessoa em outubro: não é aposta (#158).
 - **Mês parcial:** dezembro tem 2 dias e `mes_completo=nao` em `gabarito_totais.csv`.
 

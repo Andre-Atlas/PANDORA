@@ -83,7 +83,8 @@ def test_pix_no_credito_vem_em_par_com_o_mesmo_identificador():
     assert len(pares) == 7
     for entrada, saida in pares:
         assert _centavos(entrada["valor"]) == -_centavos(saida["valor"]) > 0
-        assert (entrada["tipo"], saida["tipo"]) == ("transferencia", "gasto")
+        # A saída é gasto quando vai para empresa e transferência quando vai para pessoa física.
+        assert entrada["tipo"] == "transferencia" and saida["tipo"] in {"gasto", "transferencia"}
 
 
 def test_totais_do_gabarito_fecham_com_as_linhas():
