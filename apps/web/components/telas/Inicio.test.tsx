@@ -161,6 +161,26 @@ describe("Início", () => {
     expect(screen.getByText(/^R\$\s4\.804,10$/)).toBeInTheDocument();
   });
 
+  it("separa o salário das outras entradas e conta a fatura sem detalhe como gasto", async () => {
+    apiComMes(TRANSACOES, {
+      "GET /raio-x": () =>
+        json({
+          ...RAIO_X,
+          renda_centavos: 213_000,
+          salario_centavos: 138_000,
+          outras_entradas_centavos: 75_000,
+          fatura_sem_detalhe_centavos: 139_027,
+        }),
+    });
+    await renderizar();
+    expect(await screen.findByText(/de outras entradas/)).toHaveTextContent(
+      /R\$\s1\.380,00 de salário e R\$\s750,00 de outras entradas/,
+    );
+    expect(screen.getByText("Fatura do cartão")).toBeInTheDocument();
+    expect(screen.getByText(/^R\$\s1\.390,27$/)).toBeInTheDocument();
+    expect(screen.getByText(/Envie a fatura para ver em que o dinheiro foi gasto/)).toBeInTheDocument();
+  });
+
   it("em mês sem gasto essencial, explica o que falta em vez de mostrar R$ 0,00 protegido", async () => {
     apiComMes(TRANSACOES, {
       "GET /raio-x": () =>

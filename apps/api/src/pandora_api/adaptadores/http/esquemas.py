@@ -229,11 +229,32 @@ class NegocioDoMesSaida(Esquema):
 
 class RaioX(Esquema):
     mes: str = Field(pattern=r"^\d{4}-\d{2}$", examples=["2026-10"])
-    renda_centavos: int
+    renda_centavos: int = Field(description="Tudo o que entrou como renda no mês: salário e outras entradas.")
+    salario_centavos: int = Field(
+        0,
+        description=(
+            "Parte da renda que se repete em meses diferentes, do mesmo pagador e com valor parecido, ou que diz "
+            "ser salário. Zero quando não deu para reconhecer."
+        ),
+    )
+    outras_entradas_centavos: int = Field(0, description="Renda que não é salário: Pix da família, reembolso, venda.")
     minimo_existencial_centavos: int = Field(
         description="Soma dos gastos essenciais do mês. Protegido: nenhum plano mexe nesse valor."
     )
-    folga_centavos: int = Field(description="Renda menos Mínimo Existencial. Negativa quando o essencial não cabe.")
+    folga_centavos: int = Field(
+        description=(
+            "Salário menos Mínimo Existencial; a renda inteira quando o mês não tem salário reconhecido. "
+            "Negativa quando o essencial não cabe."
+        )
+    )
+    gastos_centavos: int = Field(0, description="Soma dos gastos do mês, com a fatura sem detalhe.")
+    fatura_sem_detalhe_centavos: int = Field(
+        0,
+        description=(
+            "Pagamento de fatura num mês sem nenhuma compra no cartão: conta como gasto até a fatura ser enviada. "
+            "Zero quando as compras do cartão estão no app."
+        ),
+    )
     encargos_centavos: int = Field(
         description="Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição."
     )

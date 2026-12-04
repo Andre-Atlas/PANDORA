@@ -242,6 +242,12 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
   return (
     <Cartao sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`} titulo={`Renda de ${reais(raioX.renda_centavos)}`}>
       <SeloCalculado />
+      {raioX.salario_centavos > 0 && raioX.outras_entradas_centavos > 0 ? (
+        <p className="pd-apoio">
+          {reais(raioX.salario_centavos)} de salário e {reais(raioX.outras_entradas_centavos)} de outras entradas. A
+          folga conta só com o salário, que é o que se repete todo mês.
+        </p>
+      ) : null}
       {protegido > 0 ? (
         <>
           <Trilho
@@ -281,10 +287,19 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
         </p>
       ) : null}
 
-      {raioX.gastos.length > 0 ? (
+      {raioX.gastos.length > 0 || raioX.fatura_sem_detalhe_centavos > 0 ? (
         <>
           <h3 className="app-subtitulo">Para onde foi o dinheiro</h3>
           <ul className="pd-lista">
+            {raioX.fatura_sem_detalhe_centavos > 0 ? (
+              <li>
+                <span className="pd-lista-texto">
+                  Fatura do cartão
+                  <span className="pd-apoio"> · sem o detalhe das compras</span>
+                </span>
+                <strong className="pd-num">{reais(raioX.fatura_sem_detalhe_centavos)}</strong>
+              </li>
+            ) : null}
             {raioX.gastos.map((gasto) => (
               <li key={gasto.categoria}>
                 <span className="pd-lista-texto">
@@ -301,6 +316,12 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
       ) : (
         <p className="pd-apoio">Nenhum gasto classificado neste mês.</p>
       )}
+      {raioX.fatura_sem_detalhe_centavos > 0 ? (
+        <p className="pd-apoio">
+          A fatura paga entrou nos gastos porque as compras do cartão deste mês não estão no app. Envie a fatura para
+          ver em que o dinheiro foi gasto.
+        </p>
+      ) : null}
 
       {raioX.encargos_centavos > 0 ? (
         <p>

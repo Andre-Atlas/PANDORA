@@ -153,8 +153,12 @@ export const TRANSACOES: Transacao[] = [
 export const RAIO_X: RaioX = {
   mes: "2026-10",
   renda_centavos: 285000,
+  salario_centavos: 285000,
+  outras_entradas_centavos: 0,
   minimo_existencial_centavos: 95000,
   folga_centavos: 190000,
+  gastos_centavos: 95000,
+  fatura_sem_detalhe_centavos: 0,
   encargos_centavos: 0,
   gastos: [{ categoria: "MORADIA", total_centavos: 95000, essencial_centavos: 95000 }],
   calculo: {
