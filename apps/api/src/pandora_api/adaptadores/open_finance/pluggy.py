@@ -116,6 +116,11 @@ class PluggyHttp:
     def atualizar_item(self, item_id: UUID) -> bool:
         # `PATCH /items/{id}` sem corpo refaz a busca com a autorização que já existe. Sem ela (banco que pede
         # senha, código ou consentimento novo), a Pluggy recusa com 4xx: aí a pessoa precisa passar pela tela.
+        item = self.item(item_id)
+        if item is not None and _e_meu_pluggy(item.instituicao):
+            # O MeuPluggy só é atualizado pelo app dele, uma vez por dia, e recusa o PATCH. A tela da Pluggy
+            # também recusa. O que dá para fazer é reler o que a Pluggy já tem.
+            return True
         caminho = f"/items/{item_id}"
         r = self._enviar("PATCH", caminho, headers={"X-API-KEY": self._chave_de_api()}, json={})
         if r.status_code in (401, 403):  # chave vencida antes da hora: renova uma vez
@@ -372,6 +377,10 @@ def _taxa_do_contrato(d: dict) -> tuple[Decimal | None, str | None]:
             "A taxa é a de juros do contrato, sem tarifas e impostos: o CET real tende a ser maior.",
         )
     return None, None
+
+
+def _e_meu_pluggy(instituicao: str) -> bool:
+    return "".join(instituicao.lower().split()) == "meupluggy"
 
 
 def _fatura_vencida(item_id: UUID, instituicao: str, conta: dict, hoje: date) -> DividaNoBanco | None:
