@@ -6,6 +6,7 @@ depois de mudar a máscara e Open Finance), e a renda do orçamento saía quase 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from uuid import uuid4
 
@@ -61,7 +62,7 @@ def test_dois_cafes_iguais_no_mesmo_dia_continuam_dois():
     cafe = _lida("Compra no débito - CAFE", valor=-700)
     assert importador.de_arquivo(eu, [cafe, cafe]).novas == 2
     # Reenviado em outro formato, com um café a mais: só o terceiro entra.
-    resultado = importador.de_arquivo(eu, [_lida("CAFE", valor=-700)] * 3)
+    resultado = importador.de_arquivo(eu, [_lida("Compra no débito CAFE", valor=-700)] * 3)
     assert (resultado.novas, resultado.repetidas) == (1, 2)
     assert len(repositorio.do_mes(eu, "2026-11")) == 3
 
@@ -108,3 +109,23 @@ def test_o_que_so_o_banco_tem_continua_entrando():
     importador.de_arquivo(eu, [_lida(CSV)])
     assert importador.do_open_finance(eu, [_do_banco(), _do_banco(valor=15_000, id_="of-2")]).novas == 1
     assert len(repositorio.do_mes(eu, "2026-11")) == 2
+
+
+def test_dois_lancamentos_do_banco_com_mesmo_dia_e_valor_continuam_dois():
+    """O banco dá um id por lançamento: duas passagens de R$ 5,50 no mesmo dia são duas."""
+    repositorio, importador, eu = _cenario()
+    onibus = [_do_banco("Brb Mobilida*Bus", -550, id_="a"), _do_banco("Brb Mobilida*Bus", -550, id_="b")]
+    assert importador.do_open_finance(eu, onibus).novas == 2
+
+
+def test_compra_no_cartao_nao_e_o_mesmo_lancamento_da_conta():
+    repositorio, importador, eu = _cenario()
+    importador.de_arquivo(eu, [_lida("Compra no débito - PROPARK ESTACIONAMEN", valor=-500, dia=10)])
+    cartao = replace(_do_banco("Lev*Servico de Estacio", -500, dia=9), forma_pagamento=FormaPagamento.CARTAO_CREDITO)
+    assert importador.do_open_finance(eu, [cartao]).novas == 1
+
+
+def test_arquivos_de_bancos_diferentes_com_o_mesmo_valor_no_dia_continuam_dois():
+    repositorio, importador, eu = _cenario()
+    importador.de_arquivo(eu, [_lida("Compra no débito - MERCADO BOM", valor=-5_000)])
+    assert importador.de_arquivo(eu, [_lida("COMPRA CARTAO FARMACIA X", valor=-5_000, conta="itau")]).novas == 1

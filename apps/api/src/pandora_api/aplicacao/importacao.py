@@ -162,32 +162,45 @@ def _consumir(contador: Counter, chave: tuple) -> bool:
 def _sem_as_mesmas(
     lidas: Sequence[TransacaoLida], existentes: Sequence[Transacao]
 ) -> tuple[list[TransacaoLida], list[Transacao]]:
-    """Separa as lidas que já estão no app com outro texto: mesmo valor (e sentido) e mesmo dia.
-
-    Entre arquivo e banco o dia pode diferir em um. Cada lançamento existente corresponde a uma lida só,
-    para dois cafés iguais continuarem sendo dois.
-    """
+    """Separa as lidas que já estão no app com outro texto. Cada existente corresponde a uma lida só, para dois
+    cafés iguais continuarem sendo dois."""
     disponiveis = list(existentes)
     novas: list[TransacaoLida] = []
     achadas: list[Transacao] = []
     for lida in lidas:
-        dia = _dia_local(lida)
-        igual = next(
-            (
-                t
-                for t in disponiveis
-                if t.valor_centavos == lida.valor_centavos
-                and abs((_dia_local(t) - dia).days)
-                <= (DIAS_DE_DIFERENCA_DO_BANCO if _do_banco(t) != _de_banco(lida) else 0)
-            ),
-            None,
-        )
+        igual = next((t for t in disponiveis if _mesmo_lancamento(lida, t)), None)
         if igual is None:
             novas.append(lida)
         else:
             disponiveis.remove(igual)
             achadas.append(igual)
     return novas, achadas
+
+
+def _mesmo_lancamento(lida: TransacaoLida, t: Transacao) -> bool:
+    """Mesmo valor e sentido, no mesmo dia, na mesma conta (cartão não é extrato da conta).
+
+    Entre arquivo e banco o dia pode diferir em um e o texto do banco é outro. Entre dois arquivos o dia é o
+    mesmo e o começo do texto também: PDF e CSV mudam só traço e máscara.
+    """
+    if t.valor_centavos != lida.valor_centavos or _no_cartao(t) != _no_cartao(lida):
+        return False
+    entre_fontes = _do_banco(t) != _de_banco(lida)
+    distancia = abs((_dia_local(t) - _dia_local(lida)).days)
+    if entre_fontes:
+        return distancia <= DIAS_DE_DIFERENCA_DO_BANCO
+    return distancia == 0 and _comeco_do_texto(t.descricao_mascarada) == _comeco_do_texto(lida.descricao_mascarada)
+
+
+def _no_cartao(t: Transacao | TransacaoLida) -> bool:
+    return t.forma_pagamento == FormaPagamento.CARTAO_CREDITO
+
+
+def _comeco_do_texto(descricao: str) -> tuple[str, ...]:
+    """As quatro primeiras palavras, sem acento, número, máscara nem dados de agência e conta."""
+    texto = _maiusculas_sem_acento(descricao)
+    texto = re.sub(r"AGENCIA.*$|\(\d+\).*$", " ", texto)
+    return tuple(re.sub(r"[^A-Z ]+", " ", texto).split()[:4])
 
 
 def _de_banco(lida: TransacaoLida) -> bool:
