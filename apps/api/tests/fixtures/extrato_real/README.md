@@ -29,10 +29,7 @@ O extrato original não entra no repositório.
 - `tipo`: `renda`, `gasto`, `transferencia` ou `investimento`. É o que define os totais.
 - `categoria_esperada`: fica vazia quando o extrato não permite saber a categoria. Nesse caso vale qualquer uma de `categorias_aceitas`.
 - `essencial`: fica vazio quando não dá para afirmar.
-- `forma_pagamento`: valores de `FormaPagamento` (`PIX`, `DEBIT_CARD`, `CREDIT_CARD`, `BOLETO`, `DIRECT_DEBIT`, `OTHER`). Registra o **correto**, não o que o código devolve hoje. Divergências conhecidas:
-  - `Compra no débito` cai em `OTHER` (#156).
-  - `Valor adicionado … Pix no Crédito` cai em `PIX`, mas o dinheiro vem do cartão.
-  - `Débito em conta` cai em `OTHER`.
+- `forma_pagamento`: valores de `FormaPagamento` (`PIX`, `DEBIT_CARD`, `CREDIT_CARD`, `BOLETO`, `DIRECT_DEBIT`, `OTHER`). Registra o **correto**, não necessariamente o que o código devolve hoje. `Compra no débito` e `Débito em conta` saíam como `OTHER` antes do #164. O `Valor adicionado … Pix no Crédito` fica `PIX` de propósito: a previsão de caixa descarta lançamentos de cartão, e os dois lados do par precisam ficar na conta para o caixa fechar.
 - `aposta`, `golpe`: sempre `nao`. O extrato não tem nenhum dos dois.
 - `encargo`: `sim` só no débito mensal de valor fixo (provável tarifa).
 - `confirmar`: `sim` onde o gabarito é uma suposição razoável, ainda não confirmada pelo dono do extrato.
