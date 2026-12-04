@@ -270,6 +270,29 @@ body {
   font-size: 17px;
   line-height: 24px;
 }
+/* No Safari a seleção nativa ignora altura e padding e fica com 26 px. Sem a aparência nativa,
+   ela segue os outros campos; a seta são dois triângulos na cor do texto, nos dois temas. */
+select.app-campo {
+  -webkit-appearance: none;
+  appearance: none;
+  /* 32 px: cabe "Variável, muda de um mês para outro" num celular de 390 px, como no controle nativo. */
+  padding-right: 32px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 18px top 50%,
+    right 12px top 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+/* Em alto contraste o sistema tira os degradês: volta o controle nativo, com a seta do sistema. */
+@media (forced-colors: active) {
+  select.app-campo {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+}
 .app-campo:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
