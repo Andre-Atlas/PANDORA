@@ -941,3 +941,27 @@ select.app-campo {
     gap: var(--espaco-4);
   }
 }
+
+/* Trilha: cada alternativa mostra o porquê depois da resposta (texto que já veio com a lição). */
+.app-quiz-alternativa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+}
+.app-quiz-explicacao {
+  padding: 0 var(--espaco-3) var(--espaco-1);
+  color: var(--texto-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.app-quiz-explicacao p {
+  margin: 0;
+}
+.app-quiz-explicacao[data-estado="certa"] {
+  color: var(--texto);
+}
+.app-rever-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}

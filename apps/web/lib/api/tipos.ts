@@ -141,3 +141,5 @@ export type DadosParaContestar = Esquemas["ContestacaoDePixSaida"];
 export type EtapaTrilha = Esquemas["EtapaTrilha"];
 export type LicaoTrilha = Esquemas["LicaoSaida"];
 export type PerguntaTrilha = Esquemas["PerguntaTrilha"];
+export type OpcaoTrilha = Esquemas["OpcaoTrilha"];
+export type CicloTrilha = Esquemas["CicloTrilha"];

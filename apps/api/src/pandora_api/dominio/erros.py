@@ -40,6 +40,14 @@ class PerguntaInvalida(ErroDominio):
     """Índice de pergunta ou de opção fora do intervalo da lição."""
 
 
+class CicloNaoEncontrado(ErroDominio):
+    """O ciclo de lições não existe ou é de outra pessoa."""
+
+
+class LicoesNaoGeradas(ErroDominio):
+    """O RAG respondeu, mas nenhum tema rendeu uma lição com perguntas válidas."""
+
+
 class ExtratoNaoEncontrado(ErroDominio):
     pass
 

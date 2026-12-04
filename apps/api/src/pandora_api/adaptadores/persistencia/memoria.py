@@ -397,3 +397,17 @@ class AvisosEmMemoria:
             k for k, a in self.dados.items() if usuario_id in (a.titular_id, a.destinatario_id)
         ]:
             del self.dados[chave]
+
+
+class CiclosDeTrilhaEmMemoria:
+    def __init__(self) -> None:
+        self.dados: list = []
+
+    def acrescentar(self, ciclo) -> None:
+        self.dados.append(ciclo)
+
+    def do_usuario(self, usuario_id: UUID) -> list:
+        return sorted((c for c in self.dados if c.usuario_id == usuario_id), key=lambda c: c.numero)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        self.dados = [c for c in self.dados if c.usuario_id != usuario_id]

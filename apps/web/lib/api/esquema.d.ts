@@ -1820,6 +1820,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trilha/ciclos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ciclos do Aprender mais
+         * @description Do mais antigo para o mais novo. Nenhum ciclo é apagado quando outro chega.
+         */
+        get: operations["listar_ciclos"];
+        put?: never;
+        /**
+         * Aprender mais: gera um ciclo novo de lições
+         * @description Escolhe os temas pelos dados da pessoa (dívidas e gastos dos últimos meses, se houver consentimento do diagnóstico) e pede ao RAG lições novas com fontes. Ao RAG vai só o tema. Leva alguns minutos.
+         */
+        post: operations["aprender_mais"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trilha/ciclos/{ciclo_id}/licoes/{licao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lição de um ciclo do Aprender mais */
+        get: operations["obter_licao_do_ciclo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2332,6 +2373,29 @@ export interface components {
             saldo_do_perfil: boolean;
             /** @description Nulo enquanto falta o saldo da conta. */
             analise: components["schemas"]["RaioXDoChequeSaida"] | null;
+        };
+        /**
+         * CicloTrilha
+         * @description Lições novas do "Aprender mais", geradas a partir dos dados da pessoa. Os ciclos só se acumulam.
+         */
+        CicloTrilha: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Numero
+             * @description 2 é o primeiro gerado; o 1 é a trilha fixa, igual para todos.
+             */
+            numero: number;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Etapas */
+            etapas: components["schemas"]["EtapaTrilha"][];
         };
         /**
          * CitacaoSaida
@@ -4321,6 +4385,16 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** OpcaoTrilha */
+        OpcaoTrilha: {
+            /** Texto */
+            texto: string;
+            /**
+             * Explicacao
+             * @description Por que esta alternativa está certa ou errada, com citação `[n]` às `fontes` da lição. Vem junto com a pergunta para não pedir nada ao responder; a tela só mostra depois da resposta.
+             */
+            explicacao: string;
+        };
         /** OrcamentoEmEnvelopesSaida */
         OrcamentoEmEnvelopesSaida: {
             /**
@@ -4582,8 +4656,11 @@ export interface components {
         PerguntaTrilha: {
             /** Enunciado */
             enunciado: string;
-            /** Opcoes */
-            opcoes: string[];
+            /**
+             * Opcoes
+             * @description Cinco alternativas. A ordem aqui é fixa; quem mostra embaralha a cada exibição.
+             */
+            opcoes: components["schemas"]["OpcaoTrilha"][];
             /**
              * Certa
              * @description Índice da opção correta em `opcoes`.
@@ -11756,6 +11833,158 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_ciclos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CicloTrilha"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aprender_mais: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CicloTrilha"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_licao_do_ciclo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ciclo_id: string;
+                licao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

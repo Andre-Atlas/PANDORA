@@ -6,8 +6,10 @@ import { INTERVALO_MS, PAUSA_MS } from "@/components/elpis/usePreparo";
 import { CHAVE_CRISE } from "@/components/crise/CriseProvider";
 import { entregarAElpis } from "@/lib/elpis/entrega";
 import { CHAVE_TRILHA } from "@/lib/trilha/progresso";
+import { guardarResposta, lerRespostas } from "@/lib/trilha/respostas";
 import {
   AVISO_WEB,
+  CICLO,
   comSessao,
   CONFERENCIA,
   DADOS_DO_MED,
@@ -385,20 +387,35 @@ describe("Lição", () => {
     expect(screen.getByRole("link", { name: /Ler no Planalto/ })).toBeInTheDocument();
   });
 
-  it("só segue depois de responder, explica o erro com a fonte e permite trocar a resposta", async () => {
+  it("nada vem marcado nem revelado antes de a pessoa escolher", async () => {
     api();
     await abrirPergunta();
-    const seguir = screen.getByRole("button", { name: /Concluir lição/ });
-    expect(seguir).toBeDisabled();
+    const opcoes = screen.getAllByRole("button", { pressed: false });
+    expect(opcoes.filter((b) => b.getAttribute("data-estado"))).toHaveLength(5);
+    for (const b of opcoes.filter((o) => o.getAttribute("data-estado"))) {
+      expect(b).toHaveAttribute("data-estado", "neutra");
+      expect(b).not.toHaveAccessibleName(/Resposta certa/);
+    }
+    expect(screen.queryByText(/juros e encargos param no valor original/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Isso mesmo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Seguir/ })).toBeDisabled();
+  });
+
+  it("depois da escolha mostra, em cada alternativa, por que está certa ou errada, sem chamar a API", async () => {
+    const simulada = api();
+    await abrirPergunta();
+    const antes = simulada.chamadas.length;
     await userEvent.click(screen.getByRole("button", { name: /Não há teto/ }));
     expect(screen.getByRole("heading", { name: "Vale rever este ponto" })).toBeInTheDocument();
     expect(screen.getByText(/não pode exceder o valor original/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /O valor original da dívida/ }));
-    expect(screen.getByRole("heading", { name: "Isso mesmo" })).toBeInTheDocument();
-    expect(seguir).toBeEnabled();
+    for (const o of LICAO.perguntas[0].opcoes) {
+      expect(screen.getByText(o.explicacao.replace(" [1].", ""), { exact: false })).toBeInTheDocument();
+    }
+    expect(simulada.chamadas.length).toBe(antes);
+    expect(screen.getByRole("button", { name: /Seguir/ })).toBeEnabled();
   });
 
-  it("marca com 'Sua resposta' a opção escolhida, errada ou certa, e diz qual é a certa", async () => {
+  it("a primeira escolha vale: as explicações já estão na tela, então a resposta não muda", async () => {
     api();
     await abrirPergunta();
     const errada = screen.getByRole("button", { name: /Não há teto/ });
@@ -409,11 +426,44 @@ describe("Lição", () => {
     const certa = screen.getByRole("button", { name: /O valor original da dívida/ });
     expect(certa).toHaveAttribute("aria-pressed", "false");
     expect(certa).toHaveAccessibleName(/Resposta certa/);
-    expect(certa).not.toHaveTextContent("Sua resposta");
     await userEvent.click(certa);
-    expect(certa).toHaveAttribute("aria-pressed", "true");
-    expect(certa).toHaveTextContent("Sua resposta");
-    expect(errada).toHaveAttribute("aria-pressed", "false");
+    expect(certa).toHaveAttribute("aria-pressed", "false");
+    expect(errada).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("embaralha as cinco alternativas a cada exibição", async () => {
+    api();
+    const sorteio = vi.spyOn(Math, "random");
+    sorteio.mockReturnValue(0); // Fisher–Yates com 0: a primeira alternativa vai para o fim
+    await abrirPergunta();
+    const textos = () =>
+      screen
+        .getAllByRole("button")
+        .filter((b) => b.getAttribute("data-estado"))
+        .map((b) => b.textContent);
+    expect(textos()[4]).toContain("O valor original da dívida");
+    expect(textos()[0]).not.toContain("O valor original da dívida");
+    sorteio.mockReturnValue(0.999); // nada troca de lugar
+    await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    await userEvent.click(screen.getByRole("button", { name: /Começar as perguntas/ }));
+    expect(textos()[0]).toContain("O valor original da dívida");
+    sorteio.mockRestore();
+  });
+
+  it("voltar a uma pergunta não leva a resposta da seguinte (bug das respostas automáticas)", async () => {
+    api();
+    await abrirPergunta();
+    await userEvent.click(screen.getByRole("button", { name: /O dobro da dívida/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Seguir/ }));
+    expect(screen.getByRole("heading", { name: /portabilidade da fatura/ })).toBeInTheDocument();
+    // A segunda ainda não foi respondida: nada marcado.
+    expect(screen.queryByText("Sua resposta")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Concluir lição/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: /Só o banco/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    // De volta à primeira: só a resposta dela, a mesma de antes.
+    expect(screen.getByRole("button", { name: /O dobro da dívida/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByText("Sua resposta")).toHaveLength(1);
   });
 
   it("'Por quê?' pede a explicação à Elpis com a opção escolhida", async () => {
@@ -426,13 +476,47 @@ describe("Lição", () => {
     expect(simulada.chamadas.find((c) => c.rota.endsWith("/porque"))?.corpo).toEqual({ pergunta_idx: 0, opcao: 1 });
   });
 
-  it("concluir guarda o progresso neste navegador e volta à trilha", async () => {
+  it("concluir guarda o progresso e as respostas neste navegador e volta à trilha", async () => {
     api();
     await abrirPergunta();
     await userEvent.click(screen.getByRole("button", { name: /O valor original da dívida/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Seguir/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Ninguém/ }));
     await userEvent.click(screen.getByRole("button", { name: /Concluir lição/ }));
     expect(JSON.parse(localStorage.getItem(CHAVE_TRILHA) ?? "[]")).toEqual(["rotativo"]);
+    expect(lerRespostas("rotativo")).toEqual({ 0: 0, 1: 2 });
     expect(navegacao.push).toHaveBeenCalledWith("/trilha");
+  });
+
+  it("na revisão mostra a resposta guardada e as explicações", async () => {
+    guardarResposta("rotativo", 0, 2);
+    busca.atual = "id=rotativo&rever=1";
+    api();
+    await renderizar(<Licao />);
+    expect(await screen.findByText(/Revisão · Etapa 3/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Rever as perguntas/ }));
+    expect(screen.getByRole("button", { name: /Não há teto/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/a lei criou um teto justamente para isso/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Seguir/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Voltar à trilha/ }));
+    expect(localStorage.getItem(CHAVE_TRILHA)).toBeNull(); // rever não conta como concluir de novo
+  });
+
+  it("abre a lição de um ciclo do Aprender mais pela rota com conta", async () => {
+    comSessao();
+    busca.atual = `id=cheque-especial-c2&ciclo=${CICLO.id}`;
+    const simulada = simularApi({
+      [`GET /trilha/ciclos/${CICLO.id}/licoes/cheque-especial-c2`]: () =>
+        json({ ...LICAO, id: "cheque-especial-c2", titulo: "Cheque especial" }),
+      "GET /trilha/ciclos": () => json([CICLO]),
+    });
+    await renderizar(<Licao />);
+    expect(await screen.findByText("Etapa 1 · Cheque especial")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Começar as perguntas/ }));
+    await userEvent.click(screen.getByRole("button", { name: /O valor original da dívida/ }));
+    expect(screen.queryByRole("button", { name: "Por quê?" })).not.toBeInTheDocument();
+    expect(lerRespostas(`${CICLO.id}/cheque-especial-c2`)).toEqual({ 0: 0 });
+    expect(simulada.pedidos[0].init?.headers).toMatchObject({ Authorization: "Bearer token-de-teste" });
   });
 
   it("avisa quando a lição não existe e oferece voltar", async () => {
@@ -485,5 +569,70 @@ describe("Trilha", () => {
     falhar = false;
     await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText(/0 de 3 etapas concluídas/)).toBeInTheDocument();
+  });
+
+  it("ao fim da trilha, sem conta, convida a entrar para aprender mais", async () => {
+    localStorage.setItem(CHAVE_TRILHA, JSON.stringify(ETAPAS.map((e) => e.licao_id)));
+    simularApi({ "GET /trilha": () => json(ETAPAS) });
+    await renderizar(<Trilha />);
+    expect(await screen.findByRole("link", { name: /Entrar para aprender mais/ })).toHaveAttribute("href", "/entrar");
+  });
+
+  it("'Aprender mais' gera um ciclo novo, que passa a ser a trilha atual, e o antigo fica para rever", async () => {
+    comSessao();
+    localStorage.setItem(CHAVE_TRILHA, JSON.stringify(ETAPAS.map((e) => e.licao_id)));
+    const simulada = simularApi({
+      "GET /trilha": () => json(ETAPAS),
+      "GET /trilha/ciclos": () => json([]),
+      "POST /trilha/ciclos": () => json(CICLO, 201),
+    });
+    await renderizar(<Trilha />);
+    await userEvent.click(await screen.findByRole("button", { name: /Aprender mais/ }));
+    expect(await screen.findByText(/Ciclo 2 · 04\/12\/2026 · 0 de 2 etapas concluídas/)).toBeInTheDocument();
+    expect(simulada.chamadas.filter((c) => c.rota === "POST /trilha/ciclos")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: /Começar lição/ }));
+    expect(navegacao.push).toHaveBeenCalledWith(rotaDaLicao("cheque-especial-c2", { ciclo: CICLO.id }));
+    const rever = screen.getByRole("region", { name: "Trilha inicial" });
+    expect(rever).toHaveTextContent("Rever Rotativo");
+  });
+
+  it("mostra o ciclo mais novo e, quando ele termina, oferece aprender mais de novo", async () => {
+    comSessao();
+    localStorage.setItem(
+      CHAVE_TRILHA,
+      JSON.stringify([...ETAPAS.map((e) => e.licao_id), ...CICLO.etapas.map((e) => `${CICLO.id}/${e.licao_id}`)]),
+    );
+    simularApi({ "GET /trilha": () => json(ETAPAS), "GET /trilha/ciclos": () => json([CICLO]) });
+    await renderizar(<Trilha />);
+    expect(await screen.findByRole("heading", { name: "Ciclo concluído" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Aprender mais/ })).toBeInTheDocument();
+    const ciclo = screen.getByRole("region", { name: /Ciclo 2/ });
+    expect(ciclo.querySelector("a")).toHaveAttribute(
+      "href",
+      rotaDaLicao("cheque-especial-c2", { ciclo: CICLO.id, rever: true }),
+    );
+  });
+
+  it("explica quando não deu para gerar lições novas", async () => {
+    comSessao();
+    localStorage.setItem(CHAVE_TRILHA, JSON.stringify(ETAPAS.map((e) => e.licao_id)));
+    simularApi({
+      "GET /trilha": () => json(ETAPAS),
+      "GET /trilha/ciclos": () => json([]),
+      "POST /trilha/ciclos": () => json({ title: "Não consegui montar lições novas agora.", status: 503 }, 503),
+    });
+    await renderizar(<Trilha />);
+    await userEvent.click(await screen.findByRole("button", { name: /Aprender mais/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Não consegui montar lições novas/);
+  });
+
+  it("lição só respondida pela metade também aparece para rever", async () => {
+    guardarResposta("juros-e-cet", 0, 1);
+    simularApi({ "GET /trilha": () => json(ETAPAS) });
+    await renderizar(<Trilha />);
+    expect(await screen.findByRole("link", { name: "Rever Juros e CET" })).toHaveAttribute(
+      "href",
+      rotaDaLicao("juros-e-cet", { rever: true }),
+    );
   });
 });

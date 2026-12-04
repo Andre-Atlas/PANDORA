@@ -4,10 +4,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CartoesDeFonte, TextoComCitacoes } from "@/components/CitacoesResposta";
 import { ProgressoFluxo } from "@/components/Controlados";
-import { ErroApi, explicarResposta, listarEtapas, obterLicao } from "@/lib/api/cliente";
+import { ErroApi, explicarResposta, listarCiclos, listarEtapas, obterLicao, obterLicaoDoCiclo } from "@/lib/api/cliente";
 import type { EtapaTrilha, LicaoTrilha, RespostaChat } from "@/lib/api/tipos";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 import { concluirLicao, emblemaOuPadrao } from "@/lib/trilha/progresso";
+import { chaveDaLicao, embaralhar, guardarResposta, lerRespostas } from "@/lib/trilha/respostas";
 
 type Carga =
   | { tipo: "carregando" }
@@ -16,22 +17,41 @@ type Carga =
 
 type Porque = { tipo: "inicial" } | { tipo: "carregando" } | { tipo: "erro"; mensagem: string } | { tipo: "ok"; resposta: RespostaChat };
 
-const LETRAS = ["A", "B", "C", "D"];
+const LETRAS = ["A", "B", "C", "D", "E"];
 
 const mensagemDe = (erro: unknown) => (erro instanceof ErroApi ? erro.message : "Algo deu errado. Tente de novo.");
 
+async function carregar(id: string, ciclo: string | null, sinal: AbortSignal) {
+  if (!ciclo) {
+    const [licao, etapas] = await Promise.all([
+      obterLicao(id, sinal),
+      listarEtapas(sinal).catch(() => [] as EtapaTrilha[]),
+    ]);
+    return { licao, etapa: etapas.find((e) => e.licao_id === licao.id) };
+  }
+  const [licao, ciclos] = await Promise.all([obterLicaoDoCiclo(ciclo, id, sinal), listarCiclos(sinal).catch(() => [])]);
+  return { licao, etapa: ciclos.find((c) => c.id === ciclo)?.etapas.find((e) => e.licao_id === licao.id) };
+}
+
 /**
  * Tela 5b da galeria. Passo 1: a explicação com fontes. Depois, uma pergunta por passo.
- * Errar não tira nada: o retorno explica, cita a fonte e a pessoa pode trocar a resposta.
- * "Por quê?" pede à Elpis uma explicação ao vivo da questão.
+ * As cinco alternativas mudam de ordem a cada exibição. Nada aparece marcado antes da escolha; depois dela,
+ * cada alternativa mostra por que está certa ou errada (texto que já veio com a lição).
+ * Cada resposta fica guardada neste navegador para a pessoa rever a lição depois (`?rever=1`).
  */
 export function Licao() {
   const { Brasao, QuizOpcao, Cartao, Botao } = usePandora();
   const router = useRouter();
-  const id = useSearchParams().get("id");
+  const busca = useSearchParams();
+  const id = busca.get("id");
+  const ciclo = busca.get("ciclo");
+  const revisao = busca.get("rever") === "1";
+  const chave = id ? chaveDaLicao(id, ciclo) : "";
   const [carga, setCarga] = useState<Carga>({ tipo: "carregando" });
   const [passo, setPasso] = useState(0); // 0 = explicação; 1.. = perguntas
-  const [resposta, setResposta] = useState<number | null>(null);
+  // Resposta de cada pergunta (índices da API). Uma por pergunta: voltar não leva a resposta de uma para outra.
+  const [respostas, setRespostas] = useState<Record<number, number>>({});
+  const [ordem, setOrdem] = useState<number[]>([]);
   const [porque, setPorque] = useState<Porque>({ tipo: "inicial" });
   const cancelarPorque = useRef<AbortController | null>(null);
 
@@ -44,13 +64,16 @@ export function Licao() {
   useEffect(() => {
     if (!id) return;
     const controle = new AbortController();
-    Promise.all([obterLicao(id, controle.signal), listarEtapas(controle.signal).catch(() => [] as EtapaTrilha[])])
-      .then(([licao, etapas]) => setCarga({ tipo: "pronta", licao, etapa: etapas.find((e) => e.licao_id === licao.id) }))
+    carregar(id, ciclo, controle.signal)
+      .then(({ licao, etapa }) => {
+        setRespostas(revisao ? lerRespostas(chaveDaLicao(id, ciclo)) : {});
+        setCarga({ tipo: "pronta", licao, etapa });
+      })
       .catch((erro: unknown) => {
         if (!controle.signal.aborted) setCarga({ tipo: "erro", mensagem: mensagemDe(erro) });
       });
     return () => controle.abort();
-  }, [id, tentativa]);
+  }, [id, ciclo, revisao, tentativa]);
   useEffect(() => () => cancelarPorque.current?.abort(), []);
 
   const voltar = () => router.push("/trilha");
@@ -81,23 +104,38 @@ export function Licao() {
 
   const { licao, etapa } = situacao;
   const total = 1 + licao.perguntas.length;
-  const pergunta = passo > 0 ? licao.perguntas[passo - 1] : undefined;
-  const cabecalho = `Etapa ${etapa?.n ?? ""}${etapa ? " · " : ""}${licao.titulo}`;
+  const indice = passo - 1;
+  const pergunta = passo > 0 ? licao.perguntas[indice] : undefined;
+  const resposta = pergunta ? respostas[indice] : undefined;
+  const respondida = resposta !== undefined;
+  const cabecalho = `${revisao ? "Revisão · " : ""}Etapa ${etapa?.n ?? ""}${etapa ? " · " : ""}${licao.titulo}`;
   const fontesDe = (numeros: number[]) => licao.fontes.filter((f) => numeros.includes(f.n));
+  // A ordem vale para a exibição atual; se ainda não houver uma do tamanho certo, a da API.
+  const ordemAtual = pergunta && ordem.length === pergunta.opcoes.length ? ordem : (pergunta?.opcoes.map((_, i) => i) ?? []);
 
-  function escolher(indice: number) {
+  /** Mostra um passo. Cada vez que uma pergunta aparece, as alternativas ganham uma ordem nova. */
+  function mostrar(novo: number) {
     cancelarPorque.current?.abort();
-    setResposta(indice);
     setPorque({ tipo: "inicial" });
+    setPasso(novo);
+    const p = novo > 0 ? licao.perguntas[novo - 1] : undefined;
+    setOrdem(p ? embaralhar(p.opcoes.length) : []);
+  }
+
+  function escolher(opcao: number) {
+    // A primeira escolha vale: depois dela as explicações já estão na tela.
+    if (respondida) return;
+    setRespostas((atuais) => ({ ...atuais, [indice]: opcao }));
+    guardarResposta(chave, indice, opcao);
   }
 
   function perguntarPorque() {
-    if (resposta === null) return;
+    if (resposta === undefined) return;
     cancelarPorque.current?.abort();
     const controle = new AbortController();
     cancelarPorque.current = controle;
     setPorque({ tipo: "carregando" });
-    explicarResposta(licao.id, passo - 1, resposta, controle.signal)
+    explicarResposta(licao.id, indice, resposta, controle.signal)
       .then((r) => setPorque({ tipo: "ok", resposta: r }))
       .catch((erro: unknown) => {
         if (!controle.signal.aborted) setPorque({ tipo: "erro", mensagem: mensagemDe(erro) });
@@ -106,24 +144,22 @@ export function Licao() {
 
   function seguir() {
     if (passo < licao.perguntas.length) {
-      setPasso(passo + 1);
-      setResposta(null);
-      setPorque({ tipo: "inicial" });
+      mostrar(passo + 1);
       return;
     }
-    concluirLicao(licao.id);
+    if (!revisao) concluirLicao(chave);
     voltar();
   }
 
-  function estado(indice: number): "neutra" | "certa" | "revisar" {
-    if (resposta === null || !pergunta) return "neutra";
-    if (indice === pergunta.certa) return "certa";
-    return indice === resposta ? "revisar" : "neutra";
+  function estado(i: number): "neutra" | "certa" | "revisar" {
+    if (!respondida || !pergunta) return "neutra";
+    if (i === pergunta.certa) return "certa";
+    return i === resposta ? "revisar" : "neutra";
   }
 
   return (
     <div className="pd-pergunta-tela">
-      <ProgressoFluxo passo={passo + 1} total={total} onVoltar={passo === 0 ? voltar : () => setPasso(passo - 1)} />
+      <ProgressoFluxo passo={passo + 1} total={total} onVoltar={passo === 0 ? voltar : () => mostrar(passo - 1)} />
       <div className="pd-linha" style={{ justifyContent: "flex-start" }}>
         <Brasao emblema={emblemaOuPadrao(etapa?.emblema)} estado="atual" tamanho={44} />
         <p className="pd-apoio" style={{ fontWeight: 700 }}>
@@ -140,7 +176,7 @@ export function Licao() {
           <CartoesDeFonte citacoes={fontesDe(licao.citacoes_explicacao)} base="licao" />
           <div className="pd-empurra" />
           <Botao bloco seta onClick={seguir}>
-            Começar as perguntas
+            {revisao ? "Rever as perguntas" : "Começar as perguntas"}
           </Botao>
         </>
       ) : (
@@ -148,26 +184,35 @@ export function Licao() {
           <h1 className="pd-cartao-titulo" style={{ fontSize: 24, lineHeight: "30px" }}>
             {pergunta.enunciado}
           </h1>
-          {pergunta.opcoes.map((texto, i) => (
-            <QuizOpcao
-              key={texto}
-              letra={LETRAS[i] ?? String(i + 1)}
-              estado={estado(i)}
-              escolhida={resposta === i}
-              onClick={() => escolher(i)}
-            >
-              {texto}
-            </QuizOpcao>
-          ))}
+          {ordemAtual.map((i, posicao) => {
+            const opcao = pergunta.opcoes[i];
+            return (
+              <div key={`${passo}-${i}`} className="app-quiz-alternativa">
+                <QuizOpcao
+                  letra={LETRAS[posicao] ?? String(posicao + 1)}
+                  estado={estado(i)}
+                  escolhida={resposta === i}
+                  onClick={() => escolher(i)}
+                >
+                  {opcao.texto}
+                </QuizOpcao>
+                {respondida ? (
+                  <div className="app-quiz-explicacao" data-estado={estado(i)}>
+                    <TextoComCitacoes texto={opcao.explicacao} citacoes={licao.fontes} base={`p${passo}o${i}`} />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
           <div aria-live="polite">
-            {resposta !== null ? (
+            {respondida ? (
               <Cartao
                 tom={resposta === pergunta.certa ? "ok" : "apoio"}
                 titulo={resposta === pergunta.certa ? "Isso mesmo" : "Vale rever este ponto"}
               >
                 <TextoComCitacoes texto={pergunta.feedback} citacoes={licao.fontes} base={`p${passo}`} />
                 <CartoesDeFonte citacoes={fontesDe(pergunta.citacoes)} base={`p${passo}`} />
-                {porque.tipo === "inicial" ? (
+                {porque.tipo === "inicial" && !ciclo ? (
                   <Botao variante="secundario" onClick={perguntarPorque}>
                     Por quê?
                   </Botao>
@@ -195,8 +240,8 @@ export function Licao() {
             ) : null}
           </div>
           <div className="pd-empurra" />
-          <Botao bloco seta desativado={resposta === null} onClick={seguir}>
-            {passo === licao.perguntas.length ? "Concluir lição" : "Seguir"}
+          <Botao bloco seta desativado={!respondida && !revisao} onClick={seguir}>
+            {passo < licao.perguntas.length ? "Seguir" : revisao ? "Voltar à trilha" : "Concluir lição"}
           </Botao>
         </>
       )}
