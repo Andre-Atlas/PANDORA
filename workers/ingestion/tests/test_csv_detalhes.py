@@ -93,3 +93,20 @@ def test_csv_sem_detalhes_continua_como_antes():
     t = ler_csv(csv.encode("utf-8")).transacoes[0]
     assert t.data_hora == datetime(2026, 10, 5, tzinfo=FUSO_DA_PESSOA)
     assert t.descricao_mascarada == "PIX ENVIADO LOJA X LTDA"
+
+
+@pytest.mark.parametrize(
+    ("descricao", "forma"),
+    [
+        ("Compra no débito - PADARIA", FormaPagamento.CARTAO_DEBITO),
+        ("COMPRA NO DEBITO - PADARIA", FormaPagamento.CARTAO_DEBITO),
+        ("Compra no crédito - LOJA", FormaPagamento.CARTAO_CREDITO),
+        ("Débito em conta", FormaPagamento.DEBITO_AUTOMATICO),
+        ("Débito automático - ENERGIA", FormaPagamento.DEBITO_AUTOMATICO),
+        ("Pagamento de título - CONDOMINIO", FormaPagamento.BOLETO),
+        ("Transferência enviada pelo Pix - LOJA X LTDA", FormaPagamento.PIX),
+    ],
+)
+def test_forma_de_pagamento_com_e_sem_acento(descricao, forma):
+    csv = f"Data,Valor,Identificador,Descrição\n03/08/2026,-7.00,abc,{descricao}\n"
+    assert ler_csv(csv.encode()).transacoes[0].forma_pagamento == forma
