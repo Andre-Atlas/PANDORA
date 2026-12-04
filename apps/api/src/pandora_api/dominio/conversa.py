@@ -12,6 +12,7 @@ from pandora_api.dominio.cuidado import CustosDoCuidado, DescontoRecorrente
 from pandora_api.dominio.divida import DividaAnalisada, Serie
 from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
 from pandora_api.dominio.folego import Folego
+from pandora_api.dominio.maiores_gastos import MaioresGastos
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SimulacaoDeReserva, degraus
@@ -132,6 +133,10 @@ class ContextoDaPessoa:
     antecipacao_sem_divida: bool = False
     """Perguntou como sair do parcelamento e não há dívida parcelada cadastrada."""
     """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
+    gastos: MaioresGastos | None = None
+    """Os maiores gastos por categoria, quando a mensagem pergunta para onde vai o dinheiro."""
+    gastos_sem_dados: bool = False
+    """Perguntou dos maiores gastos e ainda não há extrato (ou consentimento) para a conta."""
 
     @property
     def parcelas_centavos(self) -> int:

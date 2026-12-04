@@ -732,3 +732,31 @@ def test_o_contexto_do_cuidado_que_a_api_envia_e_entendido_inteiro():
     assert contexto.model_dump(mode="json", exclude_unset=True) == corpo
     assert contexto.cuidado.media_mensal == 1550.0 and contexto.descontos.total == 1100.0
     assert contexto.palavra_da_familia.combinada and contexto.antecipacao.meses_a_menos == 7
+
+
+GASTOS = {
+    "meses": ["2026-09", "2026-10", "2026-11"],
+    "total_medio": 2450.0,
+    "categorias": [
+        {"nome": "Fatura do cartão, sem o detalhe das compras", "media_mensal": 1300.0},
+        {"nome": "Alimentação", "media_mensal": 600.0, "essencial": 600.0},
+        {"nome": "Transporte", "media_mensal": 250.0},
+    ],
+}
+
+
+def test_os_maiores_gastos_repetem_a_conta_da_api_sem_buscar_lei():
+    """Caso real: "qual o meu pricinpal gasto?" voltava "Sem fonte suficiente"."""
+    titulos, texto, citacoes, resumo = montar("qual o meu pricinpal gasto?", (), {"gastos": GASTOS})
+
+    assert titulos == ["PARA ONDE VAI O SEU DINHEIRO"] and not citacoes
+    assert "fatura do cartão, sem o detalhe das compras: R$ 1.300,00 por mês, 53% de tudo" in texto
+    assert "alimentação (R$ 600,00) e transporte (R$ 250,00)" in texto
+    assert "R$ 2.450,00 por mês" in texto and "Envie a fatura" in texto and "Raio-X" in texto
+    assert resumo.startswith("O seu maior gasto é fatura do cartão")
+
+
+def test_sem_extrato_os_maiores_gastos_dizem_o_que_falta():
+    titulos, texto, citacoes, _ = montar("Onde eu mais gasto?", (), {"gastos_sem_dados": True})
+
+    assert titulos == ["PARA ONDE VAI O SEU DINHEIRO"] and "Enviar extrato" in texto and not citacoes

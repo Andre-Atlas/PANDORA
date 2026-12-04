@@ -39,6 +39,7 @@ from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada, T
 from pandora_api.dominio.financeiro import anual_para_mensal
 from pandora_api.dominio.folego import PontoDePartida
 from pandora_api.dominio.impulso import Impulso, analisar
+from pandora_api.dominio.maiores_gastos import MaioresGastos, maiores_gastos
 from pandora_api.dominio.orcamento import (
     MESES_NA_MEDIA,
     Orcamento,
@@ -108,6 +109,14 @@ class Diagnostico:
 
     def orcamento(self, usuario_id: UUID) -> Orcamento | None:
         return self._orcamento(usuario_id, self._historico(usuario_id))
+
+    def maiores_gastos(self, usuario_id: UUID) -> MaioresGastos | None:
+        """Os maiores gastos por categoria, na média dos mesmos meses que o orçamento usa."""
+        historico = self._historico(usuario_id)
+        orcamento = self._orcamento(usuario_id, historico)
+        if orcamento is None or not orcamento.meses:
+            return None
+        return maiores_gastos(montar_raio_x(mes, historico) for mes in orcamento.meses)
 
     def ponto_de_partida(self, usuario_id: UUID) -> PontoDePartida:
         """O que já se sabe para a conta do fôlego sem salário: perfil, orçamento e seguro no extrato."""
