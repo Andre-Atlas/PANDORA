@@ -7,8 +7,9 @@ a chave de conexão, que dura 30 minutos. Nenhuma mensagem de erro daqui carrega
 from __future__ import annotations
 
 import time as relogio_monotonico
+import unicodedata
 from collections.abc import Callable
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from threading import Lock
 from uuid import UUID
@@ -28,6 +29,9 @@ URL = "https://api.pluggy.ai"
 VALIDADE_DA_CHAVE_S = 110 * 60
 """A chave de API vale 2 h; renova um pouco antes."""
 PAGINAS_NO_MAXIMO = 200
+DIAS_ANTES_DO_VENCIMENTO = 25
+"""O pagamento da fatura costuma vir entre o fechamento (7 a 10 dias antes do vencimento) e o vencimento.
+Com 25 dias, o pagamento da fatura anterior (cerca de 30 dias antes) fica de fora."""
 """500 lançamentos por página: bem acima de um ano de qualquer pessoa. Evita laço sem fim."""
 
 CNPJ_DO_INSS = "29979036000140"
@@ -155,7 +159,8 @@ class PluggyHttp:
                 elif divida.saldo_centavos > 0:
                     dividas.append(divida)
             for conta in contas["results"]:
-                if fatura := _fatura_vencida(item_id, instituicao, conta, hoje):
+                fatura = _fatura_vencida(item_id, instituicao, conta, hoje)
+                if fatura and not self._fatura_paga(conta["id"], hoje - timedelta(days=fatura.dias_atraso), hoje):
                     dividas.append(fatura)
         except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:
             raise OpenFinanceIndisponivel("resposta inesperada ao listar as dívidas") from exc
@@ -163,6 +168,21 @@ class PluggyHttp:
         if sem_saldo:
             avisos = (f"{sem_saldo} contrato(s) vieram sem saldo devedor: cadastre-os na tela de dívidas.",)
         return LeituraDividas(tuple(dividas), avisos)
+
+    def _fatura_paga(self, conta_id: str, vencimento: date, hoje: date) -> bool:
+        """O banco manda o vencimento da última fatura e o saldo de hoje, que já soma as compras da próxima.
+
+        Sem um pagamento no cartão desde pouco antes do vencimento, a fatura ficou em aberto. Pagar antes do
+        vencimento também conta: muita gente paga assim que a fatura fecha.
+        """
+        desde = vencimento - timedelta(days=DIAS_ANTES_DO_VENCIMENTO)
+        for d in self._paginas(conta_id, desde):
+            dia = _data_hora(d["date"]).astimezone(FUSO_DA_PESSOA).date()
+            texto = unicodedata.normalize("NFKD", str(d.get("description") or "")).encode("ascii", "ignore").decode()
+            # No cartão, a Pluggy manda o pagamento negativo.
+            if desde <= dia <= hoje and Decimal(str(d["amount"])) < 0 and "PAGAMENTO" in texto.upper():
+                return True
+        return False
 
     def apagar_item(self, item_id: UUID) -> None:
         self._pedir("DELETE", f"/items/{item_id}", ausente_ok=True)

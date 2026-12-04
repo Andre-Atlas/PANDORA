@@ -488,11 +488,56 @@ def test_so_a_fatura_vencida_vira_divida(servidor):
         ],
     )
 
+    servidor.rotas[("GET", f"/v2/transactions?accountId={vencida}&dateFrom=2026-10-26")] = {"results": []}
+
     (d,) = _cliente(servidor).dividas(ITEM).dividas
 
     assert d.id_externo == f"openfinance:{ITEM}:cartao:{vencida}"
     assert (d.modalidade, d.saldo_centavos, d.dias_atraso) == (Modalidade.ROTATIVO_CARTAO, 123_456, 10)
     assert "ignorar" in d.nota
+
+
+def _cartao_vencido(identificador: str = CARTAO) -> dict:
+    return {
+        "id": identificador,
+        "type": "CREDIT",
+        "currencyCode": "BRL",
+        "balance": 971.44,
+        "creditData": {"balanceDueDate": "2026-11-20T00:00:00.000Z"},
+    }
+
+
+def _lancamentos_do_cartao(servidor, lancamentos: list[dict]) -> None:
+    servidor.rotas[("GET", f"/v2/transactions?accountId={CARTAO}&dateFrom=2026-10-26")] = {"results": lancamentos}
+
+
+def test_fatura_paga_antes_do_vencimento_nao_vira_divida(servidor):
+    """Caso real: fatura paga 6 dias antes do vencimento; o saldo de R$ 971,44 já era a fatura seguinte."""
+    _com_dividas(servidor, [], [_cartao_vencido()])
+    _lancamentos_do_cartao(
+        servidor,
+        [
+            {"id": "c1", "date": "2026-11-14T12:00:00.000Z", "amount": -1406.20, "description": "Pagamento recebido"},
+            {"id": "c2", "date": "2026-11-25T12:00:00.000Z", "amount": 324.89, "description": "Cobasi"},
+        ],
+    )
+
+    assert _cliente(servidor).dividas(ITEM).dividas == ()
+
+
+def test_sem_pagamento_desde_antes_do_vencimento_a_fatura_vira_divida(servidor):
+    _com_dividas(servidor, [], [_cartao_vencido()])
+    _lancamentos_do_cartao(
+        servidor,
+        [
+            # Pagamento da fatura anterior, 30 dias antes, e um estorno não contam.
+            {"id": "c0", "date": "2026-10-21T12:00:00.000Z", "amount": -1481.02, "description": "Pagamento recebido"},
+            {"id": "c1", "date": "2026-11-19T12:00:00.000Z", "amount": -8.51, "description": "Crédito de Google One"},
+        ],
+    )
+
+    (d,) = _cliente(servidor).dividas(ITEM).dividas
+    assert (d.saldo_centavos, d.dias_atraso) == (97_144, 10)
 
 
 def test_segue_as_paginas_de_emprestimos(servidor):
