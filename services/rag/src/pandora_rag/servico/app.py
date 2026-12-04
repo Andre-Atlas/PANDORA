@@ -54,6 +54,20 @@ class PerguntaEntrada(BaseModel):
     k: int = Field(default=3, ge=1, le=10)
 
 
+class TemaDeLicaoEntrada(BaseModel):
+    """Tema de uma lição nova do "Aprender mais". Só o assunto: nada sobre a pessoa."""
+
+    id: str = Field(min_length=1, max_length=80)
+    titulo: str = Field(min_length=1, max_length=80)
+    busca: str = Field(min_length=1, max_length=300)
+    guia: str = Field(min_length=1, max_length=300)
+    k: int = Field(default=4, ge=1, le=10)
+
+
+class LicaoGeradaSaida(BaseModel):
+    licao: dict | None = Field(description="No formato de `trilha.v1.json`; `null` quando as fontes não bastam.")
+
+
 class CitacaoSaida(BaseModel):
     n: int
     norma: str
@@ -500,6 +514,27 @@ def criar_app(
             return await run_in_threadpool(_responder, p)
         except Exception as exc:
             raise HTTPException(502, f"falha ao gerar a resposta: {type(exc).__name__}") from exc
+
+    def _gerar_licao(tema: TemaDeLicaoEntrada) -> LicaoGeradaSaida:
+        from pandora_rag.trilha import gerar_licao
+
+        with trava:
+            licao = gerar_licao(
+                estado["retriever"], estado["gateway"], llm, tema.model_dump(exclude={"k"}), limiar_abstencao, tema.k
+            )
+        return LicaoGeradaSaida(licao=licao)
+
+    @app.post("/trilha/licao", response_model=LicaoGeradaSaida)
+    async def gerar_licao_da_trilha(tema: TemaDeLicaoEntrada) -> LicaoGeradaSaida:
+        """Explicação com fontes e perguntas de cinco alternativas, cada uma com o porquê. Leva até minutos."""
+        if estado["erro"]:
+            raise HTTPException(503, f"RAG indisponível: {estado['erro']}")
+        if estado["retriever"] is None:
+            raise HTTPException(503, "RAG ainda carregando os modelos")
+        try:
+            return await run_in_threadpool(_gerar_licao, tema)
+        except Exception as exc:
+            raise HTTPException(502, f"falha ao gerar a lição: {type(exc).__name__}") from exc
 
     def _preparar(entrada: PreparoEntrada) -> None:
         # Quem já está respondendo tem prioridade: se o modelo está ocupado, o adiantamento é descartado.

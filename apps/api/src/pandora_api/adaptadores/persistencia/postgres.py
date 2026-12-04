@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+from pandora_api.adaptadores.dados.trilha_json import etapa_de_dados, etapa_para_dados
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.cartoes import Cartao
 from pandora_api.dominio.casal import Casal
@@ -35,6 +36,7 @@ from pandora_api.dominio.transacao import (
     Transacao,
 )
 from pandora_api.dominio.travas import TipoTrava, Trava
+from pandora_api.dominio.trilha import CicloDeTrilha
 from pandora_api.dominio.usuario import Sessao, Usuario
 from pandora_api.dominio.vinculo import Aviso, TipoAviso, Vinculo
 
@@ -750,3 +752,45 @@ class AvisosPostgres(_TabelaDaPessoa):
                 "DELETE FROM avisos_de_contato WHERE titular_id = %s OR destinatario_id = %s",
                 (usuario_id, usuario_id),
             )
+
+
+class CiclosDeTrilhaPostgres:
+    """Cada ciclo é uma linha nova; nada aqui atualiza ou apaga um ciclo, exceto a exclusão da conta."""
+
+    def __init__(self, banco: BancoPostgres) -> None:
+        self._banco = banco
+
+    def acrescentar(self, ciclo: CicloDeTrilha) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "INSERT INTO ciclos_de_trilha (id, usuario_id, numero, criado_em, etapas) VALUES (%s, %s, %s, %s, %s)",
+                (
+                    ciclo.id,
+                    ciclo.usuario_id,
+                    ciclo.numero,
+                    ciclo.criado_em,
+                    Jsonb([etapa_para_dados(e) for e in ciclo.etapas]),
+                ),
+            )
+
+    def do_usuario(self, usuario_id: UUID) -> list[CicloDeTrilha]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                "SELECT id, usuario_id, numero, criado_em, etapas FROM ciclos_de_trilha "
+                "WHERE usuario_id = %s ORDER BY numero",
+                (usuario_id,),
+            ).fetchall()
+        return [
+            CicloDeTrilha(
+                linha["id"],
+                linha["usuario_id"],
+                linha["numero"],
+                linha["criado_em"],
+                tuple(etapa_de_dados(e) for e in linha["etapas"]),
+            )
+            for linha in linhas
+        ]
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM ciclos_de_trilha WHERE usuario_id = %s", (usuario_id,))

@@ -367,6 +367,23 @@ CREDENCIAIS_OPEN_FINANCE = Migracao(
     ),
 )
 
+CICLOS_DE_TRILHA = Migracao(
+    13,
+    "ciclos de lições do Aprender mais",
+    (
+        """
+        CREATE TABLE ciclos_de_trilha (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            numero INTEGER NOT NULL CHECK (numero >= 2),
+            criado_em TIMESTAMPTZ NOT NULL,
+            etapas JSONB NOT NULL,
+            UNIQUE (usuario_id, numero)
+        )
+        """,
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -380,4 +397,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     CUIDADO_DE_PESSOA_IDOSA,
     CARTOES_DE_CREDITO,
     CREDENCIAIS_OPEN_FINANCE,
+    CICLOS_DE_TRILHA,
 )

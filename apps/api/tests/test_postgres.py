@@ -434,3 +434,28 @@ def test_credenciais_open_finance_postgres(banco):
 
     creds.remover(uid)
     assert creds.do_usuario(uid) is None
+
+
+def test_ciclos_de_trilha_se_acumulam_e_saem_com_a_conta(banco):
+    from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmArquivo
+    from pandora_api.adaptadores.persistencia.postgres import CiclosDeTrilhaPostgres, UsuariosPostgres
+    from pandora_api.dominio.trilha import CicloDeTrilha
+    from pandora_api.dominio.usuario import Usuario
+
+    usuarios, ciclos = UsuariosPostgres(banco), CiclosDeTrilhaPostgres(banco)
+    uid = uuid4()
+    email = f"pg-trilha-{uid.hex[:8]}@p.local"
+    usuarios.adicionar(Usuario(id=uid, email=email, senha_hash="h", criado_em=datetime.now(UTC)))
+    etapas = tuple(TrilhaEmArquivo(CAMINHO_PADRAO).etapas()[:3])
+    primeiro = CicloDeTrilha(uuid4(), uid, 2, datetime.now(UTC), etapas)
+    segundo = CicloDeTrilha(uuid4(), uid, 3, datetime.now(UTC), etapas[:1])
+    ciclos.acrescentar(segundo)
+    ciclos.acrescentar(primeiro)
+    lidos = ciclos.do_usuario(uid)
+    assert [c.numero for c in lidos] == [2, 3]
+    assert lidos[0].etapas == etapas  # opções e explicações voltam iguais
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        ciclos.acrescentar(CicloDeTrilha(uuid4(), uid, 2, datetime.now(UTC), etapas))
+    ciclos.apagar_do_usuario(uid)
+    assert ciclos.do_usuario(uid) == []
+    usuarios.apagar_do_usuario(uid)

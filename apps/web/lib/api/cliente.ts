@@ -41,6 +41,7 @@ import type {
   Diario,
   Divida,
   DividaEntrada,
+  CicloTrilha,
   EtapaTrilha,
   Extrato,
   Horizonte,
@@ -143,6 +144,8 @@ export function resolverUrlApi(
  * pouco mais, para a pessoa receber o erro da API em vez de um corte no meio.
  */
 const TEMPO_MAXIMO_MS = 130_000;
+/** Gerar lições novas é explicação e perguntas para cada tema no modelo local: vários minutos. */
+const TEMPO_MAXIMO_DO_CICLO_MS = 15 * 60_000;
 
 export class ErroApi extends Error {
   constructor(
@@ -177,9 +180,10 @@ async function pedir<T>(
   init: RequestInit = {},
   sinal?: AbortSignal,
   ler: (resposta: Response) => Promise<T> = lerJson,
+  tempoMaximoMs: number = TEMPO_MAXIMO_MS,
 ): Promise<T> {
   const controle = new AbortController();
-  const limite = setTimeout(() => controle.abort(), TEMPO_MAXIMO_MS);
+  const limite = setTimeout(() => controle.abort(), tempoMaximoMs);
   const cancelar = () => controle.abort();
   sinal?.addEventListener("abort", cancelar, { once: true });
   const token = lerToken();
@@ -343,6 +347,16 @@ export const listarEtapas = (sinal?: AbortSignal) => pedir<EtapaTrilha[]>("/tril
 
 export const obterLicao = (licaoId: string, sinal?: AbortSignal) =>
   pedir<LicaoTrilha>(`/trilha/licoes/${encodeURIComponent(licaoId)}`, {}, sinal);
+
+/** Ciclos do "Aprender mais" (pede conta), do mais antigo para o mais novo. */
+export const listarCiclos = (sinal?: AbortSignal) => pedir<CicloTrilha[]>("/trilha/ciclos", {}, sinal);
+
+/** Gera um ciclo novo de lições com base nos dados da pessoa. Leva alguns minutos. */
+export const aprenderMais = (sinal?: AbortSignal) =>
+  pedir<CicloTrilha>("/trilha/ciclos", { method: "POST" }, sinal, lerJson, TEMPO_MAXIMO_DO_CICLO_MS);
+
+export const obterLicaoDoCiclo = (cicloId: string, licaoId: string, sinal?: AbortSignal) =>
+  pedir<LicaoTrilha>(`/trilha/ciclos/${id(cicloId)}/licoes/${id(licaoId)}`, {}, sinal);
 
 export const explicarResposta = (licaoId: string, perguntaIdx: number, opcao: number, sinal?: AbortSignal) =>
   pedir<RespostaChat>(

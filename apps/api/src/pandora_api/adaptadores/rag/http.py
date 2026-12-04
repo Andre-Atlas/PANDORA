@@ -5,17 +5,22 @@ from __future__ import annotations
 import base64
 
 import httpx
+from pydantic import ValidationError
 
+from pandora_api.adaptadores.dados.trilha_json import licao_de_dados
 from pandora_api.adaptadores.rag.contexto import contexto_para_o_rag
 from pandora_api.dominio.citacao import Citacao
 from pandora_api.dominio.conversa import Anexo, BoletoConferido, PixConferido, Verificacao
 from pandora_api.dominio.erros import AssistenteIndisponivel, RespostaInvalida
+from pandora_api.dominio.trilha import Licao, Tema
 from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 
 # O modelo local leva de 8 a 15 s; o teto cobre uma pergunta lenta sem deixar o front pendurado.
 TEMPO_MAXIMO = httpx.Timeout(60.0, connect=3.0)
 # A conversa ainda pode ler imagem (modelo de visão) ou áudio antes de responder.
 TEMPO_MAXIMO_DA_CONVERSA = httpx.Timeout(120.0, connect=3.0)
+# Uma lição nova é explicação e perguntas: duas gerações seguidas no modelo local.
+TEMPO_MAXIMO_DA_LICAO = httpx.Timeout(240.0, connect=3.0)
 # O RAG aceita o adiantamento e trabalha depois de responder: não há por que esperar.
 TEMPO_MAXIMO_DO_PREPARO = httpx.Timeout(2.0, connect=1.0)
 
@@ -196,3 +201,29 @@ def _verificacao(v: dict) -> Verificacao:
         prazo_med_dias=int(v["prazo_med_dias"]),
         id_fim_a_fim=v.get("id_fim_a_fim") or None,
     )
+
+
+class GeradorDeLicoesHttp:
+    """Pede ao RAG uma lição nova (`POST /trilha/licao`). Vai só o tema: nada sobre a pessoa."""
+
+    def __init__(self, url: str, cliente: httpx.Client | None = None) -> None:
+        self._cliente = cliente or httpx.Client(base_url=url, timeout=TEMPO_MAXIMO_DA_LICAO)
+
+    def gerar(self, tema: Tema, licao_id: str) -> Licao | None:
+        corpo = {"id": licao_id, "titulo": tema.titulo, "busca": tema.busca, "guia": tema.guia}
+        try:
+            r = self._cliente.post("/trilha/licao", json=corpo, timeout=TEMPO_MAXIMO_DA_LICAO)
+        except httpx.HTTPError as exc:
+            raise AssistenteIndisponivel(f"sem resposta do RAG ({type(exc).__name__})") from exc
+        if r.status_code != 200:
+            raise AssistenteIndisponivel(f"o RAG respondeu {r.status_code}")
+        try:
+            dados = r.json()["licao"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+        if dados is None:
+            return None
+        try:
+            return licao_de_dados(dados)
+        except ValidationError:
+            return None  # o RAG já valida; se algo escapar, a lição é descartada e outro tema entra

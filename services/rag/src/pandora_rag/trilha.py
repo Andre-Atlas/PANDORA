@@ -16,7 +16,7 @@ from pandora_rag.generate.answer import RE_CITACAO, citacoes_validas, montar_pro
 from pandora_rag.retrieve.hybrid import Hit
 
 N_PERGUNTAS = 2
-N_OPCOES = 3
+N_OPCOES = 5
 
 # Geometria e emblemas vêm do TrilhaCaminho do design system; o estado (feito/atual/próximo) é do usuário.
 ROTEIRO = [
@@ -45,11 +45,12 @@ Use somente as FONTES numeradas. Regras:
 1. Crie {N_PERGUNTAS} perguntas diferentes, cada uma com exatamente {N_OPCOES} opções curtas (até 18 palavras) e uma só correta.
 2. As opções erradas devem ser plausíveis, mas claramente incompatíveis com as fontes.
 3. O enunciado, a opção correta e o feedback só usam números, prazos e artigos que estão nas fontes. As opções erradas podem trazer outros valores plausíveis.
-4. O campo "feedback" explica a resposta certa em até 55 palavras e termina com a citação da fonte, no formato [1] ou [2].
-5. Não recomende compra ou venda de ativos nem preveja retorno.
+4. Cada opção traz "explicacao": em até 35 palavras, por que ela está certa ou errada, segundo as fontes, com a citação no formato [1].
+5. O campo "feedback" explica a resposta certa em até 55 palavras e termina com a citação da fonte, no formato [1] ou [2].
+6. Não recomende compra ou venda de ativos nem preveja retorno.
 Responda apenas com JSON neste formato:
-{{"perguntas": [{{"enunciado": "...", "opcoes": ["...", "...", "..."], "certa": 0, "feedback": "... [1]"}}]}}
-"certa" é o índice (0 a {N_OPCOES - 1}) da opção correta."""
+{{"perguntas": [{{"enunciado": "...", "opcoes": [{{"texto": "...", "explicacao": "... [1]"}}], "certa": 0, "feedback": "... [1]"}}]}}
+"opcoes" tem {N_OPCOES} itens. "certa" é o índice (0 a {N_OPCOES - 1}) da opção correta."""
 
 RE_NUMERO = re.compile(r"\d+(?:[.,]\d+)*")
 
@@ -112,9 +113,10 @@ def validar_pergunta(p: dict, hits: list[Hit]) -> list[str]:
     enun, ops, certa, fb = p.get("enunciado"), p.get("opcoes"), p.get("certa"), p.get("feedback")
     if not isinstance(enun, str) or len(enun.strip()) < 15:
         erros.append("enunciado ausente ou curto")
-    if not isinstance(ops, list) or len(ops) != N_OPCOES or not all(isinstance(o, str) and o.strip() for o in ops):
-        erros.append(f"precisa de exatamente {N_OPCOES} opções de texto")
-    elif len({o.strip().lower() for o in ops}) != N_OPCOES:
+    if not isinstance(ops, list) or len(ops) != N_OPCOES or not all(_opcao_ok(o) for o in ops):
+        erros.append(f"precisa de exatamente {N_OPCOES} opções com texto e explicação")
+        ops = None
+    elif len({o["texto"].strip().lower() for o in ops}) != N_OPCOES:
         erros.append("opções repetidas")
     if not isinstance(certa, int) or isinstance(certa, bool) or not (0 <= certa < N_OPCOES):
         erros.append("índice da opção certa inválido")
@@ -136,11 +138,21 @@ def validar_pergunta(p: dict, hits: list[Hit]) -> list[str]:
     base = {_normalizar_numero(m.group(0)) for m in RE_NUMERO.finditer(visivel)}
     certa_ok = isinstance(ops, list) and isinstance(certa, int) and not isinstance(certa, bool) and 0 <= certa < len(ops)
     # opções erradas podem trazer valores que não estão nas fontes: só enunciado, opção certa e feedback são conferidos
-    partes = [enun if isinstance(enun, str) else "", ops[certa] if certa_ok and isinstance(ops[certa], str) else "", fb]
+    partes = [enun if isinstance(enun, str) else "", fb]
+    if certa_ok:
+        partes += [ops[certa]["texto"], ops[certa]["explicacao"]]
     for num in numeros_relevantes(" ".join(partes)):
         if num not in base:
             erros.append(f"número {num} não aparece nas fontes citadas")
     return erros
+
+
+def _opcao_ok(o) -> bool:
+    return (
+        isinstance(o, dict)
+        and isinstance(o.get("texto"), str) and bool(o["texto"].strip())
+        and isinstance(o.get("explicacao"), str) and bool(o["explicacao"].strip())
+    )
 
 
 def embaralhar_opcoes(p: dict, semente: str) -> dict:
@@ -165,7 +177,7 @@ def gerar_perguntas(gateway, modelo: str, hits: list[Hit], etapa_id: str, tentat
     for tentativa in range(tentativas):
         if len(res.perguntas) >= N_PERGUNTAS:
             break
-        c = gateway.gerar(modelo, SISTEMA_QUESTOES, pedido, max_tokens=900, json_modo=True)
+        c = gateway.gerar(modelo, SISTEMA_QUESTOES, pedido, max_tokens=2000, json_modo=True)
         try:
             bruto = extrair_json(c.texto).get("perguntas", [])
         except (json.JSONDecodeError, AttributeError):
@@ -181,6 +193,9 @@ def gerar_perguntas(gateway, modelo: str, hits: list[Hit], etapa_id: str, tentat
                 res.descartadas.append({"pergunta": p.get("enunciado"), "erros": erros})
                 continue
             p = embaralhar_opcoes(p, f"{etapa_id}:{len(res.perguntas)}")
+            p["opcoes"] = [
+                {"texto": o["texto"].strip(), "explicacao": limpar_marcadores(o["explicacao"], len(hits))} for o in p["opcoes"]
+            ]
             p["citacoes"] = citacoes_validas(p["feedback"], len(hits))
             res.perguntas.append({k: p[k] for k in ("enunciado", "opcoes", "certa", "feedback", "citacoes")})
     return res
@@ -215,7 +230,7 @@ def montar_documento(etapas: list[dict], versao_corpus: str, modelo_llm: str) ->
     corpo = [{k: v for k, v in e.items() if k != "_controle"} for e in etapas]
     hash_corpo = hashlib.sha256(json.dumps(corpo, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return {
-        "versao": "1",
+        "versao": "2",
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "corpus": versao_corpus,
         "modelo": modelo_llm,
@@ -223,3 +238,15 @@ def montar_documento(etapas: list[dict], versao_corpus: str, modelo_llm: str) ->
         "hash": hash_corpo,
         "etapas": corpo,
     }
+
+
+def gerar_licao(retriever, gateway, modelo: str, tema: dict, limiar: float | None, k: int = 4, tentativas: int = 3) -> dict | None:
+    """Uma lição avulsa para o "Aprender mais" da API. `None` quando as fontes não bastam.
+
+    `tema` traz id, titulo, busca e guia; nada sobre a pessoa."""
+    etapa = {**tema, "n": 0, "t": tema["titulo"], "x": 0, "lado": "d", "marco": None, "emblema": ""}
+    e = gerar_etapa(retriever, gateway, modelo, etapa, limiar, k, tentativas)
+    if e["_controle"]["problemas"]:
+        return None
+    lc = e["licao"]
+    return {**{c: lc[c] for c in ("explicacao", "citacoes_explicacao", "fontes", "perguntas")}, "id": tema["id"], "titulo": tema["titulo"]}

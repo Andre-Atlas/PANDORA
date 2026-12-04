@@ -46,6 +46,8 @@ def registrar_tratadores(app: FastAPI) -> None:
         (erros.ConsentimentoNaoEncontrado, 404, "consentimento-nao-encontrado", "Consentimento não encontrado."),
         (erros.LicaoNaoEncontrada, 404, "licao-nao-encontrada", "Lição não encontrada."),
         (erros.PerguntaInvalida, 422, "pergunta-invalida", "A pergunta ou a opção não existe nesta lição."),
+        (erros.CicloNaoEncontrado, 404, "ciclo-nao-encontrado", "Esse ciclo de lições não existe."),
+        (erros.LicoesNaoGeradas, 503, "licoes-nao-geradas", "Não consegui montar lições novas agora."),
         (erros.AssistenteIndisponivel, 503, "elpis-indisponivel", "A Elpis não está disponível agora."),
         (erros.ExtratoNaoEncontrado, 404, "extrato-nao-encontrado", "Extrato não encontrado."),
         (erros.TransacaoNaoEncontrada, 404, "transacao-nao-encontrada", "Transação não encontrada."),

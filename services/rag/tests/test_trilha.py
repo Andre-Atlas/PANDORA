@@ -6,7 +6,7 @@ from pandora_rag.generate.gateway import Completude
 from pandora_rag.index.registro import Registro
 from pandora_rag.retrieve.hybrid import Hit
 from pandora_rag.trilha import (
-    N_OPCOES, ROTEIRO, embaralhar_opcoes, extrair_json, gerar_etapa, gerar_perguntas, limpar_marcadores, montar_documento,
+    N_OPCOES, ROTEIRO, embaralhar_opcoes, extrair_json, gerar_etapa, gerar_licao, gerar_perguntas, limpar_marcadores, montar_documento,
     numeros_relevantes, tirar_aviso_de_vigencia, validar_pergunta,
 )
 
@@ -20,9 +20,16 @@ def hit(texto="O mínimo existencial é a renda de R$ 600,00 por mês e o prazo 
     return h
 
 
+def ops(*textos):
+    """Completa até cinco alternativas, cada uma com explicação."""
+    textos = list(textos) + ["Sem prazo definido", "Dez anos", "O credor decide", "Dois anos"][: N_OPCOES - len(textos)]
+    return [{"texto": t, "explicacao": f"Sobre {t.lower()}, veja a fonte [1]."} for t in textos]
+
+
 def boa(**mudancas):
-    p = {"enunciado": "Qual é o prazo máximo do plano de pagamento?", "opcoes": ["60 meses", "12 meses", "Sem prazo definido"],
+    p = {"enunciado": "Qual é o prazo máximo do plano de pagamento?", "opcoes": ops("60 meses", "12 meses"),
          "certa": 0, "feedback": "O plano pode ter até 60 meses [1]."}
+    p["opcoes"][0]["explicacao"] = "Certo: até 60 meses [1]."
     p.update(mudancas)
     return p
 
@@ -32,9 +39,11 @@ def test_pergunta_valida_nao_tem_erros():
 
 
 @pytest.mark.parametrize("mudanca,trecho", [
-    ({"opcoes": ["a", "b"]}, "3 opções"),
-    ({"opcoes": ["60 meses", "60 meses", "Outra"]}, "repetidas"),
-    ({"certa": 3}, "inválido"),
+    ({"opcoes": ops("a", "b")[:2]}, "5 opções"),
+    ({"opcoes": ["a", "b", "c", "d", "e"]}, "5 opções"),
+    ({"opcoes": [{"texto": "a", "explicacao": ""}, *ops("b")[1:]]}, "5 opções"),
+    ({"opcoes": ops("60 meses", "60 meses")}, "repetidas"),
+    ({"certa": 5}, "inválido"),
     ({"certa": True}, "inválido"),
     ({"feedback": "O plano pode ter até 60 meses."}, "sem citação"),
     ({"feedback": "O plano pode ter até 60 meses [4]."}, "sem citação"),
@@ -48,11 +57,15 @@ def test_regras_de_validacao(mudanca, trecho):
 
 def test_numero_so_conta_se_aparece_inteiro_na_fonte():
     # 700 não está na fonte; 60 não "contém" 600 nem o contrário
-    assert validar_pergunta(boa(opcoes=["700 meses", "12 meses", "Sem prazo"]), [hit()])
-    # opção errada pode ter número fora da fonte
-    assert validar_pergunta(boa(opcoes=["60 meses", "999 meses", "Sem prazo"]), [hit()]) == []
+    assert validar_pergunta(boa(opcoes=ops("700 meses", "12 meses")), [hit()])
+    # opção errada pode ter número fora da fonte, também na explicação
+    assert validar_pergunta(boa(opcoes=ops("60 meses", "999 meses")), [hit()]) == []
+    # a explicação da certa é conferida
+    errada = ops("60 meses", "12 meses")
+    errada[0]["explicacao"] = "Até 84 meses [1]."
+    assert any("84" in e for e in validar_pergunta(boa(opcoes=errada), [hit()]))
     # R$ 600,00 na fonte equivale a 600 na pergunta
-    assert validar_pergunta(boa(enunciado="A renda protegida é de R$ 600 por mês?", opcoes=["Sim", "Não", "Talvez"], feedback="É de R$ 600 [1]."), [hit()]) == []
+    assert validar_pergunta(boa(enunciado="A renda protegida é de R$ 600 por mês?", opcoes=ops("Sim", "Não"), feedback="É de R$ 600 [1]."), [hit()]) == []
 
 
 def test_numero_da_norma_no_rotulo_da_fonte_conta_como_fonte():
@@ -70,7 +83,8 @@ def test_marcador_de_citacao_nao_e_numero():
 def test_embaralhar_preserva_a_resposta_certa_e_e_deterministico():
     p = boa()
     q = embaralhar_opcoes(p, "semente")
-    assert q["opcoes"][q["certa"]] == "60 meses" and sorted(q["opcoes"]) == sorted(p["opcoes"])
+    assert q["opcoes"][q["certa"]]["texto"] == "60 meses"
+    assert sorted(o["texto"] for o in q["opcoes"]) == sorted(o["texto"] for o in p["opcoes"])
     assert embaralhar_opcoes(p, "semente") == q
     posicoes = {embaralhar_opcoes(p, f"s{i}")["certa"] for i in range(30)}
     assert posicoes == set(range(N_OPCOES))
@@ -112,6 +126,23 @@ def test_gerar_perguntas_descarta_invalidas_e_tenta_de_novo():
     r = gerar_perguntas(gw, "x", [hit()], "etapa", tentativas=3)
     assert len(r.perguntas) == 2 and len(r.descartadas) == 1
     assert all(p["citacoes"] == [1] for p in r.perguntas)
+    assert all(len(p["opcoes"]) == N_OPCOES and all(o["explicacao"] for o in p["opcoes"]) for p in r.perguntas)
+
+
+def test_explicacao_da_alternativa_perde_marcador_sem_fonte():
+    p = boa()
+    p["opcoes"][1]["explicacao"] = "Não é isso [7]."
+    r = gerar_perguntas(GatewayRoteirizado(rodada(p)), "x", [hit()], "etapa", tentativas=1)
+    assert "Não é isso." in [o["explicacao"] for o in r.perguntas[0]["opcoes"]]
+
+
+def test_gerar_licao_avulsa_para_o_aprender_mais():
+    gw = GatewayRoteirizado("O plano pode durar até 60 meses [1].", rodada(boa(), boa(enunciado="Quantos meses dura o plano de pagamento?")))
+    tema = {"id": "consignado-c2", "titulo": "Consignado", "busca": "consignado margem", "guia": "O que é a margem?"}
+    lc = gerar_licao(RetrieverFalso(), gw, "x", tema, limiar=0.02)
+    assert lc["id"] == "consignado-c2" and lc["titulo"] == "Consignado" and len(lc["perguntas"]) == 2
+    assert set(lc) == {"id", "titulo", "explicacao", "citacoes_explicacao", "fontes", "perguntas"}
+    assert gerar_licao(RetrieverFalso(score=0.001), GatewayRoteirizado(), "x", tema, limiar=0.02) is None
 
 
 def test_gerar_perguntas_para_ao_atingir_o_numero_e_tolera_lixo():

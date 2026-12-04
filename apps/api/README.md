@@ -108,7 +108,8 @@ Se um dos dois arquivos ficar desatualizado, um teste falha: `test_contrato.py` 
 | Reserva | `GET /reserva`, `POST /reserva/simulacao`, `GET /suitability/perguntas`, `GET/POST /suitability` | RF14 |
 | Elpis | `POST /chat`, `POST /chat/anexos`, `POST /chat/preparar` | Pede conta. A pergunta (com foto, PDF ou áudio, se houver) passa pelos agentes do RAG, que recebem os números da pessoa. Em crise, mensagem fixa de apoio e `crise=true`. 503 se o RAG estiver fora (RF05, RF07, RF09) |
 | Verificação | `POST /verificacoes` | Boleto, print, PDF, linha digitável ou código Pix: `pare`, `sem_indicios` ou `nao_lido`, com o roteiro do MED (RF08) |
-| Trilha | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | **Pública, sem Bearer.** Conteúdo pré-gerado e triado (`dados/trilha.v1.json`); o "por quê?" é respondido ao vivo pelo RAG |
+| Trilha | `GET /trilha`, `GET /trilha/licoes/{id}`, `POST /trilha/licoes/{id}/porque` | **Pública, sem Bearer.** Conteúdo pré-gerado e triado (`dados/trilha.v1.json`, formato 2: cinco alternativas, cada uma com a explicação de estar certa ou errada); o "por quê?" é respondido ao vivo pelo RAG |
+| Trilha: Aprender mais | `GET /trilha/ciclos`, `POST /trilha/ciclos`, `GET /trilha/ciclos/{id}/licoes/{licao_id}` | Bearer. Gera um ciclo de lições novas pelo RAG (`POST /trilha/licao`), com temas escolhidos pelas dívidas e gastos da pessoa quando há consentimento do diagnóstico. Ao RAG vai só o tema. Os ciclos só se acumulam (tabela `ciclos_de_trilha`, migração 13) |
 
 Sem dados suficientes para uma conta, a resposta é 409 (`dados-insuficientes`) dizendo o que falta. Nada é presumido nem inventado.
 

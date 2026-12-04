@@ -1617,9 +1617,19 @@ class EtapaTrilha(Esquema):
     licao_id: str
 
 
+class OpcaoTrilha(Esquema):
+    texto: str
+    explicacao: str = Field(
+        description="Por que esta alternativa está certa ou errada, com citação `[n]` às `fontes` da lição. "
+        "Vem junto com a pergunta para não pedir nada ao responder; a tela só mostra depois da resposta."
+    )
+
+
 class PerguntaTrilha(Esquema):
     enunciado: str
-    opcoes: list[str]
+    opcoes: list[OpcaoTrilha] = Field(
+        description="Cinco alternativas. A ordem aqui é fixa; quem mostra embaralha a cada exibição."
+    )
     certa: int = Field(description="Índice da opção correta em `opcoes`.")
     feedback: str = Field(description="Explicação com citação `[n]`, que aponta para `fontes` da lição.")
     citacoes: list[int]
@@ -1632,6 +1642,15 @@ class LicaoSaida(Esquema):
     citacoes_explicacao: list[int]
     fontes: list[CitacaoSaida]
     perguntas: list[PerguntaTrilha]
+
+
+class CicloTrilha(Esquema):
+    """Lições novas do "Aprender mais", geradas a partir dos dados da pessoa. Os ciclos só se acumulam."""
+
+    id: UUID
+    numero: int = Field(description="2 é o primeiro gerado; o 1 é a trilha fixa, igual para todos.")
+    criado_em: datetime
+    etapas: list[EtapaTrilha]
 
 
 class PorqueEntrada(Esquema):

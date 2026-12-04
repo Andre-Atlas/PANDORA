@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from pandora_api.adaptadores.http.limite import Limite, Limites
-from pandora_api.adaptadores.persistencia.memoria import CartoesEmMemoria
+from pandora_api.adaptadores.persistencia.memoria import CartoesEmMemoria, CiclosDeTrilhaEmMemoria
 from pandora_api.aplicacao.cartoes import Cartoes
 from pandora_api.aplicacao.casal import PainelDoCasal
 from pandora_api.aplicacao.chat import Chat
@@ -75,7 +75,7 @@ from pandora_api.portas.repositorios import (
     RepositorioVinculos,
 )
 from pandora_api.portas.servicos import Agendador, HasherSenha, Relogio
-from pandora_api.portas.trilha import RepositorioTrilha
+from pandora_api.portas.trilha import GeradorDeLicoes, RepositorioCiclosDeTrilha, RepositorioTrilha
 
 
 @dataclass(frozen=True)
@@ -186,10 +186,15 @@ def montar(
     limite_auth_por_minuto: int = 10,
     limite_chat_por_minuto: int = 20,
     limite_preparo_por_minuto: int = 60,
+    ciclos_de_trilha: RepositorioCiclosDeTrilha | None = None,
+    gerador_de_licoes: GeradorDeLicoes | None = None,
 ) -> Conteiner:
+    """Sem `gerador_de_licoes`, o "Aprender mais" responde 503. Sem `ciclos_de_trilha`, os ciclos ficam em
+    memória (testes e documentação)."""
     casos_consentimento = Consentimentos(consentimentos, relogio)
     dividas = Dividas(motores.dividas, motores.taxas, casos_consentimento, relogio)
     repositorio_de_cartoes = motores.cartoes or CartoesEmMemoria()
+    repositorio_de_ciclos = ciclos_de_trilha or CiclosDeTrilhaEmMemoria()
     diagnostico = Diagnostico(
         financeiro.transacoes,
         motores.perfis,
@@ -246,6 +251,7 @@ def montar(
                 repositorio_de_cartoes,
                 motores.esperas,
                 motores.suitability,
+                repositorio_de_ciclos,
                 financeiro.transacoes,
                 financeiro.extratos,
                 sessoes,
@@ -261,7 +267,16 @@ def montar(
             reserva,
             contatos,
         ),
-        trilha=Trilha(repositorio_trilha, assistente),
+        trilha=Trilha(
+            repositorio_trilha,
+            assistente,
+            repositorio_de_ciclos,
+            gerador_de_licoes,
+            motores.dividas,
+            financeiro.transacoes,
+            casos_consentimento,
+            relogio,
+        ),
         extratos=Extratos(
             financeiro.extratos,
             financeiro.transacoes,

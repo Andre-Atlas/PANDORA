@@ -284,3 +284,38 @@ def test_responder_propaga_data_coleta_na_citacao():
         r = c.post("/responder", json={"pergunta": "Qual o prazo do plano?"})
     assert r.status_code == 200
     assert r.json()["citacoes"][0]["data_coleta"] == "2026-11-17T14:42:39Z"
+
+
+def test_trilha_licao_gera_uma_licao_so_com_o_tema():
+    import json as _json
+
+    opcoes = [{"texto": t, "explicacao": f"Sobre {t} [1]."} for t in ("Cinco anos", "Um ano", "Dez anos", "Sem prazo", "Dois anos")]
+    perguntas = {"perguntas": [
+        {"enunciado": "Qual é o prazo máximo do plano de pagamento?", "opcoes": opcoes, "certa": 0, "feedback": "Até cinco anos [1]."},
+        {"enunciado": "Quantos anos pode durar o plano de pagamento?", "opcoes": opcoes, "certa": 0, "feedback": "Até cinco anos [1]."},
+    ]}
+
+    class Roteirizado(GatewayFalso):
+        def gerar(self, chave, sistema, usuario, max_tokens=1024, json_modo=False):
+            self.usuarios.append(usuario)
+            texto = _json.dumps(perguntas) if json_modo else "O plano dura até cinco anos [1]."
+            return Completude(texto, "qwen-falso", 1, 1, 0.0, 0.1, {})
+
+    c, retr, _ = cliente(gw=Roteirizado())
+    tema = {"id": "consignado-c2", "titulo": "Consignado", "busca": "consignado margem", "guia": "O que é a margem?"}
+    with c:
+        esperar_pronto(c)
+        r = c.post("/trilha/licao", json=tema)
+    assert r.status_code == 200
+    licao = r.json()["licao"]
+    assert licao["id"] == "consignado-c2" and len(licao["perguntas"]) == 2
+    assert all(len(p["opcoes"]) == 5 for p in licao["perguntas"])
+    assert retr.perguntas[0] == ("consignado margem", 4)
+
+
+def test_trilha_licao_sem_fonte_devolve_null():
+    c, _, _ = cliente(retr=RetrieverFalso(score_rerank=0.001))
+    with c:
+        esperar_pronto(c)
+        r = c.post("/trilha/licao", json={"id": "x", "titulo": "X", "busca": "x", "guia": "x?"})
+    assert r.status_code == 200 and r.json() == {"licao": None}

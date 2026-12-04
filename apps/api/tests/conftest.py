@@ -35,7 +35,7 @@ from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt
 from pandora_api.dominio.citacao import Citacao
 from pandora_api.dominio.erros import AssistenteIndisponivel
-from pandora_api.dominio.trilha import Etapa, Licao, Pergunta
+from pandora_api.dominio.trilha import Etapa, Licao, Opcao, Pergunta, Tema
 from pandora_api.portas.assistente import PedidoDeConversa, RespostaElpis
 
 
@@ -109,7 +109,13 @@ class TrilhaFalsa:
         perguntas = (
             Pergunta(
                 "Qual o prazo máximo do plano de pagamento?",
-                ("Cinco anos", "Um ano", "Sem prazo"),
+                (
+                    Opcao("Cinco anos", "Certo: o plano vai até cinco anos [1]."),
+                    Opcao("Um ano", "Não: um ano é menos do que o limite [1]."),
+                    Opcao("Sem prazo", "Não: a lei fixa o prazo [1]."),
+                    Opcao("Dez anos", "Não: passa do limite [1]."),
+                    Opcao("Dois anos", "Não: é menos do que o limite [1]."),
+                ),
                 0,
                 "Até cinco anos [1].",
                 (1,),
@@ -117,6 +123,29 @@ class TrilhaFalsa:
         )
         licao = Licao("rotativo", "Rotativo", "Explicação do rotativo [1].", (1,), (FONTE,), perguntas)
         return [Etapa("rotativo", 3, "Rotativo", 288, "e", None, "espiral", licao)]
+
+
+class GeradorDeLicoesFalso:
+    """Escreve uma lição por tema. Temas em `sem_fonte` não rendem lição, como quando o RAG se abstém."""
+
+    def __init__(self) -> None:
+        self.temas: list[Tema] = []
+        self.sem_fonte: set[str] = set()
+        self.indisponivel = False
+
+    def gerar(self, tema: Tema, licao_id: str) -> Licao | None:
+        if self.indisponivel:
+            raise AssistenteIndisponivel("fora do ar")
+        self.temas.append(tema)
+        if tema.id in self.sem_fonte:
+            return None
+        perguntas = TrilhaFalsa().etapas()[0].licao.perguntas
+        return Licao(licao_id, tema.titulo, f"Sobre {tema.titulo} [1].", (1,), (FONTE,), perguntas)
+
+
+@pytest.fixture
+def gerador() -> GeradorDeLicoesFalso:
+    return GeradorDeLicoesFalso()
 
 
 @pytest.fixture
@@ -182,7 +211,9 @@ def lojas() -> ConsultaFalsa:
 
 
 @pytest.fixture
-def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas, lojas) -> Conteiner:
+def conteiner(
+    repos, relogio, assistente, ocr, agendador, banco, taxas, detector_apostas, lojas, gerador
+) -> Conteiner:
     usuarios, sessoes, consentimentos, extratos, transacoes, conexoes, *dos_motores, vinculos, avisos, diario = repos
     financeiro = Financeiro(
         extratos, transacoes, LeitorPandora(), ClassificadorFalso(), LeitorDeDocumentoFalso(), ocr, agendador
@@ -200,6 +231,7 @@ def conteiner(repos, relogio, assistente, ocr, agendador, banco, taxas, detector
         Agregador(conexoes, banco, agendador, aceita_webhook=True, esperar=banco.esperar),
         Motores(*dos_motores, taxas, detector_apostas, AnomaliasIsolationForest(), DossiePdf(), lojas),
         Apoio(vinculos, avisos, diario, CasaisEmMemoria(), DelegacoesEmMemoria(), CustosDoCuidadoEmMemoria()),
+        gerador_de_licoes=gerador,
     )
 
 

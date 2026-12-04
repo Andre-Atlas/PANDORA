@@ -22,6 +22,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
     BancoPostgres,
     CartoesPostgres,
     CasaisPostgres,
+    CiclosDeTrilhaPostgres,
     ConexoesPostgres,
     ConsentimentosPostgres,
     CredenciaisOpenFinancePostgres,
@@ -40,7 +41,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
     UsuariosPostgres,
     VinculosPostgres,
 )
-from pandora_api.adaptadores.rag.http import AssistenteHttp
+from pandora_api.adaptadores.rag.http import AssistenteHttp, GeradorDeLicoesHttp
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.cifra import CifradorFernet
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
@@ -131,6 +132,8 @@ def criar_app_padrao():
         config.limite_auth_por_minuto,
         config.limite_chat_por_minuto,
         config.limite_preparo_por_minuto,
+        ciclos_de_trilha=CiclosDeTrilhaPostgres(banco),
+        gerador_de_licoes=GeradorDeLicoesHttp(config.url_rag),
     )
     return criar_app(conteiner, config.origens_cors, lifespan=ciclo, origens_cors_regex=config.origens_cors_regex)
 

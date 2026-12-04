@@ -1,10 +1,10 @@
 {
-  "versao": "1",
+  "versao": "2",
   "gerado_em": "2026-11-12T17:44:29+00:00",
   "corpus": "515669eb8f54",
   "modelo": "qwen2.5:14b",
   "validacao": "automatica+triagem",
-  "hash": "2b2c1423417ed9a3fdaef06fd1326914feb9e9f779218164348a7647cf2e0d2b",
+  "hash": "4e24b586dee5be49f02544d424136e980d71665b88efad487fdd4d22026467bf",
   "etapas": [
     {
       "id": "minimo-existencial",
@@ -66,11 +66,28 @@
           {
             "enunciado": "De acordo com a Lei do Superendividamento, qual é o prazo máximo para o plano de pagamento proposto pelo consumidor superendividado?",
             "opcoes": [
-              "5 anos",
-              "3 anos",
-              "7 anos"
+              {
+                "texto": "10 anos",
+                "explicacao": "Não. A lei fixa o teto em 5 anos, metade disso [3]."
+              },
+              {
+                "texto": "7 anos",
+                "explicacao": "Não. O plano não pode passar de 5 anos; 7 anos ultrapassa o limite do Art. 104-A [3]."
+              },
+              {
+                "texto": "3 anos",
+                "explicacao": "Não. 3 anos é menos do que a lei permite: o prazo máximo do plano é de 5 anos [3]."
+              },
+              {
+                "texto": "Não há prazo máximo: o credor decide",
+                "explicacao": "Não. Quem propõe o plano é o consumidor, e a lei limita o prazo a 5 anos [3]."
+              },
+              {
+                "texto": "5 anos",
+                "explicacao": "Certo. O Art. 104-A do CDC, incluído pela Lei do Superendividamento, prevê plano de pagamento com prazo máximo de 5 anos, preservado o mínimo existencial [3]."
+              }
             ],
-            "certa": 0,
+            "certa": 4,
             "feedback": "O prazo máximo para o plano de pagamento proposto pelo consumidor superendividado é de 5 anos. [3]",
             "citacoes": [
               3
@@ -138,11 +155,28 @@
           {
             "enunciado": "Qual é o prazo mínimo de validade da oferta de crédito ou venda a prazo?",
             "opcoes": [
-              "2 dias",
-              "1 dia",
-              "3 dias"
+              {
+                "texto": "7 dias",
+                "explicacao": "Não. Uma oferta pode durar 7 dias, mas o mínimo que a lei exige é de 2 dias [2]."
+              },
+              {
+                "texto": "3 dias",
+                "explicacao": "Não. 3 dias é permitido, mas não é o mínimo exigido. O piso da lei é de 2 dias [2]."
+              },
+              {
+                "texto": "2 dias",
+                "explicacao": "Certo. O Art. 54-B, III, do CDC manda informar o prazo de validade da oferta, que deve ser de no mínimo 2 dias [2]."
+              },
+              {
+                "texto": "A oferta não precisa ter prazo de validade",
+                "explicacao": "Não. O prazo de validade da oferta é informação obrigatória, com mínimo de 2 dias [2]."
+              },
+              {
+                "texto": "1 dia",
+                "explicacao": "Não. 1 dia é menos do que o mínimo: a oferta precisa valer por pelo menos 2 dias [2]."
+              }
             ],
-            "certa": 0,
+            "certa": 2,
             "feedback": "O prazo mínimo de validade da oferta é de 2 dias, conforme o Art. 54-B, III [2].",
             "citacoes": [
               2
@@ -210,11 +244,28 @@
           {
             "enunciado": "Qual é o prazo máximo para aprovação dos limites de juros e encargos financeiros cobrados no crédito rotativo e no parcelamento de saldo devedor das faturas de cartões de crédito?",
             "opcoes": [
-              "120 dias",
-              "60 dias",
-              "90 dias"
+              {
+                "texto": "90 dias",
+                "explicacao": "Certo. Pelo Art. 28, § 1º, da Lei 14.690/2023, os limites precisam ser aprovados em até 90 dias [1]."
+              },
+              {
+                "texto": "60 dias",
+                "explicacao": "Não. 60 dias é menos do que a lei prevê; o prazo é de 90 dias [1]."
+              },
+              {
+                "texto": "120 dias",
+                "explicacao": "Não. 120 dias passa do prazo: a lei dá 90 dias para a aprovação dos limites [1]."
+              },
+              {
+                "texto": "Não há prazo: os bancos definem quando quiserem",
+                "explicacao": "Não. A lei fixa 90 dias e prevê uma consequência se os limites não forem aprovados nesse prazo [1]."
+              },
+              {
+                "texto": "30 dias",
+                "explicacao": "Não. O prazo para aprovar os limites é de 90 dias, não de 30 [1]."
+              }
             ],
-            "certa": 2,
+            "certa": 0,
             "feedback": "O prazo máximo para aprovação é de 90 dias, conforme o § 1º do Art. 28 da Lei 14.690/2023 [1].",
             "citacoes": [
               1
@@ -223,11 +274,28 @@
           {
             "enunciado": "Qual é o valor máximo que pode ser cobrado a título de juros e encargos financeiros se os limites não forem aprovados no prazo estabelecido?",
             "opcoes": [
-              "Valor original da dívida",
-              "Valor da dívida mais 50%",
-              "Valor da dívida mais 100%"
+              {
+                "texto": "Metade do valor original da dívida",
+                "explicacao": "Não. O teto dos juros e encargos é o valor original da dívida inteiro, não a metade [1]."
+              },
+              {
+                "texto": "Valor da dívida mais 50%",
+                "explicacao": "Não. A regra é mais protetora: juros e encargos ficam limitados a 100% do valor original, ou seja, a dívida no máximo dobra [1]."
+              },
+              {
+                "texto": "Não há limite: valem os juros do contrato",
+                "explicacao": "Não. Justamente para isso a lei criou o teto: juros e encargos não passam do valor original da dívida [1]."
+              },
+              {
+                "texto": "Valor original da dívida",
+                "explicacao": "Certo. Sem limites aprovados no prazo, juros e encargos somados não podem passar do valor original da dívida (Art. 28, § 1º) [1]."
+              },
+              {
+                "texto": "Três vezes o valor original da dívida",
+                "explicacao": "Não. Juros e encargos somados não podem passar de uma vez o valor original da dívida [1]."
+              }
             ],
-            "certa": 0,
+            "certa": 3,
             "feedback": "O valor máximo é o valor original da dívida, conforme o § 1º do Art. 28 da Lei 14.690/2023 [1].",
             "citacoes": [
               1
@@ -295,11 +363,28 @@
           {
             "enunciado": "Qual é o prazo máximo para o pagamento da dívida no processo de repactuação?",
             "opcoes": [
-              "5 anos",
-              "7 anos",
-              "3 anos"
+              {
+                "texto": "7 anos",
+                "explicacao": "Não. 7 anos passa do limite; o prazo máximo do plano é de 5 anos [1]."
+              },
+              {
+                "texto": "5 anos",
+                "explicacao": "Certo. No processo de repactuação, o consumidor apresenta plano de pagamento com prazo máximo de 5 anos (Art. 104-A) [1]."
+              },
+              {
+                "texto": "2 anos",
+                "explicacao": "Não. A lei permite planos mais longos: até 5 anos [1]."
+              },
+              {
+                "texto": "3 anos",
+                "explicacao": "Não. O plano pode ter até 5 anos; 3 anos não é o limite da lei [1]."
+              },
+              {
+                "texto": "O prazo que cada credor aceitar",
+                "explicacao": "Não. O prazo não depende de cada credor: a lei fixa o máximo de 5 anos para o plano [1]."
+              }
             ],
-            "certa": 0,
+            "certa": 1,
             "feedback": "O prazo máximo para o pagamento da dívida no processo de repactuação é de 5 anos [1].",
             "citacoes": [
               1
@@ -308,11 +393,28 @@
           {
             "enunciado": "Se um credor não comparecer à audiência conciliatória, o que acontece?",
             "opcoes": [
-              "O débito é duplicado",
-              "O débito é suspenso",
-              "O débito é cancelado"
+              {
+                "texto": "O débito é duplicado",
+                "explicacao": "Não. A lei não pune quem deve: a falta do credor suspende a cobrança, não aumenta a dívida [1]."
+              },
+              {
+                "texto": "A audiência é anulada e marcada de novo",
+                "explicacao": "Não. A audiência segue; quem perde é o credor ausente, que tem o débito suspenso [1]."
+              },
+              {
+                "texto": "O débito é cancelado",
+                "explicacao": "Não. A dívida não deixa de existir; ela fica com a exigibilidade suspensa e o credor entra no plano [1]."
+              },
+              {
+                "texto": "O débito é suspenso",
+                "explicacao": "Certo. A ausência injustificada do credor suspende a exigibilidade do débito e interrompe os encargos da mora (Art. 104-A, § 2º) [1]."
+              },
+              {
+                "texto": "Nada muda para a dívida",
+                "explicacao": "Não. A falta injustificada tem consequência: a exigibilidade do débito fica suspensa e os encargos da mora param [1]."
+              }
             ],
-            "certa": 1,
+            "certa": 3,
             "feedback": "O não comparecimento injustificado de um credor acarreta a suspensão da exigibilidade do débito [1].",
             "citacoes": [
               1
@@ -379,11 +481,28 @@
           {
             "enunciado": "Qual é o prazo máximo para um bloqueio cautelar de recursos suspeitos de fraude no Pix?",
             "opcoes": [
-              "48 horas",
-              "72 horas",
-              "96 horas"
+              {
+                "texto": "96 horas",
+                "explicacao": "Não. 96 horas passa do limite: o bloqueio cautelar vai até 72 horas [2]."
+              },
+              {
+                "texto": "48 horas",
+                "explicacao": "Não. 48 horas é menos do que o máximo previsto; o bloqueio cautelar pode durar até 72 horas [2]."
+              },
+              {
+                "texto": "30 dias",
+                "explicacao": "Não. O bloqueio cautelar é curto, de até 72 horas; 30 dias não é o prazo do Art. 39-B [2]."
+              },
+              {
+                "texto": "24 horas",
+                "explicacao": "Não. A norma admite um bloqueio mais longo, de até 72 horas, para avaliar a suspeita [2]."
+              },
+              {
+                "texto": "72 horas",
+                "explicacao": "Certo. O bloqueio cautelar dos recursos suspeitos de fraude no Pix pode durar no máximo 72 horas (Art. 39-B) [2]."
+              }
             ],
-            "certa": 1,
+            "certa": 4,
             "feedback": "O bloqueio cautelar deve durar no máximo 72 horas para avaliação de suspeita de fraude [2].",
             "citacoes": [
               2
@@ -451,11 +570,28 @@
           {
             "enunciado": "Qual é a recomendação para lidar com circunstâncias não esperadas?",
             "opcoes": [
-              "Formar uma reserva financeira separada",
-              "Investir em ações",
-              "Contratar vários seguros diferentes"
+              {
+                "texto": "Investir em ações",
+                "explicacao": "Não. Ações oscilam de preço e podem estar em baixa justo quando o imprevisto chega; a recomendação é uma reserva separada [1]."
+              },
+              {
+                "texto": "Contratar vários seguros diferentes",
+                "explicacao": "Não. Seguros cobrem riscos específicos e têm custo; a fonte recomenda uma reserva para eventualidades [1]."
+              },
+              {
+                "texto": "Formar uma reserva financeira separada",
+                "explicacao": "Certo. O Caderno de Educação Financeira recomenda uma poupança em separado para lidar com circunstâncias não esperadas [1]."
+              },
+              {
+                "texto": "Usar o limite do cheque especial",
+                "explicacao": "Não. Cheque especial é crédito caro; a reserva existe justamente para não depender de empréstimo no imprevisto [4]."
+              },
+              {
+                "texto": "Pedir um empréstimo quando acontecer",
+                "explicacao": "Não. Depender de empréstimo no imprevisto gera dívida; manter uma reserva evita isso [4]."
+              }
             ],
-            "certa": 0,
+            "certa": 2,
             "feedback": "Formar uma reserva financeira separada é recomendado para lidar com circunstâncias não esperadas, conforme mencionado na fonte [1].",
             "citacoes": [
               1
@@ -495,5 +631,6 @@
         "motivo": "o texto gerado tratava os 25% do Decreto 11.150/2022 como valor atual; a fonte 2 diz que o STF mandou atualizá-lo"
       }
     ]
-  }
+  },
+  "formato": "5 alternativas; cada uma traz a explicação de estar certa ou errada (triagem manual sobre as fontes)"
 }
