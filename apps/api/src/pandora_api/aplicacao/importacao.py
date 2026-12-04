@@ -198,7 +198,53 @@ def _categoria(lida: TransacaoLida, categoria: Categoria) -> Categoria:
     return categoria
 
 
+_CNPJ = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
+_RAMOS_PELO_NOME: tuple[tuple[re.Pattern[str], Categoria, bool], ...] = tuple(
+    (re.compile(rf"\b(?:{palavras})\b"), categoria, essencial)
+    for palavras, categoria, essencial in (
+        (r"FARMACIAS?|DROGARIAS?|DROGAS|HOSPITAL|CLINICAS?|LABORATORIO|ODONTO\w*|OTICAS?", Categoria.SAUDE, True),
+        (
+            r"SUPERMERCADOS?|MERCADOS?|MERCEARIA|ATACAD\w*|HORTIFRUTI|PADARIA|PANIFICADORA|ACOUGUE|SACOLAO",
+            Categoria.ALIMENTACAO,
+            True,
+        ),
+        (r"RESTAURANTES?|LANCHONETE|PIZZARIA|HAMBURGUERIA|CAFETERIA|BAR", Categoria.ALIMENTACAO, False),
+        (r"PET|PETSHOP|VETERINARI\w*|AGROPET", Categoria.COMPRAS_IMPULSO, False),
+        (r"AUTO POSTO|POSTO|COMBUSTIVEIS|ESTACIONAMENTO", Categoria.TRANSPORTE, False),
+        (r"ESCOLA|COLEGIO|FACULDADE|UNIVERSIDADE|CURSOS?|ENSINO", Categoria.EDUCACAO, True),
+        (r"CONDOMINIO|IMOBILIARIA|ALUGUEIS|ALUGUEL", Categoria.MORADIA, True),
+        (r"SANEAMENTO|ENERGIA|TELECOM|TELEFONICA|INTERNET", Categoria.UTILIDADES, True),
+        (r"CINEMAS?|TEATRO|INGRESSOS", Categoria.LAZER, False),
+        (r"LOJAS?|MAGAZINE|MODAS?|CALCADOS|VESTUARIO|ELETRONICOS|MOVEIS", Categoria.COMPRAS_IMPULSO, False),
+    )
+)
+"""Primeiro ramo que aparece no nome vence; a ordem põe na frente o que é mais específico."""
+
+
+def _ramo_da_empresa(lida: TransacaoLida) -> tuple[Categoria, bool] | None:
+    """Pix enviado a uma empresa (CNPJ na descrição): o ramo sai do nome dela, sem consulta externa.
+
+    Pix a empresa é compra, não transferência entre pessoas; mas sem uma palavra conhecida no nome não
+    dá para dizer o quê, e o lançamento continua transferência.
+    """
+    if lida.valor_centavos >= 0 or lida.forma_pagamento != FormaPagamento.PIX:
+        return None
+    # O CNPJ só existe no texto original: a máscara o troca por `***`. O texto é lido em memória e nada sai.
+    descricao = _maiusculas_sem_acento(lida.descricao_original or lida.descricao_mascarada)
+    achado = _CNPJ.search(descricao)
+    if achado is None:
+        return None
+    # "Transferência enviada pelo Pix - NOME - CNPJ - BANCO": o nome é o trecho logo antes do CNPJ.
+    nome = descricao[: achado.start()].rstrip(" -").rsplit(" - ", 1)[-1]
+    for padrao, categoria, essencial in _RAMOS_PELO_NOME:
+        if padrao.search(nome):
+            return categoria, essencial
+    return None
+
+
 def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
+    if c.categoria == Categoria.TRANSFERENCIA and (ramo := _ramo_da_empresa(lida)) is not None:
+        c = replace(c, categoria=ramo[0], essencial=ramo[1])
     return Transacao(
         id=id_,
         conta_id=lida.conta_id,
