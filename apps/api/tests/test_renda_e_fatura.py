@@ -5,9 +5,11 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import uuid4
 
+import pytest
+
 from pandora_api.dominio.orcamento import montar_orcamento
 from pandora_api.dominio.raio_x import montar_raio_x
-from pandora_api.dominio.renda import salarios
+from pandora_api.dominio.renda import _pagador, salarios
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, Categoria, FormaPagamento, OrigemCategoria, Transacao
 
 EMPRESA = "Transferência Recebida - INSTITUTO DE PESQUISAS AURORA - 11.444.777/0001-61 - BCO DO BRASIL S.A."
@@ -122,3 +124,41 @@ def test_com_as_compras_do_cartao_a_fatura_volta_a_ser_transferencia():
 def test_estorno_da_fatura_nao_vira_gasto():
     estorno = _t(11, 10, -2_000, "Estorno de fatura", Categoria.TRANSFERENCIA)
     assert montar_raio_x("2026-11", [*_extrato(), estorno]).fatura_sem_detalhe_centavos == 139_027
+
+
+def test_pix_de_pessoa_com_valor_parecido_todo_mes_nao_e_salario():
+    """Caso real: a mesada de R$ 1.900 e R$ 2.000 se repetia e passava na frente da bolsa de R$ 1.500."""
+    transacoes = [_t(8, 3, 190_000, FAMILIA, Categoria.RENDA), _t(9, 2, 200_000, FAMILIA, Categoria.RENDA)]
+    transacoes += [_t(m, 3, 150_000, "Transferência Recebida|***", Categoria.RENDA) for m in (10, 11)]
+    assert not salarios(transacoes)
+
+
+def test_entrada_sem_pagador_no_texto_nao_e_salario():
+    transacoes = [_t(m, 2, 100_000, "Transferência Recebida", Categoria.RENDA) for m in (6, 7, 8)]
+    assert not salarios(transacoes)
+
+
+def test_mascara_diferente_na_agencia_continua_o_mesmo_pagador():
+    """Caso real: a bolsa de novembro veio com 'Agência: 3360' no texto e deixou de ser reconhecida."""
+    base = "Transferência Recebida - INSTITUTO DE PESQUISAS ELDORADO - *** - BCO DO BRASIL S.A. (0001) "
+    transacoes = [
+        _t(9, 28, 150_000, base + "*** ***", Categoria.RENDA),
+        _t(10, 28, 150_000, base + "*** ***", Categoria.RENDA),
+        _t(11, 27, 150_000, base + "Agência: 3360 ***", Categoria.RENDA),
+    ]
+    assert len(salarios(transacoes)) == 3
+
+
+@pytest.mark.parametrize(
+    ("descricao", "pagador"),
+    [
+        (EMPRESA, "INSTITUTO DE PESQUISAS AURORA"),
+        (FAMILIA, None),
+        ("Transferência recebida pelo Pix *** - *** - BCO DO BRASIL S.A. (0001) *** ***", None),
+        ("Transferência Recebida|***", None),
+        ("Transferência Recebida", None),
+        ("PIX RECEBIDO EMPRESA X LTDA", "EMPRESA X LTDA"),
+    ],
+)
+def test_pagador_sai_do_texto_sem_dados_do_banco(descricao, pagador):
+    assert _pagador(descricao) == pagador
