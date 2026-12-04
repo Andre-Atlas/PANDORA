@@ -49,6 +49,14 @@ _NUNCA_E_ASSINATURA = frozenset(
     }
 )  # fmt: skip
 _COBRANCA_AUTOMATICA = frozenset({FormaPagamento.CARTAO_CREDITO, FormaPagamento.DEBITO_AUTOMATICO})
+_NUNCA_E_COBRANCA_RECORRENTE = frozenset(
+    {
+        Categoria.INVESTIMENTO, Categoria.TRANSFERENCIA, Categoria.APOSTAS_BETS, Categoria.FRAUDE_SUSPEITA,
+        Categoria.RENDA,
+    }
+)  # fmt: skip
+_RE_DEBITO_SEM_NOME = re.compile(r"^(?:DÉBITO|DEBITO) (?:EM CONTA|AUTOMÁTICO|AUTOMATICO)$")
+"""O banco não diz o que foi cobrado: a categoria do modelo é palpite e não pode esconder a cobrança."""
 
 
 @dataclass(frozen=True)
@@ -126,16 +134,33 @@ def _texto_da_cobranca(descricao: str) -> str:
     return " ".join(re.sub(r"[\d/*.\-]+", " ", descricao.upper()).split())
 
 
+def _debito_sem_nome(t: Transacao) -> bool:
+    """"Débito em conta" sem mais nada: pode ser tarifa, seguro ou assinatura. Quem decide é a pessoa."""
+    return (
+        t.forma_pagamento == FormaPagamento.DEBITO_AUTOMATICO
+        and t.categoria not in _NUNCA_E_COBRANCA_RECORRENTE
+        and bool(_RE_DEBITO_SEM_NOME.match(_texto_da_cobranca(t.descricao_mascarada)))
+    )
+
+
 def assinaturas(transacoes: Sequence[Transacao], hoje: date) -> tuple[Assinatura, ...]:
     """Cobranças dos últimos meses que parecem assinatura: um serviço conhecido, ou o mesmo valor no
     cartão ou em débito automático em meses diferentes. O app não sabe se a pessoa usa: quem marca é ela."""
     mes_de_hoje = hoje.strftime("%Y-%m")
     grupos: dict[str, list[Transacao]] = {}
     for t in transacoes:
-        if t.valor_centavos >= 0 or t.parcela or t.categoria in _NUNCA_E_ASSINATURA:
+        if t.valor_centavos >= 0 or t.parcela:
+            continue
+        # "Débito em conta" sem nome: a categoria do modelo é palpite e não esconde a cobrança.
+        sem_nome = _debito_sem_nome(t)
+        if t.categoria in _NUNCA_E_ASSINATURA and not sem_nome:
             continue
         # Serviço conhecido vale mesmo com categoria errada (Spotify classificado como alimentação, por exemplo).
-        if t.categoria in _NAO_E_ASSINATURA and not _RE_SERVICO.search(_texto_da_cobranca(t.descricao_mascarada)):
+        if (
+            t.categoria in _NAO_E_ASSINATURA
+            and not sem_nome
+            and not _RE_SERVICO.search(_texto_da_cobranca(t.descricao_mascarada))
+        ):
             continue
         if -t.valor_centavos > TETO_DE_ASSINATURA or not 0 <= meses_entre(t.mes, mes_de_hoje) <= MESES_DE_ASSINATURA:
             continue
@@ -157,6 +182,56 @@ def assinaturas(transacoes: Sequence[Transacao], hoje: date) -> tuple[Assinatura
             quando = recente.data_hora.astimezone(FUSO_DA_PESSOA).date()
             achadas.append(Assinatura(recente.descricao_mascarada, valor, len(meses), quando))
     return tuple(sorted(achadas, key=lambda a: (-a.valor_centavos, a.descricao)))
+
+
+MESES_DO_PIX_NO_CREDITO = 6
+_RE_PIX_NO_CREDITO = re.compile(r"\bPIX NO CR[EÉ]DITO\b")
+
+
+@dataclass(frozen=True)
+class PixNoCredito:
+    """Pix pago com o limite do cartão: o banco põe o valor na conta e o Pix sai no mesmo dia.
+
+    Costuma vir com juros ou tarifa na fatura. Pagar com saldo, ou com Pix parcelado só quando não houver
+    saída, é a economia possível. O custo de cada um só aparece na fatura, que o extrato da conta não traz."""
+
+    quantidade: int
+    total_centavos: int
+    meses: tuple[str, ...]
+    ultimo: date
+
+
+def pix_no_credito(transacoes: Sequence[Transacao], hoje: date) -> PixNoCredito | None:
+    """Cada entrada "Valor adicionado … Pix no Crédito" com uma saída de mesmo valor no mesmo dia.
+
+    A entrada sozinha não conta: sem a saída correspondente pode ser estorno ou outra coisa."""
+    mes_de_hoje = hoje.strftime("%Y-%m")
+    recentes = [t for t in transacoes if 0 <= meses_entre(t.mes, mes_de_hoje) < MESES_DO_PIX_NO_CREDITO]
+    saidas: dict[tuple[date, int], int] = {}
+    for t in recentes:
+        if t.valor_centavos < 0:
+            chave = (t.data_hora.astimezone(FUSO_DA_PESSOA).date(), -t.valor_centavos)
+            saidas[chave] = saidas.get(chave, 0) + 1
+    pares: list[Transacao] = []
+    for t in sorted(recentes, key=lambda t: t.data_hora):
+        if t.valor_centavos <= 0 or not _RE_PIX_NO_CREDITO.search(_texto_sem_acento(t.descricao_mascarada)):
+            continue
+        chave = (t.data_hora.astimezone(FUSO_DA_PESSOA).date(), t.valor_centavos)
+        if saidas.get(chave, 0) > 0:
+            saidas[chave] -= 1
+            pares.append(t)
+    if not pares:
+        return None
+    return PixNoCredito(
+        quantidade=len(pares),
+        total_centavos=sum(t.valor_centavos for t in pares),
+        meses=tuple(sorted({t.mes for t in pares})),
+        ultimo=pares[-1].data_hora.astimezone(FUSO_DA_PESSOA).date(),
+    )
+
+
+def _texto_sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", texto.upper()) if not unicodedata.combining(c))
 
 
 @dataclass(frozen=True)
@@ -236,15 +311,22 @@ class PrimeiraFatura:
     linha: tuple[MesDaLinha, ...]
     divisao: Divisao | None
     """`None` sem renda medida nem informada: nada é presumido."""
+    pix_no_credito: PixNoCredito | None = None
+    """`None` quando o extrato não tem Pix pago com o limite do cartão nos últimos meses."""
 
     @property
     def entradas(self) -> tuple[Entrada, ...]:
         renda = "não informada" if self.renda_centavos is None else reais(self.renda_centavos)
-        return (
+        entradas = [
             Entrada("Renda mensal", renda),
             Entrada("Assinaturas: cobranças que se repetem nos últimos meses", str(len(self.assinaturas))),
             Entrada("Meses à frente com parcela já contratada", str(len(self.linha))),
-        )
+        ]
+        if self.pix_no_credito:
+            p = self.pix_no_credito
+            titulo = f"Pix pagos com o limite do cartão ({p.quantidade}, em {len(p.meses)} mês(es))"
+            entradas.append(Entrada(titulo, reais(p.total_centavos)))
+        return tuple(entradas)
 
 
 # --- O pedido na conversa -------------------------------------------------------------------------

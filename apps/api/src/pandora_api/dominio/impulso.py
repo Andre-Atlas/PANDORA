@@ -1,10 +1,12 @@
-"""Compras não essenciais tarde da noite e o resumo da semana (RF11).
+"""Compras não essenciais tarde da noite, rajadas no mesmo dia e o resumo da semana (RF11).
 
-Conta pura sobre os lançamentos com hora: extrato que só traz o dia não entra na parte da noite.
+Conta pura sobre os lançamentos com hora: extrato que só traz o dia não entra na parte da noite, mas entra
+nas rajadas, que só olham a data.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -22,6 +24,11 @@ MESES_DA_MEDIA = 3
 SEMANAS_DA_MEDIA = 12
 _COMPRAS = CATEGORIAS_CONSUMO - {Categoria.INSUMO_MEI}
 """Insumo do negócio não é compra por impulso."""
+COMPRAS_DA_RAJADA = 3
+"""No mesmo dia, em lugares diferentes: menos que isso é um dia comum (um café e um lanche)."""
+TETO_DA_COMPRA_PEQUENA = 10_000
+"""R$ 100,00: a rajada é de compras pequenas, que somem do radar uma a uma."""
+DIAS_DAS_RAJADAS = 90
 
 
 @dataclass(frozen=True)
@@ -48,9 +55,19 @@ class SemanaDeCompras:
 
 
 @dataclass(frozen=True)
+class RajadaDeCompras:
+    dia: date
+    quantidade: int
+    lugares: int
+    total_centavos: int
+
+
+@dataclass(frozen=True)
 class Impulso:
     noite: ComprasANoite | None
     semana: SemanaDeCompras | None
+    rajadas: tuple[RajadaDeCompras, ...] = ()
+    """Da mais recente para a mais antiga, nos últimos 90 dias."""
 
     @property
     def entradas(self) -> tuple[Entrada, ...]:
@@ -62,6 +79,11 @@ class Impulso:
             entradas.append(Entrada("Média por mês", reais(self.noite.media_mensal_centavos)))
             if self.noite.sem_horario:
                 entradas.append(Entrada("Compras sem hora no extrato, fora da conta", str(self.noite.sem_horario)))
+        if self.rajadas:
+            total = sum(r.total_centavos for r in self.rajadas)
+            dias = len(self.rajadas)
+            titulo = f"Dias com {COMPRAS_DA_RAJADA} ou mais compras pequenas em lugares diferentes ({dias})"
+            entradas.append(Entrada(titulo, reais(total)))
         if self.semana:
             entradas.append(
                 Entrada(
@@ -80,7 +102,7 @@ def analisar(transacoes: Sequence[Transacao], hoje: date) -> Impulso:
     """A semana termina no lançamento mais recente, não no relógio: extrato antigo continua legível."""
     compras = [(t, t.data_hora.astimezone(FUSO_DA_PESSOA)) for t in transacoes if e_compra_nao_essencial(t)]
     datas = [t.data_hora.astimezone(FUSO_DA_PESSOA).date() for t in transacoes]
-    return Impulso(_noite(compras, transacoes, hoje), _semana(compras, datas, hoje))
+    return Impulso(_noite(compras, transacoes, hoje), _semana(compras, datas, hoje), _rajadas(compras, hoje))
 
 
 def _noite(compras, transacoes: Sequence[Transacao], hoje: date) -> ComprasANoite | None:
@@ -118,3 +140,26 @@ def _semana(compras, datas: Sequence[date], hoje: date) -> SemanaDeCompras | Non
         antes = -sum(t.valor_centavos for t, q in compras if comeco <= q.date() < desde)
         media = arredondar_centavos(Decimal(antes) / semanas)
     return SemanaDeCompras(desde, ate, total, media)
+
+
+def _lugar(descricao: str) -> str:
+    """A descrição sem números e marcas de máscara: aproxima "onde foi"."""
+    return " ".join(re.sub(r"[\d*/.\-•]+", " ", descricao.upper()).split())
+
+
+def _rajadas(compras, hoje: date) -> tuple[RajadaDeCompras, ...]:
+    """Várias compras pequenas no mesmo dia, em lugares diferentes. Não precisa de hora.
+
+    Vários Pix à mesma pessoa no mesmo dia não são rajada: um lugar só conta uma vez."""
+    desde = hoje - timedelta(days=DIAS_DAS_RAJADAS)
+    por_dia: dict[date, list[Transacao]] = {}
+    for t, quando in compras:
+        if desde <= quando.date() <= hoje and -t.valor_centavos <= TETO_DA_COMPRA_PEQUENA:
+            por_dia.setdefault(quando.date(), []).append(t)
+    rajadas = []
+    for dia, do_dia in por_dia.items():
+        lugares = {_lugar(t.descricao_mascarada) for t in do_dia}
+        if len(do_dia) >= COMPRAS_DA_RAJADA and len(lugares) >= COMPRAS_DA_RAJADA:
+            total = -sum(t.valor_centavos for t in do_dia)
+            rajadas.append(RajadaDeCompras(dia, len(do_dia), len(lugares), total))
+    return tuple(sorted(rajadas, key=lambda r: r.dia, reverse=True))

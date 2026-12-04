@@ -852,6 +852,13 @@ class DivisaoSaida(Esquema):
     essencial_medido_centavos: int = Field(description="O Mínimo Existencial medido ou informado, para comparar.")
 
 
+class PixNoCreditoSaida(Esquema):
+    quantidade: int = Field(description="Pares de valor adicionado pelo cartão e Pix enviado no mesmo dia.")
+    total_centavos: int
+    meses: list[str] = Field(description="Meses (AAAA-MM) em que houve Pix no Crédito, dos últimos 6.")
+    ultimo: date
+
+
 class PrimeiraFaturaSaida(Esquema):
     renda_centavos: int | None
     assinaturas: list[AssinaturaSaida] = Field(description="Da mais cara para a mais barata.")
@@ -859,6 +866,10 @@ class PrimeiraFaturaSaida(Esquema):
         description="Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança."
     )
     divisao: DivisaoSaida | None = Field(description="50/30/20 sobre a renda: um ponto de partida.")
+    pix_no_credito: PixNoCreditoSaida | None = Field(
+        default=None,
+        description="Pix pagos com o limite do cartão, que costumam ter juros ou tarifa na fatura. Nulo sem nenhum.",
+    )
     calculo: Calculo
 
 
@@ -1048,9 +1059,20 @@ class SemanaDeComprasSaida(Esquema):
     media_semanal_centavos: int | None
 
 
+class RajadaDeComprasSaida(Esquema):
+    dia: date
+    quantidade: int
+    lugares: int = Field(description="Destinos diferentes no dia.")
+    total_centavos: int
+
+
 class ImpulsoSaida(Esquema):
     noite: ComprasANoiteSaida | None = Field(description="Das 22h à 1h. Nulo sem compras com hora em mês fechado.")
     semana: SemanaDeComprasSaida | None = Field(description="Os 7 dias até o lançamento mais recente.")
+    rajadas: list[RajadaDeComprasSaida] = Field(
+        default_factory=list,
+        description="Dias com várias compras pequenas não essenciais em lugares diferentes. Não depende da hora.",
+    )
     calculo: Calculo
 
 
