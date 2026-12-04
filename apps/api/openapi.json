@@ -2863,8 +2863,8 @@
         "tags": [
           "protecao"
         ],
-        "summary": "Compras não essenciais das 22h à 1h e o resumo da semana (RF11)",
-        "description": "Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.",
+        "summary": "Compras não essenciais das 22h à 1h, rajadas no mesmo dia e o resumo da semana (RF11)",
+        "description": "Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite, mas entra nas rajadas, que só olham o dia.",
         "operationId": "obter_impulso",
         "responses": {
           "200": {
@@ -3090,7 +3090,7 @@
           "protecao"
         ],
         "summary": "Saídas fora do seu padrão: impulso e possível golpe (RF11)",
-        "description": "Compara cada saída recente com o próprio histórico. Precisa de pelo menos 30 saídas anteriores.",
+        "description": "Compara cada saída recente com o próprio histórico. Com 30 saídas anteriores ou mais, usa a Isolation Forest; com menos, só aponta saída muito acima do que a pessoa costuma mandar para o mesmo destino.",
         "operationId": "listar_atipicos",
         "security": [
           {
@@ -12419,6 +12419,14 @@
             ],
             "description": "Os 7 dias até o lançamento mais recente."
           },
+          "rajadas": {
+            "items": {
+              "$ref": "#/components/schemas/RajadaDeComprasSaida"
+            },
+            "type": "array",
+            "title": "Rajadas",
+            "description": "Dias com várias compras pequenas não essenciais em lugares diferentes. Não depende da hora."
+          },
           "calculo": {
             "$ref": "#/components/schemas/Calculo"
           }
@@ -14738,6 +14746,40 @@
         ],
         "title": "PixConferidoSaida"
       },
+      "PixNoCreditoSaida": {
+        "properties": {
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade",
+            "description": "Pares de valor adicionado pelo cartão e Pix enviado no mesmo dia."
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          },
+          "meses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meses",
+            "description": "Meses (AAAA-MM) em que houve Pix no Crédito, dos últimos 6."
+          },
+          "ultimo": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultimo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantidade",
+          "total_centavos",
+          "meses",
+          "ultimo"
+        ],
+        "title": "PixNoCreditoSaida"
+      },
       "PixParaContestarSaida": {
         "properties": {
           "transacao_id": {
@@ -15150,6 +15192,17 @@
             ],
             "description": "50/30/20 sobre a renda: um ponto de partida."
           },
+          "pix_no_credito": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PixNoCreditoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pix pagos com o limite do cartão, que costumam ter juros ou tarifa na fatura. Nulo sem nenhum."
+          },
           "calculo": {
             "$ref": "#/components/schemas/Calculo"
           }
@@ -15517,6 +15570,36 @@
           "calculo"
         ],
         "title": "RaioXDoChequeSaida"
+      },
+      "RajadaDeComprasSaida": {
+        "properties": {
+          "dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Dia"
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade"
+          },
+          "lugares": {
+            "type": "integer",
+            "title": "Lugares",
+            "description": "Destinos diferentes no dia."
+          },
+          "total_centavos": {
+            "type": "integer",
+            "title": "Total Centavos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dia",
+          "quantidade",
+          "lugares",
+          "total_centavos"
+        ],
+        "title": "RajadaDeComprasSaida"
       },
       "ReferenciaDoRepasse": {
         "properties": {

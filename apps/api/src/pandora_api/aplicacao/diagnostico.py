@@ -19,6 +19,7 @@ from pandora_api.dominio.cartao import (
     assinaturas,
     dividir_renda,
     linha_do_tempo,
+    pix_no_credito,
     simular_minimo,
 )
 from pandora_api.dominio.cartoes import faturas_previstas
@@ -225,7 +226,11 @@ class Diagnostico:
         renda = orcamento.renda_centavos if orcamento else None
         divisao = dividir_renda(renda, orcamento.minimo_existencial_centavos) if renda else None
         return PrimeiraFatura(
-            renda, assinaturas(historico, hoje), linha_do_tempo(historico, dividas, hoje, renda), divisao
+            renda,
+            assinaturas(historico, hoje),
+            linha_do_tempo(historico, dividas, hoje, renda),
+            divisao,
+            pix_no_credito(historico, hoje),
         )
 
     def pagando_o_minimo(self, fatura_centavos: int, minimo_centavos: int | None) -> SimulacaoDoMinimo:

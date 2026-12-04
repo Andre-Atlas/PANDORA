@@ -46,12 +46,14 @@ from pandora_api.adaptadores.http.esquemas import (
     MudancaDeDataSaida,
     OrcamentoEmEnvelopesSaida,
     PisoDeRendaSaida,
+    PixNoCreditoSaida,
     PixParaContestarSaida,
     PontoPrevisao,
     Previsao,
     PrimeiraFaturaSaida,
     ProximoVermelhoSaida,
     RaioXDoChequeSaida,
+    RajadaDeComprasSaida,
     ReferenciaDoRepasse,
     ResumoApostas,
     ResumoDoCalendarioSaida,
@@ -187,6 +189,7 @@ def obter_primeira_fatura(usuario: UsuarioDep, c: ConteinerDep) -> PrimeiraFatur
         assinaturas=[AssinaturaSaida.model_validate(a) for a in f.assinaturas],
         linha=[MesDaLinhaSaida.model_validate(m) for m in f.linha],
         divisao=f.divisao and DivisaoSaida.model_validate(f.divisao),
+        pix_no_credito=f.pix_no_credito and PixNoCreditoSaida.model_validate(f.pix_no_credito),
         calculo=calculo(f.entradas),
     )
 
@@ -371,14 +374,18 @@ def _raio_x_do_cheque(a: RaioXDoCheque) -> RaioXDoChequeSaida:
 
 @protecao.get(
     "/impulso",
-    summary="Compras não essenciais das 22h à 1h e o resumo da semana (RF11)",
-    description="Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.",
+    summary="Compras não essenciais das 22h à 1h, rajadas no mesmo dia e o resumo da semana (RF11)",
+    description=(
+        "Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite, "
+        "mas entra nas rajadas, que só olham o dia."
+    ),
 )
 def obter_impulso(usuario: UsuarioDep, c: ConteinerDep) -> ImpulsoSaida:
     r = c.diagnostico.impulso(usuario.id)
     return ImpulsoSaida(
         noite=r.noite and ComprasANoiteSaida.model_validate(r.noite),
         semana=r.semana and SemanaDeComprasSaida.model_validate(r.semana),
+        rajadas=[RajadaDeComprasSaida.model_validate(x) for x in r.rajadas],
         calculo=calculo(r.entradas),
     )
 
@@ -521,7 +528,10 @@ def cofre_do_beneficio(usuario: UsuarioDep, c: ConteinerDep) -> CofreDoBeneficio
 @protecao.get(
     "/atipicos",
     summary="Saídas fora do seu padrão: impulso e possível golpe (RF11)",
-    description="Compara cada saída recente com o próprio histórico. Precisa de pelo menos 30 saídas anteriores.",
+    description=(
+        "Compara cada saída recente com o próprio histórico. Com 30 saídas anteriores ou mais, usa a Isolation "
+        "Forest; com menos, só aponta saída muito acima do que a pessoa costuma mandar para o mesmo destino."
+    ),
 )
 def listar_atipicos(
     usuario: UsuarioDep, c: ConteinerDep, dias: Annotated[int, Query(ge=1, le=90)] = 30

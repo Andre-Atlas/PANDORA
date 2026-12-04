@@ -716,8 +716,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Compras não essenciais das 22h à 1h e o resumo da semana (RF11)
-         * @description Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.
+         * Compras não essenciais das 22h à 1h, rajadas no mesmo dia e o resumo da semana (RF11)
+         * @description Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite, mas entra nas rajadas, que só olham o dia.
          */
         get: operations["obter_impulso"];
         put?: never;
@@ -814,7 +814,7 @@ export interface paths {
         };
         /**
          * Saídas fora do seu padrão: impulso e possível golpe (RF11)
-         * @description Compara cada saída recente com o próprio histórico. Precisa de pelo menos 30 saídas anteriores.
+         * @description Compara cada saída recente com o próprio histórico. Com 30 saídas anteriores ou mais, usa a Isolation Forest; com menos, só aponta saída muito acima do que a pessoa costuma mandar para o mesmo destino.
          */
         get: operations["listar_atipicos"];
         put?: never;
@@ -3778,6 +3778,11 @@ export interface components {
             noite: components["schemas"]["ComprasANoiteSaida"] | null;
             /** @description Os 7 dias até o lançamento mais recente. */
             semana: components["schemas"]["SemanaDeComprasSaida"] | null;
+            /**
+             * Rajadas
+             * @description Dias com várias compras pequenas não essenciais em lugares diferentes. Não depende da hora.
+             */
+            rajadas?: components["schemas"]["RajadaDeComprasSaida"][];
             calculo: components["schemas"]["Calculo"];
         };
         /**
@@ -4624,6 +4629,26 @@ export interface components {
              */
             recebedor?: string | null;
         };
+        /** PixNoCreditoSaida */
+        PixNoCreditoSaida: {
+            /**
+             * Quantidade
+             * @description Pares de valor adicionado pelo cartão e Pix enviado no mesmo dia.
+             */
+            quantidade: number;
+            /** Total Centavos */
+            total_centavos: number;
+            /**
+             * Meses
+             * @description Meses (AAAA-MM) em que houve Pix no Crédito, dos últimos 6.
+             */
+            meses: string[];
+            /**
+             * Ultimo
+             * Format: date
+             */
+            ultimo: string;
+        };
         /** PixParaContestarSaida */
         PixParaContestarSaida: {
             /**
@@ -4808,6 +4833,8 @@ export interface components {
             linha: components["schemas"]["MesDaLinhaSaida"][];
             /** @description 50/30/20 sobre a renda: um ponto de partida. */
             divisao: components["schemas"]["DivisaoSaida"] | null;
+            /** @description Pix pagos com o limite do cartão, que costumam ter juros ou tarifa na fatura. Nulo sem nenhum. */
+            pix_no_credito?: components["schemas"]["PixNoCreditoSaida"] | null;
             calculo: components["schemas"]["Calculo"];
         };
         /** Problema */
@@ -4966,6 +4993,23 @@ export interface components {
             /** Observacoes */
             observacoes: string[];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** RajadaDeComprasSaida */
+        RajadaDeComprasSaida: {
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Quantidade */
+            quantidade: number;
+            /**
+             * Lugares
+             * @description Destinos diferentes no dia.
+             */
+            lugares: number;
+            /** Total Centavos */
+            total_centavos: number;
         };
         /** ReferenciaDoRepasse */
         ReferenciaDoRepasse: {
