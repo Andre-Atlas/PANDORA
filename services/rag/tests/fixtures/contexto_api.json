@@ -52,6 +52,7 @@
       "renda_mensal": 3000.0,
       "minimo_existencial": 2100.0,
       "folga_disponivel": 900.0,
+      "sobra_real_mensal": null,
       "gasto_dividas_mensal": 500.0,
       "total_dividas": 6880.0,
       "comprometimento_dividas_pct": 16.67,

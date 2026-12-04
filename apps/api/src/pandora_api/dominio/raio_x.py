@@ -58,6 +58,15 @@ class RaioX:
     def gastos_centavos(self) -> int:
         return sum(g.total_centavos for g in self.gastos) + self.fatura_sem_detalhe_centavos
 
+    @property
+    def gasto_total_centavos(self) -> int:
+        return sum(g.total_centavos for g in self.gastos)
+
+    @property
+    def sobra_centavos(self) -> int:
+        """Renda menos tudo o que saiu como gasto: o que de fato sobrou. A folga só desconta o essencial."""
+        return self.renda_centavos - self.gasto_total_centavos
+
 
 def montar_raio_x(mes: str, transacoes: Iterable[Transacao]) -> RaioX:
     """`transacoes` pode trazer outros meses: só entram nas contas as do mês, e as outras ajudam a achar o salário."""

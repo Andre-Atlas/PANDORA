@@ -117,7 +117,7 @@ def compilar_resumo_falado_tts(estado: EstadoMultiagente) -> str:
     """Compila resumo claro para voz (35-55 palavras) priorizando síntese do LLM quando segura."""
     if estado.veredito and estado.veredito.crise_acionada:
         return (
-            "Você não precisa enfrentar isso sozinho. Pause agora qualquer decisão financeira e ligue "
+            "Você não precisa enfrentar isso sem apoio. Pause agora qualquer decisão financeira e ligue "
             "gratuitamente para o CVV no número 188, atendimento 24 horas e sigiloso, ou procure o CAPS AD."
         )
     if estado.veredito and estado.veredito.bloqueio_cvm_acionado:

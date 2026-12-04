@@ -19,6 +19,8 @@ from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.perfil import Perfil
 
 DIAS_SEM_APOSTAS_PARA_NOTA_MAXIMA = 90
+DIAS_DE_EXTRATO_PARA_CONTAR_SEM_APOSTAS = 30
+"""Extrato sem nenhuma aposta só vale nota quando cobre pelo menos este período."""
 MESES_DE_RESERVA = 6
 
 
@@ -73,6 +75,7 @@ def calcular_score(
     perfil: Perfil | None,
     apostas: ResumoDeApostas | None,
     paga_dividas_no_extrato: bool = False,
+    dias_de_extrato: int = 0,
 ) -> ScoreCalculado | None:
     """`None` quando não há nenhum componente para calcular.
 
@@ -135,6 +138,18 @@ def calcular_score(
         nota = min(Decimal(100), Decimal(dias * 100) / DIAS_SEM_APOSTAS_PARA_NOTA_MAXIMA)
         notas.append((Componente.DIAS_SEM_APOSTAS, nota, f"{dias} dia(s) desde a última aposta."))
         entradas.append(Entrada("Dias desde a última aposta", str(dias)))
+    elif (
+        notas
+        and apostas is not None
+        and apostas.quantidade == 0
+        and dias_de_extrato >= DIAS_DE_EXTRATO_PARA_CONTAR_SEM_APOSTAS
+    ):
+        # Nenhuma aposta no extrato não é falta de dado: é o melhor resultado possível neste componente.
+        # Sozinho, porém, não faz um score: "100" só por não apostar diria que está tudo bem.
+        notas.append(
+            (Componente.DIAS_SEM_APOSTAS, Decimal(100), f"Nenhuma aposta nos {dias_de_extrato} dias de extrato.")
+        )
+        entradas.append(Entrada("Dias de extrato sem aposta", str(dias_de_extrato)))
 
     if not notas or (orcamento is None and not ativas):
         return None

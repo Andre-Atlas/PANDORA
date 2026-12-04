@@ -19,7 +19,8 @@ Responda somente com base nas FONTES numeradas fornecidas. Regras:
 2. Não use conhecimento externo e não invente artigo, prazo ou número. Se as fontes não sustentam a resposta, ou se a pergunta toma como certo algo (lei, artigo, súmula, proibição, obrigação ou garantia) que as fontes não confirmam, responda apenas: {SEM_RESPOSTA}
 3. Se uma fonte traz AVISO DE VIGÊNCIA, repita o aviso numa frase que termina com a citação dessa fonte.
 4. Não recomende compra ou venda de ativos específicos nem preveja retorno.
-5. Comece pela resposta. Use no máximo 4 frases curtas, em até 90 palavras, em português e sem jargão."""
+5. Comece pela resposta. Use no máximo 4 frases curtas, em até 90 palavras, em português e sem jargão.
+6. Pessoas citadas nas FONTES (casos, exemplos, depoimentos) não são quem pergunta. Fale com a pessoa por "você" e nunca a chame pelo nome de alguém das fontes."""
 
 RE_CITACAO = re.compile(r"\[(\d+)\]")
 AVISO_WEB = ("Parte desta resposta vem de página oficial consultada agora ({fontes}) e ainda não foi verificada "

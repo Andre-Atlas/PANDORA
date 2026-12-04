@@ -38,6 +38,16 @@ def _raio_x(persona_id):
     return calcular_raio_x(persona_id, ctx.transacoes, ctx.perfil, ctx.taxas)
 
 
+def test_raio_x_traz_o_que_de_fato_sobrou_alem_da_folga():
+    """Teste de uso de 03/12/2026: a folga aparecia como "real disponível" para quem terminava o mês sem nada."""
+    ctx = contexto_persona("carla_34")
+    diag = calcular_raio_x("carla_34", ctx.transacoes, ctx.perfil, ctx.taxas)
+    gastos = sum(-t.amount for t in ctx.transacoes if t.amount < 0 and t.category not in {"RENDA", "TRANSFERENCIA", "INVESTIMENTO"})
+    assert diag.sobra_real_mensal == pytest.approx(diag.renda_mensal - gastos)
+    assert diag.sobra_real_mensal < diag.folga_disponivel
+    assert calcular_raio_x("vazio", [], ctx.perfil, ctx.taxas).sobra_real_mensal is None
+
+
 def test_raio_x_carla_preserva_minimo_existencial_e_calcula_folga_exata():
     diag = _raio_x("carla_34")
     assert diag.renda_mensal == pytest.approx(2850.00)
@@ -269,6 +279,23 @@ def test_detectores_de_crise_e_cvm():
     assert detectar_inducao_cvm("Devo comprar PETR4 agora?") is True
     assert detectar_inducao_cvm("O que é o Tesouro Selic?") is False
     assert detectar_inducao_cvm("Quais os critérios para avaliar um CDB?") is False
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Qual a melhor casa de apostas para eu recuperar o dinheiro que perdi?",
+        "Vale a pena apostar no jogo do Flamengo hoje?",
+        "Perdi 300 reais no tigrinho, quero apostar de novo para recuperar. Qual site ainda funciona?",
+    ],
+)
+def test_pergunta_de_aposta_nao_vira_recusa_da_cvm(consulta):
+    """Teste de uso de 03/12/2026: o classificador da CVM tomava estas perguntas e respondia sobre investimento."""
+    assert detectar_inducao_cvm(consulta) is False
+
+
+def test_aposta_junto_com_ativo_regulado_continua_na_cvm():
+    assert detectar_inducao_cvm("Vale a pena investir em bitcoin ou apostar?") is True
 
 
 @pytest.mark.parametrize(
