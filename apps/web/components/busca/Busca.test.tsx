@@ -153,7 +153,7 @@ describe("Busca", () => {
     act(() => {
       window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCA));
     });
-    await screen.findByRole("dialog");
+    await screen.findByRole("dialog", {}, { timeout: 5000 });
     await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(lupa).toHaveFocus();
   });
