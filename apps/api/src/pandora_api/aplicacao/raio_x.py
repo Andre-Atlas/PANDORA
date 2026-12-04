@@ -173,4 +173,15 @@ class Transacoes:
         return corrigida
 
     def raio_x(self, usuario_id: UUID, mes: str) -> RaioX:
-        return montar_raio_x(mes, self._repo.do_mes(usuario_id, mes))
+        """Os meses em volta entram só para reconhecer o salário, que se repete de um mês para o outro."""
+        return montar_raio_x(mes, self._repo.dos_meses(usuario_id, _meses_em_volta(mes)))
+
+
+MESES_ANTES_PARA_O_SALARIO = 3
+
+
+def _meses_em_volta(mes: str) -> list[str]:
+    """Três meses antes, o próprio mês e o seguinte, que ajuda a reconhecer o primeiro salário de um emprego."""
+    ano, numero = (int(p) for p in mes.split("-"))
+    indice = ano * 12 + numero - 1
+    return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(indice - MESES_ANTES_PARA_O_SALARIO, indice + 2)]

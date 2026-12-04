@@ -4865,8 +4865,23 @@ export interface components {
              * @example 2026-10
              */
             mes: string;
-            /** Renda Centavos */
+            /**
+             * Renda Centavos
+             * @description Tudo o que entrou como renda no mês: salário e outras entradas.
+             */
             renda_centavos: number;
+            /**
+             * Salario Centavos
+             * @description Parte da renda que se repete em meses diferentes, do mesmo pagador e com valor parecido, ou que diz ser salário. Zero quando não deu para reconhecer.
+             * @default 0
+             */
+            salario_centavos: number;
+            /**
+             * Outras Entradas Centavos
+             * @description Renda que não é salário: Pix da família, reembolso, venda.
+             * @default 0
+             */
+            outras_entradas_centavos: number;
             /**
              * Minimo Existencial Centavos
              * @description Soma dos gastos essenciais do mês. Protegido: nenhum plano mexe nesse valor.
@@ -4874,9 +4889,21 @@ export interface components {
             minimo_existencial_centavos: number;
             /**
              * Folga Centavos
-             * @description Renda menos Mínimo Existencial. Negativa quando o essencial não cabe.
+             * @description Salário menos Mínimo Existencial; a renda inteira quando o mês não tem salário reconhecido. Negativa quando o essencial não cabe.
              */
             folga_centavos: number;
+            /**
+             * Gastos Centavos
+             * @description Soma dos gastos do mês, com a fatura sem detalhe.
+             * @default 0
+             */
+            gastos_centavos: number;
+            /**
+             * Fatura Sem Detalhe Centavos
+             * @description Pagamento de fatura num mês sem nenhuma compra no cartão: conta como gasto até a fatura ser enviada. Zero quando as compras do cartão estão no app.
+             * @default 0
+             */
+            fatura_sem_detalhe_centavos: number;
             /**
              * Encargos Centavos
              * @description Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição.

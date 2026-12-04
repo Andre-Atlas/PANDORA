@@ -70,8 +70,12 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
     return RaioX(
         mes=r.mes,
         renda_centavos=r.renda_centavos,
+        salario_centavos=r.salario_centavos,
+        outras_entradas_centavos=r.outras_entradas_centavos,
         minimo_existencial_centavos=r.minimo_existencial_centavos,
         folga_centavos=r.folga_centavos,
+        gastos_centavos=r.gastos_centavos,
+        fatura_sem_detalhe_centavos=r.fatura_sem_detalhe_centavos,
         encargos_centavos=r.encargos_centavos,
         negocio=r.negocio and NegocioDoMesSaida.model_validate(r.negocio),
         gastos=[
@@ -84,10 +88,24 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
             entradas=[
                 EntradaCalculo(nome="Transações do mês", valor=str(r.transacoes_consideradas)),
                 EntradaCalculo(nome="Renda do mês", valor=_reais(r.renda_centavos)),
+                EntradaCalculo(nome="Salário (se repete todo mês)", valor=_reais(r.salario_centavos)),
+                EntradaCalculo(nome="Outras entradas", valor=_reais(r.outras_entradas_centavos)),
                 EntradaCalculo(
                     nome="Gastos essenciais (Mínimo Existencial)", valor=_reais(r.minimo_existencial_centavos)
                 ),
-                EntradaCalculo(nome="Folga = renda − Mínimo Existencial", valor=_reais(r.folga_centavos)),
+                EntradaCalculo(
+                    nome=(
+                        "Folga = salário − Mínimo Existencial"
+                        if r.salario_centavos
+                        else "Folga = renda − Mínimo Existencial (sem salário reconhecido)"
+                    ),
+                    valor=_reais(r.folga_centavos),
+                ),
+                EntradaCalculo(nome="Gastos do mês", valor=_reais(r.gastos_centavos)),
+                EntradaCalculo(
+                    nome="Fatura paga sem as compras do cartão (conta como gasto)",
+                    valor=_reais(r.fatura_sem_detalhe_centavos),
+                ),
                 EntradaCalculo(
                     nome="Encargos (juros, multa, IOF, anuidade e tarifas)", valor=_reais(r.encargos_centavos)
                 ),

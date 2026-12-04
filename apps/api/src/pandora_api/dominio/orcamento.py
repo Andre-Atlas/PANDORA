@@ -55,7 +55,7 @@ def montar_orcamento(meses: Sequence[RaioX], mes_atual: str, perfil: Perfil | No
     fechados = [r for r in com_dados if r.mes < mes_atual]
     usados = (fechados or [r for r in com_dados if r.mes == mes_atual])[-MESES_NA_MEDIA:]
 
-    renda = _media([r.renda_centavos for r in usados])
+    renda = _media([r.renda_da_folga_centavos for r in usados])
     essencial = _media([r.minimo_existencial_centavos for r in usados])
     renda_declarada = essencial_declarado = False
     if not renda and perfil and perfil.renda_mensal_centavos:

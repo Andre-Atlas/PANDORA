@@ -5,12 +5,14 @@ Conta pura, sem estimativa: só soma o que está nas transações do mês.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from pandora_api.dominio.encargos import e_encargo
 from pandora_api.dominio.mei import NegocioDoMes, separar
-from pandora_api.dominio.transacao import Categoria, Transacao
+from pandora_api.dominio.renda import salarios
+from pandora_api.dominio.transacao import Categoria, FormaPagamento, Transacao
 
 FORA_DOS_GASTOS = frozenset({Categoria.RENDA, Categoria.TRANSFERENCIA, Categoria.INVESTIMENTO})
 """Não são gasto: entrada, dinheiro que só muda de conta (inclui o pagamento integral da fatura) e aplicação."""
@@ -27,21 +29,43 @@ class GastoCategoria:
 class RaioX:
     mes: str
     renda_centavos: int
+    """Tudo o que entrou como renda no mês: salário e outras entradas."""
     minimo_existencial_centavos: int
     """Soma dos gastos essenciais do mês. Nenhum plano mexe nesse valor (Lei 14.181/2021)."""
     folga_centavos: int
-    """Renda menos o Mínimo Existencial. Pode ser negativa: aí o essencial já não cabe na renda."""
+    """Salário menos o Mínimo Existencial (a renda inteira, se o mês não tem salário). Pode ser negativa."""
     gastos: tuple[GastoCategoria, ...]
     transacoes_consideradas: int
     encargos_centavos: int = 0
     """Parte dos gastos que foi só juros, multa, IOF, anuidade ou tarifa."""
     negocio: NegocioDoMes | None = None
     """Dinheiro do MEI separado do da pessoa, quando o mês tem sinal de MEI."""
+    salario_centavos: int = 0
+    """A parte da renda que se repete todo mês, do mesmo pagador. Zero quando não deu para reconhecer."""
+    fatura_sem_detalhe_centavos: int = 0
+    """Pagamento de fatura num mês sem as compras do cartão: conta como gasto até a fatura ser enviada."""
+
+    @property
+    def outras_entradas_centavos(self) -> int:
+        return self.renda_centavos - self.salario_centavos
+
+    @property
+    def renda_da_folga_centavos(self) -> int:
+        """Com salário reconhecido, a folga conta só com ele: o resto pode não se repetir."""
+        return self.salario_centavos or self.renda_centavos
+
+    @property
+    def gastos_centavos(self) -> int:
+        return sum(g.total_centavos for g in self.gastos) + self.fatura_sem_detalhe_centavos
 
 
 def montar_raio_x(mes: str, transacoes: Iterable[Transacao]) -> RaioX:
-    do_mes = [t for t in transacoes if t.mes == mes]
+    """`transacoes` pode trazer outros meses: só entram nas contas as do mês, e as outras ajudam a achar o salário."""
+    todas = list(transacoes)
+    do_mes = [t for t in todas if t.mes == mes]
     renda = sum(t.valor_centavos for t in do_mes if t.categoria == Categoria.RENDA and t.valor_centavos > 0)
+    do_salario = salarios(todas)
+    salario = sum(t.valor_centavos for t in do_mes if t.id in do_salario)
 
     totais: dict[Categoria, list[int]] = {}
     for t in do_mes:
@@ -60,4 +84,36 @@ def montar_raio_x(mes: str, transacoes: Iterable[Transacao]) -> RaioX:
     minimo = sum(g.essencial_centavos for g in gastos)
     encargos = -sum(t.valor_centavos for t in do_mes if t.categoria not in FORA_DOS_GASTOS and e_encargo(t))
     negocio = separar(do_mes, FORA_DOS_GASTOS)
-    return RaioX(mes, renda, minimo, renda - minimo, gastos, len(do_mes), encargos, negocio)
+    base_da_folga = salario or renda
+    return RaioX(
+        mes,
+        renda,
+        minimo,
+        base_da_folga - minimo,
+        gastos,
+        len(do_mes),
+        encargos,
+        negocio,
+        salario_centavos=salario,
+        fatura_sem_detalhe_centavos=_fatura_sem_detalhe(do_mes),
+    )
+
+
+def _fatura_sem_detalhe(do_mes: list[Transacao]) -> int:
+    """Quem só manda o extrato da conta vê a fatura paga, mas não as compras: sem isso o gasto do mês some.
+
+    Com qualquer compra no cartão no mês, a fatura foi enviada e o pagamento volta a ser só transferência,
+    para não contar a mesma compra duas vezes.
+    """
+    if any(t.forma_pagamento == FormaPagamento.CARTAO_CREDITO and t.valor_centavos < 0 for t in do_mes):
+        return 0
+    return -sum(
+        t.valor_centavos
+        for t in do_mes
+        if t.categoria == Categoria.TRANSFERENCIA and t.valor_centavos < 0 and _e_pagamento_de_fatura(t)
+    )
+
+
+def _e_pagamento_de_fatura(t: Transacao) -> bool:
+    texto = unicodedata.normalize("NFKD", t.descricao_mascarada).encode("ascii", "ignore").decode().upper()
+    return "FATURA" in texto and "ESTORNO" not in texto
