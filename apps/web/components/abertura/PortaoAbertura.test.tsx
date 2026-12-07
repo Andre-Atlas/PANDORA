@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CriseProvider } from "@/components/crise/CriseProvider";
 import { aberturaVista, CHAVE_ABERTURA } from "@/lib/abertura/portao";
@@ -63,6 +63,7 @@ describe("PortaoAbertura", () => {
       </PandoraProvider>,
     );
     await screen.findByRole("heading", { level: 1, name: "PANDORA" });
-    expect(aberturaVista()).toBe(true);
+    // O efeito que marca a sessão roda depois da pintura; no CI ele pode vir após o título aparecer.
+    await waitFor(() => expect(aberturaVista()).toBe(true));
   });
 });
