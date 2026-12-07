@@ -324,3 +324,27 @@ def test_o_pedido_que_a_api_envia_e_entendido_inteiro(servico):
     d = perguntar(c, **corpo)
     for trecho in ("R$ 3.000,00", "R$ 900,00", "Companhia de Luz", "10/2026"):
         assert trecho in d["texto"], trecho
+
+
+def test_log_de_monitoramento_segue_o_id_da_api_e_nao_guarda_o_texto(servico, caplog):
+    import logging
+
+    from pandora_rag.servico.monitoramento import CABECALHO, log
+
+    c, _, _ = servico
+    log.propagate = True
+    caplog.set_level(logging.INFO, logger=log.name)
+    try:
+        r = c.post("/agente", json={"mensagem": "Meu CPF 123.456.789-00, o rotativo vale a pena?",
+                                    "contexto": CONTEXTO}, headers={CABECALHO: "conversa-0001"})
+    finally:
+        log.propagate = False
+    assert r.status_code == 200
+    assert r.headers[CABECALHO] == "conversa-0001"
+    linhas = [json.loads(x.getMessage()) for x in caplog.records if x.name == log.name]
+    eventos = {x["evento"]: x for x in linhas}
+    assert eventos["agente"]["id"] == eventos["http"]["id"] == "conversa-0001"
+    assert eventos["agente"]["agentes"] == r.json()["agentes"]
+    assert eventos["http"]["rota"] == "/agente" and eventos["http"]["status"] == 200
+    texto = json.dumps(linhas)
+    assert "123.456.789-00" not in texto and "rotativo" not in texto
