@@ -20,7 +20,15 @@ ESSENCIAL="
   apps services workers frontend/design-system
   evals/__init__.py evals/golden evals/metrics
   docs/entregas docs/adr docs/arquitetura-geral.md docs/rag docs/personas docs/evidencias/datasets
+  docs/01-problema-e-essential-question.md docs/agentes/README.md docs/escopo/README.md
+  docs/escopo/04-requisitos-4-graus.md docs/escopo/PANDORA-Documento-de-Escopo-CBL.pdf
+  docs/evidencias/README.md docs/evidencias/noticias/README.md docs/evidencias/artigos/README.md
+  evals/runs/2026-11-05-4a-hibrido-rerank-bge evals/abstencao_sinais.py evals/test_log.md
+  evals/homologacao/resultado_previsao.json training/embeddings/treinar.py training/abstencao/limiar.json
+  scripts/sincronizar_docs.py
 "
+# A segunda parte da lista são os destinos dos links do README, da arquitetura e do ADR-0003,
+# que os testes do RAG (test_arquitetura_docs.py) conferem.
 
 rm -rf "$PASTA" "$SAIDA"
 mkdir -p "$PASTA"
