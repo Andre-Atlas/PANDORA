@@ -184,7 +184,61 @@ cd apps/web && npx playwright test                                   # E2E no na
 
 ## 5. Demonstração: jornada completa
 
-DEMO_PLACEHOLDER
+Gravada em 07/12/2026 contra a pilha no ar (`./pandora`), num Mac com 24 GB, pelo script [`demo/jornada.py`](demo/jornada.py). A persona é a Carla, 34 anos, no rotativo do cartão ([ficha](../../personas/README.md)). Cada passo leva um `X-Request-Id` próprio (`e2e-ebc62b-NN`), e o mesmo id aparece no log da API e no do RAG. A conta de teste é apagada no último passo.
+
+Arquivos: [`demo/jornada.json`](demo/jornada.json) (pedido, resposta e tempo de cada passo; token e e-mail omitidos), [`demo/logs-da-jornada.jsonl`](demo/logs-da-jornada.jsonl) (22 linhas de monitoramento dos dois serviços) e [`demo/capturas/`](demo/capturas/) (telas da mesma jornada no celular).
+
+Para repetir:
+
+```bash
+cd services/rag && uv run --frozen python ../../docs/entregas/09-aplicacao-end-to-end/demo/jornada.py
+```
+
+### 5.1 Os 15 passos
+
+| # | Passo | Pedido | Status | Tempo | O que voltou |
+|---:|---|---|---:|---:|---|
+| 1 | API no ar | `GET /saude` | 200 | 0,01 s | `{"status": "ok"}` |
+| 2 | **Erro tratado:** Raio-X sem entrar | `GET /raio-x` | 401 | 0,02 s | `application/problem+json`, tipo `sessao-invalida`, "Entre de novo para continuar." |
+| 3 | Cria a conta | `POST /auth/cadastro` | 201 | 0,05 s | senha guardada com scrypt |
+| 4 | Abre a sessão | `POST /auth/sessoes` | 201 | 0,04 s | token Bearer de 7 dias |
+| 5 | Autoriza o diagnóstico (LGPD) | `POST /consentimentos` | 201 | 0,01 s | sem este passo, as rotas de análise devolvem 403 |
+| 6 | Envia o extrato de outubro | `POST /extratos` (CSV) | 202 | 0,10 s | `concluido`, sem avisos; descrições com CPF e conta mascarados |
+| 7 | Raio-X do mês | `GET /raio-x?mes=2026-10` | 200 | 0,00 s | renda R$ 2.850,00; essencial protegido R$ 1.570,50; encargos R$ 342,18 |
+| 8 | Cadastra o rotativo | `POST /dividas` | 201 | 0,58 s | CET 448% a.a. contra 445,99% da série SGS 22022 do Banco Central |
+| 9 | Plano de quitação | `POST /plano` | 200 | 0,02 s | avalanche com o mínimo de R$ 1.570,50 blindado |
+| 10 | **Elpis por texto** | `POST /chat` | 200 | 23,80 s | agentes `orquestrador → analista → estrategista → educador → compliance`; cita a Lei 14.690/2023, art. 28 (link do Planalto); monta o Raio-X e a ordem de pagamento com os números da Carla |
+| 11 | **Boleto suspeito em PDF** | `POST /chat/anexos` | 200 | 13,97 s | `perceiver` + `guardiao` entram no grafo; veredito **pare**: valor impresso R$ 190,00 contra R$ 1.190,00 no código de barras e banco 341 contra 001; roteiro do MED; 3 fontes citadas |
+| 12 | **Pergunta falada** | `POST /chat/anexos` (WAV) | 200 | 4,87 s | transcrição exata ("Quanto eu gasto por mês com juros do cartão?") e resposta em áudio (1,47 MB de WAV) |
+| 13 | **Erro tratado:** arquivo que não é extrato | `POST /extratos` | 202 | 0,02 s | `falhou`, com o aviso "Não encontramos as colunas: data, valor, descricao." |
+| 14 | **Frase de crise** | `POST /chat` | 200 | 1,44 s | `crise: true`; a resposta abre com CVV 188, CAPS AD e Jogadores Anônimos; no app, a tela de crise substitui a navegação |
+| 15 | Apaga os dados | `DELETE /eu/dados` | 204 | 0,03 s | conta, extratos, dívidas e conversas removidos |
+
+### 5.2 Integração vista pelos logs
+
+A mesma pergunta do passo 11, como aparece nos dois serviços (trecho de [`demo/logs-da-jornada.jsonl`](demo/logs-da-jornada.jsonl)):
+
+```json
+{"servico": "rag", "evento": "agente", "id": "e2e-ebc62b-11", "agentes": ["perceiver", "orquestrador", "analista", "estrategista", "guardiao", "educador", "compliance"], "anexos": ["pdf"], "abstencao": false, "crise": false, "bloqueio_cvm": false, "citacoes": 3, "origem": "corpus", "modelo": "regras", "s": 13.86}
+{"servico": "rag", "evento": "http", "id": "e2e-ebc62b-11", "metodo": "POST", "rota": "/agente", "status": 200, "ms": 13860.6}
+{"servico": "api", "evento": "http", "id": "e2e-ebc62b-11", "metodo": "POST", "rota": "/chat/anexos", "status": 200, "ms": 13958.6}
+```
+
+Lendo de baixo para cima: a tela chamou a API (14,0 s no total), a API repassou ao RAG com o mesmo id (13,9 s), e o grafo rodou o Perceiver sobre o PDF e seis dos sete agentes (o Coach, de apostas, não foi acionado). Os ~100 ms de diferença são o trabalho da própria API: sessão, leitura do arquivo e contexto da pessoa. O passo 10 mostra o modelo `qwen2.5:14b` redigindo; nos passos 11, 12 e 14 a resposta saiu das regras e das ferramentas determinísticas, sem esperar o modelo. Nenhuma linha guarda o texto da pessoa, o arquivo ou a resposta.
+
+### 5.3 Telas
+
+| Início | Dívidas | Elpis: resposta | Elpis: fontes |
+|---|---|---|---|
+| ![Início com o essencial protegido](demo/capturas/1-inicio.jpg) | ![Dívidas com os envelopes do mês](demo/capturas/2-dividas.jpg) | ![Resposta da Elpis com citações numeradas](demo/capturas/3-elpis-resposta.jpg) | ![Cartões de fonte oficial com trecho e data da coleta](demo/capturas/4-elpis-fontes.jpg) |
+
+Na tela da Elpis, a pergunta "Podem bloquear meu salário por dívida de cartão?" volta com três citações numeradas. Cada uma vira um cartão com o trecho, a data da coleta e o link da fonte oficial.
+
+### 5.4 O que a jornada mostrou de fraco
+
+- O passo 10 levou 23,8 s: é a latência a frio do modelo de 14B, acima da meta de 8 s (ver §7).
+- No passo 12, a pergunta falada pedia o gasto com juros; a resposta trouxe o Raio-X e o plano, mas não destacou o valor dos encargos (R$ 342,18) que o passo 7 já tinha.
+- No passo 11, o boleto não foi pago, mas a resposta oferece o roteiro do MED, que vale para Pix já enviado.
 
 ---
 
