@@ -165,9 +165,11 @@ def tabela_markdown(resultados: pd.DataFrame, config: dict) -> str:
     partes = [
         "# Forecast: baselines por persona e horizonte",
         "",
-        f"Modo: **{modo}**. Origens a cada {config['passo']} dias, histórico mínimo de "
-        f"{config['treino_min']} dias, alvo até {config['limite']}. "
-        f"MAPE só nos dias com |saldo| >= R$ {config['piso_mape']:.0f}.",
+        (
+            f"Modo: **{modo}**. Origens a cada {config['passo']} dias, histórico mínimo de "
+            f"{config['treino_min']} dias, alvo até {config['limite']}. "
+            f"MAPE só nos dias com |saldo| >= R$ {config['piso_mape']:.0f}."
+        ),
         "Gerado por `pandora-ml forecast-backtest`. A métrica principal é o **WAPE** (o MAPE explode",
         "com saldo perto de zero). Meta do escopo: MAPE <= 15% em 30 dias.",
         "",

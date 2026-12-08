@@ -103,8 +103,8 @@ Projeto **PANDORA · Desempenho dos modelos** no Linear (equipe AND). Cada issue
 4. **AND-31** (feito em 08/12, [#187](https://github.com/Andre-Atlas/PANDORA/pull/187)) — Anomalias: recall ≥ 0,80 em 7 de 8 sementes novas, falsos positivos ≤ 5% em todas as personas. Detalhe na seção 8.
 5. **AND-32** (feito em 08/12, [#188](https://github.com/Andre-Atlas/PANDORA/pull/188)) — Apostas: metas atingidas nas sementes novas; corrigido um falso alarme em Pix à família. Detalhe na seção 9.
 6. **AND-33** (feito em 08/12, [#189](https://github.com/Andre-Atlas/PANDORA/pull/189)) — CNAE do comerciante e pseudônimo da contraparte do Pix. Detalhe na seção 10.
-7. **AND-34** (implementado em 08/12) — Sincronização periódica do Open Finance. Detalhe na seção 11.
-8. **AND-35** — Limpeza de lint em `services/ml` (ISC004 em `conhecidos.py`) e ruff no CI do `services/ml`.
+7. **AND-34** (feito em 08/12, [#190](https://github.com/Andre-Atlas/PANDORA/pull/190)) — Sincronização periódica do Open Finance. Detalhe na seção 11.
+8. **AND-35** (implementado em 08/12) — Lint do `services/ml` e `ruff check` no CI. Detalhe na seção 12.
 
 ## 8. Anomalias em sementes novas (AND-31)
 
@@ -160,3 +160,10 @@ Decisão do dono em 08/12: a cada 6 horas, dentro da API. Como funciona está em
 - **Não verificado:** um lançamento novo da sandbox da Pluggy entrando sozinho na pilha local, porque ela está sem credencial.
 - **Avisos de aposta ou anomalia nova:** nada foi criado. Os avisos no app do escopo são entre contas vinculadas e nenhum parte de importação; a própria pessoa vê apostas e anomalias nas telas, calculadas na hora. Um aviso novo seria mudança de escopo.
 - **Tela e textos de privacidade:** não dizem que a busca passou a ser automática.
+
+## 12. Lint do services/ml (AND-35)
+
+- Mesmas regras da API (`E, F, I, B, UP`, 120 colunas), mais `ISC004`. O job "Modelos" do CI roda `ruff check`.
+- `E501` fica desligado só nas duas tabelas do gerador sintético (`catalogo.py` e `gerar_dataset.py`).
+- **Comportamento igual:** o dataset gerado e o relatório do gerador saíram idênticos antes e depois (hash), assim como as regex de marcas; 200 testes passam, 1 pulado.
+- `ruff format` não foi aplicado nem entrou no CI: reformataria 23 arquivos. Fica para o time decidir.

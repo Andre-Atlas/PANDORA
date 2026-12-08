@@ -102,7 +102,10 @@ def test_mcc_de_aposta_continua_marcando_aposta(modelo):
 
 def test_nome_com_pedaco_de_bet_nao_vira_aposta_pela_regra_de_base(modelo):
     previsoes = modelo.classificar(
-        [_tx(d, forma="PIX", mcc=m) for d, m in (("SESSENTA MINUTOS BETA", "7991"), ("PIX ENVIADO ELISABETE SILVA", None))]
+        [
+            _tx(d, forma="PIX", mcc=m)
+            for d, m in (("SESSENTA MINUTOS BETA", "7991"), ("PIX ENVIADO ELISABETE SILVA", None))
+        ]
     )
     assert "APOSTAS_BETS" not in {p.categoria for p in previsoes}
 

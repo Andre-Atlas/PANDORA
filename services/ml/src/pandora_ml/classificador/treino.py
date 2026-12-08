@@ -82,7 +82,11 @@ def _preprocessamento(extras: list[str], palavras_max: int = 3000, letras_max: i
         [
             ("palavras", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=palavras_max), "descricao"),
             # Pedaços de palavra reconhecem grafias novas e abreviadas ("SUPERMERC", "FARMA").
-            ("letras", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2, max_features=letras_max), "descricao"),
+            (
+                "letras",
+                TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2, max_features=letras_max),
+                "descricao",
+            ),
             ("categoricas", OneHotEncoder(handle_unknown="ignore"), [*CATEGORICAS, *extras]),
             ("numericas", "passthrough", NUMERICAS),
         ]

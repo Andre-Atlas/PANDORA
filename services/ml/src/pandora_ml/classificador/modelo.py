@@ -9,7 +9,6 @@ descrição e tem confiança alta. Sem isso, precisa de outro indício (MCC 7995
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,7 +64,9 @@ class Classificador:
         classes = [str(c) for c in self._categorias.classes_]
         probabilidades = self._categorias.predict_proba(X)
         decisoes = [
-            _o_que_se_sabe(self._decidir(descricao, mcc, dict(zip(classes, linha, strict=True))), descricao, mcc, saida, pf)
+            _o_que_se_sabe(
+                self._decidir(descricao, mcc, dict(zip(classes, linha, strict=True))), descricao, mcc, saida, pf
+            )
             for descricao, mcc, saida, pf, linha in zip(
                 X["descricao"], X["mcc"], X["saida"], X["pessoa_fisica"], probabilidades, strict=True
             )
@@ -90,7 +91,7 @@ class Classificador:
         if not conhecida:
             regra = baseline.classificar_transacao({"description_masked": descricao, "mcc": mcc})
             achada = regra["saida"]["categoria"]
-            # A regra de base também passa pela trava: aposta só com indício de verdade, nunca por casar um pedaço do nome.
+            # A regra de base também passa pela trava: aposta só com indício de verdade, nunca por um pedaço do nome.
             if achada != "NAO_CLASSIFICADO" and (achada != "APOSTAS_BETS" or indicio):
                 return achada, float(regra["confianca"]), f"regras-{regra['versao']}"
         firme = conhecida and probabilidades[categoria] >= _CONFIANCA_MINIMA_SENSIVEL

@@ -58,7 +58,8 @@ def avaliar_ouro(modelo: Classificador, caminho: Path) -> dict:
     categorias = np.array([p.categoria for p in previsoes], dtype=object)
     essenciais = np.array([p.essencial for p in previsoes], dtype=bool)
     da_pessoa = (dentro["origem"] == "pessoa").to_numpy()
-    erros = pd.Series(list(zip(dentro["category"], categorias, strict=True)))[dentro["category"].to_numpy() != categorias]
+    pares = pd.Series(list(zip(dentro["category"], categorias, strict=True)))
+    erros = pares[dentro["category"].to_numpy() != categorias]
     return {
         "todos": _medir(dentro, categorias, essenciais),
         "corrigidos_pela_pessoa": _medir(dentro[da_pessoa], categorias[da_pessoa], essenciais[da_pessoa]),

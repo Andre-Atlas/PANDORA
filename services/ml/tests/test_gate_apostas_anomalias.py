@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
+
 from pandora_ml._versao import versao_componente
 from pandora_ml.anomalias import LIMIAR, VERSAO_MODELO, Lancamento, avaliar
 from pandora_ml.apostas.contrapartes import (

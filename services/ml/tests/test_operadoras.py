@@ -2,6 +2,7 @@ import json
 from datetime import date
 
 import pytest
+
 from pandora_ml.apostas.detector import detectar_aposta
 from pandora_ml.apostas.operadoras import (
     buscar_operadora_por_nome,

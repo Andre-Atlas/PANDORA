@@ -48,7 +48,8 @@ def main(argumentos: list[str] | None = None) -> None:
 
         busca = _ajustar(a.dados, a.tentativas, a.armazenamento, a.estudo, a.ouro)
         melhor = busca.best_trial
-        print(json.dumps({"f1_validacao": melhor.value, **melhor.params, **melhor.user_attrs}, ensure_ascii=False, indent=2))
+        resumo = {"f1_validacao": melhor.value, **melhor.params, **melhor.user_attrs}
+        print(json.dumps(resumo, ensure_ascii=False, indent=2))
         return
     if a.comando == "atualizar-operadoras":
         from pandora_ml.apostas.operadoras import atualizar_operadoras

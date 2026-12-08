@@ -6,7 +6,6 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import catalogo as K  # noqa: E402
 import gerar_dataset as G  # noqa: E402
 
 PILOTO = ["carla_34", "diego_24", "mariana_28"]

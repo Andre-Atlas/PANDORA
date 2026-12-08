@@ -25,15 +25,16 @@ NOITE_ATE = 6
 _RUIDO = re.compile(r"\b(?:PIX ENVIADO|PIX RECEBIDO|PIX|PREMIO|COMPRA DEBITO|COMPRA CARTAO|OPERADORA|LTDA|PAG)\b")
 _REFERENCIA = re.compile(r"\bREF\d+\b")
 _SO_PIX_OU_PAGADOR = re.compile(r"PIX|\*|\bPAG\b")
-# "Transferência enviada pelo Pix|MARIA EDUARDA ..." (Open Finance) e "... Pix *** - *** - NU PAGAMENTOS" (extrato, com a
-# pessoa mascarada): quem recebe vem depois da frase, e a frase nunca é a contraparte.
+# "Transferência enviada pelo Pix|MARIA EDUARDA ..." (Open Finance) e "... Pix *** - *** - NU PAGAMENTOS" (extrato,
+# com a pessoa mascarada): quem recebe vem depois da frase, e a frase nunca é a contraparte.
 _TRANSFERENCIA_POR_PIX = re.compile(r"^\s*TRANSFER.NCIA\s+(?:ENVIADA|RECEBIDA)(?:\s+PELO\s+PIX)?\s*[|:\-]?\s*(.*)$")
 
 
 def chave_da_contraparte(descricao: str) -> str:
     """Primeira palavra do nome da contraparte: `PAGBET*X`, `X *REF12` e `PIX ENVIADO X LTDA` viram `X`.
 
-    Transferência para pessoa (`Transferência enviada pelo Pix|NOME SOBRENOME`) usa nome e sobrenome; mascarada, fica vazia."""
+    Transferência para pessoa (`Transferência enviada pelo Pix|NOME SOBRENOME`) usa nome e sobrenome;
+    mascarada, fica vazia."""
     texto = str(descricao or "").upper()
     transferencia = _TRANSFERENCIA_POR_PIX.match(texto)
     if transferencia:
@@ -144,7 +145,8 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
     Uma contraparte pega numa rajada leva junto os outros envios pequenos e redondos dela.
 
     `lancamentos` traz (momento, valor, descrição), com valor negativo na saída. Só contam Pix a empresa:
-    o nome de pessoa chega mascarado e não forma chave; contato da agenda e CPF mascarado também ficam de fora. Vários envios à mesma contraparte
+    o nome de pessoa chega mascarado e não forma chave; contato da agenda e CPF mascarado também ficam de fora.
+    Vários envios à mesma contraparte
     (racha de conta) não bastam. Devolve as posições na sequência recebida.
     """
     candidatos: list[tuple[datetime, str, int]] = []
