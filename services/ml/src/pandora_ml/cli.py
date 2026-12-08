@@ -15,9 +15,14 @@ def main(argumentos: list[str] | None = None) -> None:
     treinar = comandos.add_parser("treinar", help="treina e grava o modelo servido pela API")
     treinar.add_argument("--dados", type=Path, required=True, help="transacoes.csv do gerador sintético")
     treinar.add_argument("--saida", type=Path, required=True)
+    treinar.add_argument("--mlflow", metavar="URI", help="registra o treino no MLflow (ex.: http://127.0.0.1:5050)")
     avaliar = comandos.add_parser("avaliar", help="mede o classificador contra as metas do escopo")
     avaliar.add_argument("--dados", type=Path, required=True)
     avaliar.add_argument("--saida", type=Path, help="grava o relatório em JSON")
+    avaliar.add_argument("--ouro", type=Path, help="lançamentos reais rotulados, só locais (ver classificador/ouro.py)")
+    avaliar.add_argument("--rapido", action="store_true", help="pula a validação cruzada de 5 partes")
+    avaliar.add_argument("--mlflow", metavar="URI", help="registra a avaliação no MLflow")
+    avaliar.add_argument("--nome", help="nome do run no MLflow (padrão: a versão do modelo)")
     atualizar = comandos.add_parser(
         "atualizar-operadoras",
         help="atualiza a lista oficial SPA/MF preservando histórico",
@@ -55,14 +60,30 @@ def main(argumentos: list[str] | None = None) -> None:
         print(json.dumps(resumo, ensure_ascii=False, indent=2))
         return
     if a.comando == "treinar":
+        from pandora_ml import rastreio
         from pandora_ml.classificador.treino import treinar_arquivo
 
-        artefato = treinar_arquivo(a.dados, a.saida)
+        with rastreio.run(a.mlflow, "treino") as registro:
+            artefato = treinar_arquivo(a.dados, a.saida)
+            if registro:
+                registro.parametros(
+                    {"versao": artefato["versao"], "linhas_de_treino": artefato["linhas_de_treino"],
+                     "dataset_sha256": artefato["dataset_sha256"]}
+                )
+                registro.arquivo(a.saida)
         print(f"{artefato['versao']}: {artefato['linhas_de_treino']} transações de treino, modelo em {a.saida}")
         return
+    from pandora_ml import rastreio
     from pandora_ml.classificador.avaliacao import avaliar as _avaliar
+    from pandora_ml.classificador.config import VERSAO_LIGHTGBM
 
-    relatorio = json.dumps(_avaliar(a.dados), ensure_ascii=False, indent=2)
+    with rastreio.run(a.mlflow, a.nome or VERSAO_LIGHTGBM) as registro:
+        resultado = _avaliar(a.dados, ouro=a.ouro, rapido=a.rapido)
+        if registro:
+            registro.parametros({"versao": VERSAO_LIGHTGBM, "rapido": a.rapido, "com_ouro": a.ouro is not None})
+            registro.metricas({k: v for k, v in resultado.items() if k != "metas"})
+            registro.relatorio(resultado)
+    relatorio = json.dumps(resultado, ensure_ascii=False, indent=2)
     if a.saida:
         a.saida.parent.mkdir(parents=True, exist_ok=True)
         a.saida.write_text(relatorio + "\n", encoding="utf-8")
