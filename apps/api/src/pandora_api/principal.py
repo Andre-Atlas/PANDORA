@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
-from pandora_api.adaptadores.agendador import AgendadorEmThread
+from pandora_api.adaptadores.agendador import AgendadorEmThread, Periodico
 from pandora_api.adaptadores.bcb.sgs import SgsHttp
 from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmArquivo
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
@@ -50,6 +51,9 @@ from pandora_api.aplicacao.open_finance import AVISO_INTERROMPIDA
 from pandora_api.aplicacao.raio_x import AVISO_INTERROMPIDO
 from pandora_api.config import Config
 
+VERIFICAR_SINCRONIZACAO_A_CADA = timedelta(minutes=5)
+PRIMEIRA_VERIFICACAO_EM_S = 60
+
 
 def criar_app_padrao():
     config = Config.do_ambiente()
@@ -72,7 +76,17 @@ def criar_app_padrao():
         banco.migrar()
         extratos.interromper_pendentes(AVISO_INTERROMPIDO)
         conexoes.interromper_pendentes(AVISO_INTERROMPIDA)
+        periodico = None
+        if config.intervalo_sincronizacao is not None:
+            periodico = Periodico(
+                lambda: conteiner.open_finance.sincronizar_vencidas(config.intervalo_sincronizacao),
+                VERIFICAR_SINCRONIZACAO_A_CADA.total_seconds(),
+                PRIMEIRA_VERIFICACAO_EM_S,
+            )
+            periodico.iniciar()
         yield
+        if periodico is not None:
+            periodico.encerrar()
         agendador.encerrar()
         agendador_open_finance.encerrar()
         conteiner.open_finance.fechar()

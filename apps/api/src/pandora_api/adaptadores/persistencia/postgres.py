@@ -451,6 +451,9 @@ class ConexoesPostgres:
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
         return self._buscar("usuario_id = %s", (usuario_id,))
 
+    def todas(self) -> list[ConexaoOpenFinance]:
+        return self._buscar("TRUE", ())
+
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
         with self._banco.conexao() as con:
             con.execute(
