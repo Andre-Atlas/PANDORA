@@ -341,11 +341,26 @@ def _e_de_pet(lida: TransacaoLida) -> bool:
     return lida.mcc in _MCC_DE_PET or bool(_PET.search(_maiusculas_sem_acento(lida.descricao_mascarada)))
 
 
+_FALA_EM_DIVIDA = re.compile(r"\b(?:FATURA|EMPRESTIMO|FINANCIAMENTO|PARCELAMENTO|JUROS|IOF|MULTA|ENCARGOS)\b")
+
+
+def _pode_virar_pet(lida: TransacaoLida, c: Classificacao) -> bool:
+    """Consumo, ou um palpite fraco de Dívidas e juros num texto que não fala em dívida: o modelo chutava
+    isso em compra grande de ração."""
+    if c.categoria in _CATEGORIAS_DE_CONSUMO:
+        return True
+    return (
+        c.categoria == Categoria.DIVIDA_JUROS
+        and c.confianca < 0.9
+        and not _FALA_EM_DIVIDA.search(_maiusculas_sem_acento(lida.descricao_mascarada))
+    )
+
+
 def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
     if c.categoria == Categoria.TRANSFERENCIA and (ramo := _ramo_da_empresa(lida)) is not None:
         c = replace(c, categoria=ramo[0], essencial=ramo[1])
     # O modelo não conhece Pet: ração, pet shop e veterinário saíam como contas da casa, essenciais.
-    if lida.valor_centavos < 0 and c.categoria in _CATEGORIAS_DE_CONSUMO and _e_de_pet(lida):
+    if lida.valor_centavos < 0 and _e_de_pet(lida) and _pode_virar_pet(lida, c):
         c = replace(c, categoria=Categoria.PET, essencial=False)
     return Transacao(
         id=id_,
