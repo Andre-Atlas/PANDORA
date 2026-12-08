@@ -47,6 +47,11 @@ _GOLPES_CONHECIDOS: tuple[tuple[re.Pattern[str], float, str], ...] = (
         "Pagamento de taxa para liberar crédito: empréstimo de verdade não cobra adiantado",
     ),
     (
+        re.compile(r"\bTAXA\s+(?:DE\s+)?CADASTRO\b.*\b(?:BENEFICIO|AUXILIO)"),
+        0.85,
+        "Taxa para cadastrar benefício ou auxílio: o cadastro oficial é de graça",
+    ),
+    (
         re.compile(r"\bRENTABILIDAD|\bRENDIMENTO\s+GARANTIDO|\bLUCRO\s+GARANTIDO"),
         0.85,
         "Promessa de rendimento: confira se a plataforma é autorizada pela CVM",
