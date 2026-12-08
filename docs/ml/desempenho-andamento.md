@@ -104,7 +104,9 @@ Projeto **PANDORA · Desempenho dos modelos** no Linear (equipe AND). Cada issue
 5. **AND-32** (feito em 08/12, [#188](https://github.com/Andre-Atlas/PANDORA/pull/188)) — Apostas: metas atingidas nas sementes novas; corrigido um falso alarme em Pix à família. Detalhe na seção 9.
 6. **AND-33** (feito em 08/12, [#189](https://github.com/Andre-Atlas/PANDORA/pull/189)) — CNAE do comerciante e pseudônimo da contraparte do Pix. Detalhe na seção 10.
 7. **AND-34** (feito em 08/12, [#190](https://github.com/Andre-Atlas/PANDORA/pull/190)) — Sincronização periódica do Open Finance. Detalhe na seção 11.
-8. **AND-35** (implementado em 08/12) — Lint do `services/ml` e `ruff check` no CI. Detalhe na seção 12.
+8. **AND-35** (feito em 08/12, [#192](https://github.com/Andre-Atlas/PANDORA/pull/192)) — Lint do `services/ml` e `ruff check` no CI. Detalhe na seção 12.
+
+**Fila concluída em 08/12.** Ficaram em aberto: conferir com dados reais da Pluggy os sinais da AND-33 e a sincronização da AND-34; dizer nas telas e nos textos de privacidade que a busca é automática e que se guarda um pseudônimo da contraparte; decidir os 16 casos da AND-29.
 
 ## 8. Anomalias em sementes novas (AND-31)
 
