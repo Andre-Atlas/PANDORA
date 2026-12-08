@@ -153,3 +153,14 @@ def test_lojas_e_mcc_conhecidos_valem_mais_que_o_modelo(modelo):
     assert iof.categoria == "DIVIDA_JUROS"
     assert sem_nome.categoria == "ALIMENTACAO"
     assert pix_pessoa.categoria == "TRANSFERENCIA"
+
+
+def test_ajuste_com_optuna_comeca_pelo_modelo_de_hoje(dados, tmp_path):
+    pytest.importorskip("optuna")  # extra `rastreio`
+    from pandora_ml.classificador.ajuste import ajustar
+    from pandora_ml.classificador.treino import PARAMETROS_PADRAO
+
+    busca = ajustar(dados[1], 1, f"sqlite:///{tmp_path / 'optuna.db'}", "teste")
+
+    assert busca.trials[0].params == PARAMETROS_PADRAO
+    assert 0.0 < busca.trials[0].value <= 1.0

@@ -23,6 +23,12 @@ def main(argumentos: list[str] | None = None) -> None:
     avaliar.add_argument("--rapido", action="store_true", help="pula a validação cruzada de 5 partes")
     avaliar.add_argument("--mlflow", metavar="URI", help="registra a avaliação no MLflow")
     avaliar.add_argument("--nome", help="nome do run no MLflow (padrão: a versão do modelo)")
+    ajustar = comandos.add_parser("ajustar", help="procura hiperparâmetros com o Optuna (veja no Optuna Dashboard)")
+    ajustar.add_argument("--dados", type=Path, required=True)
+    ajustar.add_argument("--tentativas", type=int, default=30)
+    ajustar.add_argument("--armazenamento", default="sqlite:///" + str(Path.home() / ".pandora" / "optuna.db"))
+    ajustar.add_argument("--estudo", default="classificador")
+    ajustar.add_argument("--ouro", type=Path, help="só acompanha: o ouro real nunca é o objetivo")
     atualizar = comandos.add_parser(
         "atualizar-operadoras",
         help="atualiza a lista oficial SPA/MF preservando histórico",
@@ -36,6 +42,13 @@ def main(argumentos: list[str] | None = None) -> None:
 
     if a.comando.startswith("forecast-"):
         _rodar_forecast(a)
+        return
+    if a.comando == "ajustar":
+        from pandora_ml.classificador.ajuste import ajustar as _ajustar
+
+        busca = _ajustar(a.dados, a.tentativas, a.armazenamento, a.estudo, a.ouro)
+        melhor = busca.best_trial
+        print(json.dumps({"f1_validacao": melhor.value, **melhor.params, **melhor.user_attrs}, ensure_ascii=False, indent=2))
         return
     if a.comando == "atualizar-operadoras":
         from pandora_ml.apostas.operadoras import atualizar_operadoras
