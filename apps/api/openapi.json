@@ -7075,6 +7075,82 @@
         ]
       }
     },
+    "/chat/fluxo": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Perguntar à Elpis vendo a resposta enquanto ela é escrita",
+        "description": "O mesmo `/chat`, em Server-Sent Events (`text/event-stream`). `parcial` traz `{texto}`, um pedaço do rascunho da resposta, assim que o modelo o escreve; `reinicio` pede para apagar o rascunho; `final` traz a mesma `RespostaChat` do `/chat`, que substitui o rascunho (pode mudar depois da conferência das fontes e do compliance); `erro` traz um problema RFC 9457. Crise, contas e documentos chegam direto no `final`.",
+        "operationId": "perguntar_em_fluxo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaChat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Eventos parcial, reinicio, final e erro.",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/chat/anexos": {
       "post": {
         "tags": [

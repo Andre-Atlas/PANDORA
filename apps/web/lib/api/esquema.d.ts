@@ -1686,6 +1686,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Perguntar à Elpis vendo a resposta enquanto ela é escrita
+         * @description O mesmo `/chat`, em Server-Sent Events (`text/event-stream`). `parcial` traz `{texto}`, um pedaço do rascunho da resposta, assim que o modelo o escreve; `reinicio` pede para apagar o rascunho; `final` traz a mesma `RespostaChat` do `/chat`, que substitui o rascunho (pode mudar depois da conferência das fontes e do compliance); `erro` traz um problema RFC 9457. Crise, contas e documentos chegam direto no `final`.
+         */
+        post: operations["perguntar_em_fluxo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat/anexos": {
         parameters: {
             query?: never;
@@ -11383,6 +11403,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RespostaChat"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    perguntar_em_fluxo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerguntaChat"];
+            };
+        };
+        responses: {
+            /** @description Eventos parcial, reinicio, final e erro. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Unauthorized */

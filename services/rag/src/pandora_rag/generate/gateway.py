@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,8 +21,10 @@ from pandora_rag.rastreio import trecho
 
 
 # Trocar o tamanho do contexto recarrega o modelo, e o padrão do Ollama o descarrega após 5 minutos parado.
+# Só o modelo de texto fica na memória: o visual é carregado sob demanda e sai logo depois (perceiver e
+# ingestao_adapter usam config.MANTER_VISUAL), para os dois não disputarem a RAM com o embedder e o reranker.
 NUM_CTX = 8192
-MANTER_CARREGADO = "30m"
+MANTER_CARREGADO = "2h"
 
 
 class OrcamentoExcedido(RuntimeError):
@@ -68,7 +71,9 @@ class Gateway:
             self._anthropic = anthropic.Anthropic(max_retries=3, timeout=120)
         return self._anthropic
 
-    def gerar(self, chave: str, sistema: str, usuario: str, max_tokens: int = 1024, json_modo: bool = False) -> Completude:
+    def gerar(self, chave: str, sistema: str, usuario: str, max_tokens: int = 1024, json_modo: bool = False,
+              ao_parte: Callable[[str], None] | None = None) -> Completude:
+        """Com `ao_parte`, o modelo local responde em fluxo e cada pedaço do texto é entregue assim que sai."""
         m = self.config["modelos"][chave]
         mascarada: dict = {}
         if m.get("externo") and not externo_permitido():
@@ -84,7 +89,10 @@ class Gateway:
                 raise OrcamentoExcedido(f"orçamento de US$ {self.orcamento:.2f} atingido (gasto US$ {self.gasto:.2f})")
         t0 = time.perf_counter()
         with trecho("llm", "LLM", modelo=m["id"], usuario=usuario) as span:
-            if m["provedor"] == "ollama":
+            if m["provedor"] == "ollama" and ao_parte is not None:
+                texto, tin, tout, primeira = self._ollama_fluxo(m, sistema, usuario, max_tokens, ao_parte)
+                span.set_attribute("primeira_parte_s", primeira)
+            elif m["provedor"] == "ollama":
                 texto, tin, tout = self._ollama(m, sistema, usuario, max_tokens, json_modo)
             else:
                 texto, tin, tout = self._anthropic_chamar(m, sistema, usuario, max_tokens)
@@ -122,20 +130,45 @@ class Gateway:
         except (httpx.HTTPError, ValueError):
             return False
 
+    @staticmethod
+    def _corpo_ollama(m: dict, sistema: str, usuario: str, max_tokens: int, json_modo: bool, fluxo: bool) -> dict:
+        return {
+            "model": m["id"], "stream": fluxo, **({"format": "json"} if json_modo else {}),
+            "keep_alive": MANTER_CARREGADO,
+            "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+            "options": {"temperature": 0, "seed": 7, "num_ctx": NUM_CTX, "num_predict": max_tokens},
+        }
+
     def _ollama(self, m: dict, sistema: str, usuario: str, max_tokens: int, json_modo: bool = False) -> tuple[str, int, int]:
-        resp = httpx.post(
-            f"{OLLAMA_URL}/api/chat",
-            json={
-                "model": m["id"], "stream": False, **({"format": "json"} if json_modo else {}),
-                "keep_alive": MANTER_CARREGADO,
-                "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
-                "options": {"temperature": 0, "seed": 7, "num_ctx": NUM_CTX, "num_predict": max_tokens},
-            },
-            timeout=600,
-        )
+        resp = httpx.post(f"{OLLAMA_URL}/api/chat", json=self._corpo_ollama(m, sistema, usuario, max_tokens, json_modo, False),
+                          timeout=600)
         resp.raise_for_status()
         d = resp.json()
         return d["message"]["content"], d.get("prompt_eval_count", 0), d.get("eval_count", 0)
+
+    def _ollama_fluxo(self, m: dict, sistema: str, usuario: str, max_tokens: int,
+                      ao_parte: Callable[[str], None]) -> tuple[str, int, int, float | None]:
+        """O mesmo pedido com `stream: true`: o Ollama manda uma linha JSON por pedaço e a última traz as contagens."""
+        t0 = time.perf_counter()
+        partes: list[str] = []
+        primeira: float | None = None
+        tin = tout = 0
+        corpo = self._corpo_ollama(m, sistema, usuario, max_tokens, False, True)
+        with httpx.stream("POST", f"{OLLAMA_URL}/api/chat", json=corpo, timeout=600) as resp:
+            resp.raise_for_status()
+            for linha in resp.iter_lines():
+                if not linha.strip():
+                    continue
+                d = json.loads(linha)
+                pedaco = (d.get("message") or {}).get("content") or ""
+                if pedaco:
+                    if primeira is None:
+                        primeira = round(time.perf_counter() - t0, 3)
+                    partes.append(pedaco)
+                    ao_parte(pedaco)
+                if d.get("done"):
+                    tin, tout = d.get("prompt_eval_count", 0), d.get("eval_count", 0)
+        return "".join(partes), tin, tout, primeira
 
     def _anthropic_chamar(self, m: dict, sistema: str, usuario: str, max_tokens: int) -> tuple[str, int, int]:
         # Sem temperature: Sonnet 5.5 e Haiku 5.5 rejeitam valores fora do padrão.

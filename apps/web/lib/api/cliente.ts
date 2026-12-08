@@ -248,6 +248,58 @@ const consulta = (parametros: Record<string, string | number | undefined>) => {
 export const perguntarElpis = (pergunta: string, sinal?: AbortSignal) =>
   pedir<RespostaChat>("/chat", post({ pergunta }), sinal);
 
+/**
+ * Lê o `text/event-stream` de `POST /chat/fluxo`: cada `parcial` soma ao rascunho, `reinicio` o apaga e `final`
+ * é a resposta que vale. Se a resposta vier como JSON (proxy que junta tudo, API antiga), ela já é a final.
+ */
+export async function lerFluxoDoChat(resposta: Response, aoRascunho: (texto: string) => void): Promise<RespostaChat> {
+  if (!(resposta.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    return (await resposta.json()) as RespostaChat;
+  }
+  let rascunho = "";
+  let final: RespostaChat | undefined;
+  const tratar = (bloco: string) => {
+    let evento = "";
+    let dados = "";
+    for (const linha of bloco.split("\n")) {
+      if (linha.startsWith("event:")) evento = linha.slice(6).trim();
+      else if (linha.startsWith("data:")) dados += linha.slice(5).trim();
+    }
+    if (!evento || !dados) return;
+    const corpo = JSON.parse(dados) as Record<string, unknown>;
+    if (evento === "parcial" && typeof corpo.texto === "string") aoRascunho((rascunho += corpo.texto));
+    else if (evento === "reinicio") aoRascunho((rascunho = ""));
+    else if (evento === "final") final = corpo as unknown as RespostaChat;
+    else if (evento === "erro") {
+      const problema = corpo as unknown as Problema;
+      const status = typeof problema.status === "number" ? problema.status : 503;
+      throw new ErroApi(mensagemDoErro(status, Boolean(lerToken()), problema), status, problema);
+    }
+  };
+  const decodificador = new TextDecoder();
+  let pendente = "";
+  if (resposta.body) {
+    const leitor = resposta.body.getReader();
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      pendente += decodificador.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let fim: number;
+      while ((fim = pendente.indexOf("\n\n")) >= 0) {
+        tratar(pendente.slice(0, fim));
+        pendente = pendente.slice(fim + 2);
+      }
+    }
+  } else pendente = await resposta.text();
+  if (pendente.trim()) for (const bloco of pendente.split("\n\n")) tratar(bloco);
+  if (!final) throw new ErroApi("A resposta foi interrompida. Tente de novo.", null);
+  return final;
+}
+
+/** A pergunta escrita, com o rascunho da resposta chegando enquanto a Elpis escreve. */
+export const perguntarElpisEmFluxo = (pergunta: string, aoRascunho: (texto: string) => void, sinal?: AbortSignal) =>
+  pedir<RespostaChat>("/chat/fluxo", post({ pergunta }), sinal, (r) => lerFluxoDoChat(r, aoRascunho));
+
 /** Adianta a busca das fontes de uma pergunta ainda em digitação. Não devolve resposta. */
 export const prepararResposta = (pergunta: string, sinal?: AbortSignal) =>
   pedir<void>("/chat/preparar", post({ pergunta }), sinal);

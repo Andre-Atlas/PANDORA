@@ -78,6 +78,9 @@ def resolver_db_url(env: dict | None = None) -> str:
 
 DB_URL = resolver_db_url()
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+# O modelo visual (qwen2.5vl:7b) só entra para ler imagem ou PDF escaneado e sai um minuto depois: o bastante
+# para as páginas seguintes do mesmo arquivo, sem ficar disputando a RAM com o modelo de texto.
+MANTER_VISUAL = os.environ.get("PANDORA_MANTER_VISUAL", "1m")
 
 
 def carregar_env(caminho: Path = ROOT / ".env") -> None:

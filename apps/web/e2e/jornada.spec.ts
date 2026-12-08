@@ -38,7 +38,7 @@ async function perguntarElpis(caso: string, tipo: "texto" | "multimodal", enviar
   const inicio = Date.now();
   await enviar();
   await expect(page.locator(".app-mensagem")).toHaveCount(antes + 2);
-  await expect(page.getByText("Consultando as fontes oficiais…")).toHaveCount(0, { timeout: 180_000 });
+  await expect(page.locator(".app-consultando")).toHaveCount(0, { timeout: 180_000 });
   latencias.push({ caso, tipo, segundos: Math.round((Date.now() - inicio) / 100) / 10 });
   const resposta = page.locator(".app-mensagem").last();
   await expect(resposta.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);

@@ -4,8 +4,10 @@ A API do PANDORA chama este serviço; o front nunca fala com ele direto.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import hmac
+import json
 import logging
 import threading
 import time
@@ -15,12 +17,14 @@ from typing import Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from pandora_ingestion.erros import ArquivoIlegivel
 from pandora_ingestion.esquema import Leitura
 from pydantic import BaseModel, Field
 
 from pandora_rag.agents.graph import GrafoPandora
 from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, SISTEMA, Resposta, preparar, responder
+from pandora_rag.generate import fluxo
 from pandora_rag.generate.cache import CacheDeRespostas
 from pandora_rag.generate.normas import NormasConhecidas
 from pandora_rag.generate.pii import mascarar
@@ -233,7 +237,13 @@ def criar_app(
     trava = threading.Lock()  # a conexão com o pgvector é única
     trava_ocr = threading.Lock()  # um modelo visual na memória: uma leitura por vez
     trava_voz = threading.Lock()  # um modelo de fala: uma transcrição por vez
-    cache = CacheDeRespostas()
+
+    def _vetor_da_pergunta(pergunta: str):
+        """O mesmo embedding da busca. Sem embedder (serviço de teste), o cache compara só as palavras."""
+        embedder = getattr(estado["retriever"], "embedder", None)
+        return embedder.consultas([pergunta])[0] if embedder is not None else None
+
+    cache = CacheDeRespostas(vetorizar=_vetor_da_pergunta)
 
     def _ligar_classificadores() -> None:
         if ligar_classificadores is None:
@@ -495,13 +505,54 @@ def criar_app(
         with trava:
             return executar_agente(_grafo(), entrada, redator, llm_agentes=llm_agentes, vlm=vlm)
 
-    @app.post("/agente", response_model=AgenteSaida)
-    async def conversar(entrada: AgenteEntrada) -> AgenteSaida:
-        """Conversa pelo grafo multiagente: roteamento, cálculos, antifraude, fontes e compliance."""
+    def _exigir_pronto() -> None:
         if estado["erro"]:
             raise HTTPException(503, f"RAG indisponível: {estado['erro']}")
         if estado["retriever"] is None:
             raise HTTPException(503, "RAG ainda carregando os modelos")
+
+    @app.post("/agente/fluxo", responses={200: {"content": {"text/event-stream": {}}}})
+    async def conversar_em_fluxo(entrada: AgenteEntrada) -> StreamingResponse:
+        """O mesmo /agente em Server-Sent Events: `parcial` traz cada pedaço da resposta com fontes enquanto o
+        modelo escreve (rascunho), `reinicio` manda apagar o rascunho, `final` traz o AgenteSaida completo (que
+        substitui o rascunho) e `erro` traz `status` e `detail` quando algo falha depois de começar."""
+        _exigir_pronto()
+        laco = asyncio.get_running_loop()
+        fila: asyncio.Queue = asyncio.Queue()
+
+        def emitir(evento: str | None, dados: dict | None) -> None:
+            laco.call_soon_threadsafe(fila.put_nowait, (evento, dados))
+
+        def trabalhar() -> None:
+            try:
+                with fluxo.ouvindo(fluxo.Transmissor(emitir)):
+                    saida = _conversar(entrada)
+                emitir("final", saida.model_dump(mode="json"))
+            except AnexoInvalido as erro:
+                emitir("erro", {"status": 422, "detail": str(erro)})
+            except Exception as exc:  # noqa: BLE001 - o corpo tem dados pessoais: só o tipo do erro vai ao log
+                logger.warning("agente em fluxo falhou: %s", type(exc).__name__)
+                emitir("erro", {"status": 502, "detail": f"falha ao responder: {type(exc).__name__}"})
+            finally:
+                emitir(None, None)
+
+        tarefa = asyncio.ensure_future(run_in_threadpool(trabalhar))
+
+        async def eventos():
+            while True:
+                evento, dados = await fila.get()
+                if evento is None:
+                    break
+                yield f"event: {evento}\ndata: {json.dumps(dados, ensure_ascii=False)}\n\n"
+            await tarefa
+
+        return StreamingResponse(eventos(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/agente", response_model=AgenteSaida)
+    async def conversar(entrada: AgenteEntrada) -> AgenteSaida:
+        """Conversa pelo grafo multiagente: roteamento, cálculos, antifraude, fontes e compliance."""
+        _exigir_pronto()
         try:
             return await run_in_threadpool(_conversar, entrada)
         except AnexoInvalido as erro:

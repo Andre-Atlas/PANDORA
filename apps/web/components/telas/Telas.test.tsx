@@ -54,7 +54,7 @@ describe("Elpis", () => {
   }
 
   it("responde com o texto, o marcador da fonte e o cartão com o link oficial", async () => {
-    const api = simularApi({ "POST /chat": () => json(RESPOSTA) });
+    const api = simularApi({ "POST /chat/fluxo": () => json(RESPOSTA) });
     await renderizar(<Elpis />);
     const campo = await perguntar("Qual o prazo do plano?");
     expect(screen.getByText("Qual o prazo do plano?")).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("Elpis", () => {
     expect(screen.getByRole("link", { name: "Ver a fonte 1" })).toHaveAttribute("href", expect.stringContaining("-fonte-1"));
     expect(screen.getByText(/Lei 14.181\/2021, Art. 104-A/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Ler no Planalto/ })).toHaveAttribute("href", expect.stringContaining("planalto.gov.br"));
-    expect(api.chamadas).toEqual([{ rota: "POST /chat", corpo: { pergunta: "Qual o prazo do plano?" } }]);
+    expect(api.chamadas).toEqual([{ rota: "POST /chat/fluxo", corpo: { pergunta: "Qual o prazo do plano?" } }]);
     expect(campo).toHaveValue("");
   });
 
@@ -70,7 +70,7 @@ describe("Elpis", () => {
     comSessao();
     const api = simularApi({
       "POST /chat/preparar": () => new Response(null, { status: 204 }),
-      "POST /chat": () => json(RESPOSTA),
+      "POST /chat/fluxo": () => json(RESPOSTA),
     });
     await renderizar(<Elpis />);
     const campo = screen.getByRole("textbox", { name: "Pergunte à Elpis" });
@@ -80,7 +80,7 @@ describe("Elpis", () => {
     await userEvent.type(campo, "?{Enter}");
     await screen.findByText(/O plano pode durar até cinco anos/);
     await new Promise((fim) => setTimeout(fim, INTERVALO_MS + 200));
-    expect(api.chamadas.map((c) => c.rota)).toEqual(["POST /chat/preparar", "POST /chat"]);
+    expect(api.chamadas.map((c) => c.rota)).toEqual(["POST /chat/preparar", "POST /chat/fluxo"]);
   });
 
   it("sem conta, não manda o que está sendo digitado", async () => {
@@ -93,7 +93,7 @@ describe("Elpis", () => {
 
   it("marca a página consultada agora na web com selo e mostra o aviso acima das fontes", async () => {
     simularApi({
-      "POST /chat": () =>
+      "POST /chat/fluxo": () =>
         json({
           ...RESPOSTA,
           texto: "O plano pode durar até cinco anos [1]. Veja suas dívidas no Registrato [2].",
@@ -116,7 +116,7 @@ describe("Elpis", () => {
   });
 
   it("resposta só do corpus não mostra aviso nem selo de consulta", async () => {
-    simularApi({ "POST /chat": () => json(RESPOSTA) });
+    simularApi({ "POST /chat/fluxo": () => json(RESPOSTA) });
     await renderizar(<Elpis />);
     await perguntar("Qual o prazo do plano?");
     expect(await screen.findByText(/O plano pode durar até cinco anos/)).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe("Elpis", () => {
   });
 
   it("pede para entrar na conta quando não há sessão", async () => {
-    simularApi({ "POST /chat": () => json({ title: "Entre de novo para continuar.", status: 401 }, 401) });
+    simularApi({ "POST /chat/fluxo": () => json({ title: "Entre de novo para continuar.", status: 401 }, 401) });
     await renderizar(<Elpis />);
     await perguntar("Qual o prazo do plano?");
     expect(await screen.findByRole("alert")).toHaveTextContent("Entre na sua conta para continuar.");
@@ -134,7 +134,7 @@ describe("Elpis", () => {
   });
 
   it("mostra 'Sem fonte suficiente' quando a Elpis se abstém", async () => {
-    simularApi({ "POST /chat": () => json({ ...RESPOSTA, texto: "Não encontrei isso nas fontes oficiais.", abstencao: true, citacoes: [] }) });
+    simularApi({ "POST /chat/fluxo": () => json({ ...RESPOSTA, texto: "Não encontrei isso nas fontes oficiais.", abstencao: true, citacoes: [] }) });
     await renderizar(<Elpis />);
     await perguntar("Devo comprar bitcoin?");
     expect(await screen.findByText("Sem fonte suficiente")).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe("Elpis", () => {
   });
 
   it("abre o fluxo de crise quando a resposta traz sinal de crise", async () => {
-    simularApi({ "POST /chat": () => json({ ...RESPOSTA, texto: "Sinto muito que esteja tão pesado.", abstencao: true, citacoes: [], crise: true }) });
+    simularApi({ "POST /chat/fluxo": () => json({ ...RESPOSTA, texto: "Sinto muito que esteja tão pesado.", abstencao: true, citacoes: [], crise: true }) });
     await renderizar(<Elpis />);
     await perguntar("não aguento mais, quero sumir");
     expect(await screen.findByText("Apoio agora")).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe("Elpis", () => {
 
   it("bloqueia o campo enquanto espera e mostra que está consultando as fontes", async () => {
     let liberar: (r: Response) => void = () => {};
-    simularApi({ "POST /chat": () => new Promise<Response>((ok) => (liberar = ok)) });
+    simularApi({ "POST /chat/fluxo": () => new Promise<Response>((ok) => (liberar = ok)) });
     await renderizar(<Elpis />);
     const campo = await perguntar("Qual o prazo?");
     expect(await screen.findByText(/Consultando as fontes oficiais/)).toBeInTheDocument();
@@ -162,9 +162,45 @@ describe("Elpis", () => {
     expect(campo).toBeEnabled();
   });
 
+  it("mostra o rascunho enquanto a Elpis escreve e troca pela resposta conferida no fim", async () => {
+    const codificar = new TextEncoder();
+    let enviar: (texto: string) => void = () => {};
+    let fechar: () => void = () => {};
+    const corpo = new ReadableStream<Uint8Array>({
+      start(controle) {
+        enviar = (texto) => controle.enqueue(codificar.encode(texto));
+        fechar = () => controle.close();
+      },
+    });
+    simularApi({
+      "POST /chat/fluxo": () => new Response(corpo, { headers: { "Content-Type": "text/event-stream" } }),
+    });
+    await renderizar(<Elpis />);
+    const campo = await perguntar("Qual o prazo?");
+    enviar('event: parcial\ndata: {"texto": "O plano pode "}\n\n');
+    enviar('event: parcial\ndata: {"texto": "durar"}\n\n');
+    expect(await screen.findByText("O plano pode durar")).toBeInTheDocument();
+    expect(screen.getByText(/Escrevendo e conferindo as fontes/)).toBeInTheDocument();
+    expect(campo).toBeDisabled();
+    enviar(`event: final\ndata: ${JSON.stringify(RESPOSTA)}\n\n`);
+    fechar();
+    expect(await screen.findByRole("link", { name: "Ver a fonte 1" })).toBeInTheDocument();
+    expect(screen.queryByText(/Escrevendo e conferindo/)).not.toBeInTheDocument();
+    expect(campo).toBeEnabled();
+  });
+
+  it("erro no meio do fluxo vira aviso e deixa tentar de novo", async () => {
+    const sse = 'event: erro\ndata: {"type": "urn:pandora:erro:elpis-indisponivel", "title": "A Elpis não está disponível agora.", "status": 503}\n\n';
+    simularApi({ "POST /chat/fluxo": () => new Response(sse, { headers: { "Content-Type": "text/event-stream" } }) });
+    await renderizar(<Elpis />);
+    await perguntar("Qual o prazo?");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/A Elpis não está disponível agora. Tente de novo/);
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
   it("explica a falha e deixa tentar de novo", async () => {
     let falhar = true;
-    simularApi({ "POST /chat": () => (falhar ? json({ title: "x", status: 503 }, 503) : json(RESPOSTA)) });
+    simularApi({ "POST /chat/fluxo": () => (falhar ? json({ title: "x", status: 503 }, 503) : json(RESPOSTA)) });
     await renderizar(<Elpis />);
     await perguntar("Qual o prazo?");
     expect(await screen.findByRole("alert")).toHaveTextContent(/Tente de novo em instantes/);
@@ -175,7 +211,7 @@ describe("Elpis", () => {
   });
 
   it("uma sugestão envia a pergunta pronta", async () => {
-    const api = simularApi({ "POST /chat": () => json(RESPOSTA) });
+    const api = simularApi({ "POST /chat/fluxo": () => json(RESPOSTA) });
     await renderizar(<Elpis />);
     await userEvent.click(screen.getByRole("button", { name: "O que é o mínimo existencial?" }));
     expect(await screen.findByText(/O plano pode durar/)).toBeInTheDocument();
@@ -213,7 +249,7 @@ describe("Elpis", () => {
   });
 
   it("desenha a simulação que a pergunta pediu, com todos os valores escritos", async () => {
-    simularApi({ "POST /chat": () => json({ ...RESPOSTA, simulacao: SIMULACAO_NA_CONVERSA }) });
+    simularApi({ "POST /chat/fluxo": () => json({ ...RESPOSTA, simulacao: SIMULACAO_NA_CONVERSA }) });
     await renderizar(<Elpis />);
     await perguntar("Quanto R$ 500 por mês viram em 1 ano?");
     const lista = await screen.findByRole("list", { name: "Resultado em 1 ano" });
@@ -223,14 +259,14 @@ describe("Elpis", () => {
 
   it("em golpe com Pix, mostra os dados só quando a pessoa pede e copia com um toque", async () => {
     const api = simularApi({
-      "POST /chat": () => json({ ...RESPOSTA, pode_contestar_pix: true }),
+      "POST /chat/fluxo": () => json({ ...RESPOSTA, pode_contestar_pix: true }),
       "GET /protecao/med": () => json(DADOS_DO_MED),
     });
     const pessoa = userEvent.setup();
     await renderizar(<Elpis />);
     await pessoa.type(screen.getByRole("textbox", { name: "Pergunte à Elpis" }), "Caí num golpe{Enter}");
     const abrir = await screen.findByText("Dados do Pix para pedir a devolução");
-    expect(api.chamadas.map((c) => c.rota)).toEqual(["POST /chat"]);
+    expect(api.chamadas.map((c) => c.rota)).toEqual(["POST /chat/fluxo"]);
     await pessoa.click(abrir);
     expect(await screen.findByRole("list", { name: "Pix enviados no prazo" })).toHaveTextContent("Pedir até 27/01/2027");
     await pessoa.click(screen.getByRole("button", { name: "Copiar" }));
@@ -252,10 +288,10 @@ describe("Elpis", () => {
 
   it("recebe a pergunta digitada no Início e envia uma vez só", async () => {
     entregarAElpis({ tipo: "pergunta", texto: "O que é CET?" });
-    const api = simularApi({ "POST /chat": () => json(RESPOSTA) });
+    const api = simularApi({ "POST /chat/fluxo": () => json(RESPOSTA) });
     await renderizar(<Elpis />);
     expect(await screen.findByText(/O plano pode durar/)).toBeInTheDocument();
-    expect(api.chamadas).toEqual([{ rota: "POST /chat", corpo: { pergunta: "O que é CET?" } }]);
+    expect(api.chamadas).toEqual([{ rota: "POST /chat/fluxo", corpo: { pergunta: "O que é CET?" } }]);
   });
 });
 

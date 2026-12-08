@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import replace
 from uuid import UUID
 
@@ -95,8 +96,12 @@ class Chat:
         anexo: Anexo | None = None,
         gerar_audio: bool = False,
         audio: Anexo | None = None,
+        ao_parcial: Callable[[str, str], None] | None = None,
     ) -> RespostaElpis:
-        """`audio` é a fala que acompanha uma foto ou um PDF; um áudio sozinho vem em `anexo`."""
+        """`audio` é a fala que acompanha uma foto ou um PDF; um áudio sozinho vem em `anexo`.
+
+        Com `ao_parcial`, o rascunho da resposta chega enquanto o modelo escreve (ver `conversar_em_fluxo` do
+        assistente); a resposta devolvida no fim é a que vale e substitui o rascunho."""
         if not mensagem.strip() and anexo is None:
             raise RespostaInvalida("Escreva uma mensagem ou envie um arquivo.")
         if detecta_crise(mensagem):
@@ -105,7 +110,11 @@ class Chat:
         base = self._contexto.montar(usuario_id)
         contexto = self._com_contas(usuario_id, base, mensagem)
         pedido = PedidoDeConversa(mensagem, contexto, anexo, gerar_audio=gerar_audio, audio=audio)
-        resposta = self._assistente.conversar(pedido)
+        em_fluxo = getattr(self._assistente, "conversar_em_fluxo", None)
+        if ao_parcial is not None and em_fluxo is not None:
+            resposta = em_fluxo(pedido, ao_parcial)
+        else:
+            resposta = self._assistente.conversar(pedido)
         # A mensagem falada só é conhecida depois da transcrição: confere de novo.
         if not resposta.crise and detecta_crise(resposta.transcricao or ""):
             return _acolhimento(resposta.transcricao)
@@ -115,6 +124,8 @@ class Chat:
             escrito = f"{mensagem.strip()} {falada}".strip()
             contexto = self._com_contas(usuario_id, base, escrito)
             if contexto != base:
+                if ao_parcial is not None:
+                    ao_parcial("reinicio", "")  # o rascunho era da resposta sem os números
                 arquivo = None if anexo is not None and anexo.tipo == TipoDeAnexo.AUDIO else anexo
                 resposta = self._assistente.conversar(
                     PedidoDeConversa(escrito, contexto, arquivo, gerar_audio=gerar_audio)

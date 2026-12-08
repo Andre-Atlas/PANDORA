@@ -319,3 +319,52 @@ def test_trilha_licao_sem_fonte_devolve_null():
         esperar_pronto(c)
         r = c.post("/trilha/licao", json={"id": "x", "titulo": "X", "busca": "x", "guia": "x?"})
     assert r.status_code == 200 and r.json() == {"licao": None}
+
+
+def _vetores(mapa):
+    """Embedder de mentira: cada pergunta vira o vetor que o teste mandou."""
+    import numpy as np
+
+    return lambda p: np.asarray(mapa[p], dtype=np.float32)
+
+
+def _resposta_com_fonte():
+    return Resposta("ok [1]", False, [Citacao(1, "Lei", None, "https://x", "t")], citacao_valida=True)
+
+
+def test_cache_semantico_acerta_a_mesma_pergunta_com_outras_palavras():
+    v = {"Qual o prazo para limpar meu nome?": [1, 0, 0], "Em quanto tempo meu nome sai do cadastro?": [0.97, 0.243, 0]}
+    cache = CacheDeRespostas(vetorizar=_vetores(v))
+    resposta = _resposta_com_fonte()
+    cache.guardar(cache.chave("Qual o prazo para limpar meu nome?", "v1"), resposta)
+    assert cache.obter(cache.chave("Em quanto tempo meu nome sai do cadastro?", "v1")) is resposta
+    assert cache.acertos_semanticos == 1
+    assert cache.obter(cache.chave("Em quanto tempo meu nome sai do cadastro?", "v2")) is None  # outro acervo
+
+
+def test_cache_semantico_nao_confunde_com_e_sem_nem_numeros_diferentes():
+    v = {"Demissão com justa causa tira o FGTS?": [1, 0], "Demissão sem justa causa tira o FGTS?": [0.99, 0.141],
+         "Juros de 2% ao mês é abusivo?": [0, 1], "Juros de 8% ao mês é abusivo?": [0.01, 0.9999]}
+    cache = CacheDeRespostas(vetorizar=_vetores(v))
+    cache.guardar(cache.chave("Demissão com justa causa tira o FGTS?"), _resposta_com_fonte())
+    cache.guardar(cache.chave("Juros de 2% ao mês é abusivo?"), _resposta_com_fonte())
+    assert cache.obter(cache.chave("Demissão sem justa causa tira o FGTS?")) is None
+    assert cache.obter(cache.chave("Juros de 8% ao mês é abusivo?")) is None
+
+
+def test_cache_semantico_abaixo_do_limiar_nao_acerta():
+    v = {"a pergunta": [1, 0], "outra pergunta": [0.9, 0.436]}
+    cache = CacheDeRespostas(vetorizar=_vetores(v))
+    cache.guardar(cache.chave("a pergunta"), _resposta_com_fonte())
+    assert cache.obter(cache.chave("outra pergunta")) is None
+
+
+def test_cache_semantico_conta_negacoes_e_verbos_que_invertem_o_pedido():
+    from pandora_rag.generate.cache import decisivas, normalizar_pergunta
+
+    def d(p):
+        return decisivas(normalizar_pergunta(p))
+
+    assert d("Como evitar que o consumo domine?") != d("Como permitir que o consumo domine?")
+    assert d("pessoas que não são ER") != d("pessoas que não são inadimplentes e não são ER")
+    assert d("Qual o prazo para limpar meu nome?") == d("Em quanto tempo limpo meu nome?")

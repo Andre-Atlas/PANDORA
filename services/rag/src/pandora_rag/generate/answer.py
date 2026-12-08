@@ -116,7 +116,14 @@ def responder(gateway: Gateway, modelo: str, pergunta: str, hits: list[Hit], max
         return Resposta(MENSAGEM_ABSTENCAO, True)
     if limiar_abstencao is not None and hits[0].score_rerank is not None and hits[0].score_rerank < limiar_abstencao:
         return Resposta(MENSAGEM_ABSTENCAO, True, [], hits, "portao", 0.0, 0.0)  # recuperação fraca: o LLM nem é chamado
-    c = gateway.gerar(modelo, SISTEMA, montar_prompt(pergunta, hits), max_tokens=max_tokens)
+    from pandora_rag.generate import fluxo
+
+    ouvinte = fluxo.atual()
+    extra = {}
+    if ouvinte is not None:
+        ouvinte.inicio()
+        extra = {"ao_parte": ouvinte.parte}
+    c = gateway.gerar(modelo, SISTEMA, montar_prompt(pergunta, hits), max_tokens=max_tokens, **extra)
     texto = c.texto.strip()
     numeros = citacoes_validas(texto, len(hits))
     abst = SEM_RESPOSTA in texto

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import json
+from collections.abc import Callable
 
 import httpx
 from pydantic import ValidationError
@@ -42,6 +44,44 @@ class AssistenteHttp:
 
     def conversar(self, pedido: PedidoDeConversa) -> RespostaElpis:
         d = self._pedir("/agente", pedido_para_o_rag(pedido, self._k), TEMPO_MAXIMO_DA_CONVERSA)
+        return self._da_conversa(d)
+
+    def conversar_em_fluxo(self, pedido: PedidoDeConversa, ao_parcial: Callable[[str, str], None]) -> RespostaElpis:
+        """A mesma conversa pelo `/agente/fluxo` (SSE): cada pedaço do rascunho chega a `ao_parcial("parcial", texto)`
+        e `ao_parcial("reinicio", "")` manda apagá-lo. Devolve a resposta final, que substitui o rascunho.
+        Um RAG antigo, sem o fluxo, responde 404: aí a conversa segue pelo `/agente`, sem rascunho."""
+        corpo = pedido_para_o_rag(pedido, self._k)
+        final: dict | None = None
+        try:
+            with self._cliente.stream("POST", "/agente/fluxo", json=corpo, timeout=TEMPO_MAXIMO_DA_CONVERSA) as r:
+                if r.status_code == 404:
+                    return self.conversar(pedido)
+                if r.status_code != 200:
+                    r.read()
+                    self._recusar(r.status_code, corpo)
+                evento = ""
+                for linha in r.iter_lines():
+                    if linha.startswith("event:"):
+                        evento = linha[6:].strip()
+                    elif linha.startswith("data:"):
+                        dados = json.loads(linha[5:])
+                        if evento == "parcial" and isinstance(dados.get("texto"), str):
+                            ao_parcial("parcial", dados["texto"])
+                        elif evento == "reinicio":
+                            ao_parcial("reinicio", "")
+                        elif evento == "final":
+                            final = dados
+                        elif evento == "erro":
+                            self._recusar(int(dados.get("status", 502)), corpo)
+        except httpx.HTTPError as exc:
+            raise AssistenteIndisponivel(f"sem resposta do RAG ({type(exc).__name__})") from exc
+        except (ValueError, AttributeError) as exc:
+            raise AssistenteIndisponivel("resposta inesperada do RAG") from exc
+        if not isinstance(final, dict):
+            raise AssistenteIndisponivel("o RAG encerrou sem a resposta final")
+        return self._da_conversa(final)
+
+    def _da_conversa(self, d: dict) -> RespostaElpis:
         try:
             audio = d.get("audio_wav_base64")
             conferido = d.get("verificacao")
@@ -101,15 +141,19 @@ class AssistenteHttp:
         except httpx.HTTPError:
             pass
 
+    @staticmethod
+    def _recusar(status: int, corpo: dict) -> None:
+        if status == 422 and "anexos" in corpo:
+            raise RespostaInvalida("Não consegui abrir este arquivo. Tente outra foto, PDF ou áudio.")
+        raise AssistenteIndisponivel(f"o RAG respondeu {status}")
+
     def _pedir(self, caminho: str, corpo: dict, tempo: httpx.Timeout) -> dict:
         try:
             r = self._cliente.post(caminho, json=corpo, timeout=tempo)
         except httpx.HTTPError as exc:
             raise AssistenteIndisponivel(f"sem resposta do RAG ({type(exc).__name__})") from exc
-        if caminho == "/agente" and r.status_code == 422 and "anexos" in corpo:
-            raise RespostaInvalida("Não consegui abrir este arquivo. Tente outra foto, PDF ou áudio.")
         if r.status_code != 200:
-            raise AssistenteIndisponivel(f"o RAG respondeu {r.status_code}")
+            self._recusar(r.status_code, corpo if caminho == "/agente" else {})
         try:
             d = r.json()
         except ValueError as exc:
