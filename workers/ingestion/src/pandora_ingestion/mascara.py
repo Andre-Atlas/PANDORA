@@ -39,9 +39,19 @@ _EMPRESA = re.compile(
     # detector de apostas (RF04) lê. Sem sufixo LTDA o nome parecia de pessoa e virava `***`.
     r"|LTD|PAGAMENTOS?|INTERMEDIA(?:CAO|COES)|TECHNOLOGY|TECNOLOGIAS?|GESTAO|PARTICIPACOES|INTERACTIVE|CONEXOES"
     r"|COMERCIO|SERVICOS|SISTEMAS?|NEGOCIOS|INSTITUICAO|SOLUCOES|DIGITAL|HOLDING|ADMINISTRADORA|GAM(?:I|ING|ES)"
-    r"|FUNDACAO|INSTITUTO|ASSOCIACAO|COOPERATIVA|SINDICATO)\b",
+    r"|FUNDACAO|INSTITUTO|ASSOCIACAO|COOPERATIVA|SINDICATO"
+    # Palavras de razão social que não existem em sobrenome: "HIT FINANCEIRA" e "X ENTRETENIMENTO" não são pessoa.
+    r"|FINANCEIRAS?|FINANCEIROS?|RECEBIVEIS|ENTRETENIMENTO|SECURITIZADORA|CORRETORA|INVESTIMENTOS)\b",
     re.IGNORECASE,
 )
+# O banco corta o nome (25 caracteres): "VASCONCELOS INTERMEDIACOE" é razão social, não pessoa. Só vale quando a última
+# palavra tem 8+ letras e é começo de uma destas, para não deixar passar sobrenome.
+_PALAVRAS_LONGAS_DE_EMPRESA = (
+    "INTERMEDIACOES", "INTERMEDIACAO", "PARTICIPACOES", "ENTRETENIMENTO", "ADMINISTRADORA", "COOPERATIVA",
+    "ASSOCIACAO", "TECNOLOGIAS", "FINANCEIRAS", "RECEBIVEIS", "SECURITIZADORA", "PAGAMENTOS", "INSTITUICAO",
+    "SOLUCOES", "INVESTIMENTOS",
+)
+_PALAVRA_CORTADA_MINIMA = 8
 _PALAVRA_DE_NOME = re.compile(r"^[A-Za-zÀ-ÿ'.]+$")
 _ARTIGOS = {"DE", "DA", "DO", "DAS", "DOS", "E"}
 
@@ -50,9 +60,16 @@ def _sem_acento(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
 
 
+def _termina_em_palavra_de_empresa_cortada(palavra: str) -> bool:
+    p = _sem_acento(palavra).upper()
+    return len(p) >= _PALAVRA_CORTADA_MINIMA and any(c.startswith(p) and c != p for c in _PALAVRAS_LONGAS_DE_EMPRESA)
+
+
 def _parece_nome_de_pessoa(trecho: str) -> bool:
     palavras = trecho.split()
     if len(palavras) < 2 or len(palavras) > 6 or _EMPRESA.search(_sem_acento(trecho)):
+        return False
+    if _termina_em_palavra_de_empresa_cortada(palavras[-1]):
         return False
     return all(_PALAVRA_DE_NOME.match(p) or p.upper() in _ARTIGOS for p in palavras)
 
