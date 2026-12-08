@@ -194,3 +194,13 @@ def test_premio_sem_envio_antes_nao_marca():
     )
 
     assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()
+
+
+def test_pix_pequeno_e_redondo_a_contato_da_familia_nao_e_deposito_fracionado():
+    def envio(dia, hora, minuto, quem):
+        return (datetime(2026, 10, dia, hora, minuto), -2000, f"PIX ENVIADO {quem}")
+
+    familia = [envio(dia, 12, 20 * i, f"CONTATO 0{i + 1}") for dia in (11, 12) for i in range(3)]
+    empresas = [envio(dia, 12, 50, "LOJA A") for dia in (11, 12)]
+
+    assert depositos_fracionados(familia + empresas) == frozenset()
