@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from pandora_api.dominio.encargos import e_encargo
 from pandora_api.dominio.mei import NegocioDoMes, separar
-from pandora_api.dominio.renda import FOLGA_DO_VALOR, salario_esperado, salarios
+from pandora_api.dominio.renda import FOLGA_DO_VALOR, MESES_DO_HISTORICO, meses_antes, salario_esperado, salarios
 from pandora_api.dominio.transacao import Categoria, FormaPagamento, Transacao
 
 FORA_DOS_GASTOS = frozenset({Categoria.RENDA, Categoria.TRANSFERENCIA, Categoria.INVESTIMENTO})
@@ -48,13 +48,23 @@ class RaioX:
     salario_esperado_centavos: int | None = None
     """Só no mês que ainda corre e enquanto o salário não entrou: o que costuma entrar, pelo histórico."""
     meses_do_salario_esperado: tuple[str, ...] = ()
+    essencial_esperado_centavos: int | None = None
+    """Junto com o salário esperado: a média do essencial dos meses anteriores com lançamentos."""
+    meses_do_essencial_esperado: tuple[str, ...] = ()
 
     @property
-    def folga_prevista_centavos(self) -> int | None:
-        """Salário esperado menos o essencial gasto até agora."""
+    def a_guardar_centavos(self) -> int | None:
+        """O essencial que ainda deve vir no mês: o esperado menos o que já foi pago, nunca negativo."""
+        if self.essencial_esperado_centavos is None:
+            return None
+        return max(self.essencial_esperado_centavos - self.minimo_existencial_centavos, 0)
+
+    @property
+    def margem_folga_centavos(self) -> int | None:
+        """Salário esperado menos tudo o que já saiu e menos o que guardar para o essencial. Pode ser negativa."""
         if self.salario_esperado_centavos is None:
             return None
-        return self.salario_esperado_centavos - self.minimo_existencial_centavos
+        return self.salario_esperado_centavos - self.gastos_centavos - (self.a_guardar_centavos or 0)
 
     @property
     def outras_entradas_centavos(self) -> int:
@@ -109,6 +119,7 @@ def montar_raio_x(mes: str, transacoes: Iterable[Transacao], em_andamento: bool 
     # Um salário dentro da variação de sempre já é o salário do mês; só um adiantamento ainda deixa a esperar.
     if esperado and salario >= esperado[0] * (1 - FOLGA_DO_VALOR):
         esperado = None
+    essencial = _essencial_esperado(todas, mes) if esperado else None
     return RaioX(
         mes,
         renda,
@@ -122,7 +133,25 @@ def montar_raio_x(mes: str, transacoes: Iterable[Transacao], em_andamento: bool 
         fatura_sem_detalhe_centavos=_fatura_sem_detalhe(do_mes),
         salario_esperado_centavos=esperado[0] if esperado else None,
         meses_do_salario_esperado=esperado[1] if esperado else (),
+        essencial_esperado_centavos=essencial[0] if essencial else None,
+        meses_do_essencial_esperado=essencial[1] if essencial else (),
     )
+
+
+def _essencial_esperado(todas: list[Transacao], mes: str) -> tuple[int, tuple[str, ...]] | None:
+    """Média do essencial gasto nos até três meses anteriores que têm lançamentos."""
+    usados = tuple(m for m in meses_antes(mes, MESES_DO_HISTORICO) if any(t.mes == m for t in todas))
+    if not usados:
+        return None
+    totais = [
+        -sum(
+            t.valor_centavos
+            for t in todas
+            if t.mes == m and t.essencial and t.valor_centavos < 0 and t.categoria not in FORA_DOS_GASTOS
+        )
+        for m in usados
+    ]
+    return (sum(totais) + len(totais) // 2) // len(totais), usados
 
 
 def _fatura_sem_detalhe(do_mes: list[Transacao]) -> int:

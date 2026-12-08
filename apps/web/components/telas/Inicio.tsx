@@ -141,7 +141,7 @@ export function Inicio() {
             <ResumoDaSemana key={`semana-${dados}`} />
             <CartaoScore key={`score-${dados}`} />
             <div className="app-largura-toda">
-              <CartaoRaioX raioX={mes.raioX} ultimoLancamento={mes.transacoes[0]?.data_hora} />
+              <CartaoRaioX raioX={mes.raioX} transacoes={mes.transacoes} />
             </div>
             <div className="app-largura-toda">
               <ParaRevisar
@@ -268,18 +268,121 @@ function Lembretes() {
 }
 
 /**
+ * Mês em andamento com salário esperado: do salário sai tudo o que já foi gasto e o que guardar para o essencial
+ * que ainda vem; o resto é a margem de folga. O essencial já pago entra no gasto, não no que guardar.
+ */
+function PlanoDoMes({
+  raioX,
+  esperado,
+  ate,
+  transacoes,
+}: {
+  raioX: RaioX;
+  esperado: number;
+  ate: string | null;
+  transacoes: Transacao[];
+}) {
+  const { Trilho } = usePandora();
+  const gasto = raioX.gastos_centavos;
+  const essencialPago = raioX.minimo_existencial_centavos;
+  const guardar = raioX.a_guardar_centavos ?? 0;
+  const margem = raioX.margem_folga_centavos ?? esperado - gasto;
+  const essencialEsperado = raioX.essencial_esperado_centavos ?? null;
+  const essenciais = transacoes.filter((t) => t.essencial && t.valor_centavos < 0);
+  const item = (marca: string, nome: string, valor: number) => (
+    <div className="pd-legenda-item">
+      <span className="pd-apoio">
+        <i
+          className={`pd-legenda-marca ${marca}`}
+          style={marca ? undefined : { background: "var(--superficie-2)", boxShadow: "inset 0 0 0 1px var(--linha)" }}
+        />
+        {nome}
+      </span>
+      <strong className="pd-num">{reais(valor)}</strong>
+    </div>
+  );
+
+  return (
+    <>
+      <p className="pd-apoio">
+        O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. O salário deste mês ainda não entrou; o
+        valor esperado vem dos meses anteriores. Recebido até agora: {reais(raioX.renda_centavos)}.
+      </p>
+
+      <h3 className="app-subtitulo">Para onde vai o salário</h3>
+      <Trilho
+        partes={[
+          // A margem é o trilho que sobra, sem cor: o que ainda não tem destino.
+          { valor: gasto / 100, tom: "vaso" },
+          { valor: guardar / 100, tom: "ok" },
+        ]}
+        total={Math.max(esperado, gasto + guardar) / 100}
+        rotulo={`De ${reais(esperado)}: ${reais(gasto)} já gastos, ${reais(guardar)} a guardar para o essencial e ${reais(
+          margem,
+        )} de margem de folga`}
+      />
+      <div className="pd-legenda">
+        {item("pd-tom-vaso", "Já gasto no mês", gasto)}
+        {essencialEsperado !== null ? item("pd-tom-ok", "A guardar para o essencial", guardar) : null}
+        {item("", "Margem de folga", margem)}
+      </div>
+      {margem < 0 ? (
+        <p className="pd-apoio">
+          Faltam {reais(-margem)}: o que já saiu e o essencial que ainda vem passam do salário esperado.
+        </p>
+      ) : null}
+
+      {essencialEsperado !== null ? (
+        <>
+          <h3 className="app-subtitulo">O essencial do mês</h3>
+          <Trilho
+            partes={[{ valor: essencialPago / 100, tom: "ok" }]}
+            total={Math.max(essencialEsperado, essencialPago) / 100}
+            rotulo={`${reais(essencialPago)} já pagos de ${reais(essencialEsperado)} esperados`}
+          />
+          <p className="pd-apoio">
+            {reais(essencialPago)} já pagos de {reais(essencialEsperado)} esperados, pela média dos meses anteriores.{" "}
+            {guardar > 0 ? `Guarde ${reais(guardar)} para o essencial que ainda vem.` : "O essencial esperado já foi pago."}
+          </p>
+        </>
+      ) : null}
+      {essenciais.length > 0 ? (
+        <>
+          <h3 className="app-subtitulo">Essenciais deste mês</h3>
+          <ul className="pd-lista">
+            {essenciais.map((t) => (
+              <li key={t.id}>
+                <span className="pd-lista-texto">
+                  {t.descricao_mascarada}
+                  <span className="pd-apoio">
+                    {" "}
+                    · {diaEMes(t.data_hora)} · {NOME_DA_CATEGORIA[t.categoria]}
+                  </span>
+                </span>
+                <strong className="pd-num">{reais(-t.valor_centavos)}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * `ultimoLancamento` é o mais recente do mês. No mês que ainda corre, o salário pode não ter entrado: a renda e
  * a folga valem só até esse dia, e uma folga negativa não é o retrato do mês.
  */
-function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamento?: string }) {
+function CartaoRaioX({ raioX, transacoes }: { raioX: RaioX; transacoes: Transacao[] }) {
+  const ultimoLancamento = transacoes[0]?.data_hora;
   const emAndamento = raioX.mes === mesAtual();
   const ate = emAndamento && ultimoLancamento ? diaEMes(ultimoLancamento) : null;
   const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
   const protegido = raioX.minimo_existencial_centavos;
   // Salário que o histórico diz que ainda vai entrar neste mês; a API só manda no mês em andamento.
   const esperado = emAndamento ? (raioX.salario_esperado_centavos ?? null) : null;
-  const folga = esperado === null ? raioX.folga_centavos : (raioX.folga_prevista_centavos ?? raioX.folga_centavos);
-  const nomeDaFolga = esperado !== null ? "Folga prevista" : emAndamento ? "Folga até agora" : "Folga real";
+  const folga = raioX.folga_centavos;
+  const nomeDaFolga = emAndamento ? "Folga até agora" : "Folga real";
 
   return (
     <Cartao
@@ -294,11 +397,7 @@ function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamen
     >
       <SeloCalculado />
       {esperado !== null ? (
-        <p className="pd-apoio">
-          O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. O salário deste mês ainda não entrou;
-          o valor esperado vem dos meses anteriores. Recebido até agora: {reais(raioX.renda_centavos)}. A folga prevista
-          desconta só o essencial gasto até agora.
-        </p>
+        <PlanoDoMes raioX={raioX} esperado={esperado} ate={ate} transacoes={transacoes} />
       ) : emAndamento ? (
         <p className="pd-apoio">
           O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. A conta fecha quando o salário e o
@@ -311,16 +410,14 @@ function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamen
           folga conta só com o salário, que é o que se repete todo mês.
         </p>
       ) : null}
-      {protegido > 0 ? (
+      {esperado !== null ? null : protegido > 0 ? (
         <>
           <Trilho
             partes={[
               { valor: protegido / 100, tom: "ok" },
               { valor: Math.max(folga, 0) / 100, tom: "vaso" },
             ]}
-            rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de ${
-              esperado !== null ? "folga prevista" : "folga real"
-            }`}
+            rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de folga real`}
           />
           <div className="pd-legenda">
             <div className="pd-legenda-item">

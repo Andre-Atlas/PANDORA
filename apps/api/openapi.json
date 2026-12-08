@@ -15679,7 +15679,7 @@
             "title": "Salario Esperado Centavos",
             "description": "Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses anteriores. Não está somado em `renda_centavos`."
           },
-          "folga_prevista_centavos": {
+          "essencial_esperado_centavos": {
             "anyOf": [
               {
                 "type": "integer"
@@ -15688,8 +15688,32 @@
                 "type": "null"
               }
             ],
-            "title": "Folga Prevista Centavos",
-            "description": "Salário esperado menos o Mínimo Existencial até agora; nulo sem salário esperado."
+            "title": "Essencial Esperado Centavos",
+            "description": "Com salário esperado: média do essencial dos até três meses anteriores com lançamentos."
+          },
+          "a_guardar_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Guardar Centavos",
+            "description": "Essencial esperado menos o já pago no mês, nunca negativo. Nulo sem essencial esperado."
+          },
+          "margem_folga_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margem Folga Centavos",
+            "description": "Salário esperado menos todos os gastos do mês e menos o que guardar para o essencial. Pode ser negativa. Nula sem salário esperado."
           },
           "encargos_centavos": {
             "type": "integer",
