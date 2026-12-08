@@ -116,6 +116,8 @@ class Transacao:
     essencial: bool
     """Faz parte do Mínimo Existencial (Lei 14.181/2021)."""
     parcela: Parcela | None = None
+    contraparte: str | None = field(default=None, repr=False)
+    """Pseudônimo de quem está do outro lado (Open Finance): nunca o documento, e nunca sai pela API."""
 
     @property
     def mes(self) -> str:
@@ -155,6 +157,9 @@ class TransacaoLida:
     campo, então ele não é guardado, devolvido nem registrado (RNF01)."""
     id_externo: str | None = None
     """Identificador estável dado pela fonte (Open Finance): reimportar atualiza em vez de duplicar."""
+    documento_da_contraparte: str = field(default="", repr=False, compare=False)
+    """CPF ou CNPJ de quem recebeu (saída) ou pagou (entrada). Como a descrição original, não é guardado:
+    vira um pseudônimo na importação."""
 
 
 def mes_local(momento: datetime) -> str:
@@ -182,3 +187,16 @@ def chave_mesma_descricao(t: Transacao) -> tuple[bool, str]:
 def chave_identificavel(chave: tuple[bool, str]) -> bool:
     """Descrições vazias ou mascaradas com `***` são genéricas demais para propagar correção."""
     return bool(chave[1]) and "***" not in chave[1]
+
+
+def chave_de_aprendizado(t: Transacao) -> tuple[bool, str, str | None]:
+    """Quando o texto está mascarado (`PIX ***`), quem recebeu distingue um lançamento do outro."""
+    positivo, texto = chave_mesma_descricao(t)
+    return positivo, texto, None if chave_identificavel((positivo, texto)) else t.contraparte
+
+
+def pode_propagar(origem: Transacao, outra: Transacao) -> bool:
+    """Uma correção vale para outro lançamento já salvo se o texto identifica ou se a contraparte é a mesma."""
+    if chave_de_aprendizado(origem) != chave_de_aprendizado(outra):
+        return False
+    return chave_identificavel(chave_mesma_descricao(origem)) or origem.contraparte is not None

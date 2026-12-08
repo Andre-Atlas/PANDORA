@@ -224,7 +224,7 @@ class ExtratosPostgres:
 class TransacoesPostgres:
     _COLUNAS = (
         "id, conta_id, data_hora, valor_centavos, forma_pagamento, descricao_mascarada, mcc, categoria, "
-        "origem_categoria, confianca_categoria, versao_modelo, essencial, parcela_numero, parcela_total"
+        "origem_categoria, confianca_categoria, versao_modelo, essencial, parcela_numero, parcela_total, contraparte"
     )
 
     def __init__(self, banco: BancoPostgres) -> None:
@@ -263,6 +263,7 @@ class TransacoesPostgres:
             t.essencial,
             t.parcela.numero if t.parcela else None,
             t.parcela.total if t.parcela else None,
+            t.contraparte,
         )
 
     def adicionar(self, usuario_id: UUID, transacoes: list[Transacao]) -> None:
@@ -272,8 +273,8 @@ class TransacoesPostgres:
             cur.executemany(
                 """INSERT INTO transacoes (id, usuario_id, conta_id, data_hora, mes, valor_centavos, forma_pagamento,
                     descricao_mascarada, mcc, categoria, origem_categoria, confianca_categoria, versao_modelo,
-                    essencial, parcela_numero, parcela_total)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    essencial, parcela_numero, parcela_total, contraparte)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 [self._valores(usuario_id, t) for t in transacoes],
             )
 
@@ -289,7 +290,7 @@ class TransacoesPostgres:
                 """UPDATE transacoes SET conta_id = %s, data_hora = %s, mes = %s, valor_centavos = %s,
                     forma_pagamento = %s, descricao_mascarada = %s, mcc = %s, categoria = %s, origem_categoria = %s,
                     confianca_categoria = %s, versao_modelo = %s, essencial = %s, parcela_numero = %s,
-                    parcela_total = %s WHERE id = %s AND usuario_id = %s""",
+                    parcela_total = %s, contraparte = %s WHERE id = %s AND usuario_id = %s""",
                 [(*self._valores(usuario_id, t)[2:], t.id, usuario_id) for t in transacoes],
             )
 

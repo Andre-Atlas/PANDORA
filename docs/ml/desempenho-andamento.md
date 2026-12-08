@@ -101,8 +101,8 @@ Projeto **PANDORA · Desempenho dos modelos** no Linear (equipe AND). Cada issue
 2. **AND-29** (feito em 08/12) — Pilha local com `lightgbm-0.4.0`: 1.081 lançamentos de modelo reclassificados (72 mudaram de categoria); os 157 de `origem = pessoa` ficaram idênticos (mesma contagem e mesmo hash). Run "depois" no MLflow no ouro local: acerto 0,8585 (todos) e 0,8759 (corrigidos pela pessoa). Há 16 casos em que regras novas discordam de correções da pessoa, listados fora do repo para o dono decidir.
 3. **AND-30** (feito em 08/12, [#186](https://github.com/Andre-Atlas/PANDORA/pull/186)) — Lista "Para revisar": lançamentos com confiança < 0,9 (API e web). Registro em `docs/atlas/2026-12-08-and-30-lista-para-revisar/`.
 4. **AND-31** (feito em 08/12, [#187](https://github.com/Andre-Atlas/PANDORA/pull/187)) — Anomalias: recall ≥ 0,80 em 7 de 8 sementes novas, falsos positivos ≤ 5% em todas as personas. Detalhe na seção 8.
-5. **AND-32** (medido em 08/12) — Apostas: metas atingidas nas sementes novas; corrigido um falso alarme em Pix à família. Detalhe na seção 9.
-6. **AND-33** — Classificador: categoria ou CNAE do comerciante vindo do Open Finance, se a Pluggy entregar; chave do destinatário do Pix para as correções não colidirem.
+5. **AND-32** (feito em 08/12, [#188](https://github.com/Andre-Atlas/PANDORA/pull/188)) — Apostas: metas atingidas nas sementes novas; corrigido um falso alarme em Pix à família. Detalhe na seção 9.
+6. **AND-33** (implementado em 08/12) — CNAE do comerciante e pseudônimo da contraparte do Pix. Detalhe na seção 10.
 7. **AND-34** — Sincronização periódica do Open Finance.
 8. **AND-35** — Limpeza de lint em `services/ml` (ISC004 em `conhecidos.py`) e ruff no CI do `services/ml`.
 
@@ -139,3 +139,15 @@ Oito sementes novas para apostas (314, 101, 202, 303, 404, 505, 606, 707), conju
 - **O que sobra:** envios a intermediadoras sem rajada (recall) e um ou dois pagamentos em lotérica por semente (precisão).
 - **Dados reais locais:** nenhum alarme antes nem depois.
 - **Não coberto:** um nome de pessoa escrito por extenso (Open Finance) ainda pode contar no depósito fracionado, porque o mesmo formato é usado por empresas.
+
+## 10. Sinais do Open Finance (AND-33)
+
+Pela documentação pública da Pluggy, o lançamento pode trazer `merchant.cnae` e o documento de quem pagou ou recebeu (`paymentData`). Ela não diz em quais lançamentos esses campos vêm preenchidos.
+
+- **CNAE:** sem MCC do cartão, um CNAE de leitura única vira o MCC equivalente (`dominio/cnae.py`) e segue o caminho de sempre: abaixo da marca conhecida, acima do modelo.
+- **Contraparte:** o CPF ou CNPJ vira um HMAC com `PANDORA_CHAVE_CREDENCIAIS`, separado por usuário (migração 15). O documento não é guardado e o pseudônimo não sai pela API. Com o texto mascarado (`***`), a correção só vale para a mesma contraparte. Sem a chave, nada é guardado.
+- **Categoria da Pluggy:** não usada, porque a documentação não lista as categorias possíveis.
+- **Não medido:** o ganho no ouro real. O ouro e o banco local não têm CNAE nem documento, e a pilha local está sem credencial da Pluggy para ler uma resposta real. O classificador não mudou.
+- **Efeito na próxima sincronização:** lançamento já salvo que ganhar MCC é classificado de novo (a correção da pessoa permanece); os demais só recebem o pseudônimo.
+- Correções antigas de Pix mascarado (sem pseudônimo) deixam de valer para lançamentos novos que tenham pseudônimo.
+- Trocar a chave muda os pseudônimos.

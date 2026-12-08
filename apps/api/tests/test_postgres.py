@@ -5,6 +5,7 @@ PANDORA_TEST_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora uv
 """
 
 import os
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
@@ -554,3 +555,37 @@ def test_revisao_e_propagacao_atomica_postgres(banco):
         transacoes.apagar_do_usuario(diego)
         usuarios.apagar_do_usuario(ana)
         usuarios.apagar_do_usuario(diego)
+
+
+def test_contraparte_vai_e_volta_do_postgres(banco):
+    from pandora_api.adaptadores.persistencia.postgres import TransacoesPostgres, UsuariosPostgres
+    from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Transacao
+    from pandora_api.dominio.usuario import Usuario
+
+    usuarios, transacoes = UsuariosPostgres(banco), TransacoesPostgres(banco)
+    eu = uuid4()
+    usuarios.adicionar(Usuario(id=eu, email=f"pg-cp-{eu.hex[:8]}@p.local", senha_hash="h", criado_em=datetime.now(UTC)))
+    try:
+        salva = Transacao(
+            uuid4(),
+            "conta",
+            datetime(2026, 10, 5, 9, tzinfo=FUSO_DA_PESSOA),
+            -1000,
+            FormaPagamento.PIX,
+            "Pix ***",
+            None,
+            Categoria.TRANSFERENCIA,
+            OrigemCategoria.MODELO,
+            0.5,
+            "teste",
+            False,
+            contraparte="a" * 64,
+        )
+        transacoes.adicionar(eu, [salva])
+        assert transacoes.por_id(eu, salva.id).contraparte == "a" * 64
+
+        transacoes.atualizar(eu, replace(salva, contraparte="b" * 64))
+        assert transacoes.por_id(eu, salva.id).contraparte == "b" * 64
+    finally:
+        transacoes.apagar_do_usuario(eu)
+        usuarios.apagar_do_usuario(eu)

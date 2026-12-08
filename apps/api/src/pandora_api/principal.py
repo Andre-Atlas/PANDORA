@@ -44,6 +44,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
 from pandora_api.adaptadores.rag.http import AssistenteHttp, GeradorDeLicoesHttp
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.cifra import CifradorFernet
+from pandora_api.adaptadores.seguranca.pseudonimo import PseudonimoHmac
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.open_finance import AVISO_INTERROMPIDA
 from pandora_api.aplicacao.raio_x import AVISO_INTERROMPIDO
@@ -135,6 +136,7 @@ def criar_app_padrao():
         ciclos_de_trilha=CiclosDeTrilhaPostgres(banco),
         gerador_de_licoes=GeradorDeLicoesHttp(config.url_rag),
         limiar_confianca_revisao=config.limiar_confianca_revisao,
+        pseudonimo_da_contraparte=PseudonimoHmac(config.chave_credenciais) if config.chave_credenciais else None,
     )
     return criar_app(conteiner, config.origens_cors, lifespan=ciclo, origens_cors_regex=config.origens_cors_regex)
 

@@ -30,8 +30,7 @@ from pandora_api.dominio.transacao import (
     NUNCA_APRENDIDAS,
     Categoria,
     Transacao,
-    chave_identificavel,
-    chave_mesma_descricao,
+    pode_propagar,
     validar_limiar_confianca,
 )
 from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr, LeituraExtrato
@@ -195,13 +194,12 @@ class Transacoes:
             raise TransacaoNaoEncontrada()
         corrigida = transacao.corrigida_pela_pessoa(categoria, self._classificador.essencial(transacao, categoria))
         lote = [corrigida]
-        chave = chave_mesma_descricao(transacao)
-        if categoria not in NUNCA_APRENDIDAS and chave_identificavel(chave):
+        if categoria not in NUNCA_APRENDIDAS:
             for outra in self._repo.de_origem_modelo(usuario_id):
                 if (
                     outra.id != transacao.id
                     and outra.categoria not in NUNCA_APRENDIDAS
-                    and chave_mesma_descricao(outra) == chave
+                    and pode_propagar(transacao, outra)
                 ):
                     lote.append(
                         outra.corrigida_pela_pessoa(categoria, self._classificador.essencial(outra, categoria))
