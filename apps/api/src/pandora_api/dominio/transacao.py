@@ -26,6 +26,8 @@ class Categoria(StrEnum):
     TRANSPORTE = "TRANSPORTE"
     EDUCACAO = "EDUCACAO"
     LAZER = "LAZER"
+    PET = "PET"
+    """Ração, pet shop e veterinário. O modelo não aprendeu esta categoria: ela vem das regras pelo nome e da pessoa."""
     COMPRAS_IMPULSO = "COMPRAS_IMPULSO"
     INSUMO_MEI = "INSUMO_MEI"
     # Contexto
@@ -45,6 +47,7 @@ NOMES_DAS_CATEGORIAS: dict[Categoria, str] = {
     Categoria.TRANSPORTE: "Transporte",
     Categoria.EDUCACAO: "Educação",
     Categoria.LAZER: "Lazer",
+    Categoria.PET: "Pet",
     Categoria.COMPRAS_IMPULSO: "Compras",
     Categoria.INSUMO_MEI: "Insumos de trabalho",
     Categoria.RENDA: "Renda",
@@ -64,6 +67,7 @@ CATEGORIAS_CONSUMO = frozenset(
         Categoria.TRANSPORTE,
         Categoria.EDUCACAO,
         Categoria.LAZER,
+        Categoria.PET,
         Categoria.COMPRAS_IMPULSO,
         Categoria.INSUMO_MEI,
     }

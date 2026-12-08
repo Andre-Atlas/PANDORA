@@ -31,7 +31,7 @@ def _importar(
 @pytest.mark.parametrize(
     ("nome", "categoria", "essencial"),
     [
-        ("UNIAO PET PARTICIPACOES S A", Categoria.COMPRAS_IMPULSO, False),
+        ("UNIAO PET PARTICIPACOES S A", Categoria.PET, False),
         ("DROGARIA SAO PAULO S.A.", Categoria.SAUDE, True),
         ("FARMÁCIA POPULAR LTDA", Categoria.SAUDE, True),
         ("SUPERMERCADO BOM DIA LTDA", Categoria.ALIMENTACAO, True),
@@ -72,5 +72,5 @@ def test_so_vale_para_pix():
 def test_cnpj_vem_do_texto_original_quando_a_mascara_o_escondeu():
     descricao = PIX.format(nome="UNIAO PET PARTICIPACOES S A", doc=CNPJ)
     t = _importar(descricao, mascarada="Transferência enviada pelo Pix - UNIAO PET PARTICIPACOES S A - *** - ITAÚ")
-    assert t.categoria == Categoria.COMPRAS_IMPULSO
+    assert t.categoria == Categoria.PET
     assert CNPJ not in t.descricao_mascarada
