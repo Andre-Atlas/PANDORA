@@ -134,6 +134,7 @@ def criar_app_padrao():
         config.limite_preparo_por_minuto,
         ciclos_de_trilha=CiclosDeTrilhaPostgres(banco),
         gerador_de_licoes=GeradorDeLicoesHttp(config.url_rag),
+        limiar_confianca_revisao=config.limiar_confianca_revisao,
     )
     return criar_app(conteiner, config.origens_cors, lifespan=ciclo, origens_cors_regex=config.origens_cors_regex)
 

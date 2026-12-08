@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { AvisosRecebidos } from "@/components/apoio/AvisosRecebidos";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Falha } from "@/components/Estados";
@@ -11,6 +11,7 @@ import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { ResumoDaSemana } from "@/components/ResumoDaSemana";
 import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
+import { ParaRevisar } from "@/components/telas/ParaRevisar";
 import { LinkCuidado } from "@/components/cuidado/LinkCuidado";
 import { LinkTransicao } from "@/components/transicao/LinkTransicao";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
@@ -63,6 +64,8 @@ export function Inicio() {
   const [dados, setDados] = useState(0);
   // Quem escolheu "Conectar pelo Open Finance" nas perguntas vê esse cartão primeiro.
   const [bancoPrimeiro, setBancoPrimeiro] = useState(false);
+  const [anuncioRevisao, setAnuncioRevisao] = useState("");
+  const transacoesRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -72,6 +75,7 @@ export function Inicio() {
   }, []);
 
   const atualizar = useCallback(() => {
+    setAnuncioRevisao("");
     recarregar();
     setDados((n) => n + 1);
   }, [recarregar]);
@@ -113,6 +117,9 @@ export function Inicio() {
       </CabecalhoMito>
 
       <div className="pd-corpo">
+        <p role="status" className="pd-oculto">
+          {anuncioRevisao}
+        </p>
         <AvisosRecebidos />
         <Lembretes key={`lembretes-${dados}`} />
 
@@ -137,7 +144,23 @@ export function Inicio() {
               <CartaoRaioX raioX={mes.raioX} ultimoLancamento={mes.transacoes[0]?.data_hora} />
             </div>
             <div className="app-largura-toda">
-              <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
+              <ParaRevisar
+                atualizacao={dados}
+                onCorrigida={atualizar}
+                onCarregada={(total) => {
+                  if (total > 0) setAnuncioRevisao("");
+                }}
+                onZerada={(anuncio) => {
+                  setAnuncioRevisao(anuncio);
+                  transacoesRef.current?.focus();
+                }}
+              />
+              <TransacoesDoMes
+                mes={mes.raioX.mes}
+                transacoes={mes.transacoes}
+                tituloRef={transacoesRef}
+                onCorrigida={atualizar}
+              />
             </div>
           </>
         ) : mes ? (
@@ -392,10 +415,12 @@ const VISIVEIS = 8;
 function TransacoesDoMes({
   mes,
   transacoes,
+  tituloRef,
   onCorrigida,
 }: {
   mes: string;
   transacoes: Transacao[];
+  tituloRef?: RefObject<HTMLHeadingElement | null>;
   onCorrigida: () => void;
 }) {
   const { Cartao, Botao } = usePandora();
@@ -423,7 +448,10 @@ function TransacoesDoMes({
   }
 
   return (
-    <Cartao sobre={`Transações de ${nomeDoMes(mes)}`} titulo="Alguma categoria errada?">
+    <Cartao sobre={`Transações de ${nomeDoMes(mes)}`}>
+      <h2 ref={tituloRef} tabIndex={-1} className="pd-cartao-titulo">
+        Alguma categoria errada?
+      </h2>
       <p className="pd-apoio">Troque a categoria e o Raio-X se refaz. A sua escolha vale mais que a do modelo.</p>
       <ul className="app-transacoes">
         {visiveis.map((t) => (

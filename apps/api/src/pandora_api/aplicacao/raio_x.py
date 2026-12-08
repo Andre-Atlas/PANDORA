@@ -25,7 +25,15 @@ from pandora_api.dominio.erros import (
 )
 from pandora_api.dominio.extrato import TAMANHO_MAXIMO_BYTES, Extrato, StatusExtrato
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
-from pandora_api.dominio.transacao import Categoria, Transacao
+from pandora_api.dominio.transacao import (
+    LIMIAR_CONFIANCA_REVISAO_PADRAO,
+    NUNCA_APRENDIDAS,
+    Categoria,
+    Transacao,
+    chave_identificavel,
+    chave_mesma_descricao,
+    validar_limiar_confianca,
+)
 from pandora_api.portas.ingestao import ClassificadorTransacoes, LeitorExtrato, LeitorOcr, LeituraExtrato
 from pandora_api.portas.repositorios import RepositorioExtratos, RepositorioTransacoes
 from pandora_api.portas.servicos import Agendador, Relogio
@@ -147,9 +155,15 @@ class Extratos:
 
 
 class Transacoes:
-    def __init__(self, repositorio: RepositorioTransacoes, classificador: ClassificadorTransacoes) -> None:
+    def __init__(
+        self,
+        repositorio: RepositorioTransacoes,
+        classificador: ClassificadorTransacoes,
+        limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO,
+    ) -> None:
         self._repo = repositorio
         self._classificador = classificador
+        self._limiar_confianca_revisao = validar_limiar_confianca(limiar_confianca_revisao)
 
     def listar(
         self,
@@ -159,9 +173,20 @@ class Transacoes:
         pagina: int,
         por_pagina: int,
         busca: str | None = None,
+        para_revisar: bool = False,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
+        limiar = validar_limiar_confianca(confianca_abaixo_de) if confianca_abaixo_de is not None else None
+        if limiar is None and para_revisar:
+            limiar = self._limiar_confianca_revisao
         return self._repo.listar(
-            usuario_id, mes, categoria, (pagina - 1) * por_pagina, por_pagina, normalizar_para_busca(busca)
+            usuario_id,
+            mes,
+            categoria,
+            (pagina - 1) * por_pagina,
+            por_pagina,
+            normalizar_para_busca(busca),
+            confianca_abaixo_de=limiar,
         )
 
     def corrigir_categoria(self, usuario_id: UUID, transacao_id: UUID, categoria: Categoria) -> Transacao:
@@ -169,7 +194,19 @@ class Transacoes:
         if transacao is None:
             raise TransacaoNaoEncontrada()
         corrigida = transacao.corrigida_pela_pessoa(categoria, self._classificador.essencial(transacao, categoria))
-        self._repo.atualizar(usuario_id, corrigida)
+        lote = [corrigida]
+        chave = chave_mesma_descricao(transacao)
+        if categoria not in NUNCA_APRENDIDAS and chave_identificavel(chave):
+            for outra in self._repo.de_origem_modelo(usuario_id):
+                if (
+                    outra.id != transacao.id
+                    and outra.categoria not in NUNCA_APRENDIDAS
+                    and chave_mesma_descricao(outra) == chave
+                ):
+                    lote.append(
+                        outra.corrigida_pela_pessoa(categoria, self._classificador.essencial(outra, categoria))
+                    )
+        self._repo.atualizar_em_lote(usuario_id, lote)
         return corrigida
 
     def raio_x(self, usuario_id: UUID, mes: str) -> RaioX:

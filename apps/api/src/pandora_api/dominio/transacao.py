@@ -7,6 +7,8 @@ que o classificador da Mariana consome. Falta fechar com a ingestão da Luana
 
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
@@ -129,6 +131,10 @@ class Transacao:
             essencial=essencial,
         )
 
+    def ensina_regra(self) -> bool:
+        """Só correções humanas fora de `NUNCA_APRENDIDAS` ensinam regra para futuras importações."""
+        return self.origem_categoria == OrigemCategoria.PESSOA and self.categoria not in NUNCA_APRENDIDAS
+
 
 @dataclass(frozen=True)
 class TransacaoLida:
@@ -153,3 +159,26 @@ class TransacaoLida:
 
 def mes_local(momento: datetime) -> str:
     return momento.astimezone(FUSO_DA_PESSOA).strftime("%Y-%m")
+
+
+LIMIAR_CONFIANCA_REVISAO_PADRAO = 0.9
+
+NUNCA_APRENDIDAS = frozenset({Categoria.APOSTAS_BETS, Categoria.FRAUDE_SUSPEITA})
+"""O que o modelo reconhece como aposta ou golpe continua valendo: uma correção antiga não esconde um novo."""
+
+
+def validar_limiar_confianca(limiar: float) -> float:
+    if not (math.isfinite(limiar) and 0.0 < limiar <= 1.0):
+        raise ValueError(f"limiar de confiança deve estar em (0.0, 1.0], recebido: {limiar!r}")
+    return limiar
+
+
+def chave_mesma_descricao(t: Transacao) -> tuple[bool, str]:
+    """A descrição sem o número da parcela, no mesmo sentido (entrada ou saída)."""
+    texto = re.sub(r"\bPARC(ELA)?\s*\d{1,2}/\d{1,2}\b|\b\d{1,2}/\d{1,2}\b", " ", t.descricao_mascarada.upper())
+    return t.valor_centavos > 0, " ".join(texto.split())
+
+
+def chave_identificavel(chave: tuple[bool, str]) -> bool:
+    """Descrições vazias ou mascaradas com `***` são genéricas demais para propagar correção."""
+    return bool(chave[1]) and "***" not in chave[1]

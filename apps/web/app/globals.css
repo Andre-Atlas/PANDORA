@@ -5,6 +5,14 @@
  * Não redefina nenhum deles aqui.
  */
 
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 html,
 body {
   margin: 0;
@@ -55,7 +63,7 @@ body {
  * veredito) para o leitor de tela começar por eles. Não são controles, então
  * não desenham o anel de foco. Botões e links continuam com o anel.
  */
-.app-tela [tabindex="-1"]:focus {
+.app-tela [tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -286,6 +294,18 @@ select.app-campo {
   background-size: 6px 6px;
   background-repeat: no-repeat;
 }
+select.app-campo option {
+  background: var(--cartao);
+  color: var(--texto);
+}
+select.app-campo:disabled,
+select.app-campo[aria-disabled="true"],
+.app-revisar-confirmar:disabled,
+.app-revisar-confirmar[aria-disabled="true"] {
+  background: var(--superficie-2);
+  color: var(--texto-2);
+  cursor: not-allowed;
+}
 /* Em alto contraste o sistema tira os degradês: volta o controle nativo, com a seta do sistema. */
 @media (forced-colors: active) {
   select.app-campo {
@@ -343,6 +363,60 @@ select.app-campo {
 }
 .app-transacao-categoria {
   grid-column: 1 / -1;
+}
+.app-revisar-acoes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-1);
+}
+.app-revisar-confirmar {
+  min-height: var(--alvo-minimo);
+  padding: var(--espaco-2) var(--espaco-4);
+  flex: 1 1 auto;
+  text-wrap: balance;
+  transition: transform 220ms ease-out, background-color 220ms ease-out;
+}
+.app-revisar-confirmar .pd-svg {
+  flex: none;
+}
+.app-revisar-confirmar:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--selecao);
+}
+.app-revisar-confirmar:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+.app-revisar-seletor {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.app-revisar-linha-erro {
+  grid-column: 1 / -1;
+  margin-top: var(--espaco-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-revisar-confirmar {
+    transition: none;
+  }
+  .app-revisar-confirmar:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .app-revisar-confirmar {
+    border-color: ButtonText;
+  }
+  .app-revisar-confirmar:disabled,
+  .app-revisar-confirmar[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .app-revisar-linha-erro {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* Confirmação de uma ação que apaga, listas com ações e linhas dentro de listas. */
