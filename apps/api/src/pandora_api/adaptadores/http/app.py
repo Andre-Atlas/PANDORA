@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from pandora_api import __version__
 from pandora_api.adaptadores.http.conteiner import Conteiner
+from pandora_api.adaptadores.http.monitoramento import CABECALHO, registrar_monitoramento
 from pandora_api.adaptadores.http.problemas import registrar_tratadores
 from pandora_api.adaptadores.http.rotas import (
     apoio,
@@ -77,9 +78,11 @@ def criar_app(
             allow_origins=list(origens_cors),
             allow_origin_regex=origens_regex,
             allow_methods=["*"],
-            allow_headers=["Authorization", "Content-Type"],
+            allow_headers=["Authorization", "Content-Type", CABECALHO],
+            expose_headers=[CABECALHO],
         )
     registrar_tratadores(app)
+    registrar_monitoramento(app)  # por último: fica por fora de tudo e registra até o CORS
     app.include_router(sistema.router)
     app.include_router(conta.router)
     app.include_router(privacidade.router)
