@@ -14,6 +14,10 @@ dependencies = [
   "tzdata>=2024.1",
 ]
 
+[project.optional-dependencies]
+# Acompanhamento local e gratuito: MLflow (http://127.0.0.1:5050) e Optuna Dashboard (http://127.0.0.1:8080).
+rastreio = ["mlflow>=3.0", "optuna>=4.0", "optuna-dashboard>=0.17"]
+
 [dependency-groups]
 dev = ["pytest>=8.0"]
 

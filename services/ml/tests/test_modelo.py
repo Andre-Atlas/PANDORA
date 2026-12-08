@@ -116,3 +116,21 @@ def test_modelo_ausente_explica_como_gerar(tmp_path):
 
     with pytest.raises(FileNotFoundError, match="pandora-ml treinar"):
         Classificador.carregar(tmp_path / "nao-existe.joblib")
+
+
+def test_conjunto_de_ouro_mede_sem_expor_descricoes(modelo, tmp_path):
+    from pandora_ml.classificador.ouro import avaliar_ouro
+
+    ouro = tmp_path / "ouro.csv"
+    ouro.write_text(
+        "description_masked,mcc,payment_method,amount,posted_at,category,is_essential,origem\n"
+        "SUPERMERCADO BOM PRECO,5411,DEBIT_CARD,-180.5,2026-10-03T10:00:00,ALIMENTACAO,True,modelo\n"
+        "CONTA DE LUZ ENEL,4900,PIX,-210.0,2026-10-10T09:00:00,UTILIDADES,True,pessoa\n"
+        "Cobasi,,CREDIT_CARD,-90.0,2026-10-12T09:00:00,PET,False,pessoa\n",
+        encoding="utf-8",
+    )
+    relatorio = avaliar_ouro(modelo, ouro)
+    assert relatorio["todos"]["linhas"] == 2
+    assert relatorio["corrigidos_pela_pessoa"]["linhas"] == 1
+    assert relatorio["fora_do_modelo"] == 1
+    assert "SUPERMERCADO" not in str(relatorio) and "ENEL" not in str(relatorio)
