@@ -69,6 +69,10 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         """Regrava a transação inteira."""
         ...
 
+    def atualizar_em_lote(self, usuario_id: UUID, transacoes: Sequence[Transacao]) -> None:
+        """Regrava um conjunto de transações do usuário em uma operação."""
+        ...
+
     def por_id(self, usuario_id: UUID, transacao_id: UUID) -> Transacao | None: ...
 
     def listar(
@@ -79,6 +83,7 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         deslocamento: int,
         limite: int,
         busca: str | None = None,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
         """Da mais nova para a mais antiga. Devolve a página e o total do filtro.
 
@@ -95,6 +100,10 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
 
     def corrigidas_pela_pessoa(self, usuario_id: UUID) -> list[Transacao]:
         """As que a pessoa corrigiu, da mais antiga para a mais nova."""
+        ...
+
+    def de_origem_modelo(self, usuario_id: UUID) -> list[Transacao]:
+        """As transações ainda classificadas pelo modelo."""
         ...
 
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:

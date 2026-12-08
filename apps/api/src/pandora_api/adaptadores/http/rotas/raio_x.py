@@ -153,15 +153,50 @@ def listar_transacoes(
     ] = None,
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=200)] = 50,
+    para_revisar: Annotated[
+        bool,
+        Query(
+            description=(
+                "Filtra lançamentos de modelo com confiança abaixo do limiar de revisão "
+                "(`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`)."
+            ),
+        ),
+    ] = False,
+    confianca_abaixo_de: Annotated[
+        float | None,
+        Query(
+            gt=0,
+            le=1,
+            allow_inf_nan=False,
+            description=(
+                "Limiar customizado de confiança (0 < x <= 1); exige "
+                "`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`."
+            ),
+        ),
+    ] = None,
 ) -> PaginaTransacoes:
-    itens, total = c.transacoes.listar(usuario.id, mes, categoria, pagina, por_pagina, q)
+    itens, total = c.transacoes.listar(
+        usuario.id,
+        mes,
+        categoria,
+        pagina,
+        por_pagina,
+        q,
+        para_revisar=para_revisar,
+        confianca_abaixo_de=confianca_abaixo_de,
+    )
     return PaginaTransacoes(itens=[_transacao(t) for t in itens], total=total, pagina=pagina, por_pagina=por_pagina)
 
 
 @router.patch(
     "/transacoes/{transacao_id}/categoria",
     summary="Corrigir a categoria com um toque (RF10)",
-    description="A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.",
+    description=(
+        "A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. "
+        "Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem "
+        "mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo "
+        "com a mesma descrição normalizada e mesmo sentido."
+    ),
     responses=respostas(404),
 )
 def corrigir_categoria(

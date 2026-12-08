@@ -13,19 +13,19 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from pandora_api.dominio.apostas import Detector, DetectorDeContrapartes, marcar_aposta, marcar_contrapartes_de_aposta
 from pandora_api.dominio.transacao import (
     FUSO_DA_PESSOA,
+    NUNCA_APRENDIDAS,
     Categoria,
     FormaPagamento,
     OrigemCategoria,
     Transacao,
     TransacaoLida,
+    chave_mesma_descricao,
     mes_local,
 )
 from pandora_api.portas.ingestao import Classificacao, ClassificadorTransacoes
 from pandora_api.portas.repositorios import RepositorioTransacoes
 
 PREFIXO_OPEN_FINANCE = "openfinance:"
-NUNCA_APRENDIDAS = frozenset({Categoria.APOSTAS_BETS, Categoria.FRAUDE_SUSPEITA})
-"""O que o modelo reconhece como aposta ou golpe continua valendo: uma correção antiga não esconde um novo."""
 
 
 @dataclass(frozen=True)
@@ -108,7 +108,11 @@ class Importador:
         if not lidas:
             return
         classificacoes = self._classificador.classificar(lidas)
-        aprendidas = {_mesma_descricao(t): t for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)}
+        aprendidas = {
+            chave_mesma_descricao(t): t
+            for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)
+            if t.ensina_regra()
+        }
         transacoes = [
             _como_a_pessoa_ensinou(self._com_apostas(_transacao(i, lida, c)), aprendidas)
             for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
@@ -126,15 +130,9 @@ class Importador:
         return self._transacoes.dos_meses(usuario_id, sorted(meses)) if meses else []
 
 
-def _mesma_descricao(t: Transacao) -> tuple[bool, str]:
-    """A descrição sem o número da parcela, no mesmo sentido (entrada ou saída)."""
-    texto = re.sub(r"\bPARC(ELA)?\s*\d{1,2}/\d{1,2}\b|\b\d{1,2}/\d{1,2}\b", " ", t.descricao_mascarada.upper())
-    return t.valor_centavos > 0, " ".join(texto.split())
-
-
 def _como_a_pessoa_ensinou(nova: Transacao, aprendidas: dict[tuple[bool, str], Transacao]) -> Transacao:
     """A correção de um lançamento vale para os próximos com a mesma descrição (RF02)."""
-    anterior = aprendidas.get(_mesma_descricao(nova))
+    anterior = aprendidas.get(chave_mesma_descricao(nova))
     if anterior is None or nova.categoria in NUNCA_APRENDIDAS:
         return nova
     return nova.corrigida_pela_pessoa(anterior.categoria, anterior.essencial)

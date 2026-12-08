@@ -36,6 +36,7 @@ from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.transicao import Transicao
 from pandora_api.aplicacao.trilha import Trilha
+from pandora_api.dominio.transacao import LIMIAR_CONFIANCA_REVISAO_PADRAO
 from pandora_api.portas.assistente import AssistenteElpis
 from pandora_api.portas.ingestao import (
     ClassificadorTransacoes,
@@ -188,6 +189,7 @@ def montar(
     limite_preparo_por_minuto: int = 60,
     ciclos_de_trilha: RepositorioCiclosDeTrilha | None = None,
     gerador_de_licoes: GeradorDeLicoes | None = None,
+    limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO,
 ) -> Conteiner:
     """Sem `gerador_de_licoes`, o "Aprender mais" responde 503. Sem `ciclos_de_trilha`, os ciclos ficam em
     memória (testes e documentação)."""
@@ -288,7 +290,11 @@ def montar(
             financeiro.agendador,
             motores.detector_apostas,
         ),
-        transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
+        transacoes=Transacoes(
+            financeiro.transacoes,
+            financeiro.classificador,
+            limiar_confianca_revisao=limiar_confianca_revisao,
+        ),
         limites=Limites(
             Limite(limite_auth_por_minuto, relogio),
             Limite(limite_chat_por_minuto, relogio),
