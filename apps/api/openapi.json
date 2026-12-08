@@ -15667,6 +15667,30 @@
             "description": "Pagamento de fatura num mês sem nenhuma compra no cartão: conta como gasto até a fatura ser enviada. Zero quando as compras do cartão estão no app.",
             "default": 0
           },
+          "salario_esperado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salario Esperado Centavos",
+            "description": "Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses anteriores. Não está somado em `renda_centavos`."
+          },
+          "folga_prevista_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folga Prevista Centavos",
+            "description": "Salário esperado menos o Mínimo Existencial até agora; nulo sem salário esperado."
+          },
           "encargos_centavos": {
             "type": "integer",
             "title": "Encargos Centavos",

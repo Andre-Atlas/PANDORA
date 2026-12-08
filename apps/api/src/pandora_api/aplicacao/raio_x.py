@@ -26,6 +26,7 @@ from pandora_api.dominio.erros import (
 from pandora_api.dominio.extrato import TAMANHO_MAXIMO_BYTES, Extrato, StatusExtrato
 from pandora_api.dominio.raio_x import RaioX, montar_raio_x
 from pandora_api.dominio.transacao import (
+    FUSO_DA_PESSOA,
     LIMIAR_CONFIANCA_REVISAO_PADRAO,
     NUNCA_APRENDIDAS,
     Categoria,
@@ -159,10 +160,12 @@ class Transacoes:
         repositorio: RepositorioTransacoes,
         classificador: ClassificadorTransacoes,
         limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO,
+        relogio: Relogio | None = None,
     ) -> None:
         self._repo = repositorio
         self._classificador = classificador
         self._limiar_confianca_revisao = validar_limiar_confianca(limiar_confianca_revisao)
+        self._relogio = relogio
 
     def listar(
         self,
@@ -209,7 +212,8 @@ class Transacoes:
 
     def raio_x(self, usuario_id: UUID, mes: str) -> RaioX:
         """Os meses em volta entram só para reconhecer o salário, que se repete de um mês para o outro."""
-        return montar_raio_x(mes, self._repo.dos_meses(usuario_id, _meses_em_volta(mes)))
+        em_andamento = bool(self._relogio) and mes == f"{self._relogio.agora().astimezone(FUSO_DA_PESSOA):%Y-%m}"
+        return montar_raio_x(mes, self._repo.dos_meses(usuario_id, _meses_em_volta(mes)), em_andamento)
 
 
 MESES_ANTES_PARA_O_SALARIO = 3

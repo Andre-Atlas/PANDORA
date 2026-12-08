@@ -5009,6 +5009,16 @@ export interface components {
              */
             fatura_sem_detalhe_centavos: number;
             /**
+             * Salario Esperado Centavos
+             * @description Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses anteriores. Não está somado em `renda_centavos`.
+             */
+            salario_esperado_centavos?: number | null;
+            /**
+             * Folga Prevista Centavos
+             * @description Salário esperado menos o Mínimo Existencial até agora; nulo sem salário esperado.
+             */
+            folga_prevista_centavos?: number | null;
+            /**
              * Encargos Centavos
              * @description Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição.
              */

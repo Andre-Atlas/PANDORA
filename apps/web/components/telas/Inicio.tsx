@@ -276,15 +276,30 @@ function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamen
   const ate = emAndamento && ultimoLancamento ? diaEMes(ultimoLancamento) : null;
   const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
   const protegido = raioX.minimo_existencial_centavos;
-  const folga = raioX.folga_centavos;
+  // Salário que o histórico diz que ainda vai entrar neste mês; a API só manda no mês em andamento.
+  const esperado = emAndamento ? (raioX.salario_esperado_centavos ?? null) : null;
+  const folga = esperado === null ? raioX.folga_centavos : (raioX.folga_prevista_centavos ?? raioX.folga_centavos);
+  const nomeDaFolga = esperado !== null ? "Folga prevista" : emAndamento ? "Folga até agora" : "Folga real";
 
   return (
     <Cartao
       sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`}
-      titulo={emAndamento ? `Renda até agora: ${reais(raioX.renda_centavos)}` : `Renda de ${reais(raioX.renda_centavos)}`}
+      titulo={
+        esperado !== null
+          ? `Salário esperado: ${reais(esperado)}`
+          : emAndamento
+            ? `Renda até agora: ${reais(raioX.renda_centavos)}`
+            : `Renda de ${reais(raioX.renda_centavos)}`
+      }
     >
       <SeloCalculado />
-      {emAndamento ? (
+      {esperado !== null ? (
+        <p className="pd-apoio">
+          O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. O salário deste mês ainda não entrou;
+          o valor esperado vem dos meses anteriores. Recebido até agora: {reais(raioX.renda_centavos)}. A folga prevista
+          desconta só o essencial gasto até agora.
+        </p>
+      ) : emAndamento ? (
         <p className="pd-apoio">
           O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. A conta fecha quando o salário e o
           resto do mês entrarem.
@@ -303,7 +318,9 @@ function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamen
               { valor: protegido / 100, tom: "ok" },
               { valor: Math.max(folga, 0) / 100, tom: "vaso" },
             ]}
-            rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de folga real`}
+            rotulo={`${reais(protegido)} protegidos e ${reais(Math.max(folga, 0))} de ${
+              esperado !== null ? "folga prevista" : "folga real"
+            }`}
           />
           <div className="pd-legenda">
             <div className="pd-legenda-item">
@@ -316,7 +333,7 @@ function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamen
             <div className="pd-legenda-item">
               <span className="pd-apoio">
                 <i className="pd-legenda-marca pd-tom-vaso" />
-                {emAndamento ? "Folga até agora" : "Folga real"}
+                {nomeDaFolga}
               </span>
               <strong className="pd-num">{reais(folga)}</strong>
             </div>

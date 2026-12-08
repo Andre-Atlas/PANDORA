@@ -66,6 +66,18 @@ def _reais(centavos: int) -> str:
     return f"{sinal}R$ {inteiro:,}".replace(",", ".") + f",{resto:02d}"
 
 
+def _do_salario_esperado(r: dominio.RaioX) -> list[EntradaCalculo]:
+    if r.salario_esperado_centavos is None:
+        return []
+    meses = ", ".join(r.meses_do_salario_esperado)
+    return [
+        EntradaCalculo(nome=f"Salário esperado (mediana de {meses})", valor=_reais(r.salario_esperado_centavos)),
+        EntradaCalculo(
+            nome="Folga prevista = salário esperado − essencial até agora", valor=_reais(r.folga_prevista_centavos)
+        ),
+    ]
+
+
 def _raio_x(r: dominio.RaioX) -> RaioX:
     return RaioX(
         mes=r.mes,
@@ -75,6 +87,8 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
         minimo_existencial_centavos=r.minimo_existencial_centavos,
         folga_centavos=r.folga_centavos,
         gastos_centavos=r.gastos_centavos,
+        salario_esperado_centavos=r.salario_esperado_centavos,
+        folga_prevista_centavos=r.folga_prevista_centavos,
         fatura_sem_detalhe_centavos=r.fatura_sem_detalhe_centavos,
         encargos_centavos=r.encargos_centavos,
         negocio=r.negocio and NegocioDoMesSaida.model_validate(r.negocio),
@@ -86,6 +100,7 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
         ],
         calculo=Calculo(
             entradas=[
+                *_do_salario_esperado(r),
                 EntradaCalculo(nome="Transações do mês", valor=str(r.transacoes_consideradas)),
                 EntradaCalculo(nome="Renda do mês", valor=_reais(r.renda_centavos)),
                 EntradaCalculo(nome="Salário (se repete todo mês)", valor=_reais(r.salario_centavos)),
