@@ -42,4 +42,5 @@ def _lancamento(t: Transacao) -> Lancamento:
         forma_pagamento=t.forma_pagamento.value,
         descricao=t.descricao_mascarada,
         renda=t.categoria == Categoria.RENDA and t.valor_centavos > 0,
+        aposta=t.categoria == Categoria.APOSTAS_BETS,
     )

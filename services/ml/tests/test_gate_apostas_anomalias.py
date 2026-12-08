@@ -112,6 +112,7 @@ def test_gate_recall_e_fpr_do_detector_de_anomalias():
                 forma_pagamento=str(r.payment_method),
                 descricao=str(r.description_masked),
                 renda=(r.category == "RENDA" and r.amount > 0),
+                aposta=(r.category == "APOSTAS_BETS"),  # a API passa a categoria detectada; a aposta tem alerta próprio
             )
             for r in g.itertuples()
         ]
