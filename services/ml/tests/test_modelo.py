@@ -134,3 +134,33 @@ def test_conjunto_de_ouro_mede_sem_expor_descricoes(modelo, tmp_path):
     assert relatorio["corrigidos_pela_pessoa"]["linhas"] == 1
     assert relatorio["fora_do_modelo"] == 1
     assert "SUPERMERCADO" not in str(relatorio) and "ENEL" not in str(relatorio)
+
+
+def test_lojas_e_mcc_conhecidos_valem_mais_que_o_modelo(modelo):
+    ifood, anker, prime, iof, sem_nome, pix_pessoa = modelo.classificar(
+        [
+            _tx("Ifd*Ifood Club", forma="CREDIT_CARD"),
+            _tx("Amazonmktplc*Ankerinno 1/4", forma="CREDIT_CARD"),
+            _tx("Amazonprimebr", valor=-19.9, forma="CREDIT_CARD"),
+            _tx("IOF de compra internacional - Netflix", valor=-2.3, forma="CREDIT_CARD"),
+            _tx("Lanchonete Tuikao", mcc="5814", forma="CREDIT_CARD"),
+            _tx("Transferência enviada pelo Pix - Clara Vivo - •••.123.456-•• - NU PAGAMENTOS", forma="PIX"),
+        ]
+    )
+    assert ifood.categoria == "ALIMENTACAO"
+    assert (anker.categoria, anker.essencial) == ("COMPRAS_IMPULSO", False)
+    assert (prime.categoria, prime.essencial) == ("LAZER", False)
+    assert iof.categoria == "DIVIDA_JUROS"
+    assert sem_nome.categoria == "ALIMENTACAO"
+    assert pix_pessoa.categoria == "TRANSFERENCIA"
+
+
+def test_ajuste_com_optuna_comeca_pelo_modelo_de_hoje(dados, tmp_path):
+    pytest.importorskip("optuna")  # extra `rastreio`
+    from pandora_ml.classificador.ajuste import ajustar
+    from pandora_ml.classificador.treino import PARAMETROS_PADRAO
+
+    busca = ajustar(dados[1], 1, f"sqlite:///{tmp_path / 'optuna.db'}", "teste")
+
+    assert busca.trials[0].params == PARAMETROS_PADRAO
+    assert 0.0 < busca.trials[0].value <= 1.0
