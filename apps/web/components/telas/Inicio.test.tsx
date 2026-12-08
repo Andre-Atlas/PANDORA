@@ -181,6 +181,38 @@ describe("Início", () => {
     expect(screen.getByText(/Envie a fatura para ver em que o dinheiro foi gasto/)).toBeInTheDocument();
   });
 
+  it("no mês que ainda corre, não diz que o essencial passou da renda antes de o salário entrar", async () => {
+    // Caso real: em 08/12, com lançamentos até 05/12 e o salário só no dia 27, a tela dizia "Renda de R$ 0,00" e
+    // "O essencial passou da renda".
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-08T12:00:00-03:00"));
+    try {
+      apiComMes(TRANSACOES, {
+        "GET /raio-x": () =>
+          json({ ...RAIO_X, renda_centavos: 0, salario_centavos: 0, folga_centavos: -RAIO_X.minimo_existencial_centavos }),
+      });
+      await renderizar();
+
+      expect(await screen.findByText(/Renda até agora: R\$\s0,00/)).toBeInTheDocument();
+      expect(screen.getByText(/O mês ainda está correndo: os lançamentos vão até \d{2}\/10/)).toBeInTheDocument();
+      expect(screen.getByText("Folga até agora")).toBeInTheDocument();
+      expect(screen.queryByText(/O essencial passou da renda/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("no mês fechado, a folga negativa continua sendo o ponto de partida do plano", async () => {
+    apiComMes(TRANSACOES, {
+      "GET /raio-x": () => json({ ...RAIO_X, folga_centavos: -10_000 }),
+    });
+    await renderizar();
+
+    expect(await screen.findByText(/O essencial passou da renda em R\$\s100,00/)).toBeInTheDocument();
+    expect(screen.getByText("Folga real")).toBeInTheDocument();
+    expect(screen.queryByText(/O mês ainda está correndo/)).not.toBeInTheDocument();
+  });
+
   it("em mês sem gasto essencial, explica o que falta em vez de mostrar R$ 0,00 protegido", async () => {
     apiComMes(TRANSACOES, {
       "GET /raio-x": () =>
