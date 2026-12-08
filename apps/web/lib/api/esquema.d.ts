@@ -2324,7 +2324,7 @@ export interface components {
          * Categoria
          * @enum {string}
          */
-        Categoria: "MORADIA" | "UTILIDADES" | "ALIMENTACAO" | "SAUDE" | "TRANSPORTE" | "EDUCACAO" | "LAZER" | "COMPRAS_IMPULSO" | "INSUMO_MEI" | "RENDA" | "DIVIDA_JUROS" | "INVESTIMENTO" | "TRANSFERENCIA" | "APOSTAS_BETS" | "FRAUDE_SUSPEITA";
+        Categoria: "MORADIA" | "UTILIDADES" | "ALIMENTACAO" | "SAUDE" | "TRANSPORTE" | "EDUCACAO" | "LAZER" | "PET" | "COMPRAS_IMPULSO" | "INSUMO_MEI" | "RENDA" | "DIVIDA_JUROS" | "INVESTIMENTO" | "TRANSFERENCIA" | "APOSTAS_BETS" | "FRAUDE_SUSPEITA";
         /** CausaContada */
         CausaContada: {
             causa: components["schemas"]["CausaDoHumor"];

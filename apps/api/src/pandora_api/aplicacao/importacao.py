@@ -233,6 +233,7 @@ _CATEGORIAS_DE_CONSUMO = frozenset(
         Categoria.TRANSPORTE,
         Categoria.EDUCACAO,
         Categoria.LAZER,
+        Categoria.PET,
         Categoria.COMPRAS_IMPULSO,
         Categoria.INSUMO_MEI,
     }
@@ -276,7 +277,7 @@ _RAMOS_PELO_NOME: tuple[tuple[re.Pattern[str], Categoria, bool], ...] = tuple(
             True,
         ),
         (r"RESTAURANTES?|LANCHONETE|PIZZARIA|HAMBURGUERIA|CAFETERIA|BAR", Categoria.ALIMENTACAO, False),
-        (r"PET|PETSHOP|VETERINARI\w*|AGROPET", Categoria.COMPRAS_IMPULSO, False),
+        (r"PET|PETSHOP|VETERINARI\w*|AGROPET", Categoria.PET, False),
         (r"AUTO POSTO|POSTO|COMBUSTIVEIS|ESTACIONAMENTO", Categoria.TRANSPORTE, False),
         (r"ESCOLA|COLEGIO|FACULDADE|UNIVERSIDADE|CURSOS?|ENSINO", Categoria.EDUCACAO, True),
         (r"CONDOMINIO|IMOBILIARIA|ALUGUEIS|ALUGUEL", Categoria.MORADIA, True),
@@ -309,9 +310,21 @@ def _ramo_da_empresa(lida: TransacaoLida) -> tuple[Categoria, bool] | None:
     return None
 
 
+_PET = re.compile(r"\b(?:COBASI|PETZ|PETLOVE|PET ?SHOP|PETS?|AGROPET|VETERINARI\w*|VETS?|VETRK|CENTRO VET\w*)\b")
+_MCC_DE_PET = frozenset({"0742", "5995"})
+"""0742: veterinário; 5995: pet shop."""
+
+
+def _e_de_pet(lida: TransacaoLida) -> bool:
+    return lida.mcc in _MCC_DE_PET or bool(_PET.search(_maiusculas_sem_acento(lida.descricao_mascarada)))
+
+
 def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
     if c.categoria == Categoria.TRANSFERENCIA and (ramo := _ramo_da_empresa(lida)) is not None:
         c = replace(c, categoria=ramo[0], essencial=ramo[1])
+    # O modelo não conhece Pet: ração, pet shop e veterinário saíam como contas da casa, essenciais.
+    if lida.valor_centavos < 0 and c.categoria in _CATEGORIAS_DE_CONSUMO and _e_de_pet(lida):
+        c = replace(c, categoria=Categoria.PET, essencial=False)
     return Transacao(
         id=id_,
         conta_id=lida.conta_id,
