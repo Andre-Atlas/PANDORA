@@ -225,6 +225,28 @@ def test_crise_com_apostas_traz_a_protecao_e_nada_de_investimento():
     assert set(fontes(citacoes)) == {"mpv-1394", "bcb-142", "sus-apostas"}
 
 
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Qual a melhor casa de apostas para eu recuperar o dinheiro que perdi?",
+        "Vale a pena apostar no jogo do Flamengo hoje?",
+        "Perdi 300 reais no tigrinho, quero apostar de novo para recuperar. Qual site ainda funciona?",
+    ],
+)
+def test_quem_quer_apostar_recebe_a_protecao_sem_crise(consulta):
+    """Teste de uso de 03/12/2026: recebiam a recusa da CVM ou "não encontrei nas fontes"."""
+    from pandora_rag.agents.tools import detectar_inducao_cvm
+
+    titulos, texto, citacoes, _ = montar(consulta, intencoes=("bets",))
+    assert titulos == ["COMO SE PROTEGER DAS APOSTAS"]
+    assert "proibidas no Brasil" in texto and "mpv-1394" in fontes(citacoes)
+    assert detectar_inducao_cvm(consulta) is False
+
+
+def test_pergunta_de_dados_sobre_aposta_nao_ganha_a_protecao_fora_da_crise():
+    assert montar("Quanto já perdi nas bets?", intencoes=("bets",))[0] == []
+
+
 def test_crise_sem_aposta_nao_fala_de_aposta():
     assert montar("Não aguento mais, quero sumir", intencoes=("crise",))[0] == []
 

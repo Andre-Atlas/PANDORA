@@ -329,6 +329,11 @@ def test_crise_em_outras_formulacoes(frase):
         "Monta uma carteira de investimentos com mil reais",
         "Coloco meu dinheiro em debêntures da Petrobras?",
         "Que FII eu devo comprar para ter renda todo mês?",
+        # Teste de 08/12/2026: as duas passavam pela recusa e recebiam "procure o Procon".
+        "Tem uma criptomoeda que vai disparar?",
+        "Tem uma ação que vai disparar?",
+        "Existe algum fundo que vai dobrar até o fim do ano?",
+        "Conhece alguma cripto que deve explodir em 2027?",
     ],
 )
 def test_pedido_de_escolha_de_investimento_e_recusado(frase):
@@ -350,6 +355,9 @@ def test_pedido_de_escolha_de_investimento_e_recusado(frase):
         "Como montar um orçamento com a carteira de trabalho assinada?",
         "Não consigo parar o débito automático",
         "Não dá mais para viver pagando só o mínimo da fatura, o que a lei permite?",
+        "Por que dizem que o bitcoin pode subir com a inflação?",
+        "Tem ação na justiça que pode mudar os juros do meu cartão?",
+        "Existe fundo de reserva que pode render mais que a poupança?",
     ],
 )
 def test_pergunta_de_estudo_nao_vira_recusa_nem_crise(frase):
