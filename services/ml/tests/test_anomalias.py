@@ -100,3 +100,32 @@ def test_hora_da_cobranca_lancada_pelo_banco_nao_conta():
     encargo = Lancamento("e", _quando(95, 23, 55), -20_000, "CREDIT_CARD", "ENCARGOS ROTATIVO + IOF CARTAO")
 
     assert not any("madrugada" in m for m in _avaliar(encargo)["e"].motivos)
+
+
+def test_aposta_ja_tem_alerta_proprio_e_nao_vira_atipica():
+    deposito = Lancamento("b", _quando(95, 2, 13), -90_000, "PIX", "PIX ENVIADO OPERADORA BETZOLA", aposta=True)
+
+    assert _avaliar(deposito)["b"].pontuacao < LIMIAR
+
+
+def test_golpes_conhecidos_aparecem_mesmo_com_valor_baixo_e_de_dia():
+    associacao = Lancamento("a", _quando(95, 7, 30), -4_500, "DIRECT_DEBIT", "MENSALIDADE ASSOCIAÇÃO APOSENTADOS")
+    taxa = Lancamento("t", _quando(96, 14, 0), -11_000, "PIX", "PIX ENVIADO TAXA LIBERACAO CREDITO")
+    plataforma = Lancamento("p", _quando(97, 15, 0), -9_000, "PIX", "PIX ENVIADO PLATAFORMA RENTABILIDADE")
+
+    resultados = _avaliar(associacao, taxa, plataforma)
+
+    assert all(resultados[i].pontuacao >= LIMIAR for i in "atp")
+    assert "aposentados" in resultados["a"].motivos[0]
+    assert "adiantado" in resultados["t"].motivos[0]
+    assert "CVM" in resultados["p"].motivos[0]
+
+
+def test_desconto_de_associacao_todo_mes_continua_suspeito():
+    mensal = [
+        Lancamento(f"m{i}", _quando(30 * i + 5, 7, 30), -4_500, "DIRECT_DEBIT", "DESCONTO ASSOCIACAO X") for i in range(4)
+    ]
+
+    resultados = avaliar(_historico() + mensal, frozenset({"m3"}))
+
+    assert {r.id: r for r in resultados}["m3"].pontuacao >= LIMIAR
