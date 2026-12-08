@@ -300,6 +300,7 @@ def montar(
             financeiro.transacoes,
             financeiro.classificador,
             limiar_confianca_revisao=limiar_confianca_revisao,
+            relogio=relogio,
         ),
         limites=Limites(
             Limite(limite_auth_por_minuto, relogio),

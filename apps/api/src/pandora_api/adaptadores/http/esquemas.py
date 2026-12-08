@@ -255,6 +255,16 @@ class RaioX(Esquema):
             "Zero quando as compras do cartão estão no app."
         ),
     )
+    salario_esperado_centavos: int | None = Field(
+        None,
+        description=(
+            "Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses "
+            "anteriores. Não está somado em `renda_centavos`."
+        ),
+    )
+    folga_prevista_centavos: int | None = Field(
+        None, description="Salário esperado menos o Mínimo Existencial até agora; nulo sem salário esperado."
+    )
     encargos_centavos: int = Field(
         description="Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição."
     )

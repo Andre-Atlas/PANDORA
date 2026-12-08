@@ -202,6 +202,35 @@ describe("Início", () => {
     }
   });
 
+  it("no mês em andamento sem salário, mostra o esperado pelo histórico e a folga prevista", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-07T12:00:00-03:00"));
+    try {
+      apiComMes(TRANSACOES, {
+        "GET /raio-x": () =>
+          json({
+            ...RAIO_X,
+            renda_centavos: 0,
+            salario_centavos: 0,
+            outras_entradas_centavos: 0,
+            minimo_existencial_centavos: 7_000,
+            folga_centavos: -7_000,
+            salario_esperado_centavos: 150_000,
+            folga_prevista_centavos: 143_000,
+          }),
+      });
+      await renderizar();
+
+      expect(await screen.findByText(/Salário esperado: R\$\s1\.500,00/)).toBeInTheDocument();
+      expect(screen.getByText(/Recebido até agora: R\$\s0,00/)).toBeInTheDocument();
+      expect(screen.getByText("Folga prevista")).toBeInTheDocument();
+      expect(screen.getByText(/R\$\s1\.430,00/)).toBeInTheDocument();
+      expect(screen.queryByText("Folga até agora")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("no mês fechado, a folga negativa continua sendo o ponto de partida do plano", async () => {
     apiComMes(TRANSACOES, {
       "GET /raio-x": () => json({ ...RAIO_X, folga_centavos: -10_000 }),
