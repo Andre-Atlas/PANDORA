@@ -9,6 +9,7 @@ import base64
 import hmac
 import json
 import logging
+import os
 import threading
 import time
 from collections.abc import Callable
@@ -409,11 +410,18 @@ def criar_app(
             estado["normas_de"] = retriever
         return bool(estado["normas"].desconhecidas(pergunta, NormasConhecidas(h.registro for h in hits)))
 
+    def _conferidor():
+        """O reranker da busca confere cada frase citada (PANDORA_CHECAGEM=0 desliga)."""
+        reranker = getattr(estado["retriever"], "reranker", None)
+        if reranker is None or os.environ.get("PANDORA_CHECAGEM") == "0":
+            return None
+        return reranker.pontuar
+
     def _gerar(p: PerguntaEntrada, hits):
         if _cita_norma_desconhecida(p.pergunta, hits):
             return Resposta(MENSAGEM_ABSTENCAO, True, [], hits, "portao", 0.0, 0.0)
         return responder(estado["gateway"], llm, pergunta_para_llm(p.pergunta, p.contexto), hits,
-                         limiar_abstencao=limiar_abstencao)
+                         limiar_abstencao=limiar_abstencao, pontuar=_conferidor())
 
     def _com_web(p: PerguntaEntrada, hits, f: str):
         """Consulta monitorada: só a pergunta (mascarada dentro da consulta) vai às buscas, nunca o contexto."""

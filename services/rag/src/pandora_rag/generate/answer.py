@@ -111,7 +111,9 @@ def preparar(gateway: Gateway, modelo: str, pergunta: str, hits: list[Hit], so_s
 
 
 def responder(gateway: Gateway, modelo: str, pergunta: str, hits: list[Hit], max_tokens: int = 700,
-              limiar_abstencao: float | None = None) -> Resposta:
+              limiar_abstencao: float | None = None, pontuar=None) -> Resposta:
+    """Com `pontuar` (o reranker), cada frase com `[n]` é conferida contra o trecho `n` e sai se não tiver apoio
+    (`generate/checagem.py`). Se nenhuma frase com fonte sobra, a resposta vira abstenção."""
     if not hits:
         return Resposta(MENSAGEM_ABSTENCAO, True)
     if limiar_abstencao is not None and hits[0].score_rerank is not None and hits[0].score_rerank < limiar_abstencao:
@@ -125,10 +127,20 @@ def responder(gateway: Gateway, modelo: str, pergunta: str, hits: list[Hit], max
         extra = {"ao_parte": ouvinte.parte}
     c = gateway.gerar(modelo, SISTEMA, montar_prompt(pergunta, hits), max_tokens=max_tokens, **extra)
     texto = c.texto.strip()
-    numeros = citacoes_validas(texto, len(hits))
     abst = SEM_RESPOSTA in texto
     if abst:
         return Resposta(MENSAGEM_ABSTENCAO, True, [], hits, c.modelo, c.custo_usd, c.latencia_s)
+    if pontuar is not None and citacoes_validas(texto, len(hits)):
+        from pandora_rag.generate.checagem import conferir
+        from pandora_rag.rastreio import trecho
+
+        with trecho("checagem_citacoes", "CHAIN") as span:
+            checada = conferir(texto, [h.registro.texto for h in hits], pontuar)
+            span.set_outputs({"retiradas": checada.retiradas, "notas": checada.notas})
+        texto = checada.texto
+        if not citacoes_validas(texto, len(hits)):
+            return Resposta(MENSAGEM_ABSTENCAO, True, [], hits, c.modelo, c.custo_usd, c.latencia_s)
+    numeros = citacoes_validas(texto, len(hits))
     return Resposta(
         texto, False, montar_citacoes(hits, numeros), hits, c.modelo, c.custo_usd, c.latencia_s, citacao_valida=bool(numeros)
     )
