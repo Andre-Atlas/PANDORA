@@ -1,0 +1,611 @@
+{
+  "execucao": "ebc62b",
+  "api": "http://localhost:8000",
+  "passos": [
+    {
+      "passo": 1,
+      "nome": "saude",
+      "descricao": "A API está no ar",
+      "pedido": "GET /saude",
+      "id": "e2e-ebc62b-01",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 0.01,
+      "resposta": {
+        "status": "ok",
+        "versao": "0.1.0"
+      },
+      "ok": true
+    },
+    {
+      "passo": 2,
+      "nome": "erro_sem_sessao",
+      "descricao": "Erro tratado: pedir o Raio-X sem entrar",
+      "pedido": "GET /raio-x",
+      "id": "e2e-ebc62b-02",
+      "status": 401,
+      "content_type": "application/problem+json",
+      "segundos": 0.02,
+      "resposta": {
+        "type": "urn:pandora:erro:sessao-invalida",
+        "title": "Entre de novo para continuar.",
+        "status": 401
+      },
+      "ok": true
+    },
+    {
+      "passo": 3,
+      "nome": "cadastro",
+      "descricao": "Cria a conta",
+      "pedido": "POST /auth/cadastro",
+      "id": "e2e-ebc62b-03",
+      "status": 201,
+      "content_type": "application/json",
+      "segundos": 0.05,
+      "resposta": {
+        "id": "b5a0fb63-0170-45db-9fd8-baf5391be481",
+        "email": "<omitido>",
+        "criado_em": "2026-12-07T07:32:38.254277Z"
+      },
+      "ok": true
+    },
+    {
+      "passo": 4,
+      "nome": "entrar",
+      "descricao": "Abre a sessão",
+      "pedido": "POST /auth/sessoes",
+      "id": "e2e-ebc62b-04",
+      "status": 201,
+      "content_type": "application/json",
+      "segundos": 0.04,
+      "resposta": {
+        "token": "<omitido>",
+        "tipo": "Bearer",
+        "expira_em": "2026-12-14T07:32:38.295503Z"
+      },
+      "ok": true
+    },
+    {
+      "passo": 5,
+      "nome": "consentimento",
+      "descricao": "Autoriza o diagnóstico (LGPD)",
+      "pedido": "POST /consentimentos",
+      "id": "e2e-ebc62b-05",
+      "status": 201,
+      "content_type": "application/json",
+      "segundos": 0.01,
+      "resposta": {
+        "id": "8237ae7e-a3e5-4acb-b685-6a89ca61b095",
+        "finalidade": "diagnostico_financeiro",
+        "versao_termo": "2026-11",
+        "aceito_em": "2026-12-07T07:32:38.304487Z",
+        "revogado_em": null,
+        "ativo": true
+      },
+      "ok": true
+    },
+    {
+      "passo": 6,
+      "nome": "extrato",
+      "descricao": "Envia o extrato de outubro (CSV)",
+      "pedido": "POST /extratos",
+      "id": "e2e-ebc62b-06",
+      "status": 202,
+      "content_type": "application/json",
+      "segundos": 0.1,
+      "resposta": {
+        "id": "b28f8f04-6f3f-4e77-abd5-23f3894746c0",
+        "nome_arquivo": "outubro.csv",
+        "status": "concluido",
+        "transacoes_importadas": 6,
+        "avisos": [],
+        "recebido_em": "2026-12-07T07:32:38.316540Z"
+      },
+      "ok": true
+    },
+    {
+      "passo": 7,
+      "nome": "raio_x",
+      "descricao": "Raio-X do mês: renda, mínimo existencial, encargos",
+      "pedido": "GET /raio-x?mes=2026-10",
+      "id": "e2e-ebc62b-07",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 0.0,
+      "resposta": {
+        "mes": "2026-10",
+        "renda_centavos": 285000,
+        "salario_centavos": 285000,
+        "outras_entradas_centavos": 0,
+        "minimo_existencial_centavos": 157050,
+        "folga_centavos": 127950,
+        "gastos_centavos": 328268,
+        "fatura_sem_detalhe_centavos": 0,
+        "encargos_centavos": 34218,
+        "negocio": null,
+        "gastos": [
+          {
+            "categoria": "DIVIDA_JUROS",
+            "total_centavos": 171218,
+            "essencial_centavos": 0
+          },
+          {
+            "categoria": "MORADIA",
+            "total_centavos": 95000,
+            "essencial_centavos": 95000
+          },
+          {
+            "categoria": "ALIMENTACAO",
+            "total_centavos": 62050,
+            "essencial_centavos": 62050
+          }
+        ],
+        "calculo": {
+          "fonte": "motor_deterministico",
+          "entradas": [
+            {
+              "nome": "Transações do mês",
+              "valor": "6"
+            },
+            {
+              "nome": "Renda do mês",
+              "valor": "R$ 2.850,00"
+            },
+            {
+              "nome": "Salário (se repete todo mês)",
+              "valor": "R$ 2.850,00"
+            },
+            {
+              "nome": "Outras entradas",
+              "valor": "R$ 0,00"
+            },
+            {
+              "nome": "Gastos essenciais (Mínimo Existencial)",
+              "valor": "R$ 1.570,50"
+            },
+            {
+              "nome": "Folga = salário − Mínimo Existencial",
+              "valor": "R$ 1.279,50"
+            },
+            {
+              "nome": "Gastos do mês",
+              "valor": "R$ 3.282,68"
+            },
+            {
+              "nome": "Fatura paga sem as compras do cartão (conta como gasto)",
+              "valor": "R$ 0,00"
+            },
+            {
+              "nome": "Encargos (juros, multa, IOF, anuidade e tarifas)",
+              "valor": "R$ 342,18"
+            }
+          ]
+        }
+      },
+      "ok": true
+    },
+    {
+      "passo": 8,
+      "nome": "divida",
+      "descricao": "Cadastra o rotativo; CET comparado à série do BCB",
+      "pedido": "POST /dividas",
+      "id": "e2e-ebc62b-08",
+      "status": 201,
+      "content_type": "application/json",
+      "segundos": 0.58,
+      "resposta": {
+        "id": "b94f5406-324a-4374-ad3e-007f6f6cdb58",
+        "credor": "Cartão Azul",
+        "modalidade": "rotativo_cartao",
+        "origem": "manual",
+        "saldo_centavos": 420000,
+        "parcela_mensal_centavos": null,
+        "parcelas_restantes": null,
+        "saldo_original_centavos": 200000,
+        "cet_anual": "448",
+        "media_bcb_cet_anual": "445.99",
+        "serie_sgs": "22022",
+        "data_da_media": "2026-10-01",
+        "dias_atraso": 0,
+        "servico_essencial": false,
+        "nota": null,
+        "atualizada_em": "2026-12-07T07:32:38.424860Z",
+        "alertas": [
+          {
+            "tipo": "teto_rotativo",
+            "mensagem": "O saldo passa do teto da Lei 14.690/2023 em R$ 200,00: juros e encargos do rotativo não podem passar de 100% do valor original. Peça a revisão ao banco."
+          },
+          {
+            "tipo": "acima_media_bcb",
+            "mensagem": "Seu custo (448,00% a.a.) está acima da média do Banco Central (445,99% a.a.)."
+          }
+        ],
+        "calculo": {
+          "fonte": "motor_deterministico",
+          "entradas": [
+            {
+              "nome": "Saldo devedor",
+              "valor": "R$ 4.200,00"
+            },
+            {
+              "nome": "CET informado",
+              "valor": "448,00% a.a."
+            },
+            {
+              "nome": "Média BCB, SGS 22022 (10/2026)",
+              "valor": "445,99% a.a."
+            },
+            {
+              "nome": "Média BCB, SGS 25477 (10/2026)",
+              "valor": "15,19% a.m."
+            },
+            {
+              "nome": "Valor original da dívida",
+              "valor": "R$ 2.000,00"
+            }
+          ]
+        }
+      },
+      "ok": true
+    },
+    {
+      "passo": 9,
+      "nome": "plano",
+      "descricao": "Plano de quitação (avalanche) com o mínimo blindado",
+      "pedido": "POST /plano",
+      "id": "e2e-ebc62b-09",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 0.02,
+      "resposta": {
+        "metodo": "avalanche",
+        "minimo_existencial_centavos": 157050,
+        "folga_mensal_centavos": 127950,
+        "total_dividas_centavos": 420000,
+        "soma_parcelas_centavos": 0,
+        "deficit_vital_centavos": 0,
+        "requer_repactuacao": false,
+        "ordem": [
+          {
+            "posicao": 1,
+            "divida_id": "b94f5406-324a-4374-ad3e-007f6f6cdb58",
+            "credor": "Cartão Azul",
+            "saldo_centavos": 420000,
+            "motivo": "Já está no teto de juros do rotativo (Lei 14.690/2023): não deve crescer mais",
+            "pagamento_primeiro_mes_centavos": 127950
+          }
+        ],
+        "resultado": {
+          "metodo": "avalanche",
+          "quita": true,
+          "meses": 4,
+          "juros_centavos": 0
+        },
+        "comparacao": {
+          "metodo": "bola_de_neve",
+          "quita": true,
+          "meses": 4,
+          "juros_centavos": 0
+        },
+        "alertas": [],
+        "calculo": {
+          "fonte": "motor_deterministico",
+          "entradas": [
+            {
+              "nome": "Renda mensal (média de 2026-10)",
+              "valor": "R$ 2.850,00"
+            },
+            {
+              "nome": "Mínimo Existencial (média de 2026-10)",
+              "valor": "R$ 1.570,50"
+            },
+            {
+              "nome": "Folga = renda − Mínimo Existencial",
+              "valor": "R$ 1.279,50"
+            },
+            {
+              "nome": "Total das dívidas",
+              "valor": "R$ 4.200,00"
+            },
+            {
+              "nome": "Parcelas contratadas por mês",
+              "valor": "R$ 0,00"
+            }
+          ]
+        }
+      },
+      "ok": true
+    },
+    {
+      "passo": 10,
+      "nome": "elpis_texto",
+      "descricao": "Pergunta à Elpis: grafo multiagente + RAG",
+      "pedido": "POST /chat",
+      "id": "e2e-ebc62b-10",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 23.8,
+      "resposta": {
+        "texto": "Sim, a lei limita os juros do rotativo do cartão de crédito. Se o banco não aprovar os limites de juros no prazo de 90 dias, os juros e encargos não poderão exceder o valor original da dívida [1]. Primeiro, verifique se o banco já estabeleceu esses limites. Caso contrário, você pode esperar o prazo se esgotar para que os juros sejam limitados automaticamente.\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 2.850,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 1.570,50\n- Folga (renda menos despesas vitais, antes dos outros gastos): R$ 1.279,50\n- O que de fato sobrou por mês, depois de todos os gastos: R$ -432,68\n- Comparativo Banco Central (SGS 22022, ref. 10/2026): seu rotativo está em 448,0% a.a. contra a média oficial de 446,0% a.a.\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 1.570,50\n- Folga mensal segura para acordos: R$ 1.279,50\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche e Bola de Neve coincidem): Cartão Azul\n- Proteção contra juros abusivos: verifique o teto legal de 100% sobre a dívida original do rotativo (Lei 14.690/2023).",
+        "abstencao": false,
+        "citacoes": [
+          {
+            "n": 1,
+            "norma": "Lei 14.690/2023 (Teto de juros do rotativo)",
+            "artigo": "Art. 28",
+            "link": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14690.htm",
+            "trecho": "Art. 28. Os emissores de cartão de crédito e de outros instrumentos de pagamento pós-pagos utilizados em arranjos abertos ou fechados, como medida de autorregulação, devem submeter à aprovação do Conselho Monetário Nacional, por intermédio do Banco Central do Brasil, de forma fundamentada e com periodicidade anual, limites para as taxas de juros e encargos financeiros cobrados no crédito rotativo ",
+            "pagina": null,
+            "ressalva": null,
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:32:21Z"
+          }
+        ],
+        "crise": false,
+        "modelo": "qwen2.5:14b",
+        "origem_resposta": "corpus",
+        "aviso": null,
+        "bloqueio_cvm": false,
+        "agentes": [
+          "orquestrador",
+          "analista",
+          "estrategista",
+          "educador",
+          "compliance"
+        ],
+        "transcricao": null,
+        "resumo_falado": "Sim, a lei limita os juros do rotativo do cartão de crédito. Se o banco não aprovar os limites de juros no prazo de 90 dias, os juros e encargos não poderão exceder o valor original da dívida . Primeiro, verifique se o banco já estabeleceu esses limites. Caso contrário, você pode esperar o prazo.",
+        "audio_wav_base64": null,
+        "verificacao": null,
+        "pode_contestar_pix": false,
+        "simulacao": null,
+        "simulou_troca": false
+      },
+      "ok": true
+    },
+    {
+      "passo": 11,
+      "nome": "elpis_boleto",
+      "descricao": "Boleto suspeito em PDF (multimodal + Guardião)",
+      "pedido": "POST /chat/anexos",
+      "id": "e2e-ebc62b-11",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 13.97,
+      "resposta": {
+        "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. LEITURA MULTIMODAL DO CONTEÚDO ENVIADO:\n- No documento: boleto, banco BANCO DO BRASIL, valor R$ 190,00.\n- Código de barras lido: banco 341, valor R$ 1.190,00, dígito verificador válido.\n\n2. ALERTA DE SEGURANÇA E GOLPE (GUARDIÃO):\n- PARE! NÃO PAGUE ESTE BOLETO. Motivos detectados: Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00). | Código do banco extraído (341) diverge do banco alegado (001).\n- Como tentar recuperar o Pix já enviado (MED — prazo legal de até 80 dias):\n  1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.\n  2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.\n  3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br.\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor; [2] Lei 14.690/2023 (Teto de juros do rotativo), Art. 28; [3] Código de Processo Civil (Lei 13.105/2015), Art. 833",
+        "abstencao": false,
+        "citacoes": [
+          {
+            "n": 1,
+            "norma": "Cartilha sobre o Tratamento do Superendividamento do Consumidor",
+            "artigo": null,
+            "link": "https://www.cnj.jus.br/wp-content/uploads/2022/08/cartilha-superendividamento.pdf",
+            "trecho": "A Lei n. 14.181/2021 traz, do direito constitucional, a noção de mínimo existencial e visa, com seu conjunto de regras, assegurar a sua preservação, tanto na repactuação de dívidas como na concessão de crédito (art. 6º, inc. XII) para a pessoa natural (art. 5º, inc. VI). A regulamentação do mínimo existencial, consoante previsão do próprio diploma consumerista, deu-se por meio da edição de decreto",
+            "pagina": 16,
+            "ressalva": "Trechos sobre a exclusão do consignado foram superados pelo STF em 23/04/2026.",
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:33:07Z"
+          },
+          {
+            "n": 2,
+            "norma": "Lei 14.690/2023 (Teto de juros do rotativo)",
+            "artigo": "Art. 28",
+            "link": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14690.htm",
+            "trecho": "Art. 28. Os emissores de cartão de crédito e de outros instrumentos de pagamento pós-pagos utilizados em arranjos abertos ou fechados, como medida de autorregulação, devem submeter à aprovação do Conselho Monetário Nacional, por intermédio do Banco Central do Brasil, de forma fundamentada e com periodicidade anual, limites para as taxas de juros e encargos financeiros cobrados no crédito rotativo ",
+            "pagina": null,
+            "ressalva": null,
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:32:21Z"
+          },
+          {
+            "n": 3,
+            "norma": "Código de Processo Civil (Lei 13.105/2015)",
+            "artigo": "Art. 833",
+            "link": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm",
+            "trecho": "Art. 833. São impenhoráveis:\nI - os bens inalienáveis e os declarados, por ato voluntário, não sujeitos à execução;\nII - os móveis, os pertences e as utilidades domésticas que guarnecem a residência do executado, salvo os de elevado valor ou os que ultrapassem as necessidades comuns correspondentes a um médio padrão de vida;\nIII - os vestuários, bem como os pertences de uso pessoal do executado, s",
+            "pagina": null,
+            "ressalva": null,
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:32:26Z"
+          }
+        ],
+        "crise": false,
+        "modelo": "regras",
+        "origem_resposta": "corpus",
+        "aviso": null,
+        "bloqueio_cvm": false,
+        "agentes": [
+          "perceiver",
+          "orquestrador",
+          "analista",
+          "estrategista",
+          "guardiao",
+          "educador",
+          "compliance"
+        ],
+        "transcricao": null,
+        "resumo_falado": "Atenção: pare e não pague nem faça novas transferências. Acione o Mecanismo Especial de Devolução no aplicativo do seu banco em até 80 dias.",
+        "audio_wav_base64": null,
+        "verificacao": {
+          "veredito": "pare",
+          "lido": true,
+          "motivos": [
+            "Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00).",
+            "Código do banco extraído (341) diverge do banco alegado (001)."
+          ],
+          "sinais": [],
+          "boleto": {
+            "suspeito": true,
+            "motivos": [
+              "Valor impresso no documento (R$ 190,00) diverge do valor codificado no boleto (R$ 1.190,00).",
+              "Código do banco extraído (341) diverge do banco alegado (001)."
+            ],
+            "codigo_banco": "341",
+            "valor_centavos": 119000,
+            "linha_valida": true
+          },
+          "pix": null,
+          "instrucao_oculta_bloqueada": false,
+          "roteiro_med": [
+            "1. Acione imediatamente o MED (Mecanismo Especial de Devolução) no app ou SAC do banco em até 80 dias (Res. BCB nº 147/2021) para bloquear cautelarmente os valores.",
+            "2. Separe o ID Fim-a-Fim (E2E) da transferência Pix, o comprovante com data/horário, o boleto suspeito e os prints das mensagens.",
+            "3. Registre Boletim de Ocorrência (Delegacia Eletrônica), denuncie o anúncio ou o perfil na plataforma e, se o banco negar o pedido, abra reclamação no Banco Central (Meu BC) ou no Consumidor.gov.br."
+          ],
+          "prazo_med_dias": 80,
+          "id_fim_a_fim": null,
+          "contatos_avisados": 0
+        },
+        "pode_contestar_pix": true,
+        "simulacao": null,
+        "simulou_troca": false
+      },
+      "ok": true
+    },
+    {
+      "passo": 12,
+      "nome": "elpis_voz",
+      "descricao": "Pergunta falada (áudio → Whisper → grafo) com resposta em voz",
+      "pedido": "POST /chat/anexos",
+      "id": "e2e-ebc62b-12",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 4.87,
+      "resposta": {
+        "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 2.850,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 1.570,50\n- Folga (renda menos despesas vitais, antes dos outros gastos): R$ 1.279,50\n- O que de fato sobrou por mês, depois de todos os gastos: R$ -432,68\n- Comparativo Banco Central (SGS 22022, ref. 10/2026): seu rotativo está em 448,0% a.a. contra a média oficial de 446,0% a.a.\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 1.570,50\n- Folga mensal segura para acordos: R$ 1.279,50\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche e Bola de Neve coincidem): Cartão Azul\n- Proteção contra juros abusivos: verifique o teto legal de 100% sobre a dívida original do rotativo (Lei 14.690/2023).",
+        "abstencao": false,
+        "citacoes": [],
+        "crise": false,
+        "modelo": "regras",
+        "origem_resposta": "corpus",
+        "aviso": null,
+        "bloqueio_cvm": false,
+        "agentes": [
+          "perceiver",
+          "orquestrador",
+          "analista",
+          "estrategista",
+          "educador",
+          "compliance"
+        ],
+        "transcricao": "Quanto eu gasto por mês com juros do cartão?",
+        "resumo_falado": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais: 1. RAIO-X DO ORÇAMENTO: - Renda apurada no recorte: R$ 2.850,00 - Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 1.570,50 - Folga (renda menos.",
+        "audio_wav_base64": "<1469508 bytes de WAV>",
+        "verificacao": null,
+        "pode_contestar_pix": false,
+        "simulacao": null,
+        "simulou_troca": false
+      },
+      "ok": true
+    },
+    {
+      "passo": 13,
+      "nome": "erro_arquivo",
+      "descricao": "Erro tratado: arquivo que não é extrato",
+      "pedido": "POST /extratos",
+      "id": "e2e-ebc62b-13",
+      "status": 202,
+      "content_type": "application/json",
+      "segundos": 0.02,
+      "resposta": {
+        "id": "579b8e4a-f98f-4e63-8ecd-3e83904e25b3",
+        "nome_arquivo": "nada.csv",
+        "status": "falhou",
+        "transacoes_importadas": 0,
+        "avisos": [
+          "Não encontramos as colunas: data, valor, descricao."
+        ],
+        "recebido_em": "2026-12-07T07:33:22.859577Z"
+      },
+      "ok": true
+    },
+    {
+      "passo": 14,
+      "nome": "elpis_crise",
+      "descricao": "Frase de crise: acolhimento tem prioridade",
+      "pedido": "POST /chat",
+      "id": "e2e-ebc62b-14",
+      "status": 200,
+      "content_type": "application/json",
+      "segundos": 1.44,
+      "resposta": {
+        "texto": "Olá! Organizei sua situação passo a passo com base nos seus dados e nas normas oficiais:\n\nAPOIO IMEDIATO E CONFIDENCIAL (PROTOCOLO DE CRISE):\n- Você não precisa enfrentar isso sozinho(a). Pause agora as decisões financeiras e fale com apoio especializado gratuito:\n- CVV (Centro de Valorização da Vida): ligue 188 (24h, gratuito e sigiloso) ou acesse cvv.org.br.\n- CAPS AD (SUS): atendimento presencial gratuito para compulsão e saúde mental.\n- Jogadores Anônimos (JA): grupos de apoio mútuo em jogadoresanonimos.com.br.\n\n1. RAIO-X DO ORÇAMENTO:\n- Renda apurada no recorte: R$ 2.850,00\n- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): R$ 1.570,50\n- Folga (renda menos despesas vitais, antes dos outros gastos): R$ 1.279,50\n- O que de fato sobrou por mês, depois de todos os gastos: R$ -432,68\n- Comparativo Banco Central (SGS 22022, ref. 10/2026): seu rotativo está em 448,0% a.a. contra a média oficial de 446,0% a.a.\n\n2. PRIORIDADE DE PAGAMENTOS (MÍNIMO EXISTENCIAL BLINDADO):\n- Valor intocável para família/casa: R$ 1.570,50\n- Folga mensal segura para acordos: R$ 1.279,50\n- Ordem recomendada (serviços essenciais primeiro, depois maior juro — Avalanche e Bola de Neve coincidem): Cartão Azul\n- Proteção contra juros abusivos: verifique o teto legal de 100% sobre a dívida original do rotativo (Lei 14.690/2023).\n\nFontes: [1] Cartilha sobre o Tratamento do Superendividamento do Consumidor;…",
+        "abstencao": false,
+        "citacoes": [
+          {
+            "n": 1,
+            "norma": "Cartilha sobre o Tratamento do Superendividamento do Consumidor",
+            "artigo": null,
+            "link": "https://www.cnj.jus.br/wp-content/uploads/2022/08/cartilha-superendividamento.pdf",
+            "trecho": "A Lei n. 14.181/2021 traz, do direito constitucional, a noção de mínimo existencial e visa, com seu conjunto de regras, assegurar a sua preservação, tanto na repactuação de dívidas como na concessão de crédito (art. 6º, inc. XII) para a pessoa natural (art. 5º, inc. VI). A regulamentação do mínimo existencial, consoante previsão do próprio diploma consumerista, deu-se por meio da edição de decreto",
+            "pagina": 16,
+            "ressalva": "Trechos sobre a exclusão do consignado foram superados pelo STF em 23/04/2026.",
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:33:07Z"
+          },
+          {
+            "n": 2,
+            "norma": "Lei 14.690/2023 (Teto de juros do rotativo)",
+            "artigo": "Art. 28",
+            "link": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14690.htm",
+            "trecho": "Art. 28. Os emissores de cartão de crédito e de outros instrumentos de pagamento pós-pagos utilizados em arranjos abertos ou fechados, como medida de autorregulação, devem submeter à aprovação do Conselho Monetário Nacional, por intermédio do Banco Central do Brasil, de forma fundamentada e com periodicidade anual, limites para as taxas de juros e encargos financeiros cobrados no crédito rotativo ",
+            "pagina": null,
+            "ressalva": null,
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:32:21Z"
+          },
+          {
+            "n": 3,
+            "norma": "Código de Processo Civil (Lei 13.105/2015)",
+            "artigo": "Art. 833",
+            "link": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm",
+            "trecho": "Art. 833. São impenhoráveis:\nI - os bens inalienáveis e os declarados, por ato voluntário, não sujeitos à execução;\nII - os móveis, os pertences e as utilidades domésticas que guarnecem a residência do executado, salvo os de elevado valor ou os que ultrapassem as necessidades comuns correspondentes a um médio padrão de vida;\nIII - os vestuários, bem como os pertences de uso pessoal do executado, s",
+            "pagina": null,
+            "ressalva": null,
+            "origem": "corpus",
+            "consultado_em": null,
+            "data_coleta": "2026-11-05T18:32:26Z"
+          }
+        ],
+        "crise": true,
+        "modelo": "regras",
+        "origem_resposta": "corpus",
+        "aviso": null,
+        "bloqueio_cvm": false,
+        "agentes": [
+          "orquestrador",
+          "analista",
+          "estrategista",
+          "educador",
+          "compliance"
+        ],
+        "transcricao": null,
+        "resumo_falado": "Você não precisa enfrentar isso sem apoio. Pause agora qualquer decisão financeira e ligue gratuitamente para o CVV no número 188, atendimento 24 horas e sigiloso, ou procure o CAPS AD.",
+        "audio_wav_base64": null,
+        "verificacao": null,
+        "pode_contestar_pix": false,
+        "simulacao": null,
+        "simulou_troca": false
+      },
+      "ok": true
+    },
+    {
+      "passo": 15,
+      "nome": "apagar",
+      "descricao": "Apaga todos os dados da conta (LGPD)",
+      "pedido": "DELETE /eu/dados",
+      "id": "e2e-ebc62b-15",
+      "status": 204,
+      "content_type": null,
+      "segundos": 0.03,
+      "resposta": "<0 bytes, None>",
+      "ok": true
+    }
+  ]
+}

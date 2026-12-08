@@ -1,0 +1,22 @@
+{"ts": "2026-12-07T07:32:38.209+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-02", "metodo": "GET", "rota": "/raio-x", "status": 401, "ms": 19.3}
+{"ts": "2026-12-07T07:32:38.260+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-03", "metodo": "POST", "rota": "/auth/cadastro", "status": 201, "ms": 50.2}
+{"ts": "2026-12-07T07:32:38.300+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-04", "metodo": "POST", "rota": "/auth/sessoes", "status": 201, "ms": 37.6}
+{"ts": "2026-12-07T07:32:38.306+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-05", "metodo": "POST", "rota": "/consentimentos", "status": 201, "ms": 4.8}
+{"ts": "2026-12-07T07:32:38.407+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-06", "metodo": "POST", "rota": "/extratos", "status": 202, "ms": 96.7}
+{"ts": "2026-12-07T07:32:38.411+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-07", "metodo": "GET", "rota": "/raio-x", "status": 200, "ms": 2.7}
+{"ts": "2026-12-07T07:32:38.990+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-08", "metodo": "POST", "rota": "/dividas", "status": 201, "ms": 577.9}
+{"ts": "2026-12-07T07:32:39.010+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-09", "metodo": "POST", "rota": "/plano", "status": 200, "ms": 17.2}
+{"ts": "2026-12-07T07:33:02.726+00:00", "servico": "rag", "evento": "agente", "id": "e2e-ebc62b-10", "agentes": ["orquestrador", "analista", "estrategista", "educador", "compliance"], "anexos": [], "abstencao": false, "crise": false, "bloqueio_cvm": false, "citacoes": 1, "origem": "corpus", "modelo": "qwen2.5:14b", "s": 22.47}
+{"ts": "2026-12-07T07:33:02.731+00:00", "servico": "rag", "evento": "http", "id": "e2e-ebc62b-10", "metodo": "POST", "rota": "/agente", "status": 200, "ms": 22505.3}
+{"ts": "2026-12-07T07:33:02.786+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-10", "metodo": "POST", "rota": "/chat", "status": 200, "ms": 23771.1}
+{"ts": "2026-12-07T07:33:16.759+00:00", "servico": "rag", "evento": "agente", "id": "e2e-ebc62b-11", "agentes": ["perceiver", "orquestrador", "analista", "estrategista", "guardiao", "educador", "compliance"], "anexos": ["pdf"], "abstencao": false, "crise": false, "bloqueio_cvm": false, "citacoes": 3, "origem": "corpus", "modelo": "regras", "s": 13.86}
+{"ts": "2026-12-07T07:33:16.760+00:00", "servico": "rag", "evento": "http", "id": "e2e-ebc62b-11", "metodo": "POST", "rota": "/agente", "status": 200, "ms": 13860.6}
+{"ts": "2026-12-07T07:33:16.770+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-11", "metodo": "POST", "rota": "/chat/anexos", "status": 200, "ms": 13958.6}
+{"ts": "2026-12-07T07:33:22.685+00:00", "servico": "rag", "evento": "agente", "id": "e2e-ebc62b-12", "agentes": ["perceiver", "orquestrador", "analista", "estrategista", "educador", "compliance"], "anexos": ["audio"], "abstencao": false, "crise": false, "bloqueio_cvm": false, "citacoes": 0, "origem": "corpus", "modelo": "regras", "s": 4.66}
+{"ts": "2026-12-07T07:33:22.687+00:00", "servico": "rag", "evento": "http", "id": "e2e-ebc62b-12", "metodo": "POST", "rota": "/agente", "status": 200, "ms": 4668.1}
+{"ts": "2026-12-07T07:33:22.803+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-12", "metodo": "POST", "rota": "/chat/anexos", "status": 200, "ms": 4826.4}
+{"ts": "2026-12-07T07:33:22.869+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-13", "metodo": "POST", "rota": "/extratos", "status": 202, "ms": 16.9}
+{"ts": "2026-12-07T07:33:24.310+00:00", "servico": "rag", "evento": "agente", "id": "e2e-ebc62b-14", "agentes": ["orquestrador", "analista", "estrategista", "educador", "compliance"], "anexos": [], "abstencao": false, "crise": true, "bloqueio_cvm": false, "citacoes": 3, "origem": "corpus", "modelo": "regras", "s": 1.41}
+{"ts": "2026-12-07T07:33:24.311+00:00", "servico": "rag", "evento": "http", "id": "e2e-ebc62b-14", "metodo": "POST", "rota": "/agente", "status": 200, "ms": 1415.7}
+{"ts": "2026-12-07T07:33:24.312+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-14", "metodo": "POST", "rota": "/chat", "status": 200, "ms": 1441.4}
+{"ts": "2026-12-07T07:33:24.343+00:00", "servico": "api", "evento": "http", "id": "e2e-ebc62b-15", "metodo": "DELETE", "rota": "/eu/dados", "status": 204, "ms": 29.4}
