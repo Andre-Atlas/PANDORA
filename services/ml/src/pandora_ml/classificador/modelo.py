@@ -29,6 +29,8 @@ _CONFIANCA_CONHECIDA = 0.95
 _TROCAVEIS_PELA_MARCA = frozenset(CATEGORIAS_CONSUMO) | {"TRANSFERENCIA"}
 _TROCAVEIS_PELO_MCC = frozenset(CATEGORIAS_CONSUMO) - {"INSUMO_MEI"}
 """A marca diz mais que o MCC: iFood não é insumo de ninguém, mas papelaria ou software pelo código, pode ser."""
+_MCC_DE_COMER = frozenset({"5462", "5812", "5814"})
+"""Padaria, restaurante e lanchonete: o que se compra ali é para comer, não insumo do negócio."""
 
 
 @dataclass(frozen=True)
@@ -117,16 +119,19 @@ def _o_que_se_sabe(
     """Marca conhecida e MCC de leitura única valem mais que o modelo, que nunca viu loja de verdade.
 
     Só em saídas e nunca em Pix a pessoa. A marca também tira Pix a empresa de Transferência, e IOF ou juros
-    viram Dívidas e juros mesmo com o nome da compra no texto. Renda, investimento e os sensíveis ficam com o
+    viram Dívidas e juros mesmo com o nome da compra no texto. Um palpite fraco de Dívidas e juros, sem nada
+    no texto que fale em dívida, também cede à marca e ao MCC. Renda, investimento e os sensíveis ficam com o
     modelo e suas travas.
     """
     categoria, confianca, versao = decisao
     if not saida or pessoa_fisica or categoria in SENSIVEIS:
         return decisao
     marca = conhecidos.pela_marca(descricao)
-    if marca and (categoria in _TROCAVEIS_PELA_MARCA or marca == "DIVIDA_JUROS"):
+    fraco = categoria == "DIVIDA_JUROS" and conhecidos.palpite_fraco_de_divida(descricao, confianca)
+    if marca and (categoria in _TROCAVEIS_PELA_MARCA or marca == "DIVIDA_JUROS" or fraco):
         return marca, max(confianca, _CONFIANCA_CONHECIDA), versao
     pelo_mcc = conhecidos.pelo_mcc(mcc)
-    if not marca and pelo_mcc and categoria in _TROCAVEIS_PELO_MCC:
+    comer = categoria == "INSUMO_MEI" and mcc in _MCC_DE_COMER
+    if not marca and pelo_mcc and (categoria in _TROCAVEIS_PELO_MCC or comer or fraco):
         return pelo_mcc, max(confianca, _CONFIANCA_CONHECIDA), versao
     return decisao

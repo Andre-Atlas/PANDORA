@@ -19,5 +19,5 @@ CATEGORIAS = CATEGORIAS_CONSUMO + CATEGORIAS_CONTEXTO
 # Nunca entram no Mínimo Existencial (regras E70 e E80 de regras_essencialidade.csv).
 NUNCA_ESSENCIAIS = frozenset({"LAZER", "COMPRAS_IMPULSO", *CATEGORIAS_CONTEXTO})
 
-VERSAO_LIGHTGBM = "lightgbm-0.4.0"
+VERSAO_LIGHTGBM = "lightgbm-0.4.1"
 SEMENTE = 42

@@ -2,7 +2,7 @@
 
 import pytest
 
-from pandora_ml.classificador.conhecidos import pela_marca, pelo_mcc
+from pandora_ml.classificador.conhecidos import palpite_fraco_de_divida, pela_marca, pelo_mcc
 from pandora_ml.classificador.features import normalizar_descricao
 
 
@@ -20,6 +20,12 @@ from pandora_ml.classificador.features import normalizar_descricao
         ("Conta Vivo", "UTILIDADES"),
         ("Drogasil 1234", "SAUDE"),
         ("IOF de compra internacional - Netflix", "DIVIDA_JUROS"),
+        ("Google Moovit", "TRANSPORTE"),
+        ("Drogacenter Exemplo", "SAUDE"),
+        ("Atacadao Drogaria Exemplo", "SAUDE"),
+        ("Atacadao Central", "ALIMENTACAO"),
+        ("Loja Oboticario", "COMPRAS_IMPULSO"),  # "botica" não é ótica
+        ("Otica Central", "SAUDE"),
     ],
 )
 def test_marcas_conhecidas(descricao, categoria):
@@ -39,3 +45,11 @@ def test_mcc_de_leitura_unica_e_os_ambiguos():
     assert pelo_mcc("7523") == "TRANSPORTE"
     assert pelo_mcc("5943") is None  # papelaria: escola ou MEI
     assert pelo_mcc("5499") is None  # alimentos diversos: diz pouco
+
+
+def test_palpite_de_divida_so_cede_quando_e_fraco_e_o_texto_nao_fala_em_divida():
+    assert palpite_fraco_de_divida("LOJA OBOTICARIO", 0.78)
+    assert palpite_fraco_de_divida("CASA DE CARNES", 0.3)
+    assert not palpite_fraco_de_divida("LOJA OBOTICARIO", 0.95)
+    assert not palpite_fraco_de_divida("PAGAMENTO FATURA CARTAO RENNER", 0.5)
+    assert not palpite_fraco_de_divida("EMPRESTIMO PESSOAL CARREFOUR", 0.5)

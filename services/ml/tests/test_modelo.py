@@ -158,6 +158,23 @@ def test_lojas_e_mcc_conhecidos_valem_mais_que_o_modelo(modelo):
     assert pix_pessoa.categoria == "TRANSFERENCIA"
 
 
+@pytest.mark.parametrize(
+    ("descricao", "mcc", "palpite", "confianca", "esperada"),
+    [
+        ("LOJA OBOTICARIO", "5977", "DIVIDA_JUROS", 0.78, "COMPRAS_IMPULSO"),
+        ("PAES DE EXEMPLO", "5462", "DIVIDA_JUROS", 0.4, "ALIMENTACAO"),
+        ("PAES DE EXEMPLO", "5462", "INSUMO_MEI", 0.97, "ALIMENTACAO"),
+        ("PAGAMENTO FATURA CARTAO RENNER", "", "DIVIDA_JUROS", 0.5, "DIVIDA_JUROS"),
+        ("LOJA OBOTICARIO", "5977", "DIVIDA_JUROS", 0.95, "DIVIDA_JUROS"),
+        ("ATACADO DE PAPEIS", "5111", "INSUMO_MEI", 0.8, "INSUMO_MEI"),
+    ],
+)
+def test_o_que_se_sabe_da_loja_vence_palpite_fraco(descricao, mcc, palpite, confianca, esperada):
+    from pandora_ml.classificador.modelo import _o_que_se_sabe
+
+    assert _o_que_se_sabe((palpite, confianca, "v"), descricao, mcc, 1.0, 0.0)[0] == esperada
+
+
 def test_ajuste_com_optuna_comeca_pelo_modelo_de_hoje(dados, tmp_path):
     pytest.importorskip("optuna")  # extra `rastreio`
     from pandora_ml.classificador.ajuste import ajustar

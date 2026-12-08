@@ -19,6 +19,10 @@ _MARCAS: tuple[tuple[str, str], ...] = (
     # A ordem importa: o mais específico antes ("UBER EATS" antes de "UBER", "AMAZON PRIME" antes de "AMAZON").
     # IOF e juros do cartão trazem o nome da compra no texto ("IOF de compra internacional - Netflix").
     (r"\bIOF\b|\bJUROS\b|ENCARGOS|\bMULTA\b", "DIVIDA_JUROS"),
+    # Antes das marcas genéricas: app de ônibus cobrado pela loja do Google não é lazer, e atacado de
+    # remédios não é supermercado.
+    (r"MOOVIT", "TRANSPORTE"),
+    (r"\bDROG(?:A|ARIA)? ?CENTER\b|\bDROGARIA", "SAUDE"),
     (
         (
             r"UBER ?EATS|IFOOD|\bIFD\b|RAPPI|ZE ?DELIVERY|AIQFOME|MC ?DONALDS|BURGER ?KING|SUBWAY|OUTBACK|STARBUCKS|"
@@ -56,7 +60,7 @@ _MARCAS: tuple[tuple[str, str], ...] = (
     (
         (
             r"DROGASIL|DROGA ?RAIA|\bRAIA\b|PAGUE ?MENOS|DROGARIA|FARMACIA|PANVEL|ULTRAFARMA|DROGAO|UNIMED|HAPVIDA|"
-            r"NOTREDAME|\bAMIL\b|SULAMERICA|LABORATORIO|FLEURY|SABIN|\bDASA\b|HOSPITAL|CLINICA|ODONTO\w*|OTICA"
+            r"NOTREDAME|\bAMIL\b|SULAMERICA|LABORATORIO|FLEURY|SABIN|\bDASA\b|HOSPITAL|CLINICA|ODONTO\w*|\bOTICA"
         ),
         "SAUDE",
     ),
@@ -97,6 +101,20 @@ _MCC = {
     for categoria, codigos in _MCC_POR_CATEGORIA.items()
     for mcc in codigos.split()
 }
+
+
+_FALA_EM_DIVIDA = re.compile(
+    r"FATURA|EMPRESTIMO|FINANC|PARCELAMENTO|ACORDO|RENEGOCI|CREDIARIO|\bCARNE\b|CARTAO|CREDITO|BOLETO|DIVIDA|"
+    r"JUROS|\bIOF\b|ENCARGOS|\bMULTA\b|ROTATIVO|CHEQUE ESPECIAL|CONSIGNADO"
+)
+_CONFIANCA_DE_DIVIDA = 0.9
+"""Abaixo disto o lançamento já vai para "Para revisar"."""
+
+
+def palpite_fraco_de_divida(descricao: str, confianca: float) -> bool:
+    """O modelo chuta Dívidas e juros em compra de loja que nunca viu. Com confiança baixa e nada no texto
+    que fale em dívida, o que se sabe sobre a loja vale mais."""
+    return confianca < _CONFIANCA_DE_DIVIDA and not _FALA_EM_DIVIDA.search(descricao)
 
 
 def pela_marca(descricao: str) -> str | None:
