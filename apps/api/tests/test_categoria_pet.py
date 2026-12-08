@@ -6,6 +6,7 @@ uns R$ 3.500 no Mínimo Existencial. O modelo não conhece Pet: a categoria vem 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from uuid import uuid4
 
 import pytest
@@ -16,12 +17,19 @@ from pandora_api.aplicacao.importacao import Importador
 from pandora_api.dominio.transacao import CATEGORIAS_CONSUMO, NOMES_DAS_CATEGORIAS, Categoria, FormaPagamento
 
 
-def _importar(descricao: str, valor: int = -30_000, mcc: str | None = None, forma=FormaPagamento.CARTAO_CREDITO):
+def _importar(
+    descricao: str,
+    valor: int = -30_000,
+    mcc: str | None = None,
+    forma=FormaPagamento.CARTAO_CREDITO,
+    classificador: ClassificadorFalso | None = None,
+    palpite: Categoria = Categoria.UTILIDADES,
+):
     """O modelo dava "contas da casa" a essas compras."""
     repositorio = TransacoesEmMemoria()
     usuario = uuid4()
-    Importador(repositorio, ClassificadorFalso()).de_arquivo(
-        usuario, [lancamento("1", valor, descricao=descricao, mcc=mcc, forma=forma, categoria=Categoria.UTILIDADES)]
+    Importador(repositorio, classificador or ClassificadorFalso()).de_arquivo(
+        usuario, [lancamento("1", valor, descricao=descricao, mcc=mcc, forma=forma, categoria=palpite)]
     )
     (transacao,) = repositorio.do_mes(usuario, "2026-11")
     return transacao
@@ -44,6 +52,27 @@ def test_o_mcc_de_veterinario_basta():
 @pytest.mark.parametrize("descricao", ["Conta Vivo", "SUPERMERCADO BOM PRECO", "VETRO VIDRACARIA"])
 def test_o_resto_nao_vira_pet(descricao):
     assert _importar(descricao).categoria != Categoria.PET
+
+
+class _ChutaDivida(ClassificadorFalso):
+    def __init__(self, confianca: float) -> None:
+        self.confianca = confianca
+
+    def classificar(self, transacoes):
+        return [replace(c, confianca=self.confianca) for c in super().classificar(transacoes)]
+
+
+@pytest.mark.parametrize(
+    ("descricao", "confianca", "esperada"),
+    [
+        ("Cobasi", 0.22, Categoria.PET),
+        ("Cobasi", 0.95, Categoria.DIVIDA_JUROS),
+        ("PARCELAMENTO DE FATURA PETZ", 0.22, Categoria.DIVIDA_JUROS),
+    ],
+)
+def test_palpite_fraco_de_divida_cede_a_compra_de_pet(descricao, confianca, esperada):
+    t = _importar(descricao, classificador=_ChutaDivida(confianca), palpite=Categoria.DIVIDA_JUROS)
+    assert t.categoria == esperada
 
 
 def test_entrada_nao_vira_pet():

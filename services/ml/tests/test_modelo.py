@@ -102,7 +102,10 @@ def test_mcc_de_aposta_continua_marcando_aposta(modelo):
 
 def test_nome_com_pedaco_de_bet_nao_vira_aposta_pela_regra_de_base(modelo):
     previsoes = modelo.classificar(
-        [_tx(d, forma="PIX", mcc=m) for d, m in (("SESSENTA MINUTOS BETA", "7991"), ("PIX ENVIADO ELISABETE SILVA", None))]
+        [
+            _tx(d, forma="PIX", mcc=m)
+            for d, m in (("SESSENTA MINUTOS BETA", "7991"), ("PIX ENVIADO ELISABETE SILVA", None))
+        ]
     )
     assert "APOSTAS_BETS" not in {p.categoria for p in previsoes}
 
@@ -116,3 +119,68 @@ def test_modelo_ausente_explica_como_gerar(tmp_path):
 
     with pytest.raises(FileNotFoundError, match="pandora-ml treinar"):
         Classificador.carregar(tmp_path / "nao-existe.joblib")
+
+
+def test_conjunto_de_ouro_mede_sem_expor_descricoes(modelo, tmp_path):
+    from pandora_ml.classificador.ouro import avaliar_ouro
+
+    ouro = tmp_path / "ouro.csv"
+    ouro.write_text(
+        "description_masked,mcc,payment_method,amount,posted_at,category,is_essential,origem\n"
+        "SUPERMERCADO BOM PRECO,5411,DEBIT_CARD,-180.5,2026-10-03T10:00:00,ALIMENTACAO,True,modelo\n"
+        "CONTA DE LUZ ENEL,4900,PIX,-210.0,2026-10-10T09:00:00,UTILIDADES,True,pessoa\n"
+        "Cobasi,,CREDIT_CARD,-90.0,2026-10-12T09:00:00,PET,False,pessoa\n",
+        encoding="utf-8",
+    )
+    relatorio = avaliar_ouro(modelo, ouro)
+    assert relatorio["todos"]["linhas"] == 2
+    assert relatorio["corrigidos_pela_pessoa"]["linhas"] == 1
+    assert relatorio["fora_do_modelo"] == 1
+    assert "SUPERMERCADO" not in str(relatorio) and "ENEL" not in str(relatorio)
+
+
+def test_lojas_e_mcc_conhecidos_valem_mais_que_o_modelo(modelo):
+    ifood, anker, prime, iof, sem_nome, pix_pessoa = modelo.classificar(
+        [
+            _tx("Ifd*Ifood Club", forma="CREDIT_CARD"),
+            _tx("Amazonmktplc*Ankerinno 1/4", forma="CREDIT_CARD"),
+            _tx("Amazonprimebr", valor=-19.9, forma="CREDIT_CARD"),
+            _tx("IOF de compra internacional - Netflix", valor=-2.3, forma="CREDIT_CARD"),
+            _tx("Lanchonete Tuikao", mcc="5814", forma="CREDIT_CARD"),
+            _tx("Transferência enviada pelo Pix - Clara Vivo - •••.123.456-•• - NU PAGAMENTOS", forma="PIX"),
+        ]
+    )
+    assert ifood.categoria == "ALIMENTACAO"
+    assert (anker.categoria, anker.essencial) == ("COMPRAS_IMPULSO", False)
+    assert (prime.categoria, prime.essencial) == ("LAZER", False)
+    assert iof.categoria == "DIVIDA_JUROS"
+    assert sem_nome.categoria == "ALIMENTACAO"
+    assert pix_pessoa.categoria == "TRANSFERENCIA"
+
+
+@pytest.mark.parametrize(
+    ("descricao", "mcc", "palpite", "confianca", "esperada"),
+    [
+        ("LOJA OBOTICARIO", "5977", "DIVIDA_JUROS", 0.78, "COMPRAS_IMPULSO"),
+        ("PAES DE EXEMPLO", "5462", "DIVIDA_JUROS", 0.4, "ALIMENTACAO"),
+        ("PAES DE EXEMPLO", "5462", "INSUMO_MEI", 0.97, "ALIMENTACAO"),
+        ("PAGAMENTO FATURA CARTAO RENNER", "", "DIVIDA_JUROS", 0.5, "DIVIDA_JUROS"),
+        ("LOJA OBOTICARIO", "5977", "DIVIDA_JUROS", 0.95, "DIVIDA_JUROS"),
+        ("ATACADO DE PAPEIS", "5111", "INSUMO_MEI", 0.8, "INSUMO_MEI"),
+    ],
+)
+def test_o_que_se_sabe_da_loja_vence_palpite_fraco(descricao, mcc, palpite, confianca, esperada):
+    from pandora_ml.classificador.modelo import _o_que_se_sabe
+
+    assert _o_que_se_sabe((palpite, confianca, "v"), descricao, mcc, 1.0, 0.0)[0] == esperada
+
+
+def test_ajuste_com_optuna_comeca_pelo_modelo_de_hoje(dados, tmp_path):
+    pytest.importorskip("optuna")  # extra `rastreio`
+    from pandora_ml.classificador.ajuste import ajustar
+    from pandora_ml.classificador.treino import PARAMETROS_PADRAO
+
+    busca = ajustar(dados[1], 1, f"sqlite:///{tmp_path / 'optuna.db'}", "teste")
+
+    assert busca.trials[0].params == PARAMETROS_PADRAO
+    assert 0.0 < busca.trials[0].value <= 1.0

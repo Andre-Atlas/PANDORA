@@ -68,7 +68,7 @@ def dv_cnpj(base12: str) -> str:
     p2 = [6] + p1
 
     def calc(ds, ps):
-        r = sum(int(d) * p for d, p in zip(ds, ps)) % 11
+        r = sum(int(d) * p for d, p in zip(ds, ps, strict=False)) % 11
         return "0" if r < 2 else str(11 - r)
 
     d1 = calc(base12, p1)
@@ -224,7 +224,7 @@ def renda_mes(c: Ctx, y, m):
             total = float(np.clip(rng.normal(r["mu"], r["sd"]), r["lo"], r["hi"]))
             k = int(rng.integers(2, 5))
             cortes = rng.dirichlet(np.ones(k)) * total
-            for i, v in enumerate(cortes):
+            for _i, v in enumerate(cortes):
                 cli = "ABCDEFGH"[int(rng.integers(0, 8))]
                 ts = ts_em(y, m, int(rng.integers(2, ult)), int(rng.integers(9, 18)), int(rng.integers(0, 60)))
                 out.append(novo(ts, v, "RENDA", "renda", f"{r['desc']} {cli}", "0000", "PIX", c.instr("PIX"), f"CLIENTE:{cli}", True,
@@ -433,7 +433,7 @@ def _ep_fraude(c: Ctx, tipo, y, m, agenda):
         mcc = {"loja_falsa": "5999", "golpe_pix_beneficio": "4829", "falso_emprestimo": "6012", "golpe_investimento": "6211"}[tipo]
         n = 1 if tipo in ("loja_falsa", "golpe_investimento") else int(rng.integers(1, 4))
         ts = ts_em(y, m, dia, int(rng.choice([10, 14, 19, 21, 22, 23])), int(rng.integers(0, 60)))
-        for k in range(n):
+        for _k in range(n):
             if tipo == "loja_falsa":
                 v = float(np.clip(250 * c.escala * np.exp(rng.normal(0, .6)), 60, 1200))
             elif tipo == "golpe_investimento":
@@ -604,7 +604,7 @@ def cen_hn(c: Ctx, y, m, agenda):
 def _media_negativa(path, saldo_ini, t0, t1):
     pts = [(t0, saldo_ini)] + path + [(t1, path[-1][1] if path else saldo_ini)]
     area = 0.0
-    for (ta, sa), (tb, _) in zip(pts, pts[1:]):
+    for (ta, sa), (tb, _) in zip(pts, pts[1:], strict=False):
         area += max(0, -sa) * (tb - ta).total_seconds()
     return area / max(1.0, (t1 - t0).total_seconds())
 
@@ -764,16 +764,15 @@ def gerar_transacoes(personas: pd.DataFrame, n_meses: int, seed: int = K.SEED, p
             realocado += falta
             falta = meta - sum(len(r[0]) for r in res.values())
     todas, series, calib = [], [], []
-    for pid, (l, s, r, lim, alvo_f) in res.items():
-        todas += l
+    for pid, (linhas, s, r, lim, alvo_f) in res.items():
+        todas += linhas
         series += s
-        calib.append((pid, alvo0[pid], len(l), round(r, 2), alvo_f, lim))
+        calib.append((pid, alvo0[pid], len(linhas), round(r, 2), alvo_f, lim))
     df = pd.DataFrame(todas)
     df["seq_global"] = np.arange(len(df))
     df = df.sort_values(["persona_id", "ts", "seq"], kind="stable").reset_index(drop=True)
-    cols_fim = ["cnpj"]
     df["destinatario_id"] = df["dest"].map(id_destino)
-    df["cnpj_destinatario"] = [cnpj_para(d) if f else "" for d, f in zip(df["dest"], df["cnpj"])]
+    df["cnpj_destinatario"] = [cnpj_para(d) if f else "" for d, f in zip(df["dest"], df["cnpj"], strict=False)]
     df.loc[df["cat"].eq("RENDA"), "novo"] = False
     df["hora_repasse"] = df["ts"].where(df["repasse"]).groupby(df["persona_id"]).ffill()
     df["min_desde_repasse"] = ((df["ts"] - df["hora_repasse"]).dt.total_seconds() / 60).round(1)
@@ -852,13 +851,13 @@ def rotular(df: pd.DataFrame, personas: pd.DataFrame, seed: int = K.SEED) -> pd.
 
 def tabela_final(df: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame({
-        "transaction_id": [str(uuid.uuid5(NS, f"{K.SEED}|{p}|{i}")) for i, p in zip(df.index, df["persona_id"])],
+        "transaction_id": [str(uuid.uuid5(NS, f"{K.SEED}|{p}|{i}")) for i, p in zip(df.index, df["persona_id"], strict=False)],
         "persona_id": df["persona_id"], "posted_at": df["ts"].dt.strftime("%Y-%m-%dT%H:%M:%S"), "amount": df["cents"] / 100,
         "payment_method": df["pm"], "description_masked": df["desc"].map(sem_acento), "mcc": df["mcc"], "category": df["cat"],
         "cartao_ou_conta_id": df["instr"], "destinatario_id": df["destinatario_id"], "cnpj_destinatario": df["cnpj_destinatario"],
         "destinatario_novo": df["novo"].astype(bool), "num_parcelas": df["parcelas"],
         "valor_parcela": [v if pd.notna(v) else (abs(c) / 100 if pm == "CREDIT_CARD" else np.nan)
-                          for v, c, pm in zip(df["vparcela"], df["cents"], df["pm"])],
+                          for v, c, pm in zip(df["vparcela"], df["cents"], df["pm"], strict=False)],
         "saldo_pos_transacao": df["saldo_pos"] / 100, "afeta_caixa": df["afeta"],
         "hora_repasse": df["hora_repasse"].dt.strftime("%Y-%m-%dT%H:%M:%S"), "min_desde_repasse": df["min_desde_repasse"],
         "horario_madrugada": df["horario_madrugada"], "grafia_suja_bet": df["suja"],
@@ -866,7 +865,7 @@ def tabela_final(df: pd.DataFrame) -> pd.DataFrame:
         "is_bet": df["is_bet"], "is_fraud": df["is_fraud"], "anomaly_score": df["anomaly_score"],
         "is_essential": df["is_essential"], "regra_essencialidade_id": df["regra_essencialidade_id"],
         "ground_truth_note": [K.NOTAS.get(c, f"Transacao {s} ({ca}) no comportamento normal da persona")
-                              for c, s, ca in zip(df["cenario"], df["sub"], df["cat"])],
+                              for c, s, ca in zip(df["cenario"], df["sub"], df["cat"], strict=False)],
         "sintetico": True})
     return out[COLUNAS]
 
@@ -890,16 +889,16 @@ def dividir(df: pd.DataFrame, ids: list[str], n_meses: int) -> dict:
     total = sum(linhas[p] for p in resto)
     melhor = None
     for atrib in itertools.product(range(3), repeat=len(resto)):
-        g = [[p for p, a in zip(resto, atrib) if a == k] for k in range(3)]
+        g = [[p for p, a in zip(resto, atrib, strict=False) if a == k] for k in range(3)]
         if len(resto) >= 3 and any(not x for x in g):
             continue
         sh = [sum(linhas[p] for p in x) / total for x in g]
-        pen = sum((s - t) ** 2 for s, t in zip(sh, K.SPLIT_ALVO))
+        pen = sum((s - t) ** 2 for s, t in zip(sh, K.SPLIT_ALVO, strict=False))
         c_tr = cons.reindex(g[0]).sum()
         if (c_tr.reindex(K.CATEGORIAS_CONSUMO).fillna(0) < 50).any():
             pen += 5
         # cobertura minima de fraude e aposta: treino precisa aprender, validacao e teste precisam medir
-        for x, (mf, mb) in zip(g, [(30, 150), (5, 5), (5, 5)]):
+        for x, (mf, mb) in zip(g, [(30, 150), (5, 5), (5, 5)], strict=False):
             pen += .3 * (sum(fr.get(p, 0) for p in x) < mf) + .3 * (sum(bt.get(p, 0) for p in x) < mb)
         if melhor is None or pen < melhor[0]:
             melhor = (pen, g, sh)
@@ -946,7 +945,7 @@ def exportar(df, final, verdade, serie, personas, split, saida: Path, args) -> N
     (saida / "split.json").write_text(json.dumps(split, ensure_ascii=False, indent=2))
     meta = dict(seed=K.SEED, n_meses=args.meses, personas=list(personas["persona_id"]), fator_volume=args.fator_volume,
                 n_linhas=len(final), ruido_fn=K.RUIDO_FN, ruido_fp_lookalike=K.RUIDO_FP_LOOKALIKE, holdout=list(K.HOLDOUT),
-                gerado_com="numpy %s pandas %s" % (np.__version__, pd.__version__), sintetico=True,
+                gerado_com=f"numpy {np.__version__} pandas {pd.__version__}", sintetico=True,
                 aviso="Dados sinteticos. Nao representam pessoas reais.")
     (saida / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
     print(f"\nArquivos gravados em {saida}")
@@ -972,17 +971,16 @@ def validar(saida: Path, n_meses: int, calib=None) -> dict:
     tx = tx.merge(vd.drop(columns="persona_id"), on="transaction_id")
     ok = {}
     W = 78
-    print("\n" + "=" * W + "\nRELATORIO DE VALIDACAO (SEED=%d, %d personas, %d meses, %d linhas)\n" % (K.SEED, tx.persona_id.nunique(), n_meses, len(tx)) + "=" * W)
+    print("\n" + "=" * W + f"\nRELATORIO DE VALIDACAO (SEED={K.SEED}, {tx.persona_id.nunique()} personas, {n_meses} meses, {len(tx)} linhas)\n" + "=" * W)
 
     if calib:
         print("\n[0] Volume por persona (alvo = N sugerido x fator x meses/12)")
-        for pid, alvo, real, rate, alvo_f, lim in calib:
+        for pid, alvo, real, _rate, _alvo_f, _lim in calib:
             nota = "  <- limitada pela capacidade de ticket" if real < .97 * alvo else ("  <- elevado (redistribuicao)" if real > 1.02 * alvo else "")
             print(f"    {pid:<14} sugerido {alvo:>5}  gerado {real:>5}  ({real / alvo - 1:+.1%}){nota}")
         print(f"    TOTAL real {len(tx)}  (piso {K.PISO_TOTAL} para 10 personas x 12 meses)")
 
     print("\n[1] Distribuicao dos alvos")
-    n = len(tx)
     print(f"    is_fraud (observado)  {tx.is_fraud.mean():.2%}  ({int(tx.is_fraud.sum())})   verdadeiro {tx.is_fraud_verdadeiro.mean():.2%}  ({int(tx.is_fraud_verdadeiro.sum())})")
     print(f"    is_bet   (observado)  {tx.is_bet.mean():.2%}  ({int(tx.is_bet.sum())})   verdadeiro {tx.is_bet_verdadeiro.mean():.2%}  ({int(tx.is_bet_verdadeiro.sum())})")
     print(f"    anomaly_score >= 0.80 {(tx.anomaly_score >= .8).mean():.2%}   risco comportamental verdadeiro {tx.risco_comportamental_verdadeiro.mean():.2%}")
@@ -1000,7 +998,7 @@ def validar(saida: Path, n_meses: int, calib=None) -> dict:
     t["saldo_max"] = tx.groupby("persona_id").saldo_pos_transacao.max()
     print(t.round(2).to_string(float_format=lambda v: f"{v:,.2f}").replace("\n", "\n    ").join(["    ", ""]))
 
-    print("\n[2] Classes-alvo de consumo (piso %d)" % K.PISO_CLASSE_CONSUMO)
+    print(f"\n[2] Classes-alvo de consumo (piso {K.PISO_CLASSE_CONSUMO})")
     cc = tx.category.value_counts()
     baixas = []
     for cat in K.CATEGORIAS_CONSUMO:
@@ -1045,11 +1043,14 @@ def validar(saida: Path, n_meses: int, calib=None) -> dict:
     agg = cx.groupby(["persona_id", "ym"]).agg(cred=("cents", lambda s: s[s > 0].sum()), deb=("cents", lambda s: -s[s < 0].sum()))
     agg.index = agg.index.set_names(["persona_id", "ano_mes"])
     m = sm.set_index(["persona_id", "ano_mes"]).join(agg).fillna({"cred": 0, "deb": 0})
-    c = lambda col: (m[col] * 100).round().astype(int)
+
+    def c(col):
+        return (m[col] * 100).round().astype(int)
+
     eq1 = (c("saldo_inicial") + m.cred.astype(int) - m.deb.astype(int) == c("saldo_final"))
     eq2 = (c("total_credito") == m.cred.astype(int)) & (c("total_debito") == m.deb.astype(int))
     enc = []
-    for pid, gdf in m.reset_index().sort_values(["persona_id", "mes_idx"]).groupby("persona_id"):
+    for _pid, gdf in m.reset_index().sort_values(["persona_id", "mes_idx"]).groupby("persona_id"):
         enc += list((gdf.saldo_final.shift(1).iloc[1:] * 100).round().astype(int) == (gdf.saldo_inicial.iloc[1:] * 100).round().astype(int))
     run = cx.sort_values(["persona_id", "ts"], kind="stable")  # ordem do CSV ja e a de processamento
     run = tx[tx.afeta_caixa].assign(cents=lambda d: (d.amount * 100).round().astype(int), sp=lambda d: (d.saldo_pos_transacao * 100).round().astype(int))
@@ -1061,7 +1062,7 @@ def validar(saida: Path, n_meses: int, calib=None) -> dict:
     print(f"    totais da serie == totais recalculados do CSV   : {int(eq2.sum())}/{len(eq2)}")
     print(f"    saldo_final(N) == saldo_inicial(N+1)           : {sum(enc)}/{len(enc)} encadeamentos")
     print(f"    saldo_pos_transacao == saldo inicial + soma acumulada : {'ok' if pos_ok else 'FALHOU'}")
-    print(f"    nota: compras no cartao (afeta_caixa=False) entram na fatura e saem do caixa no PAGTO FATURA do mes seguinte.")
+    print("    nota: compras no cartao (afeta_caixa=False) entram na fatura e saem do caixa no PAGTO FATURA do mes seguinte.")
     ok["reconciliacao"] = bool(eq1.all() and eq2.all() and all(enc) and pos_ok)
 
     print("\n[5] Ausencia de PII real e integridade sintetica")

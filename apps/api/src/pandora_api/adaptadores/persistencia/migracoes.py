@@ -384,6 +384,21 @@ CICLOS_DE_TRILHA = Migracao(
     ),
 )
 
+INDICE_TRANSACOES_MODELO = Migracao(
+    14,
+    "índice parcial de transações classificadas pelo modelo",
+    (
+        "CREATE INDEX IF NOT EXISTS transacoes_usuario_modelo "
+        "ON transacoes (usuario_id, data_hora DESC, id DESC) WHERE origem_categoria = 'modelo'",
+    ),
+)
+
+CONTRAPARTE_DAS_TRANSACOES = Migracao(
+    15,
+    "pseudônimo da contraparte das transações",
+    ("ALTER TABLE transacoes ADD COLUMN IF NOT EXISTS contraparte text",),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -398,4 +413,6 @@ MIGRACOES: tuple[Migracao, ...] = (
     CARTOES_DE_CREDITO,
     CREDENCIAIS_OPEN_FINANCE,
     CICLOS_DE_TRILHA,
+    INDICE_TRANSACOES_MODELO,
+    CONTRAPARTE_DAS_TRANSACOES,
 )

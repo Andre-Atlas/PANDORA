@@ -1,11 +1,77 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "rag", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd services/rag && PANDORA_CONSULTA_WEB=1 uv run pandora-rag servir --porta 8010"], "port": 8010},
-    {"name": "api", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd apps/api && PANDORA_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora PANDORA_RAG_URL=http://localhost:8010 PANDORA_ORIGENS_CORS=http://localhost:3000 uv run uvicorn pandora_api.principal:app --port 8000"], "port": 8000},
-    {"name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000},
-    {"name": "rag-rastreado", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd services/rag && PANDORA_RASTREAR=1 uv run --frozen --extra train pandora-rag servir --porta 8011"], "port": 8011},
-    {"name": "mlflow-rag", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd services/rag && D=$(uv run --frozen python -c 'from pandora_rag.config import DATA_DIR; print(DATA_DIR)') && mkdir -p \"$D/mlflow/artefatos\" \"$D/optuna\" && uv run --frozen --extra train mlflow server --host 127.0.0.1 --port 5001 --backend-store-uri \"sqlite:///$D/mlflow/mlflow.db\" --default-artifact-root \"$D/mlflow/artefatos\""], "port": 5001},
-    {"name": "optuna-rag", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd services/rag && D=$(uv run --frozen python -c 'from pandora_rag.config import DATA_DIR; print(DATA_DIR)') && mkdir -p \"$D/mlflow/artefatos\" \"$D/optuna\" && uv run --frozen --extra train --with optuna-dashboard optuna-dashboard --host 127.0.0.1 --port 8081 \"sqlite:///$D/optuna/optuna.db\""], "port": 8081}
+    {
+      "name": "rag",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd services/rag && PANDORA_CONSULTA_WEB=1 uv run pandora-rag servir --porta 8010"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd apps/api && PANDORA_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora PANDORA_RAG_URL=http://localhost:8010 PANDORA_ORIGENS_CORS=http://localhost:3000 uv run uvicorn pandora_api.principal:app --port 8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "mlflow",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "mkdir -p \"$HOME/.pandora/mlflow\" && uvx --from 'mlflow>=3' mlflow server --host 127.0.0.1 --port 5050 --backend-store-uri \"sqlite:///$HOME/.pandora/mlflow/mlflow.db\" --artifacts-destination \"$HOME/.pandora/mlflow/artefatos\""
+      ],
+      "port": 5050
+    },
+    {
+      "name": "optuna",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "mkdir -p \"$HOME/.pandora\" && U=\"sqlite:///$HOME/.pandora/optuna.db\" && uvx --from 'optuna>=4' python -c \"import optuna,sys; optuna.storages.RDBStorage(sys.argv[1])\" \"$U\" && uvx --from 'optuna-dashboard>=0.17' --with 'optuna>=4' optuna-dashboard --host 127.0.0.1 --port 8080 \"$U\""
+      ],
+      "port": 8080
+    },
+    {
+      "name": "rag-rastreado",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd services/rag && PANDORA_RASTREAR=1 uv run --frozen --extra train pandora-rag servir --porta 8011"
+      ],
+      "port": 8011
+    },
+    {
+      "name": "mlflow-rag",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd services/rag && D=$(uv run --frozen python -c 'from pandora_rag.config import DATA_DIR; print(DATA_DIR)') && mkdir -p \"$D/mlflow/artefatos\" \"$D/optuna\" && uv run --frozen --extra train mlflow server --host 127.0.0.1 --port 5001 --backend-store-uri \"sqlite:///$D/mlflow/mlflow.db\" --default-artifact-root \"$D/mlflow/artefatos\""
+      ],
+      "port": 5001
+    },
+    {
+      "name": "optuna-rag",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd services/rag && D=$(uv run --frozen python -c 'from pandora_rag.config import DATA_DIR; print(DATA_DIR)') && mkdir -p \"$D/mlflow/artefatos\" \"$D/optuna\" && uv run --frozen --extra train --with optuna-dashboard optuna-dashboard --host 127.0.0.1 --port 8081 \"sqlite:///$D/optuna/optuna.db\""
+      ],
+      "port": 8081
+    }
   ]
 }

@@ -224,7 +224,7 @@ class ExtratosPostgres:
 class TransacoesPostgres:
     _COLUNAS = (
         "id, conta_id, data_hora, valor_centavos, forma_pagamento, descricao_mascarada, mcc, categoria, "
-        "origem_categoria, confianca_categoria, versao_modelo, essencial, parcela_numero, parcela_total"
+        "origem_categoria, confianca_categoria, versao_modelo, essencial, parcela_numero, parcela_total, contraparte"
     )
 
     def __init__(self, banco: BancoPostgres) -> None:
@@ -263,6 +263,7 @@ class TransacoesPostgres:
             t.essencial,
             t.parcela.numero if t.parcela else None,
             t.parcela.total if t.parcela else None,
+            t.contraparte,
         )
 
     def adicionar(self, usuario_id: UUID, transacoes: list[Transacao]) -> None:
@@ -272,20 +273,25 @@ class TransacoesPostgres:
             cur.executemany(
                 """INSERT INTO transacoes (id, usuario_id, conta_id, data_hora, mes, valor_centavos, forma_pagamento,
                     descricao_mascarada, mcc, categoria, origem_categoria, confianca_categoria, versao_modelo,
-                    essencial, parcela_numero, parcela_total)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    essencial, parcela_numero, parcela_total, contraparte)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 [self._valores(usuario_id, t) for t in transacoes],
             )
 
     def atualizar(self, usuario_id: UUID, t: Transacao) -> None:
-        with self._banco.conexao() as con:
+        self.atualizar_em_lote(usuario_id, [t])
+
+    def atualizar_em_lote(self, usuario_id: UUID, transacoes: Sequence[Transacao]) -> None:
+        if not transacoes:
+            return
+        with self._banco.conexao() as con, con.cursor() as cur:
             # Os dois primeiros valores são id e usuario_id, que não mudam.
-            con.execute(
+            cur.executemany(
                 """UPDATE transacoes SET conta_id = %s, data_hora = %s, mes = %s, valor_centavos = %s,
                     forma_pagamento = %s, descricao_mascarada = %s, mcc = %s, categoria = %s, origem_categoria = %s,
                     confianca_categoria = %s, versao_modelo = %s, essencial = %s, parcela_numero = %s,
-                    parcela_total = %s WHERE id = %s AND usuario_id = %s""",
-                (*self._valores(usuario_id, t)[2:], t.id, usuario_id),
+                    parcela_total = %s, contraparte = %s WHERE id = %s AND usuario_id = %s""",
+                [(*self._valores(usuario_id, t)[2:], t.id, usuario_id) for t in transacoes],
             )
 
     def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
@@ -302,6 +308,15 @@ class TransacoesPostgres:
                 f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND origem_categoria = %s "
                 "ORDER BY data_hora, id",
                 (usuario_id, OrigemCategoria.PESSOA.value),
+            ).fetchall()
+        return [self._de_linha(linha) for linha in linhas]
+
+    def de_origem_modelo(self, usuario_id: UUID) -> list[Transacao]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND origem_categoria = %s "
+                "ORDER BY data_hora, id",
+                (usuario_id, OrigemCategoria.MODELO.value),
             ).fetchall()
         return [self._de_linha(linha) for linha in linhas]
 
@@ -333,11 +348,15 @@ class TransacoesPostgres:
         deslocamento: int,
         limite: int,
         busca: str | None = None,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
         filtro = (
             "usuario_id = %(u)s AND (%(m)s::text IS NULL OR mes = %(m)s) "
             "AND (%(c)s::text IS NULL OR categoria = %(c)s) "
-            f"AND (%(b)s::text IS NULL OR {self._SEM_ACENTO} LIKE %(b)s ESCAPE '\\')"
+            f"AND (%(b)s::text IS NULL OR {self._SEM_ACENTO} LIKE %(b)s ESCAPE '\\') "
+            "AND (%(limiar)s::double precision IS NULL OR "
+            "(origem_categoria = %(origem_modelo)s AND confianca_categoria IS NOT NULL "
+            "AND confianca_categoria < %(limiar)s))"
         )
         trecho = None
         if busca:
@@ -348,6 +367,8 @@ class TransacoesPostgres:
             "m": mes,
             "c": categoria.value if categoria else None,
             "b": trecho,
+            "limiar": confianca_abaixo_de,
+            "origem_modelo": OrigemCategoria.MODELO.value,
             "o": deslocamento,
             "l": limite,
         }
@@ -429,6 +450,9 @@ class ConexoesPostgres:
 
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
         return self._buscar("usuario_id = %s", (usuario_id,))
+
+    def todas(self) -> list[ConexaoOpenFinance]:
+        return self._buscar("TRUE", ())
 
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
         with self._banco.conexao() as con:

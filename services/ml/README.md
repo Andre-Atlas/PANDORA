@@ -90,5 +90,6 @@ O percentil de corte (95,5), os sinais e as duas regras foram ajustados olhando 
 ## Testes
 
 ```bash
+uv run ruff check .
 uv run pytest -q
 ```

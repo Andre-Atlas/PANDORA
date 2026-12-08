@@ -41,6 +41,7 @@ from pandora_rag.servico.agente import (
     AnexoInvalido,
     executar_agente,
 )
+from pandora_rag.servico.monitoramento import registrar_evento, registrar_monitoramento
 
 logger = logging.getLogger("pandora.servico")
 
@@ -269,6 +270,7 @@ def criar_app(
         yield
 
     app = FastAPI(title="PANDORA RAG", version="0.1.0", lifespan=ciclo)
+    registrar_monitoramento(app)
 
     @app.get("/saude", response_model=Saude, response_model_exclude_none=True)
     def saude() -> Saude:
@@ -492,8 +494,22 @@ def criar_app(
             _monitorar(p, resp, c, hits)
             return resp
 
+        t0 = time.perf_counter()
         with trava:
-            return executar_agente(_grafo(), entrada, redator, llm_agentes=llm_agentes, vlm=vlm)
+            saida = executar_agente(_grafo(), entrada, redator, llm_agentes=llm_agentes, vlm=vlm)
+        registrar_evento(
+            "agente",
+            agentes=saida.agentes,
+            anexos=[a.tipo for a in entrada.anexos],
+            abstencao=saida.abstencao,
+            crise=saida.crise,
+            bloqueio_cvm=saida.bloqueio_cvm,
+            citacoes=len(saida.citacoes),
+            origem=saida.origem_resposta,
+            modelo=saida.modelo,
+            s=round(time.perf_counter() - t0, 2),
+        )
+        return saida
 
     @app.post("/agente", response_model=AgenteSaida)
     async def conversar(entrada: AgenteEntrada) -> AgenteSaida:
@@ -509,6 +525,7 @@ def criar_app(
         except Exception as exc:
             # o corpo da requisição tem dados pessoais: o log guarda só o tipo do erro
             logger.warning("agente falhou: %s", type(exc).__name__)
+            registrar_evento("agente_falhou", logging.ERROR, erro=type(exc).__name__)
             raise HTTPException(502, f"falha ao responder: {type(exc).__name__}") from exc
 
     @app.post("/responder", response_model=RespostaSaida)

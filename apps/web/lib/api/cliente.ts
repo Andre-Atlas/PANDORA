@@ -236,7 +236,7 @@ function formulario(campos: Record<string, string | number | File | boolean | un
   return { method: "POST", body: corpo };
 }
 
-const consulta = (parametros: Record<string, string | number | undefined>) => {
+const consulta = (parametros: Record<string, string | number | boolean | undefined>) => {
   const busca = new URLSearchParams();
   for (const [nome, valor] of Object.entries(parametros)) if (valor !== undefined) busca.set(nome, String(valor));
   const texto = busca.toString();
@@ -519,23 +519,37 @@ export interface FiltroTransacoes {
   busca?: string;
   pagina?: number;
   porPagina?: number;
+  paraRevisar?: boolean;
+  confiancaAbaixoDe?: number;
 }
 
 export const listarTransacoes = (
-  { mes, categoria, busca, pagina, porPagina }: FiltroTransacoes = {},
+  { mes, categoria, busca, pagina, porPagina, paraRevisar, confiancaAbaixoDe }: FiltroTransacoes = {},
   sinal?: AbortSignal,
 ) =>
   pedir<PaginaTransacoes>(
-    `/transacoes${consulta({ mes, categoria, q: busca, pagina, por_pagina: porPagina })}`,
+    `/transacoes${consulta({
+      mes,
+      categoria,
+      q: busca,
+      para_revisar: paraRevisar,
+      confianca_abaixo_de: confiancaAbaixoDe,
+      pagina,
+      por_pagina: porPagina,
+    })}`,
     {},
     sinal,
   );
 
-export const corrigirCategoria = (transacaoId: string, categoria: Categoria) =>
-  pedir<Transacao>(`/transacoes/${encodeURIComponent(transacaoId)}/categoria`, {
-    method: "PATCH",
-    body: JSON.stringify({ categoria }),
-  });
+export const corrigirCategoria = (transacaoId: string, categoria: Categoria, sinal?: AbortSignal) =>
+  pedir<Transacao>(
+    `/transacoes/${encodeURIComponent(transacaoId)}/categoria`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ categoria }),
+    },
+    sinal,
+  );
 
 export const obterRaioX = (mes: string, sinal?: AbortSignal) => pedir<RaioX>(`/raio-x${consulta({ mes })}`, {}, sinal);
 
