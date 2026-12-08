@@ -170,3 +170,27 @@ def test_pix_noturnos_para_pessoas_diferentes_nao_acusam_ninguem():
         for i, nome in enumerate(["ANA PAULA REIS", "BRUNO LIMA COSTA", "CARLA MENDES", "DIEGO ROCHA ALVES"])
     ]
     assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()
+
+
+def test_madrugada_de_pix_para_a_familia_nao_e_aposta():
+    lancamentos = _envios("PIX ENVIADO CONTATO 03", datetime(2026, 6, 24, 23, 10), 4) + _envios(
+        "PIX ENVIADO CONTATO 03", datetime(2026, 7, 2, 23, 30), 3
+    )
+
+    assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()
+
+
+def test_premio_da_mesma_contraparte_fecha_o_ciclo_a_qualquer_hora():
+    lancamentos = _envios("PIX ENVIADO PAYFAST INTERMEDIACAO", datetime(2026, 3, 25, 10, 0), 2) + [
+        (datetime(2026, 3, 25, 13, 0), 20_222, "PIX RECEBIDO PREMIO PAYFAST INTERMEDIACAO")
+    ]
+
+    assert contrapartes_com_rajada_noturna(lancamentos) == {"PAYFAST"}
+
+
+def test_premio_sem_envio_antes_nao_marca():
+    lancamentos = [(datetime(2026, 3, 25, 13, 0), 20_222, "PIX RECEBIDO PREMIO SORTEIO LOJA")] + _envios(
+        "PIX ENVIADO SORTEIO LOJA", datetime(2026, 3, 27, 10, 0), 1
+    )
+
+    assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()

@@ -325,3 +325,13 @@ def test_falsos_positivos_de_nome_nao_viram_aposta(mcc, descricao):
 )
 def test_apostas_de_verdade_continuam_sendo_pegas(mcc, descricao):
     assert detectar_aposta(mcc, descricao)["is_bet"] is True, descricao
+
+
+def test_mcc_de_cassino_online_e_de_corrida_valem_como_7995():
+    from pandora_ml.apostas.detector import detectar_aposta
+    from pandora_ml.apostas.operadoras import carregar_operadoras
+
+    operadoras = carregar_operadoras()
+    assert detectar_aposta("7801", "LUCKYNOVA PAG", operadoras)["is_bet"]
+    assert detectar_aposta("7802", "BETZOLA PAG", operadoras)["is_bet"]
+    assert not detectar_aposta("5411", "LUCKYNOVA PAG", operadoras)["is_bet"]
