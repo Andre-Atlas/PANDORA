@@ -2,7 +2,7 @@
 
 import pytest
 
-from pandora_ml.classificador.conhecidos import palpite_fraco_de_divida, pela_marca, pelo_mcc
+from pandora_ml.classificador.conhecidos import moradia_fixa, palpite_fraco_de_divida, pela_marca, pelo_mcc
 from pandora_ml.classificador.features import normalizar_descricao
 
 
@@ -53,3 +53,18 @@ def test_palpite_de_divida_so_cede_quando_e_fraco_e_o_texto_nao_fala_em_divida()
     assert not palpite_fraco_de_divida("LOJA OBOTICARIO", 0.95)
     assert not palpite_fraco_de_divida("PAGAMENTO FATURA CARTAO RENNER", 0.5)
     assert not palpite_fraco_de_divida("EMPRESTIMO PESSOAL CARREFOUR", 0.5)
+
+
+@pytest.mark.parametrize(
+    ("descricao", "fixa"),
+    [
+        ("PIX ENVIADO ALUGUEL APTO 12 IMOBILIARIA", True),
+        ("BOLETO CONDOMÍNIO EDIFÍCIO SOL", True),
+        ("IPTU 2026 PARCELA 3", True),
+        ("QuintoAndar Aluguel", True),
+        ("COMPRA DEBITO TELHA NORTE REFORMA", False),
+        ("ALUGUEIS DE BRINQUEDOS FESTA", False),
+    ],
+)
+def test_moradia_fixa(descricao, fixa):
+    assert moradia_fixa(normalizar_descricao(descricao)) is fixa

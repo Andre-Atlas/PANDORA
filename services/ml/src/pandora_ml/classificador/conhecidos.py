@@ -117,6 +117,16 @@ def palpite_fraco_de_divida(descricao: str, confianca: float) -> bool:
     return confianca < _CONFIANCA_DE_DIVIDA and not _FALA_EM_DIVIDA.search(descricao)
 
 
+_MORADIA_FIXA = re.compile(r"\bALUGUEL\b|\bCONDOMINIO\b|\bIPTU\b|FINANCIAMENTO HABITACIONAL|QUINTO ?ANDAR")
+
+
+def moradia_fixa(descricao: str) -> bool:
+    """Aluguel, condomínio, IPTU e financiamento da casa são Mínimo Existencial em qualquer valor (regra E42 do
+    dataset). O modelo de essencial aprendeu o teto de R$ 600 da reforma (E41) e o aplicava ao aluguel: no teste
+    de uso de 03/12/2026, o aluguel de R$ 880 saía como não essencial. `descricao` já normalizada."""
+    return bool(_MORADIA_FIXA.search(descricao))
+
+
 def pela_marca(descricao: str) -> str | None:
     """`descricao` já normalizada (maiúsculas, sem acento nem números)."""
     for padrao, categoria in MARCAS:
