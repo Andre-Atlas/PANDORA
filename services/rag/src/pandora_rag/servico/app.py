@@ -24,7 +24,7 @@ from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, SISTEMA, Resposta, p
 from pandora_rag.generate.cache import CacheDeRespostas
 from pandora_rag.generate.normas import NormasConhecidas
 from pandora_rag.generate.pii import mascarar
-from pandora_rag.generate.revisadas import resposta_revisada
+from pandora_rag.generate.revisadas import fontes_citadas_fora_do_indice, resposta_revisada
 from pandora_rag.ingest.agenda import (
     FonteEmExecucaoError,
     FonteNaoEncontradaError,
@@ -105,6 +105,9 @@ class Saude(BaseModel):
     consulta_web: dict | None = None
     cache: dict[str, int] | None = None
     classificadores: list[str] | None = None
+    fontes_citadas_fora_do_indice: list[str] | None = Field(
+        None, description="Fontes que os textos fixos citam e o índice não tem: as seções delas saem das respostas."
+    )
 
 
 class Recarga(BaseModel):
@@ -244,6 +247,18 @@ def criar_app(
         except Exception as exc:  # sem eles, as regras continuam decidindo
             logger.warning("classificadores não carregaram: %s: %s", type(exc).__name__, exc)
 
+    def _conferir_fontes_citadas(retriever) -> None:
+        """Um índice velho tira seções inteiras das respostas sem erro nenhum: avisa no log e em /saude."""
+        faltam = fontes_citadas_fora_do_indice(getattr(retriever, "registros", []))
+        estado["fontes_fora"] = faltam or None
+        if faltam:
+            logger.warning(
+                "o índice não tem %d fonte(s) citada(s) pelos textos fixos (%s); as seções delas saem das "
+                "respostas. Reindexe (docs/rag/11-guia-operacao.md).",
+                len(faltam),
+                ", ".join(faltam),
+            )
+
     def carregar() -> None:
         iniciar_rastreio()
         try:
@@ -252,6 +267,7 @@ def criar_app(
         except Exception as exc:  # o serviço sobe e informa o erro em /saude
             estado["erro"] = f"{type(exc).__name__}: {exc}"
             return
+        _conferir_fontes_citadas(estado["retriever"])
         with trava:
             _ligar_classificadores()
             _aquecer("Pergunta de aquecimento.", [])
@@ -282,7 +298,8 @@ def criar_app(
                      versao_corpus=versao_de(estado["retriever"]) if pronto else None,
                      recarregando=estado["recarregando"] or None,
                      consulta_web=consulta.saude() if consulta is not None and consulta.config.ligada else None,
-                     cache=cache.estado() if pronto else None, classificadores=estado.get("classificadores"))
+                     cache=cache.estado() if pronto else None, classificadores=estado.get("classificadores"),
+                     fontes_citadas_fora_do_indice=estado.get("fontes_fora"))
 
     @app.post("/recarregar", response_model=Recarga, response_model_exclude_none=True)
     async def recarregar_indice(request: Request) -> Recarga:
@@ -309,6 +326,7 @@ def criar_app(
             raise HTTPException(500, f"falha na recarga: {type(exc).__name__}: {exc}") from exc
         finally:
             estado["recarregando"] = False
+        _conferir_fontes_citadas(novo)
         return Recarga(estado="recarregado", chunks=len(novo.registros), versao_corpus=versao_de(novo))
 
     def _autorizar_webhook(request: Request) -> None:

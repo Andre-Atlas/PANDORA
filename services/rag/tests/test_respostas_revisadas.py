@@ -7,7 +7,10 @@ from fastapi.testclient import TestClient
 from test_servico import GatewayFalso, RetrieverFalso, esperar_pronto
 
 from pandora_rag.generate.revisadas import (
+    _FONTES_DA_PENHORA,
+    _PARAGRAFOS_COM_FONTE,
     REVISAR_ATE,
+    fontes_citadas_fora_do_indice,
     pede_garantia_de_resultado,
     pergunta_sobre_penhora_de_casa,
     pergunta_sobre_penhora_de_salario,
@@ -445,3 +448,21 @@ def test_outras_perguntas_nao_recebem_o_checklist_da_loja(pergunta):
 def test_sem_o_artigo_no_acervo_o_checklist_sai_sem_a_afirmacao_legal():
     r = resposta_revisada(SimpleNamespace(registros=[]), "Essa loja é confiável?")
     assert not r.abstencao and "art. 49" not in r.texto and "Conferir loja" in r.texto and r.citacoes == []
+
+
+def test_aponta_as_fontes_citadas_que_faltam_no_indice():
+    citadas = {fonte for p in _PARAGRAFOS_COM_FONTE for fonte, _ in p.trechos} | set(_FONTES_DA_PENHORA)
+    assert {"cpc", "lei-8009", "cdc", "sus-apostas"} <= citadas
+    completo = [registro(f"{f}-parte", "texto") for f in citadas]  # o id do índice pode ter sufixo
+    assert fontes_citadas_fora_do_indice(completo) == []
+    sem_a_casa = [r for r in completo if r.fonte_id != "lei-8009-parte"]
+    assert fontes_citadas_fora_do_indice(sem_a_casa) == ["lei-8009"]
+    assert fontes_citadas_fora_do_indice([]) == []  # sem índice não há com o que comparar
+
+
+def test_saude_lista_as_fontes_citadas_que_o_indice_nao_tem():
+    retriever = RetrieverComLei()  # só o CPC e a decisão do salário
+    with TestClient(criar_app(lambda: retriever, lambda: GatewayFalso(), "x", None)) as c:
+        esperar_pronto(c)
+        faltam = c.get("/saude").json()["fontes_citadas_fora_do_indice"]
+    assert "lei-8009" in faltam and "cpc" not in faltam and "mj-produto-2-cenario" not in faltam
