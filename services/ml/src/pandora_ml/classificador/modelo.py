@@ -18,14 +18,18 @@ import joblib
 import pandas as pd
 
 from pandora_ml.apostas.detector import indicio_de_aposta_no_texto, normalizar_texto
-from pandora_ml.classificador import baseline
-from pandora_ml.classificador.config import NUNCA_ESSENCIAIS
+from pandora_ml.classificador import baseline, conhecidos
+from pandora_ml.classificador.config import CATEGORIAS_CONSUMO, NUNCA_ESSENCIAIS
 from pandora_ml.classificador.features import quadro
 
 SENSIVEIS = frozenset({"APOSTAS_BETS", "FRAUDE_SUSPEITA"})
 _PARTE_CONHECIDA_MINIMA = 0.6
 # No holdout, 0,7 não tira nenhum acerto de aposta e elimina os falsos positivos (medição no README).
 _CONFIANCA_MINIMA_SENSIVEL = 0.7
+_CONFIANCA_CONHECIDA = 0.95
+_TROCAVEIS_PELA_MARCA = frozenset(CATEGORIAS_CONSUMO) | {"TRANSFERENCIA"}
+_TROCAVEIS_PELO_MCC = frozenset(CATEGORIAS_CONSUMO) - {"INSUMO_MEI"}
+"""A marca diz mais que o MCC: iFood não é insumo de ninguém, mas papelaria ou software pelo código, pode ser."""
 
 
 @dataclass(frozen=True)
@@ -59,9 +63,12 @@ class Classificador:
 
     def classificar_quadro(self, X: pd.DataFrame) -> list[Previsao]:
         classes = [str(c) for c in self._categorias.classes_]
+        probabilidades = self._categorias.predict_proba(X)
         decisoes = [
-            self._decidir(descricao, mcc, dict(zip(classes, linha, strict=True)))
-            for descricao, mcc, linha in zip(X["descricao"], X["mcc"], self._categorias.predict_proba(X), strict=True)
+            _o_que_se_sabe(self._decidir(descricao, mcc, dict(zip(classes, linha, strict=True))), descricao, mcc, saida, pf)
+            for descricao, mcc, saida, pf, linha in zip(
+                X["descricao"], X["mcc"], X["saida"], X["pessoa_fisica"], probabilidades, strict=True
+            )
         ]
         essenciais = self._avaliar_essencial(X, [categoria for categoria, _, _ in decisoes])
         return [
@@ -101,3 +108,24 @@ class Classificador:
             bool(p) and categoria not in NUNCA_ESSENCIAIS and saida > 0
             for p, categoria, saida in zip(previsto, categorias, X["saida"], strict=True)
         ]
+
+
+def _o_que_se_sabe(
+    decisao: tuple[str, float, str], descricao: str, mcc: str, saida: float, pessoa_fisica: float
+) -> tuple[str, float, str]:
+    """Marca conhecida e MCC de leitura única valem mais que o modelo, que nunca viu loja de verdade.
+
+    Só em saídas e nunca em Pix a pessoa. A marca também tira Pix a empresa de Transferência, e IOF ou juros
+    viram Dívidas e juros mesmo com o nome da compra no texto. Renda, investimento e os sensíveis ficam com o
+    modelo e suas travas.
+    """
+    categoria, confianca, versao = decisao
+    if not saida or pessoa_fisica or categoria in SENSIVEIS:
+        return decisao
+    marca = conhecidos.pela_marca(descricao)
+    if marca and (categoria in _TROCAVEIS_PELA_MARCA or marca == "DIVIDA_JUROS"):
+        return marca, max(confianca, _CONFIANCA_CONHECIDA), versao
+    pelo_mcc = conhecidos.pelo_mcc(mcc)
+    if not marca and pelo_mcc and categoria in _TROCAVEIS_PELO_MCC:
+        return pelo_mcc, max(confianca, _CONFIANCA_CONHECIDA), versao
+    return decisao
