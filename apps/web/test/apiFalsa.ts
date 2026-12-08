@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type {
+  CicloTrilha,
   Conferencia,
   ConexaoOpenFinance,
   Divida,
@@ -16,7 +17,7 @@ import type {
 } from "@/lib/api/tipos";
 import { CHAVE_SESSAO } from "@/lib/conta/sessao";
 
-type Manipulador = (corpo: unknown, init?: RequestInit) => Response | Promise<Response>;
+type Manipulador = (corpo: unknown, init?: RequestInit, busca?: string) => Response | Promise<Response>;
 
 export const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -37,7 +38,7 @@ export function simularApi(rotas: Record<string, Manipulador>) {
     pedidos.push({ rota, busca: endereco.search, init });
     const manipulador = rotas[rota];
     if (!manipulador) throw new Error(`rota sem simulação: ${rota}`);
-    return manipulador(corpo, init);
+    return manipulador(corpo, init, endereco.search);
   });
   vi.stubGlobal("fetch", falso);
   return { chamadas, pedidos, fetch: falso };
@@ -100,11 +101,40 @@ export const LICAO: LicaoTrilha = {
   perguntas: [
     {
       enunciado: "Qual é o teto dos juros do rotativo sem limite aprovado?",
-      opcoes: ["O valor original da dívida", "O dobro da dívida", "Não há teto"],
+      opcoes: [
+        { texto: "O valor original da dívida", explicacao: "Certo: juros e encargos param no valor original [1]." },
+        { texto: "O dobro da dívida", explicacao: "Não: o teto é o valor original, não o dobro [1]." },
+        { texto: "Não há teto", explicacao: "Não: a lei criou um teto justamente para isso [1]." },
+        { texto: "Metade da dívida", explicacao: "Não: o teto é o valor original inteiro [1]." },
+        { texto: "O que o contrato disser", explicacao: "Não: o teto vale acima do contrato [1]." },
+      ],
       certa: 0,
       feedback: "O total cobrado não pode exceder o valor original da dívida [1].",
       citacoes: [1],
     },
+    {
+      enunciado: "Quem pode pedir a portabilidade da fatura?",
+      opcoes: [
+        { texto: "O consumidor", explicacao: "Certo: a portabilidade é direito de quem deve [1]." },
+        { texto: "Só o banco", explicacao: "Não: quem pede é o consumidor [1]." },
+        { texto: "Ninguém", explicacao: "Não: a lei garante a portabilidade [1]." },
+        { texto: "Só o juiz", explicacao: "Não: não precisa de processo [1]." },
+        { texto: "O Banco Central", explicacao: "Não: o BC regula, quem pede é o consumidor [1]." },
+      ],
+      certa: 0,
+      feedback: "O consumidor tem direito à portabilidade do saldo devedor da fatura [1].",
+      citacoes: [1],
+    },
+  ],
+};
+
+export const CICLO: CicloTrilha = {
+  id: "c1a2b3c4-0000-4000-8000-000000000001",
+  numero: 2,
+  criado_em: "2026-12-04T12:00:00Z",
+  etapas: [
+    { n: 1, t: "Cheque especial", x: 70, lado: "d", marco: null, emblema: "balanca", licao_id: "cheque-especial-c2" },
+    { n: 2, t: "Consignado", x: 200, lado: "e", marco: null, emblema: "oliveira", licao_id: "consignado-c2" },
   ],
 };
 
@@ -153,8 +183,12 @@ export const TRANSACOES: Transacao[] = [
 export const RAIO_X: RaioX = {
   mes: "2026-10",
   renda_centavos: 285000,
+  salario_centavos: 285000,
+  outras_entradas_centavos: 0,
   minimo_existencial_centavos: 95000,
   folga_centavos: 190000,
+  gastos_centavos: 95000,
+  fatura_sem_detalhe_centavos: 0,
   encargos_centavos: 0,
   gastos: [{ categoria: "MORADIA", total_centavos: 95000, essencial_centavos: 95000 }],
   calculo: {

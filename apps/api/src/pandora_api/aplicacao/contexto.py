@@ -15,6 +15,7 @@ from pandora_api.dominio.conversa import ContextoDaPessoa, DescontosNaConversa
 from pandora_api.dominio.cuidado import CustosDoCuidado, Item, SituacaoDoAcesso, descontos_recorrentes
 from pandora_api.dominio.erros import ConsentimentoNecessario, DadosInsuficientes
 from pandora_api.dominio.folego import Folego, calcular
+from pandora_api.dominio.maiores_gastos import MaioresGastos
 from pandora_api.dominio.plano import Metodo, montar_plano
 from pandora_api.dominio.reserva import SERIE_CDI, SERIE_IPCA, SERIE_SELIC
 from pandora_api.portas.motores import TaxasBCB
@@ -49,6 +50,12 @@ class ContextoDaConversa:
             return None
         custos = _tentar("custos do cuidado", lambda: self._custos_do_cuidado.custos(usuario_id))
         return custos if custos and custos.linhas else None
+
+    def maiores_gastos(self, usuario_id: UUID) -> MaioresGastos | None:
+        """Para onde vai o dinheiro, na média dos meses do orçamento, se há consentimento e extrato."""
+        if not self._consentimentos.ativo(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO):
+            return None
+        return _tentar("maiores gastos", lambda: self._diagnostico.maiores_gastos(usuario_id))
 
     def descontos_no_beneficio(self, usuario_id: UUID) -> DescontosNaConversa | None:
         """Os descontos da conta de quem pergunta; sem eles, os da conta de quem ela cuida, se a titular mostra."""

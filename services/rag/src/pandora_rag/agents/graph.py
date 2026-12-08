@@ -51,6 +51,7 @@ from pandora_rag.index.build import embeddings as carregar_ou_gerar_embeddings
 from pandora_rag.index.registro import Registro, montar_registros
 from pandora_rag.index.store import MemoryStore, PgVectorStore
 from pandora_rag.index.tokenizer import tokenizar
+from pandora_rag.rastreio import trecho
 from pandora_rag.retrieve.hybrid import IndiceBM25, Parametros, Reranker, Retriever
 
 logger = logging.getLogger(__name__)
@@ -646,7 +647,9 @@ class GrafoPandora:
                 modelo_llm=modelo_id_atual,
             )
 
-            resultado_raw = self.compiled_graph.invoke(estado_inicial)
+            with trecho("elpis.grafo", "AGENT", modo=modo, midias=len(lista_midias)) as span:
+                resultado_raw = self.compiled_graph.invoke(estado_inicial)
+                span.set_attribute("modelo", modelo_id_atual)
             if isinstance(resultado_raw, EstadoMultiagente):
                 estado_final = resultado_raw
             else:

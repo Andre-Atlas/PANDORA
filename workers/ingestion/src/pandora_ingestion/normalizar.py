@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
@@ -85,13 +86,23 @@ def aplicar_natureza(valor_centavos: int, natureza: str) -> int:
     return valor_centavos
 
 
+def _sem_acento(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
+
+
 def forma_de_pagamento(*pistas: str) -> FormaPagamento:
-    texto = " ".join(pistas).upper()
+    # Sem acento: o Nubank escreve "Compra no débito", e "DÉBITO" não contém "DEBITO".
+    texto = _sem_acento(" ".join(pistas).upper())
     if "PIX" in texto:
         return FormaPagamento.PIX
-    if "BOLETO" in texto or "TITULO" in texto or "TÍTULO" in texto:
+    if "BOLETO" in texto or "TITULO" in texto:
         return FormaPagamento.BOLETO
-    if "DEB AUT" in texto or "DEBITO AUTOMATICO" in texto or "DÉBITO AUTOMÁTICO" in texto or "DIRECTDEBIT" in texto:
+    if (
+        "DEB AUT" in texto
+        or "DEBITO AUTOMATICO" in texto
+        or "DIRECTDEBIT" in texto
+        or texto.strip().startswith("DEBITO EM CONTA")
+    ):
         return FormaPagamento.DEBITO_AUTOMATICO
     if "CREDITO" in texto and "COMPRA" in texto or "CREDIT_CARD" in texto or "CARTAO DE CREDITO" in texto:
         return FormaPagamento.CARTAO_CREDITO

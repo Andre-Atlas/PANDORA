@@ -40,3 +40,43 @@ export function abaDaRota(caminho: string | null): IdAba | undefined {
 export function rotaDaAba(id: string): string | undefined {
   return ABAS.find((aba) => aba.id === id)?.rota;
 }
+
+export interface InfoRota {
+  rota: string;
+  titulo: string;
+  pai?: { rota: string; titulo: string };
+}
+
+export const ROTAS_DO_APP: readonly InfoRota[] = [
+  { rota: "/inicio", titulo: "Início" },
+  { rota: "/dividas", titulo: "Dívidas" },
+  { rota: "/elpis", titulo: "Elpis" },
+  { rota: "/trilha", titulo: "Trilha" },
+  { rota: "/guardiao", titulo: "Guardião" },
+  { rota: ROTA_METAS, titulo: "Metas e previsão", pai: { rota: "/inicio", titulo: "Início" } },
+  { rota: ROTA_CONTA, titulo: "Minha conta", pai: { rota: "/inicio", titulo: "Início" } },
+  { rota: ROTA_CUIDADO, titulo: "Cuidar de alguém", pai: { rota: "/inicio", titulo: "Início" } },
+  { rota: ROTA_TRANSICAO, titulo: "Saí do emprego", pai: { rota: "/inicio", titulo: "Início" } },
+  { rota: ROTA_MINHA_FATURA, titulo: "Minha fatura", pai: { rota: "/dividas", titulo: "Dívidas" } },
+  { rota: "/guardiao/autoexclusao", titulo: "Autoexclusão", pai: { rota: "/guardiao", titulo: "Guardião" } },
+  { rota: ROTA_CONFERIR_LOJA, titulo: "Conferir loja", pai: { rota: "/guardiao", titulo: "Guardião" } },
+  { rota: ROTA_PROTEGER_CONTA, titulo: "Proteger a conta", pai: { rota: "/guardiao", titulo: "Guardião" } },
+];
+
+export function infoDaRota(caminho: string | null): InfoRota | undefined {
+  if (!caminho) return undefined;
+  const limpo = caminho !== "/" && caminho.endsWith("/") ? caminho.slice(0, -1) : caminho;
+  return ROTAS_DO_APP.find((r) => r.rota === limpo);
+}
+
+/** Volta no histórico quando a pessoa veio de outra página do app; senão, vai direto para a seção pai. */
+export function voltarParaPaiOuHistorico(
+  router: { back: () => void; push: (rota: string) => void },
+  rotaPai: string,
+): void {
+  if (typeof window !== "undefined" && window.history.length > 1) {
+    router.back();
+    return;
+  }
+  router.push(rotaPai);
+}

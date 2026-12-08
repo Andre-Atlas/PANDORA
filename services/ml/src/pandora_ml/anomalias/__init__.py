@@ -11,6 +11,7 @@ Nada aqui usa rótulo, nome da pessoa ou categoria do dataset.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -34,6 +35,29 @@ MESES_DE_CONTA_FIXA = 2
 FOLGA_DA_CONTA_FIXA = 0.02
 """Mesmo destino e praticamente o mesmo valor em dois meses anteriores: é conta fixa, não novidade."""
 _LANCADO_PELO_BANCO = re.compile(r"^(JUROS|ENCARGOS|IOF|TARIFA|ANUIDADE)\b")
+_GOLPES_CONHECIDOS: tuple[tuple[re.Pattern[str], float, str], ...] = (
+    (
+        re.compile(r"\b(?:DESCONTO|MENSALIDADE|CONTRIBUICAO)\s+(?:DE\s+)?ASSOCIA"),
+        0.85,
+        "Desconto de associação: confira se você autorizou (é um golpe comum em aposentados)",
+    ),
+    (
+        re.compile(r"\bTAXA\s+(?:DE\s+)?LIBERACAO|\bLIBERACAO\s+DE\s+CREDITO"),
+        0.9,
+        "Pagamento de taxa para liberar crédito: empréstimo de verdade não cobra adiantado",
+    ),
+    (
+        re.compile(r"\bTAXA\s+(?:DE\s+)?CADASTRO\b.*\b(?:BENEFICIO|AUXILIO)"),
+        0.85,
+        "Taxa para cadastrar benefício ou auxílio: o cadastro oficial é de graça",
+    ),
+    (
+        re.compile(r"\bRENTABILIDAD|\bRENDIMENTO\s+GARANTIDO|\bLUCRO\s+GARANTIDO"),
+        0.85,
+        "Promessa de rendimento: confira se a plataforma é autorizada pela CVM",
+    ),
+)
+"""Golpes conhecidos que o próprio texto do lançamento entrega, mesmo em valor baixo e horário comum."""
 
 
 @dataclass(frozen=True)
@@ -45,6 +69,8 @@ class Lancamento:
     forma_pagamento: str
     descricao: str
     renda: bool = False
+    aposta: bool = False
+    """Já tem o alerta de aposta (RF04): fica no histórico, mas não é repetido como atípico."""
 
 
 VERSAO_MODELO = versao_componente("anomalias", (Path(__file__).resolve(),))
@@ -100,8 +126,11 @@ def avaliar(historico: Sequence[Lancamento], novas: frozenset[str]) -> list[Resu
             pontuacao = LIMIAR + (1 - LIMIAR) * min(1.0, (float(bruto) - corte) / (teto - corte))
         piso, motivos = _sinais(lancamento, contextos[lancamento.id])
         pontuacao = max(pontuacao, piso)
-        if contextos[lancamento.id].conta_fixa:
+        golpe = _golpe_conhecido(lancamento)
+        if (contextos[lancamento.id].conta_fixa and golpe is None) or lancamento.aposta:
             pontuacao, motivos = min(pontuacao, LIMIAR - 0.01), ()
+        elif golpe is not None:  # o golpe conhecido explica melhor que qualquer outro motivo
+            pontuacao, motivos = max(pontuacao, golpe[0]), (golpe[1], *motivos)
         if pontuacao >= LIMIAR and not motivos:
             motivos = _descrever(lancamento, contextos[lancamento.id])
         resultados.append(Resultado(lancamento.id, round(float(pontuacao), 4), motivos))
@@ -156,6 +185,14 @@ def _sequencias(ordenado: Sequence[Lancamento], mediana: float) -> set[str]:
             achadas |= {antes.id, x.id}
         anteriores[quem] = x
     return achadas
+
+
+def _golpe_conhecido(x: Lancamento) -> tuple[float, str] | None:
+    texto = "".join(c for c in unicodedata.normalize("NFD", x.descricao.upper()) if not unicodedata.combining(c))
+    for padrao, piso, motivo in _GOLPES_CONHECIDOS:
+        if padrao.search(texto):
+            return piso, motivo
+    return None
 
 
 def _tem_hora(x: Lancamento) -> bool:

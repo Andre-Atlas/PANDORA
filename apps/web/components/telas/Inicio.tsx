@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { AvisosRecebidos } from "@/components/apoio/AvisosRecebidos";
 import { CampoPerguntaApp } from "@/components/Controlados";
 import { Carregando, Falha } from "@/components/Estados";
@@ -11,6 +11,7 @@ import { CartaoDoCofre } from "@/components/guardiao/CofreDoBeneficio";
 import { CartaoOpenFinance } from "@/components/openFinance/CartaoOpenFinance";
 import { ResumoDaSemana } from "@/components/ResumoDaSemana";
 import { EnvioExtrato } from "@/components/telas/EnvioExtrato";
+import { ParaRevisar } from "@/components/telas/ParaRevisar";
 import { LinkCuidado } from "@/components/cuidado/LinkCuidado";
 import { LinkTransicao } from "@/components/transicao/LinkTransicao";
 import { comoErroApi, useCarregar } from "@/components/useCarregar";
@@ -28,7 +29,7 @@ import {
 import type { Categoria, RaioX, Score, Transacao } from "@/lib/api/tipos";
 import { retirarPedidoDeBanco } from "@/lib/conta/sessao";
 import { entregarAElpis } from "@/lib/elpis/entrega";
-import { diaEMes, mesDaData, nomeDoMes, reais } from "@/lib/formato";
+import { diaEMes, mesAtual, mesDaData, nomeDoMes, reais } from "@/lib/formato";
 import { ROTA_CONTA, ROTA_DIVIDAS, ROTA_METAS } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -63,6 +64,8 @@ export function Inicio() {
   const [dados, setDados] = useState(0);
   // Quem escolheu "Conectar pelo Open Finance" nas perguntas vê esse cartão primeiro.
   const [bancoPrimeiro, setBancoPrimeiro] = useState(false);
+  const [anuncioRevisao, setAnuncioRevisao] = useState("");
+  const transacoesRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -72,6 +75,7 @@ export function Inicio() {
   }, []);
 
   const atualizar = useCallback(() => {
+    setAnuncioRevisao("");
     recarregar();
     setDados((n) => n + 1);
   }, [recarregar]);
@@ -113,6 +117,9 @@ export function Inicio() {
       </CabecalhoMito>
 
       <div className="pd-corpo">
+        <p role="status" className="pd-oculto">
+          {anuncioRevisao}
+        </p>
         <AvisosRecebidos />
         <Lembretes key={`lembretes-${dados}`} />
 
@@ -132,26 +139,52 @@ export function Inicio() {
         {mes?.tipo === "pronto" ? (
           <>
             <ResumoDaSemana key={`semana-${dados}`} />
-            <CartaoRaioX raioX={mes.raioX} />
-            <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
+            <CartaoScore key={`score-${dados}`} />
+            <div className="app-largura-toda">
+              <CartaoRaioX raioX={mes.raioX} transacoes={mes.transacoes} />
+            </div>
+            <div className="app-largura-toda">
+              <ParaRevisar
+                atualizacao={dados}
+                onCorrigida={atualizar}
+                onCarregada={(total) => {
+                  if (total > 0) setAnuncioRevisao("");
+                }}
+                onZerada={(anuncio) => {
+                  setAnuncioRevisao(anuncio);
+                  transacoesRef.current?.focus();
+                }}
+              />
+              <TransacoesDoMes
+                mes={mes.raioX.mes}
+                transacoes={mes.transacoes}
+                tituloRef={transacoesRef}
+                onCorrigida={atualizar}
+              />
+            </div>
           </>
+        ) : mes ? (
+          <div className="app-largura-toda">
+            <CartaoScore key={`score-${dados}`} />
+          </div>
         ) : null}
-        {mes ? <CartaoScore key={`score-${dados}`} /> : null}
 
-        <LinkCartao
-          icone="alvo"
-          titulo="Metas e previsão"
-          descricao="Próximos 30, 60 e 90 dias"
-          onClick={() => router.push(ROTA_METAS)}
-        />
-        <LinkTransicao />
-        <LinkCuidado />
-        <LinkCartao
-          icone="pessoas"
-          titulo="Minha conta e dados"
-          descricao="Seus números, autorização, tema e saída"
-          onClick={() => router.push(ROTA_CONTA)}
-        />
+        <div className="app-links-grade">
+          <LinkCartao
+            icone="alvo"
+            titulo="Metas e previsão"
+            descricao="Próximos 30, 60 e 90 dias"
+            onClick={() => router.push(ROTA_METAS)}
+          />
+          <LinkTransicao />
+          <LinkCuidado />
+          <LinkCartao
+            icone="pessoas"
+            titulo="Minha conta e dados"
+            descricao="Seus números, autorização, tema e saída"
+            onClick={() => router.push(ROTA_CONTA)}
+          />
+        </div>
       </div>
     </>
   );
@@ -234,15 +267,168 @@ function Lembretes() {
   );
 }
 
-function CartaoRaioX({ raioX }: { raioX: RaioX }) {
-  const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
-  const protegido = raioX.minimo_existencial_centavos;
-  const folga = raioX.folga_centavos;
+/** O que ficou depois de todos os gastos do mês, não só do essencial. */
+function SobraDoMes({ sobra }: { sobra: number }) {
+  return (
+    <p className="pd-apoio">
+      Folga é o que fica depois do essencial, antes dos outros gastos.{" "}
+      {sobra >= 0 ? (
+        <>
+          Depois de todos os gastos do mês, sobraram <strong className="pd-num">{reais(sobra)}</strong>.
+        </>
+      ) : (
+        <>
+          Somando todos os gastos, o mês fechou <strong className="pd-num">{reais(-sobra)}</strong> no vermelho.
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * Mês em andamento com salário esperado: do salário sai tudo o que já foi gasto e o que guardar para o essencial
+ * que ainda vem; o resto é a margem de folga. O essencial já pago entra no gasto, não no que guardar.
+ */
+function PlanoDoMes({
+  raioX,
+  esperado,
+  ate,
+  transacoes,
+}: {
+  raioX: RaioX;
+  esperado: number;
+  ate: string | null;
+  transacoes: Transacao[];
+}) {
+  const { Trilho } = usePandora();
+  const gasto = raioX.gastos_centavos;
+  const essencialPago = raioX.minimo_existencial_centavos;
+  const guardar = raioX.a_guardar_centavos ?? 0;
+  const margem = raioX.margem_folga_centavos ?? esperado - gasto;
+  const essencialEsperado = raioX.essencial_esperado_centavos ?? null;
+  const essenciais = transacoes.filter((t) => t.essencial && t.valor_centavos < 0);
+  const item = (marca: string, nome: string, valor: number) => (
+    <div className="pd-legenda-item">
+      <span className="pd-apoio">
+        <i
+          className={`pd-legenda-marca ${marca}`}
+          style={marca ? undefined : { background: "var(--superficie-2)", boxShadow: "inset 0 0 0 1px var(--linha)" }}
+        />
+        {nome}
+      </span>
+      <strong className="pd-num">{reais(valor)}</strong>
+    </div>
+  );
 
   return (
-    <Cartao sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`} titulo={`Renda de ${reais(raioX.renda_centavos)}`}>
+    <>
+      <p className="pd-apoio">
+        O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. O salário deste mês ainda não entrou; o
+        valor esperado vem dos meses anteriores. Recebido até agora: {reais(raioX.renda_centavos)}.
+      </p>
+
+      <h3 className="app-subtitulo">Para onde vai o salário</h3>
+      <Trilho
+        partes={[
+          // A margem é o trilho que sobra, sem cor: o que ainda não tem destino.
+          { valor: gasto / 100, tom: "vaso" },
+          { valor: guardar / 100, tom: "ok" },
+        ]}
+        total={Math.max(esperado, gasto + guardar) / 100}
+        rotulo={`De ${reais(esperado)}: ${reais(gasto)} já gastos, ${reais(guardar)} a guardar para o essencial e ${reais(
+          margem,
+        )} de margem de folga`}
+      />
+      <div className="pd-legenda">
+        {item("pd-tom-vaso", "Já gasto no mês", gasto)}
+        {essencialEsperado !== null ? item("pd-tom-ok", "A guardar para o essencial", guardar) : null}
+        {item("", "Margem de folga", margem)}
+      </div>
+      {margem < 0 ? (
+        <p className="pd-apoio">
+          Faltam {reais(-margem)}: o que já saiu e o essencial que ainda vem passam do salário esperado.
+        </p>
+      ) : null}
+
+      {essencialEsperado !== null ? (
+        <>
+          <h3 className="app-subtitulo">O essencial do mês</h3>
+          <Trilho
+            partes={[{ valor: essencialPago / 100, tom: "ok" }]}
+            total={Math.max(essencialEsperado, essencialPago) / 100}
+            rotulo={`${reais(essencialPago)} já pagos de ${reais(essencialEsperado)} esperados`}
+          />
+          <p className="pd-apoio">
+            {reais(essencialPago)} já pagos de {reais(essencialEsperado)} esperados, pela média dos meses anteriores.{" "}
+            {guardar > 0 ? `Guarde ${reais(guardar)} para o essencial que ainda vem.` : "O essencial esperado já foi pago."}
+          </p>
+        </>
+      ) : null}
+      {essenciais.length > 0 ? (
+        <>
+          <h3 className="app-subtitulo">Essenciais deste mês</h3>
+          <ul className="pd-lista">
+            {essenciais.map((t) => (
+              <li key={t.id}>
+                <span className="pd-lista-texto">
+                  {t.descricao_mascarada}
+                  <span className="pd-apoio">
+                    {" "}
+                    · {diaEMes(t.data_hora)} · {NOME_DA_CATEGORIA[t.categoria]}
+                  </span>
+                </span>
+                <strong className="pd-num">{reais(-t.valor_centavos)}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * `ultimoLancamento` é o mais recente do mês. No mês que ainda corre, o salário pode não ter entrado: a renda e
+ * a folga valem só até esse dia, e uma folga negativa não é o retrato do mês.
+ */
+function CartaoRaioX({ raioX, transacoes }: { raioX: RaioX; transacoes: Transacao[] }) {
+  const ultimoLancamento = transacoes[0]?.data_hora;
+  const emAndamento = raioX.mes === mesAtual();
+  const ate = emAndamento && ultimoLancamento ? diaEMes(ultimoLancamento) : null;
+  const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
+  const protegido = raioX.minimo_existencial_centavos;
+  // Salário que o histórico diz que ainda vai entrar neste mês; a API só manda no mês em andamento.
+  const esperado = emAndamento ? (raioX.salario_esperado_centavos ?? null) : null;
+  const folga = raioX.folga_centavos;
+  const nomeDaFolga = emAndamento ? "Folga até agora" : "Folga real";
+
+  return (
+    <Cartao
+      sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`}
+      titulo={
+        esperado !== null
+          ? `Salário esperado: ${reais(esperado)}`
+          : emAndamento
+            ? `Renda até agora: ${reais(raioX.renda_centavos)}`
+            : `Renda de ${reais(raioX.renda_centavos)}`
+      }
+    >
       <SeloCalculado />
-      {protegido > 0 ? (
+      {esperado !== null ? (
+        <PlanoDoMes raioX={raioX} esperado={esperado} ate={ate} transacoes={transacoes} />
+      ) : emAndamento ? (
+        <p className="pd-apoio">
+          O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. A conta fecha quando o salário e o
+          resto do mês entrarem.
+        </p>
+      ) : null}
+      {raioX.salario_centavos > 0 && raioX.outras_entradas_centavos > 0 ? (
+        <p className="pd-apoio">
+          {reais(raioX.salario_centavos)} de salário e {reais(raioX.outras_entradas_centavos)} de outras entradas. A
+          folga conta só com o salário, que é o que se repete todo mês.
+        </p>
+      ) : null}
+      {esperado !== null ? null : protegido > 0 ? (
         <>
           <Trilho
             partes={[
@@ -262,11 +448,17 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
             <div className="pd-legenda-item">
               <span className="pd-apoio">
                 <i className="pd-legenda-marca pd-tom-vaso" />
-                Folga real
+                {nomeDaFolga}
               </span>
               <strong className="pd-num">{reais(folga)}</strong>
             </div>
           </div>
+          {/* A folga só desconta o essencial: sem esta linha, "folga real" parecia o que sobrou no fim do mês
+              (teste de uso de 04/12/2026). A conta é a mesma "O que de fato sobrou" da Elpis; no mês que ainda
+              corre ela não fecha, então só aparece no mês encerrado. */}
+          {!emAndamento && raioX.gastos_centavos > 0 ? (
+            <SobraDoMes sobra={raioX.renda_centavos - raioX.gastos_centavos} />
+          ) : null}
         </>
       ) : (
         // Sem o essencial, a "folga" seria a renda inteira, e parte dela já tem destino.
@@ -275,16 +467,25 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
           na lista, corrija a categoria.
         </p>
       )}
-      {folga < 0 ? (
+      {folga < 0 && !emAndamento ? (
         <p className="pd-apoio">
           O essencial passou da renda em {reais(-folga)}. Não é falha sua: é o ponto de partida do plano.
         </p>
       ) : null}
 
-      {raioX.gastos.length > 0 ? (
+      {raioX.gastos.length > 0 || raioX.fatura_sem_detalhe_centavos > 0 ? (
         <>
           <h3 className="app-subtitulo">Para onde foi o dinheiro</h3>
           <ul className="pd-lista">
+            {raioX.fatura_sem_detalhe_centavos > 0 ? (
+              <li>
+                <span className="pd-lista-texto">
+                  Fatura do cartão
+                  <span className="pd-apoio"> · sem o detalhe das compras</span>
+                </span>
+                <strong className="pd-num">{reais(raioX.fatura_sem_detalhe_centavos)}</strong>
+              </li>
+            ) : null}
             {raioX.gastos.map((gasto) => (
               <li key={gasto.categoria}>
                 <span className="pd-lista-texto">
@@ -301,6 +502,12 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
       ) : (
         <p className="pd-apoio">Nenhum gasto classificado neste mês.</p>
       )}
+      {raioX.fatura_sem_detalhe_centavos > 0 ? (
+        <p className="pd-apoio">
+          A fatura paga entrou nos gastos porque as compras do cartão deste mês não estão no app. Envie a fatura para
+          ver em que o dinheiro foi gasto.
+        </p>
+      ) : null}
 
       {raioX.encargos_centavos > 0 ? (
         <p>
@@ -346,10 +553,12 @@ const VISIVEIS = 8;
 function TransacoesDoMes({
   mes,
   transacoes,
+  tituloRef,
   onCorrigida,
 }: {
   mes: string;
   transacoes: Transacao[];
+  tituloRef?: RefObject<HTMLHeadingElement | null>;
   onCorrigida: () => void;
 }) {
   const { Cartao, Botao } = usePandora();
@@ -377,7 +586,10 @@ function TransacoesDoMes({
   }
 
   return (
-    <Cartao sobre={`Transações de ${nomeDoMes(mes)}`} titulo="Alguma categoria errada?">
+    <Cartao sobre={`Transações de ${nomeDoMes(mes)}`}>
+      <h2 ref={tituloRef} tabIndex={-1} className="pd-cartao-titulo">
+        Alguma categoria errada?
+      </h2>
       <p className="pd-apoio">Troque a categoria e o Raio-X se refaz. A sua escolha vale mais que a do modelo.</p>
       <ul className="app-transacoes">
         {visiveis.map((t) => (

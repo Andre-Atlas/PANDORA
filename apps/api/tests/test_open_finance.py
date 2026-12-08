@@ -245,7 +245,7 @@ def test_avisa_quando_parece_a_mesma_conta_de_um_arquivo(com_consentimento, agen
     _conectar(com_consentimento)
     agendador.rodar()
     (aviso,) = _conexao(com_consentimento)["avisos"]
-    assert aviso.startswith("1 lançamento(s) têm o mesmo dia e valor")
+    assert aviso.startswith("1 lançamento(s) já estavam num arquivo enviado")
 
 
 def test_pix_recebido_que_o_modelo_chamou_de_gasto_conta_como_renda(com_consentimento, banco, agendador, item):
@@ -271,7 +271,7 @@ def test_arquivo_enviado_depois_do_banco_avisa_que_pode_contar_duas_vezes(com_co
     csv = b"data,valor,descricao\n2026-11-06,-123.45,SUPERMERCADO\n"
     r = com_consentimento.post("/extratos", files={"arquivo": ("x.csv", csv, "text/csv")})
     (aviso,) = r.json()["avisos"]
-    assert aviso.startswith("1 lançamento(s) têm o mesmo dia e valor de um que veio do banco")
+    assert aviso.startswith("1 lançamento(s) já tinham vindo do banco")
 
 
 def test_avisos_do_agregador_chegam_na_conexao(com_consentimento, banco, agendador, eu):
@@ -490,3 +490,90 @@ def test_sem_url_publica_nao_ha_webhook(conteiner):
     object.__setattr__(conteiner, "aceita_webhook", False)
     r = TestClient(criar_app(conteiner)).post("/webhooks/pluggy", json=AVISO_PLUGGY)
     assert r.status_code == 404
+
+
+def test_credenciais_pessoais_cifradas_isolam_usuarios(conteiner):
+    from falsos import BancoFalso
+
+    from pandora_api.adaptadores.persistencia.memoria import CredenciaisOpenFinanceEmMemoria
+    from pandora_api.adaptadores.seguranca.cifra import CifradorFernet
+    from pandora_api.aplicacao.open_finance import OpenFinance
+
+    cifrador = CifradorFernet("segredo-de-teste-com-32-bytes-ok")
+    repo_cred = CredenciaisOpenFinanceEmMemoria()
+    bancos_criados: dict[tuple[str, str], BancoFalso] = {}
+
+    def fabrica(cid: str, csec: str) -> BancoFalso:
+        if cid == "invalido":
+            b = BancoFalso()
+            b.fora_do_ar = True
+            return b
+        return bancos_criados.setdefault((cid, csec), BancoFalso())
+
+    of = OpenFinance(
+        conteiner.open_finance._conexoes,
+        None,  # servidor sem chaves globais
+        conteiner.open_finance._importador,
+        conteiner.consentimentos,
+        conteiner.relogio,
+        conteiner.open_finance._agendador,
+        conteiner.dividas,
+        credenciais=repo_cred,
+        cifrador=cifrador,
+        fabrica_banco=fabrica,
+    )
+    object.__setattr__(conteiner, "open_finance", of)
+    app = criar_app(conteiner)
+    c1 = TestClient(app)
+    c2 = TestClient(app)
+    cad1 = c1.post("/auth/cadastro", json={"email": "u1@pandora.example", "senha": "SenhaForte!123"})
+    u1_id = UUID(cad1.json()["id"])
+    c2.post("/auth/cadastro", json={"email": "u2@pandora.example", "senha": "SenhaForte!123"}).raise_for_status()
+    t1 = c1.post("/auth/sessoes", json={"email": "u1@pandora.example", "senha": "SenhaForte!123"}).json()["token"]
+    t2 = c2.post("/auth/sessoes", json={"email": "u2@pandora.example", "senha": "SenhaForte!123"}).json()["token"]
+    c1.headers["Authorization"] = f"Bearer {t1}"
+    c2.headers["Authorization"] = f"Bearer {t2}"
+    termo = {"finalidade": "diagnostico_financeiro", "versao_termo": "2026-11"}
+    c1.post("/consentimentos", json=termo).raise_for_status()
+    c2.post("/consentimentos", json=termo).raise_for_status()
+
+    assert c1.get("/open-finance/credenciais").json()["origem"] == "nenhuma"
+    assert c1.put("/open-finance/credenciais", json={"client_id": "   ", "client_secret": "x"}).status_code == 422
+    assert c1.put("/open-finance/credenciais", json={"client_id": "invalido", "client_secret": "x"}).status_code == 503
+
+    r_salva = c1.put(
+        "/open-finance/credenciais",
+        json={"client_id": "cid-pessoal-1234", "client_secret": "segredo-super-confidencial"},
+    )
+    assert r_salva.status_code == 200
+    corpo = r_salva.json()
+    assert corpo["origem"] == "pessoal"
+    assert corpo["configurada"] is True
+    assert corpo["client_id_dica"] == "cid-…1234"
+    assert "segredo-super-confidencial" not in r_salva.text
+
+    salva_no_banco = repo_cred.do_usuario(u1_id)
+    assert salva_no_banco is not None
+    assert "segredo-super-confidencial" not in salva_no_banco.client_secret_cifrado
+    decifrado = cifrador.decifrar(salva_no_banco.client_secret_cifrado, f"{u1_id}:client_secret")
+    assert decifrado == "segredo-super-confidencial"
+
+    # Usuário 1 cria token e conecta um banco com a própria chave; Usuário 2 continua sem acesso.
+    assert c1.post("/open-finance/token").status_code == 200
+    banco_u1 = bancos_criados[("cid-pessoal-1234", "segredo-super-confidencial")]
+    assert len(banco_u1.tokens) == 1
+    assert c2.post("/open-finance/token").status_code == 503
+
+    item_u1 = banco_u1.criar_item(str(u1_id))
+    assert c1.post("/open-finance/conexoes", json={"item_id": str(item_u1)}).status_code == 202
+    conteiner.open_finance._agendador.rodar()
+    assert c1.get("/open-finance/conexoes").json()[0]["status"] == "atualizada"
+
+    assert c1.delete("/open-finance/credenciais").status_code == 204
+    assert c1.get("/open-finance/credenciais").json()["origem"] == "nenhuma"
+    # Exclusão LGPD não trava mesmo depois de remover as credenciais pessoais.
+    assert c1.delete("/eu/dados").status_code == 204
+    with pytest.raises(ValueError):
+        CifradorFernet("outra-chave-diferente-123").decifrar(
+            salva_no_banco.client_secret_cifrado, f"{u1_id}:client_secret"
+        )

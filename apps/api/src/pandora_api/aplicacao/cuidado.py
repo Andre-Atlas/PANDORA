@@ -178,7 +178,7 @@ class AcessoDaCuidadora:
             d,
             mes,
             raio.renda_centavos if raio and d.mostra(Item.RENDA) else None,
-            sum(g.total_centavos for g in raio.gastos) if raio and d.mostra(Item.GASTOS) else None,
+            raio.gastos_centavos if raio and d.mostra(Item.GASTOS) else None,
             sum(g.essencial_centavos for g in raio.gastos) if raio and d.mostra(Item.GASTOS) else None,
             descontos_recorrentes(historico) if d.mostra(Item.DESCONTOS) else (),
             alertas_de_pix(historico, hoje) if d.mostra(Item.PIX) else (),

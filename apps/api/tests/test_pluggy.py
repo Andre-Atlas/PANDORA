@@ -216,6 +216,14 @@ def test_atualizar_item_que_ja_esta_atualizando_conta_como_pedido(servidor):
     assert _cliente(servidor).atualizar_item(ITEM) is True
 
 
+def test_meu_pluggy_nao_pede_busca_nova_e_so_rele_os_dados(servidor):
+    """O MeuPluggy só atualiza pelo app dele, uma vez por dia; o PATCH e a tela da Pluggy são recusados."""
+    servidor.rotas[("GET", f"/items/{ITEM}")] = _item(connector={"id": 200, "name": "MeuPluggy", "isSandbox": False})
+    servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(400, json={"message": "atualize pelo aplicativo"})
+    assert _cliente(servidor).atualizar_item(ITEM) is True
+    assert all(p.method != "PATCH" for p in servidor.pedidos)
+
+
 def test_atualizar_item_com_erro_do_agregador_vira_indisponivel(servidor):
     servidor.rotas[("PATCH", f"/items/{ITEM}")] = httpx.Response(500)
     with pytest.raises(OpenFinanceIndisponivel):
@@ -488,11 +496,56 @@ def test_so_a_fatura_vencida_vira_divida(servidor):
         ],
     )
 
+    servidor.rotas[("GET", f"/v2/transactions?accountId={vencida}&dateFrom=2026-10-26")] = {"results": []}
+
     (d,) = _cliente(servidor).dividas(ITEM).dividas
 
     assert d.id_externo == f"openfinance:{ITEM}:cartao:{vencida}"
     assert (d.modalidade, d.saldo_centavos, d.dias_atraso) == (Modalidade.ROTATIVO_CARTAO, 123_456, 10)
     assert "ignorar" in d.nota
+
+
+def _cartao_vencido(identificador: str = CARTAO) -> dict:
+    return {
+        "id": identificador,
+        "type": "CREDIT",
+        "currencyCode": "BRL",
+        "balance": 971.44,
+        "creditData": {"balanceDueDate": "2026-11-20T00:00:00.000Z"},
+    }
+
+
+def _lancamentos_do_cartao(servidor, lancamentos: list[dict]) -> None:
+    servidor.rotas[("GET", f"/v2/transactions?accountId={CARTAO}&dateFrom=2026-10-26")] = {"results": lancamentos}
+
+
+def test_fatura_paga_antes_do_vencimento_nao_vira_divida(servidor):
+    """Caso real: fatura paga 6 dias antes do vencimento; o saldo de R$ 971,44 já era a fatura seguinte."""
+    _com_dividas(servidor, [], [_cartao_vencido()])
+    _lancamentos_do_cartao(
+        servidor,
+        [
+            {"id": "c1", "date": "2026-11-14T12:00:00.000Z", "amount": -1406.20, "description": "Pagamento recebido"},
+            {"id": "c2", "date": "2026-11-25T12:00:00.000Z", "amount": 324.89, "description": "Cobasi"},
+        ],
+    )
+
+    assert _cliente(servidor).dividas(ITEM).dividas == ()
+
+
+def test_sem_pagamento_desde_antes_do_vencimento_a_fatura_vira_divida(servidor):
+    _com_dividas(servidor, [], [_cartao_vencido()])
+    _lancamentos_do_cartao(
+        servidor,
+        [
+            # Pagamento da fatura anterior, 30 dias antes, e um estorno não contam.
+            {"id": "c0", "date": "2026-10-21T12:00:00.000Z", "amount": -1481.02, "description": "Pagamento recebido"},
+            {"id": "c1", "date": "2026-11-19T12:00:00.000Z", "amount": -8.51, "description": "Crédito de Google One"},
+        ],
+    )
+
+    (d,) = _cliente(servidor).dividas(ITEM).dividas
+    assert (d.saldo_centavos, d.dias_atraso) == (97_144, 10)
 
 
 def test_segue_as_paginas_de_emprestimos(servidor):
@@ -509,3 +562,18 @@ def test_contrato_fora_do_formato_vira_indisponivel(servidor, contrato):
 
     with pytest.raises(OpenFinanceIndisponivel):
         _cliente(servidor).dividas(ITEM)
+
+
+def test_ramo_do_comerciante_e_documento_de_quem_recebeu(servidor):
+    pagamento = {
+        "paymentMethod": "PIX",
+        "payer": {"documentNumber": {"type": "CPF", "value": "11111111111"}},
+        "receiver": {"documentNumber": {"type": "CNPJ", "value": "22222222000122"}},
+    }
+    _com_contas(servidor, [_lancamento("1", -30, merchant={"cnae": "4771701"}, paymentData=pagamento)])
+
+    [lida] = _ler(servidor).transacoes
+
+    assert lida.mcc == "5912"
+    assert lida.documento_da_contraparte == "22222222000122"
+    assert "22222222000122" not in repr(lida)

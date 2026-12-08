@@ -4,6 +4,7 @@ import { Activity, type ReactNode } from "react";
 import { useCrise } from "./crise/CriseProvider";
 import { TelaCrise } from "./crise/TelaCrise";
 import { NavegacaoInferior } from "./NavegacaoInferior";
+import { TrilhaDeNavegacao } from "./TrilhaDeNavegacao";
 
 interface CascaAppProps {
   children: ReactNode;
@@ -40,6 +41,7 @@ export function CascaApp({ children, variante = "app" }: CascaAppProps) {
       <div className={`pd-tela app-tela app-tela-${variante}`} data-nav={comNavegacao ? "sim" : undefined}>
         <div className="pd-tela-interior">
           <main className="pd-tela-conteudo app-conteudo">
+            {comNavegacao ? <TrilhaDeNavegacao /> : null}
             <Activity mode={ativa ? "hidden" : "visible"}>{children}</Activity>
             {ativa ? <TelaCrise /> : null}
           </main>

@@ -102,6 +102,29 @@ class TokenOpenFinanceSaida(Esquema):
     token: str = Field(description="Chave da tela de conexão (Pluggy Connect). Vale 30 minutos.")
 
 
+class CredenciaisOpenFinanceEntrada(Esquema):
+    client_id: str = Field(min_length=1, max_length=200, description="Client ID pessoal no painel da Pluggy.")
+    client_secret: str = Field(min_length=1, max_length=200, description="Client Secret pessoal no painel da Pluggy.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _limpar_espacos(cls, dados):
+        if isinstance(dados, dict):
+            for campo in ("client_id", "client_secret"):
+                if isinstance(dados.get(campo), str):
+                    dados[campo] = dados[campo].strip()
+        return dados
+
+
+class CredenciaisOpenFinanceSaida(Esquema):
+    configurada: bool
+    origem: Literal["pessoal", "servidor", "nenhuma"]
+    client_id_dica: str | None = Field(
+        None, description="Prefixo e sufixo mascarados do Client ID pessoal, quando houver."
+    )
+    atualizada_em: datetime | None = None
+
+
 class ConexaoEntrada(Esquema):
     item_id: UUID = Field(description="O `item.id` que a tela de conexão devolve em `onSuccess`.")
 
@@ -206,11 +229,52 @@ class NegocioDoMesSaida(Esquema):
 
 class RaioX(Esquema):
     mes: str = Field(pattern=r"^\d{4}-\d{2}$", examples=["2026-10"])
-    renda_centavos: int
+    renda_centavos: int = Field(description="Tudo o que entrou como renda no mês: salário e outras entradas.")
+    salario_centavos: int = Field(
+        0,
+        description=(
+            "Parte da renda que se repete em meses diferentes, do mesmo pagador e com valor parecido, ou que diz "
+            "ser salário. Zero quando não deu para reconhecer."
+        ),
+    )
+    outras_entradas_centavos: int = Field(0, description="Renda que não é salário: Pix da família, reembolso, venda.")
     minimo_existencial_centavos: int = Field(
         description="Soma dos gastos essenciais do mês. Protegido: nenhum plano mexe nesse valor."
     )
-    folga_centavos: int = Field(description="Renda menos Mínimo Existencial. Negativa quando o essencial não cabe.")
+    folga_centavos: int = Field(
+        description=(
+            "Salário menos Mínimo Existencial; a renda inteira quando o mês não tem salário reconhecido. "
+            "Negativa quando o essencial não cabe."
+        )
+    )
+    gastos_centavos: int = Field(0, description="Soma dos gastos do mês, com a fatura sem detalhe.")
+    fatura_sem_detalhe_centavos: int = Field(
+        0,
+        description=(
+            "Pagamento de fatura num mês sem nenhuma compra no cartão: conta como gasto até a fatura ser enviada. "
+            "Zero quando as compras do cartão estão no app."
+        ),
+    )
+    salario_esperado_centavos: int | None = Field(
+        None,
+        description=(
+            "Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses "
+            "anteriores. Não está somado em `renda_centavos`."
+        ),
+    )
+    essencial_esperado_centavos: int | None = Field(
+        None, description="Com salário esperado: média do essencial dos até três meses anteriores com lançamentos."
+    )
+    a_guardar_centavos: int | None = Field(
+        None, description="Essencial esperado menos o já pago no mês, nunca negativo. Nulo sem essencial esperado."
+    )
+    margem_folga_centavos: int | None = Field(
+        None,
+        description=(
+            "Salário esperado menos todos os gastos do mês e menos o que guardar para o essencial. Pode ser "
+            "negativa. Nula sem salário esperado."
+        ),
+    )
     encargos_centavos: int = Field(
         description="Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição."
     )
@@ -808,6 +872,13 @@ class DivisaoSaida(Esquema):
     essencial_medido_centavos: int = Field(description="O Mínimo Existencial medido ou informado, para comparar.")
 
 
+class PixNoCreditoSaida(Esquema):
+    quantidade: int = Field(description="Pares de valor adicionado pelo cartão e Pix enviado no mesmo dia.")
+    total_centavos: int
+    meses: list[str] = Field(description="Meses (AAAA-MM) em que houve Pix no Crédito, dos últimos 6.")
+    ultimo: date
+
+
 class PrimeiraFaturaSaida(Esquema):
     renda_centavos: int | None
     assinaturas: list[AssinaturaSaida] = Field(description="Da mais cara para a mais barata.")
@@ -815,6 +886,10 @@ class PrimeiraFaturaSaida(Esquema):
         description="Do mês que vem até a última parcela, no máximo 12 meses; o corrente entra se faltar cobrança."
     )
     divisao: DivisaoSaida | None = Field(description="50/30/20 sobre a renda: um ponto de partida.")
+    pix_no_credito: PixNoCreditoSaida | None = Field(
+        default=None,
+        description="Pix pagos com o limite do cartão, que costumam ter juros ou tarifa na fatura. Nulo sem nenhum.",
+    )
     calculo: Calculo
 
 
@@ -1004,9 +1079,20 @@ class SemanaDeComprasSaida(Esquema):
     media_semanal_centavos: int | None
 
 
+class RajadaDeComprasSaida(Esquema):
+    dia: date
+    quantidade: int
+    lugares: int = Field(description="Destinos diferentes no dia.")
+    total_centavos: int
+
+
 class ImpulsoSaida(Esquema):
     noite: ComprasANoiteSaida | None = Field(description="Das 22h à 1h. Nulo sem compras com hora em mês fechado.")
     semana: SemanaDeComprasSaida | None = Field(description="Os 7 dias até o lançamento mais recente.")
+    rajadas: list[RajadaDeComprasSaida] = Field(
+        default_factory=list,
+        description="Dias com várias compras pequenas não essenciais em lugares diferentes. Não depende da hora.",
+    )
     calculo: Calculo
 
 
@@ -1551,9 +1637,19 @@ class EtapaTrilha(Esquema):
     licao_id: str
 
 
+class OpcaoTrilha(Esquema):
+    texto: str
+    explicacao: str = Field(
+        description="Por que esta alternativa está certa ou errada, com citação `[n]` às `fontes` da lição. "
+        "Vem junto com a pergunta para não pedir nada ao responder; a tela só mostra depois da resposta."
+    )
+
+
 class PerguntaTrilha(Esquema):
     enunciado: str
-    opcoes: list[str]
+    opcoes: list[OpcaoTrilha] = Field(
+        description="Cinco alternativas. A ordem aqui é fixa; quem mostra embaralha a cada exibição."
+    )
     certa: int = Field(description="Índice da opção correta em `opcoes`.")
     feedback: str = Field(description="Explicação com citação `[n]`, que aponta para `fontes` da lição.")
     citacoes: list[int]
@@ -1566,6 +1662,15 @@ class LicaoSaida(Esquema):
     citacoes_explicacao: list[int]
     fontes: list[CitacaoSaida]
     perguntas: list[PerguntaTrilha]
+
+
+class CicloTrilha(Esquema):
+    """Lições novas do "Aprender mais", geradas a partir dos dados da pessoa. Os ciclos só se acumulam."""
+
+    id: UUID
+    numero: int = Field(description="2 é o primeiro gerado; o 1 é a trilha fixa, igual para todos.")
+    criado_em: datetime
+    etapas: list[EtapaTrilha]
 
 
 class PorqueEntrada(Esquema):

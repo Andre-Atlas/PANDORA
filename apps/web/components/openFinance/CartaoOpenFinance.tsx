@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BotaoConfirmado } from "@/components/Campos";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { BotaoConfirmado, Campo } from "@/components/Campos";
+import { BotaoEnviar } from "@/components/Controlados";
 import { Carregando, Erro, Falha } from "@/components/Estados";
-import { useAcao, useCarregar } from "@/components/useCarregar";
+import { comoErroApi, useAcao, useCarregar } from "@/components/useCarregar";
 import {
   ErroApi,
   atualizarConexao,
   criarTokenOpenFinance,
   listarConexoes,
+  obterCredenciaisOpenFinance,
   registrarConexao,
   removerConexao,
+  removerCredenciaisOpenFinance,
+  salvarCredenciaisOpenFinance,
 } from "@/lib/api/cliente";
-import type { ConexaoOpenFinance } from "@/lib/api/tipos";
+import type { ConexaoOpenFinance, CredenciaisOpenFinance } from "@/lib/api/tipos";
 import { dataEHora } from "@/lib/formato";
 import { abrirTelaDoBanco } from "@/lib/openFinance/tela";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
@@ -20,7 +24,7 @@ import { usePandora } from "@/lib/pandora/PandoraProvider";
 const SITUACAO: Record<ConexaoOpenFinance["status"], string> = {
   sincronizando: "Importando os lançamentos…",
   atualizada: "Atualizada",
-  aguardando_pessoa: "O banco pede uma ação sua",
+  aguardando_pessoa: "O banco pediu mais um passo",
   falhou: "Não consegui importar",
 };
 
@@ -28,17 +32,66 @@ const SITUACAO: Record<ConexaoOpenFinance["status"], string> = {
 export const INTERVALO_DA_IMPORTACAO_MS = 3000;
 const CONSULTAS_MAXIMAS = 60;
 
-/** Open Finance (RF01) no ambiente de testes: conectar, acompanhar a importação e desconectar. */
+/** Open Finance (RF01) pessoal (bancos reais) ou sandbox: conectar, acompanhar a importação e desconectar. */
 export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
   const { Cartao, Botao, Selo } = usePandora();
   const { carga, recarregar, tentarDeNovo } = useCarregar(listarConexoes);
   const acao = useAcao();
   // Separado de `acao`: o banco pode avisar que conectou antes de a abertura da tela terminar.
   const registro = useAcao();
-  const ocupado = acao.enviando || registro.enviando;
+  const credAcao = useAcao();
+  const ocupado = acao.enviando || registro.enviando || credAcao.enviando;
   const consultas = useRef(0);
   const estavaImportando = useRef(false);
+  const onMudancaRef = useRef(onMudanca);
+  const controleCredenciais = useRef<AbortController | null>(null);
   const [demorou, setDemorou] = useState(false);
+  const [credenciais, setCredenciais] = useState<CredenciaisOpenFinance | null>(null);
+  const [erroCredenciais, setErroCredenciais] = useState<string | null>(null);
+  const [configAberta, setConfigAberta] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const idFormulario = useId();
+
+  useEffect(() => {
+    onMudancaRef.current = onMudanca;
+  }, [onMudanca]);
+
+  const carregarCredenciais = useCallback(async () => {
+    controleCredenciais.current?.abort();
+    const controle = new AbortController();
+    controleCredenciais.current = controle;
+    try {
+      const dados = await obterCredenciaisOpenFinance(controle.signal);
+      if (!controle.signal.aborted) {
+        setCredenciais(dados);
+        setErroCredenciais(null);
+      }
+    } catch (erro) {
+      if (!controle.signal.aborted) {
+        setErroCredenciais(comoErroApi(erro).message);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controle = new AbortController();
+    controleCredenciais.current = controle;
+    obterCredenciaisOpenFinance(controle.signal).then(
+      (dados) => {
+        if (!controle.signal.aborted) {
+          setCredenciais(dados);
+          setErroCredenciais(null);
+        }
+      },
+      (erro: unknown) => {
+        if (!controle.signal.aborted) {
+          setErroCredenciais(comoErroApi(erro).message);
+        }
+      },
+    );
+    return () => controle.abort();
+  }, []);
 
   const conexoes = carga.tipo === "pronto" ? carga.dados : null;
   const importando = conexoes?.some((c) => c.status === "sincronizando") ?? false;
@@ -50,7 +103,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
       // A importação acabou agora: quem mostra o Raio-X precisa ler de novo.
       if (estavaImportando.current) {
         estavaImportando.current = false;
-        onMudanca();
+        onMudancaRef.current();
       }
       return;
     }
@@ -61,7 +114,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
       else recarregar();
     }, INTERVALO_DA_IMPORTACAO_MS);
     return () => clearTimeout(espera);
-  }, [conexoes, importando, recarregar, onMudanca]);
+  }, [conexoes, importando, recarregar]);
 
   /** A tela da Pluggy: nova conexão, ou, com `conexao`, a autorização de uma que já existe. */
   async function abrirTela(conexao?: ConexaoOpenFinance) {
@@ -83,6 +136,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
 
   function abrir() {
     registro.setErro(null);
+    credAcao.setErro(null);
     void acao.executar(() => abrirTela());
   }
 
@@ -92,6 +146,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
    */
   function atualizar(conexao: ConexaoOpenFinance) {
     registro.setErro(null);
+    credAcao.setErro(null);
     void acao.executar(async () => {
       try {
         await atualizarConexao(conexao.id);
@@ -104,6 +159,45 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
     });
   }
 
+  function alternarConfig() {
+    setConfigAberta((aberta) => {
+      if (aberta) {
+        setClientId("");
+        setClientSecret("");
+        credAcao.setErro(null);
+      }
+      return !aberta;
+    });
+  }
+
+  function salvarChaves(evento: FormEvent) {
+    evento.preventDefault();
+    const cid = clientId.trim();
+    const csec = clientSecret.trim();
+    if (!cid || !csec) {
+      credAcao.setErro("Informe o Client ID e o Client Secret da Pluggy.");
+      return;
+    }
+    setErroCredenciais(null);
+    void credAcao.executar(async () => {
+      const resumo = await salvarCredenciaisOpenFinance(cid, csec);
+      setCredenciais(resumo);
+      setClientId("");
+      setClientSecret("");
+      setConfigAberta(false);
+    });
+  }
+
+  function removerChaves() {
+    setErroCredenciais(null);
+    void credAcao.executar(async () => {
+      await removerCredenciaisOpenFinance();
+      setClientId("");
+      setClientSecret("");
+      await carregarCredenciais();
+    });
+  }
+
   if (carga.tipo === "erro") {
     return <Falha erro={carga.erro} titulo="Open Finance" onTentar={tentarDeNovo} />;
   }
@@ -111,7 +205,25 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
   return (
     <Cartao sobre="Open Finance" titulo="Conectar o banco">
       <p>
-        Ambiente de testes (sandbox), só leitura. A senha é digitada na tela da Pluggy e não passa pelo PANDORA.
+        Conecte sua conta bancária real (Open Finance) ou ambiente de testes (sandbox), só leitura. A senha do banco é
+        digitada na tela da Pluggy e não passa pelo PANDORA.
+      </p>
+      <p className="pd-apoio">
+        Com o banco conectado, o PANDORA busca lançamentos novos sozinho, em geral a cada 6 horas, sem você abrir o app.
+        Para parar, desconecte o banco (isso apaga o que veio dele) ou revogue a autorização em Minha conta.
+      </p>
+      <p className="pd-apoio">
+        O CPF ou CNPJ de quem pagou ou recebeu uma transferência não é guardado. No lugar dele pode ficar um código
+        embaralhado, para a categoria que você corrigir não passar para outra pessoa ou empresa.
+      </p>
+      <p className="pd-apoio" aria-live="polite">
+        {credenciais
+          ? credenciais.origem === "pessoal"
+            ? `Usando sua conta Pluggy pessoal (${credenciais.client_id_dica ?? "***"}).`
+            : credenciais.origem === "servidor"
+              ? "Usando a conta Pluggy do servidor."
+              : "Configure sua conta Pluggy pessoal abaixo para conectar seu banco."
+          : null}
       </p>
       {carga.tipo === "carregando" ? <Carregando texto="Procurando conexões…" /> : null}
       {conexoes && conexoes.length > 0 ? (
@@ -121,7 +233,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
               <span className="pd-lista-texto">
                 <strong>{c.instituicao}</strong>
                 <br />
-                <span className="pd-apoio" role="status">
+                <span className="pd-apoio">
                   {SITUACAO[c.status]}
                   {c.status === "atualizada" && c.transacoes_importadas != null
                     ? `: ${c.transacoes_importadas} lançamentos`
@@ -153,8 +265,9 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
                   onConfirmar={() =>
                     void acao.executar(async () => {
                       await removerConexao(c.id);
+                      if (c.status === "sincronizando") estavaImportando.current = false;
                       recarregar();
-                      onMudanca();
+                      onMudancaRef.current();
                     })
                   }
                 />
@@ -167,9 +280,66 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
         <p className="pd-apoio">A importação está demorando. Volte a esta tela em alguns minutos.</p>
       ) : null}
       <Erro>{acao.erro ?? registro.erro}</Erro>
-      <Botao variante="secundario" icone="banco" desativado={ocupado} onClick={abrir}>
-        {acao.enviando ? "Abrindo…" : registro.enviando ? "Registrando…" : "Conectar um banco"}
-      </Botao>
+      <div className="app-acoes">
+        <Botao variante="secundario" icone="banco" desativado={ocupado} onClick={abrir}>
+          {acao.enviando ? "Abrindo…" : registro.enviando ? "Registrando…" : "Conectar um banco"}
+        </Botao>
+        <button
+          type="button"
+          className="pd-botao pd-botao-fantasma"
+          aria-expanded={configAberta}
+          aria-controls={idFormulario}
+          disabled={ocupado}
+          onClick={alternarConfig}
+        >
+          {configAberta ? "Fechar chaves Pluggy" : "Usar minha conta Pluggy pessoal"}
+        </button>
+      </div>
+      {configAberta ? (
+        <form
+          id={idFormulario}
+          className="app-formulario"
+          aria-label="Credenciais pessoais da Pluggy"
+          noValidate
+          onSubmit={salvarChaves}
+        >
+          <p className="pd-apoio">
+            Cada pessoa pode usar as próprias chaves da Pluggy (crie em <strong>dashboard.pluggy.ai</strong>). Elas
+            ficam cifradas no banco de dados deste servidor e são usadas apenas nas suas conexões.
+          </p>
+          <Campo
+            rotulo="Client ID da Pluggy"
+            name="client_id"
+            type="text"
+            autoComplete="off"
+            maxLength={200}
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+          />
+          <Campo
+            rotulo="Client Secret da Pluggy"
+            name="client_secret"
+            type="password"
+            autoComplete="off"
+            maxLength={200}
+            value={clientSecret}
+            onChange={(e) => setClientSecret(e.target.value)}
+          />
+          <Erro>{credAcao.erro ?? erroCredenciais}</Erro>
+          <div className="app-acoes">
+            <BotaoEnviar desativado={ocupado}>
+              {credAcao.enviando ? "Validando…" : "Salvar chaves pessoais"}
+            </BotaoEnviar>
+            {credenciais?.origem === "pessoal" ? (
+              <Botao variante="fantasma" desativado={ocupado} onClick={removerChaves}>
+                Remover chaves pessoais
+              </Botao>
+            ) : null}
+          </div>
+        </form>
+      ) : (
+        <Erro>{erroCredenciais}</Erro>
+      )}
     </Cartao>
   );
 }

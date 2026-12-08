@@ -59,7 +59,8 @@ describe("Busca", () => {
     simular();
     await renderizar(<Busca />);
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // O diálogo vem de um bundle carregado sob demanda: na CI carregada, passa do 1 s padrão.
+    expect(await screen.findByRole("dialog", {}, { timeout: 5000 })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     fireEvent.keyDown(window, { key: "K", metaKey: true });
@@ -153,7 +154,7 @@ describe("Busca", () => {
     act(() => {
       window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCA));
     });
-    await screen.findByRole("dialog");
+    await screen.findByRole("dialog", {}, { timeout: 5000 });
     await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(lupa).toHaveFocus();
   });

@@ -37,6 +37,7 @@ from pandora_rag.agents.models import (
 from pandora_rag.agents.tools import (
     MOTIVO_CNPJ_INVALIDO,
     RE_TAREFA_PAGA,
+    RE_TERMO_APOSTA,
     _normalizar_texto,
     analisar_compulsao_bets,
     analise_de_resumo,
@@ -57,6 +58,7 @@ from pandora_rag.generate.answer import (
 )
 from pandora_rag.generate.gateway import Gateway, OrcamentoExcedido
 from pandora_rag.generate.pii import mascarar
+from pandora_rag.rastreio import trecho
 from pandora_rag.retrieve.hybrid import Retriever
 
 logger = logging.getLogger(__name__)
@@ -113,7 +115,10 @@ _RE_PEDE_ORIENTACAO = re.compile(
 _ATIVOS_CVM = (
     r"(?:cdb|lci|lca|coe|cri|cra|debenture|tesouro(?:\s+(?:selic|ipca|prefixado|direto))?|"
     r"acao|acoes|fundo(?:\s+di)?|fiis?|etf|bdr|corretora|"
-    r"cripto\w*|bitcoin|[a-z]{4}(?:3|4|5|6|11|34|35|39)|banco\s+\w+|caixa\s+economica|itau|nubank|bradesco|santander)"
+    # "Banco Central" é a fonte das respostas, não um banco a escolher (teste de 08/12/2026: "programas como o
+    # Aprender Valor, oferecido pelo Banco Central" fazia a resposta inteira virar abstenção).
+    r"cripto\w*|bitcoin|[a-z]{4}(?:3|4|5|6|11|34|35|39)|banco\s+(?!central\b)\w+|caixa\s+economica|itau|nubank|bradesco|"
+    r"santander)"
 )
 _RE_RECOMENDACAO_DIRETA_CVM = re.compile(
     rf"(?:\b(?:compre|invista|aplique|escolha|recomendo|sugiro|indico|coloque|vale\s+a\s+pena|abrir\s+(?:uma\s+)?conta)"
@@ -393,13 +398,7 @@ def _classificar_intencoes_guardrail(estado: EstadoMultiagente, texto_limpo: str
         intencoes.append("dividas")
 
     tem_bets_extrato = any(t.is_bet for t in anexadas)
-    tem_termo_aposta = tem_bets_extrato or bool(
-        re.search(
-            r"\b(?:apost(?:a|as|ar|ei|ou|ando|ado|ador(?:es)?)|bets?|cassinos?|jogos?\s+online|tigrinho|bet\.br|"
-            r"(?:jogo|joguei|jogando)\s+(?:tudo|dinheiro))\b",
-            norm,
-        )
-    )
+    tem_termo_aposta = tem_bets_extrato or bool(RE_TERMO_APOSTA.search(norm))
     if tem_termo_aposta:
         intencoes.append("bets")
 
@@ -555,8 +554,12 @@ def _montar_blocos_sintese(
         linhas_diag = [
             f"- Renda apurada no recorte: {_formatar_brl(d.renda_mensal)}",
             f"- Despesas vitais estimadas (moradia, alimentação, saúde e transporte — critério distinto do mínimo existencial legal de R$ 600,00 do Decreto 11.567/2023): {_formatar_brl(d.minimo_existencial)}",
-            f"- Folga real disponível após despesas vitais: {_formatar_brl(d.folga_disponivel)}",
+            f"- Folga (renda menos despesas vitais, antes dos outros gastos): {_formatar_brl(d.folga_disponivel)}",
         ]
+        if d.sobra_real_mensal is not None:
+            linhas_diag.append(
+                f"- O que de fato sobrou por mês, depois de todos os gastos: {_formatar_brl(d.sobra_real_mensal)}"
+            )
         comp = d.comparativos_sgs.get("22022")
         if comp and "media_bcb_pct_aa" in comp:
             linhas_diag.append(
@@ -984,7 +987,9 @@ class OrquestradorAgent:
             mostrar_numeros=mostrar_numeros,
         )
         blocos: list[str] = []
-        if secoes and not resposta:
+        # "Organizei sua situação passo a passo" antes de "não encontrei nas fontes" não faz sentido.
+        so_abstencao = all(s == MENSAGEM_ABSTENCAO for s in secoes)
+        if secoes and not resposta and not so_abstencao:
             blocos.append(_saudacao_por_tom(nome, tom, _tem_dados(estado)))
         if crise_ativa:
             blocos.append(bloco_de_crise(consulta_base))
@@ -1627,7 +1632,9 @@ class EducadorAgent:
     def _acompanhar_com_texto_fixo(self, estado: EstadoMultiagente, retriever: Retriever, consulta: str) -> bool:
         """Proteção contra apostas, critérios, promessa de ganho e simulação: texto fixo com as próprias fontes."""
         registros = getattr(retriever, "registros", None) or []
-        secoes, fontes, resumo = secoes_fixas.montar(estado, consulta, registros)
+        with trecho("secoes_fixas", "CHAIN") as span:
+            secoes, fontes, resumo = secoes_fixas.montar(estado, consulta, registros)
+            span.set_outputs([titulo for titulo, _ in secoes])
         if not secoes:
             return False
         estado.secoes_fixas = secoes

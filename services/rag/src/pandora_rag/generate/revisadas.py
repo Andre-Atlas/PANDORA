@@ -5,6 +5,7 @@ abstém: nunca devolve o texto sem fonte nem deixa o modelo improvisar sobre o t
 """
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
 from collections.abc import Callable, Iterable
@@ -13,6 +14,8 @@ from datetime import date
 
 from pandora_rag.generate.answer import MENSAGEM_ABSTENCAO, Citacao, Resposta
 from pandora_rag.retrieve.hybrid import Hit
+
+logger = logging.getLogger("pandora.revisadas")
 
 MODELO_REVISADO = "revisada"
 # A MP das apostas ainda depende do Congresso (prazo até 04/03/2027). O teste falha depois desta data
@@ -154,6 +157,11 @@ _RE_JA_PAGOU = re.compile(
 )
 
 
+_PARAGRAFOS_COM_FONTE: list[Paragrafo] = []
+"""Todo parágrafo fixo que cita uma fonte, para conferir ao carregar o índice se as fontes estão lá."""
+_FONTES_DA_PENHORA = ("cpc", "mj-produto-2", "lei-8009")  # citadas direto em `_responder_penhora`
+
+
 @dataclass(frozen=True)
 class Paragrafo:
     """Um parágrafo fixo e os trechos que o sustentam: (fonte, frase do trecho). Os marcadores {0}, {1}
@@ -162,6 +170,23 @@ class Paragrafo:
     texto: str
     trechos: tuple[tuple[str, str], ...] = ()
     essencial: bool = True
+
+    def __post_init__(self) -> None:
+        if self.trechos:
+            _PARAGRAFOS_COM_FONTE.append(self)
+
+
+def fontes_citadas_fora_do_indice(registros: Iterable) -> list[str]:
+    """Fontes que algum texto fixo cita e que o índice carregado não tem.
+
+    Sem elas, `secoes_com_fonte` deixa a seção de fora e a resposta sai sem ela. Num índice antigo (33
+    fontes, contra 74 depois de reindexar, teste de 08/12/2026) sumiam o CEAF, o apoio a quem cuida e a proteção contra apostas.
+    """
+    ids = {r.fonte_id for r in registros if getattr(r, "fonte_id", "")}
+    if not ids:  # índice vazio (ou de teste): não há com o que comparar
+        return []
+    citadas = {fonte for p in _PARAGRAFOS_COM_FONTE for fonte, _ in p.trechos} | set(_FONTES_DA_PENHORA)
+    return sorted(f for f in citadas if not any(i.startswith(f) for i in ids))
 
 
 @dataclass(frozen=True)
@@ -494,6 +519,8 @@ def secoes_com_fonte(
             trechos = [_achar(registros, fonte, marca) for fonte, marca in p.trechos]
             if any(a is None for a in trechos):
                 if p.essencial:
+                    faltou = next(f for (f, _), a in zip(p.trechos, trechos, strict=True) if a is None)
+                    logger.warning("seção fixa %r ficou de fora: o índice não tem o trecho de %s", titulo, faltou)
                     break
                 continue
             marcadores = []

@@ -8,7 +8,7 @@ from uuid import UUID
 from pandora_api.dominio.busca import normalizar_para_busca
 from pandora_api.dominio.consentimento import Consentimento
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
-from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, CredencialOpenFinance, StatusConexao
 from pandora_api.dominio.transacao import Categoria, OrigemCategoria, Transacao
 from pandora_api.dominio.usuario import Sessao, Usuario
 
@@ -102,6 +102,12 @@ class TransacoesEmMemoria:
     def atualizar(self, usuario_id: UUID, transacao: Transacao) -> None:
         self.dados[transacao.id] = (usuario_id, transacao)
 
+    def atualizar_em_lote(self, usuario_id: UUID, transacoes: Sequence[Transacao]) -> None:
+        for t in transacoes:
+            dono, _ = self.dados.get(t.id, (None, None))
+            if dono == usuario_id:
+                self.dados[t.id] = (usuario_id, t)
+
     def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
         return [t for i in ids if (t := self.por_id(usuario_id, i)) is not None]
 
@@ -110,6 +116,9 @@ class TransacoesEmMemoria:
             (t for t in self._do_usuario(usuario_id) if t.origem_categoria == OrigemCategoria.PESSOA),
             key=lambda t: (t.data_hora, str(t.id)),
         )
+
+    def de_origem_modelo(self, usuario_id: UUID) -> list[Transacao]:
+        return [t for t in self._do_usuario(usuario_id) if t.origem_categoria == OrigemCategoria.MODELO]
 
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
         chaves = [
@@ -134,6 +143,7 @@ class TransacoesEmMemoria:
         deslocamento: int,
         limite: int,
         busca: str | None = None,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
         filtradas = [
             t
@@ -141,6 +151,14 @@ class TransacoesEmMemoria:
             if (mes is None or t.mes == mes)
             and (categoria is None or t.categoria == categoria)
             and (busca is None or busca in (normalizar_para_busca(t.descricao_mascarada) or ""))
+            and (
+                confianca_abaixo_de is None
+                or (
+                    t.origem_categoria == OrigemCategoria.MODELO
+                    and t.confianca_categoria is not None
+                    and t.confianca_categoria < confianca_abaixo_de
+                )
+            )
         ]
         filtradas.sort(key=lambda t: (t.data_hora, str(t.id)), reverse=True)
         return filtradas[deslocamento : deslocamento + limite], len(filtradas)
@@ -176,6 +194,9 @@ class ConexoesEmMemoria:
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
         return [c for c in self.dados.values() if c.usuario_id == usuario_id]
 
+    def todas(self) -> list[ConexaoOpenFinance]:
+        return list(self.dados.values())
+
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
         if self.por_id(usuario_id, conexao_id):
             del self.dados[conexao_id]
@@ -189,6 +210,23 @@ class ConexoesEmMemoria:
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         for chave in [k for k, c in self.dados.items() if c.usuario_id == usuario_id]:
             del self.dados[chave]
+
+
+class CredenciaisOpenFinanceEmMemoria:
+    def __init__(self) -> None:
+        self.dados: dict[UUID, CredencialOpenFinance] = {}
+
+    def salvar(self, credencial: CredencialOpenFinance) -> None:
+        self.dados[credencial.usuario_id] = credencial
+
+    def do_usuario(self, usuario_id: UUID) -> CredencialOpenFinance | None:
+        return self.dados.get(usuario_id)
+
+    def remover(self, usuario_id: UUID) -> None:
+        self.dados.pop(usuario_id, None)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        self.remover(usuario_id)
 
 
 class _PorId:
@@ -380,3 +418,17 @@ class AvisosEmMemoria:
             k for k, a in self.dados.items() if usuario_id in (a.titular_id, a.destinatario_id)
         ]:
             del self.dados[chave]
+
+
+class CiclosDeTrilhaEmMemoria:
+    def __init__(self) -> None:
+        self.dados: list = []
+
+    def acrescentar(self, ciclo) -> None:
+        self.dados.append(ciclo)
+
+    def do_usuario(self, usuario_id: UUID) -> list:
+        return sorted((c for c in self.dados if c.usuario_id == usuario_id), key=lambda c: c.numero)
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        self.dados = [c for c in self.dados if c.usuario_id != usuario_id]

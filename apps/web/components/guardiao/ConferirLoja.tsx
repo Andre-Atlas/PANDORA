@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Campo, Selecao } from "@/components/Campos";
-import { BotaoEnviar } from "@/components/Controlados";
+import { BotaoEnviar, CabecalhoMitoVoltar } from "@/components/Controlados";
 import { Erro } from "@/components/Estados";
 import { Ouvir } from "@/components/Ouvir";
 import { useAcao } from "@/components/useCarregar";
@@ -12,6 +13,7 @@ import type { ConferenciaDeLoja, PagamentoDaLoja, SinalDaLoja } from "@/lib/api/
 import { TAMANHO_MAXIMO_DO_ANEXO } from "@/lib/anexos";
 import { compartilhado, esquecerCompartilhado, guardarCompartilhado } from "@/lib/guardiao/compartilhado";
 import { comprimirImagem } from "@/lib/imagens";
+import { voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
 const PAGAMENTOS: [PagamentoDaLoja, string][] = [
@@ -26,18 +28,22 @@ const PAGAMENTOS: [PagamentoDaLoja, string][] = [
  * compartilhado de outro app. Quem confere é a API; para as bases públicas vão só o CNPJ e o domínio.
  */
 export function ConferirLoja() {
-  const { CabecalhoMito } = usePandora();
+  const router = useRouter();
   const [resultado, setResultado] = useState<ConferenciaDeLoja | null>(null);
 
   return (
     <>
-      <CabecalhoMito titulo="Conferir loja" subtitulo="Antes de pagar, veja os sinais." />
+      <CabecalhoMitoVoltar titulo="Conferir loja" onVoltar={() => voltarParaPaiOuHistorico(router, "/guardiao")}>
+        <p className="pd-mito-sub">Antes de pagar, veja os sinais.</p>
+      </CabecalhoMitoVoltar>
       <div className="pd-corpo">
-        {resultado ? (
-          <Resultado resultado={resultado} onOutra={() => setResultado(null)} />
-        ) : (
-          <Pedido onResultado={setResultado} />
-        )}
+        <div className="app-largura-toda">
+          {resultado ? (
+            <Resultado resultado={resultado} onOutra={() => setResultado(null)} />
+          ) : (
+            <Pedido onResultado={setResultado} />
+          )}
+        </div>
         <Link href="/guardiao" className="pd-botao pd-botao-fantasma">
           Voltar ao Guardião
         </Link>

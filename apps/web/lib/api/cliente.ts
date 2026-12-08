@@ -17,6 +17,8 @@ import type {
   PedidoDeDecisoes,
   PedidoDeFolego,
   ConexaoOpenFinance,
+  CredenciaisOpenFinance,
+  CredenciaisOpenFinanceEntrada,
   Conferencia,
   ConferenciaDeLoja,
   Consentimento,
@@ -39,6 +41,7 @@ import type {
   Diario,
   Divida,
   DividaEntrada,
+  CicloTrilha,
   EtapaTrilha,
   Extrato,
   Horizonte,
@@ -141,6 +144,8 @@ export function resolverUrlApi(
  * pouco mais, para a pessoa receber o erro da API em vez de um corte no meio.
  */
 const TEMPO_MAXIMO_MS = 130_000;
+/** Gerar lições novas é explicação e perguntas para cada tema no modelo local: vários minutos. */
+const TEMPO_MAXIMO_DO_CICLO_MS = 15 * 60_000;
 
 export class ErroApi extends Error {
   constructor(
@@ -175,9 +180,10 @@ async function pedir<T>(
   init: RequestInit = {},
   sinal?: AbortSignal,
   ler: (resposta: Response) => Promise<T> = lerJson,
+  tempoMaximoMs: number = TEMPO_MAXIMO_MS,
 ): Promise<T> {
   const controle = new AbortController();
-  const limite = setTimeout(() => controle.abort(), TEMPO_MAXIMO_MS);
+  const limite = setTimeout(() => controle.abort(), tempoMaximoMs);
   const cancelar = () => controle.abort();
   sinal?.addEventListener("abort", cancelar, { once: true });
   const token = lerToken();
@@ -230,7 +236,7 @@ function formulario(campos: Record<string, string | number | File | boolean | un
   return { method: "POST", body: corpo };
 }
 
-const consulta = (parametros: Record<string, string | number | undefined>) => {
+const consulta = (parametros: Record<string, string | number | boolean | undefined>) => {
   const busca = new URLSearchParams();
   for (const [nome, valor] of Object.entries(parametros)) if (valor !== undefined) busca.set(nome, String(valor));
   const texto = busca.toString();
@@ -341,6 +347,16 @@ export const listarEtapas = (sinal?: AbortSignal) => pedir<EtapaTrilha[]>("/tril
 
 export const obterLicao = (licaoId: string, sinal?: AbortSignal) =>
   pedir<LicaoTrilha>(`/trilha/licoes/${encodeURIComponent(licaoId)}`, {}, sinal);
+
+/** Ciclos do "Aprender mais" (pede conta), do mais antigo para o mais novo. */
+export const listarCiclos = (sinal?: AbortSignal) => pedir<CicloTrilha[]>("/trilha/ciclos", {}, sinal);
+
+/** Gera um ciclo novo de lições com base nos dados da pessoa. Leva alguns minutos. */
+export const aprenderMais = (sinal?: AbortSignal) =>
+  pedir<CicloTrilha>("/trilha/ciclos", { method: "POST" }, sinal, lerJson, TEMPO_MAXIMO_DO_CICLO_MS);
+
+export const obterLicaoDoCiclo = (cicloId: string, licaoId: string, sinal?: AbortSignal) =>
+  pedir<LicaoTrilha>(`/trilha/ciclos/${id(cicloId)}/licoes/${id(licaoId)}`, {}, sinal);
 
 export const explicarResposta = (licaoId: string, perguntaIdx: number, opcao: number, sinal?: AbortSignal) =>
   pedir<RespostaChat>(
@@ -503,23 +519,37 @@ export interface FiltroTransacoes {
   busca?: string;
   pagina?: number;
   porPagina?: number;
+  paraRevisar?: boolean;
+  confiancaAbaixoDe?: number;
 }
 
 export const listarTransacoes = (
-  { mes, categoria, busca, pagina, porPagina }: FiltroTransacoes = {},
+  { mes, categoria, busca, pagina, porPagina, paraRevisar, confiancaAbaixoDe }: FiltroTransacoes = {},
   sinal?: AbortSignal,
 ) =>
   pedir<PaginaTransacoes>(
-    `/transacoes${consulta({ mes, categoria, q: busca, pagina, por_pagina: porPagina })}`,
+    `/transacoes${consulta({
+      mes,
+      categoria,
+      q: busca,
+      para_revisar: paraRevisar,
+      confianca_abaixo_de: confiancaAbaixoDe,
+      pagina,
+      por_pagina: porPagina,
+    })}`,
     {},
     sinal,
   );
 
-export const corrigirCategoria = (transacaoId: string, categoria: Categoria) =>
-  pedir<Transacao>(`/transacoes/${encodeURIComponent(transacaoId)}/categoria`, {
-    method: "PATCH",
-    body: JSON.stringify({ categoria }),
-  });
+export const corrigirCategoria = (transacaoId: string, categoria: Categoria, sinal?: AbortSignal) =>
+  pedir<Transacao>(
+    `/transacoes/${encodeURIComponent(transacaoId)}/categoria`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ categoria }),
+    },
+    sinal,
+  );
 
 export const obterRaioX = (mes: string, sinal?: AbortSignal) => pedir<RaioX>(`/raio-x${consulta({ mes })}`, {}, sinal);
 
@@ -532,6 +562,17 @@ export const revogarConsentimento = (consentimentoId: string) =>
 export const apagarMeusDados = () => pedir<void>("/eu/dados", APAGAR);
 
 /* Open Finance (RF01), no ambiente de testes da Pluggy. */
+
+export const obterCredenciaisOpenFinance = (sinal?: AbortSignal) =>
+  pedir<CredenciaisOpenFinance>("/open-finance/credenciais", {}, sinal);
+
+export const salvarCredenciaisOpenFinance = (clientId: string, clientSecret: string) =>
+  pedir<CredenciaisOpenFinance>("/open-finance/credenciais", {
+    method: "PUT",
+    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret } satisfies CredenciaisOpenFinanceEntrada),
+  });
+
+export const removerCredenciaisOpenFinance = () => pedir<void>("/open-finance/credenciais", APAGAR);
 
 export const criarTokenOpenFinance = (conexaoId?: string) =>
   pedir<{ token: string }>("/open-finance/token", post({ conexao_id: conexaoId ?? null }));

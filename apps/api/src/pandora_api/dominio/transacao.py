@@ -7,6 +7,8 @@ que o classificador da Mariana consome. Falta fechar com a ingestão da Luana
 
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
@@ -26,6 +28,8 @@ class Categoria(StrEnum):
     TRANSPORTE = "TRANSPORTE"
     EDUCACAO = "EDUCACAO"
     LAZER = "LAZER"
+    PET = "PET"
+    """Ração, pet shop e veterinário. O modelo não aprendeu esta categoria: ela vem das regras pelo nome e da pessoa."""
     COMPRAS_IMPULSO = "COMPRAS_IMPULSO"
     INSUMO_MEI = "INSUMO_MEI"
     # Contexto
@@ -45,6 +49,7 @@ NOMES_DAS_CATEGORIAS: dict[Categoria, str] = {
     Categoria.TRANSPORTE: "Transporte",
     Categoria.EDUCACAO: "Educação",
     Categoria.LAZER: "Lazer",
+    Categoria.PET: "Pet",
     Categoria.COMPRAS_IMPULSO: "Compras",
     Categoria.INSUMO_MEI: "Insumos de trabalho",
     Categoria.RENDA: "Renda",
@@ -64,6 +69,7 @@ CATEGORIAS_CONSUMO = frozenset(
         Categoria.TRANSPORTE,
         Categoria.EDUCACAO,
         Categoria.LAZER,
+        Categoria.PET,
         Categoria.COMPRAS_IMPULSO,
         Categoria.INSUMO_MEI,
     }
@@ -110,6 +116,8 @@ class Transacao:
     essencial: bool
     """Faz parte do Mínimo Existencial (Lei 14.181/2021)."""
     parcela: Parcela | None = None
+    contraparte: str | None = field(default=None, repr=False)
+    """Pseudônimo de quem está do outro lado (Open Finance): nunca o documento, e nunca sai pela API."""
 
     @property
     def mes(self) -> str:
@@ -124,6 +132,10 @@ class Transacao:
             confianca_categoria=None,
             essencial=essencial,
         )
+
+    def ensina_regra(self) -> bool:
+        """Só correções humanas fora de `NUNCA_APRENDIDAS` ensinam regra para futuras importações."""
+        return self.origem_categoria == OrigemCategoria.PESSOA and self.categoria not in NUNCA_APRENDIDAS
 
 
 @dataclass(frozen=True)
@@ -145,7 +157,46 @@ class TransacaoLida:
     campo, então ele não é guardado, devolvido nem registrado (RNF01)."""
     id_externo: str | None = None
     """Identificador estável dado pela fonte (Open Finance): reimportar atualiza em vez de duplicar."""
+    documento_da_contraparte: str = field(default="", repr=False, compare=False)
+    """CPF ou CNPJ de quem recebeu (saída) ou pagou (entrada). Como a descrição original, não é guardado:
+    vira um pseudônimo na importação."""
 
 
 def mes_local(momento: datetime) -> str:
     return momento.astimezone(FUSO_DA_PESSOA).strftime("%Y-%m")
+
+
+LIMIAR_CONFIANCA_REVISAO_PADRAO = 0.9
+
+NUNCA_APRENDIDAS = frozenset({Categoria.APOSTAS_BETS, Categoria.FRAUDE_SUSPEITA})
+"""O que o modelo reconhece como aposta ou golpe continua valendo: uma correção antiga não esconde um novo."""
+
+
+def validar_limiar_confianca(limiar: float) -> float:
+    if not (math.isfinite(limiar) and 0.0 < limiar <= 1.0):
+        raise ValueError(f"limiar de confiança deve estar em (0.0, 1.0], recebido: {limiar!r}")
+    return limiar
+
+
+def chave_mesma_descricao(t: Transacao) -> tuple[bool, str]:
+    """A descrição sem o número da parcela, no mesmo sentido (entrada ou saída)."""
+    texto = re.sub(r"\bPARC(ELA)?\s*\d{1,2}/\d{1,2}\b|\b\d{1,2}/\d{1,2}\b", " ", t.descricao_mascarada.upper())
+    return t.valor_centavos > 0, " ".join(texto.split())
+
+
+def chave_identificavel(chave: tuple[bool, str]) -> bool:
+    """Descrições vazias ou mascaradas com `***` são genéricas demais para propagar correção."""
+    return bool(chave[1]) and "***" not in chave[1]
+
+
+def chave_de_aprendizado(t: Transacao) -> tuple[bool, str, str | None]:
+    """Quando o texto está mascarado (`PIX ***`), quem recebeu distingue um lançamento do outro."""
+    positivo, texto = chave_mesma_descricao(t)
+    return positivo, texto, None if chave_identificavel((positivo, texto)) else t.contraparte
+
+
+def pode_propagar(origem: Transacao, outra: Transacao) -> bool:
+    """Uma correção vale para outro lançamento já salvo se o texto identifica ou se a contraparte é a mesma."""
+    if chave_de_aprendizado(origem) != chave_de_aprendizado(outra):
+        return False
+    return chave_identificavel(chave_mesma_descricao(origem)) or origem.contraparte is not None

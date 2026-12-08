@@ -7,6 +7,7 @@ from datetime import datetime
 
 import httpx
 
+from pandora_api.adaptadores.http.monitoramento import ligar_repasse
 from pandora_api.adaptadores.ingestao.conversao import avisos_de_conferencia
 from pandora_api.dominio.erros import ArquivoIlegivel, OcrIndisponivel
 from pandora_api.dominio.transacao import FormaPagamento, Parcela, TransacaoLida
@@ -18,7 +19,7 @@ TEMPO_MAXIMO = httpx.Timeout(1200.0, connect=3.0)
 
 class OcrHttp:
     def __init__(self, url: str, cliente: httpx.Client | None = None) -> None:
-        self._cliente = cliente or httpx.Client(base_url=url, timeout=TEMPO_MAXIMO)
+        self._cliente = ligar_repasse(cliente or httpx.Client(base_url=url, timeout=TEMPO_MAXIMO))
 
     def ler(self, conteudo: bytes) -> LeituraExtrato:
         corpo = {"conteudo_base64": base64.b64encode(conteudo).decode("ascii")}

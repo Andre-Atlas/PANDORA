@@ -14,8 +14,12 @@ dependencies = [
   "tzdata>=2024.1",
 ]
 
+[project.optional-dependencies]
+# Acompanhamento local e gratuito: MLflow (http://127.0.0.1:5050) e Optuna Dashboard (http://127.0.0.1:8080).
+rastreio = ["mlflow>=3.0", "optuna>=4.0", "optuna-dashboard>=0.17"]
+
 [dependency-groups]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
 pandora-ml = "pandora_ml.cli:main"
@@ -31,3 +35,17 @@ packages = ["src/pandora_ml"]
 testpaths = ["tests", "sintetico"]
 pythonpath = ["src", "sintetico"]
 markers = ["modelo: treina ou carrega o LightGBM (precisa do OpenMP do sistema)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# ISC004: numa coleção, texto colado sem parênteses parece vírgula esquecida.
+extend-select = ["ISC004"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tabelas do gerador sintético: uma entrada por linha é mais legível que quebrar.
+"sintetico/catalogo.py" = ["E501"]
+"sintetico/gerar_dataset.py" = ["E501"]

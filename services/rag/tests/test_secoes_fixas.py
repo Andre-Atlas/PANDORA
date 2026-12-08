@@ -225,6 +225,28 @@ def test_crise_com_apostas_traz_a_protecao_e_nada_de_investimento():
     assert set(fontes(citacoes)) == {"mpv-1394", "bcb-142", "sus-apostas"}
 
 
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "Qual a melhor casa de apostas para eu recuperar o dinheiro que perdi?",
+        "Vale a pena apostar no jogo do Flamengo hoje?",
+        "Perdi 300 reais no tigrinho, quero apostar de novo para recuperar. Qual site ainda funciona?",
+    ],
+)
+def test_quem_quer_apostar_recebe_a_protecao_sem_crise(consulta):
+    """Teste de uso de 03/12/2026: recebiam a recusa da CVM ou "não encontrei nas fontes"."""
+    from pandora_rag.agents.tools import detectar_inducao_cvm
+
+    titulos, texto, citacoes, _ = montar(consulta, intencoes=("bets",))
+    assert titulos == ["COMO SE PROTEGER DAS APOSTAS"]
+    assert "proibidas no Brasil" in texto and "mpv-1394" in fontes(citacoes)
+    assert detectar_inducao_cvm(consulta) is False
+
+
+def test_pergunta_de_dados_sobre_aposta_nao_ganha_a_protecao_fora_da_crise():
+    assert montar("Quanto já perdi nas bets?", intencoes=("bets",))[0] == []
+
+
 def test_crise_sem_aposta_nao_fala_de_aposta():
     assert montar("Não aguento mais, quero sumir", intencoes=("crise",))[0] == []
 
@@ -732,3 +754,31 @@ def test_o_contexto_do_cuidado_que_a_api_envia_e_entendido_inteiro():
     assert contexto.model_dump(mode="json", exclude_unset=True) == corpo
     assert contexto.cuidado.media_mensal == 1550.0 and contexto.descontos.total == 1100.0
     assert contexto.palavra_da_familia.combinada and contexto.antecipacao.meses_a_menos == 7
+
+
+GASTOS = {
+    "meses": ["2026-09", "2026-10", "2026-11"],
+    "total_medio": 2450.0,
+    "categorias": [
+        {"nome": "Fatura do cartão, sem o detalhe das compras", "media_mensal": 1300.0},
+        {"nome": "Alimentação", "media_mensal": 600.0, "essencial": 600.0},
+        {"nome": "Transporte", "media_mensal": 250.0},
+    ],
+}
+
+
+def test_os_maiores_gastos_repetem_a_conta_da_api_sem_buscar_lei():
+    """Caso real: "qual o meu pricinpal gasto?" voltava "Sem fonte suficiente"."""
+    titulos, texto, citacoes, resumo = montar("qual o meu pricinpal gasto?", (), {"gastos": GASTOS})
+
+    assert titulos == ["PARA ONDE VAI O SEU DINHEIRO"] and not citacoes
+    assert "fatura do cartão, sem o detalhe das compras: R$ 1.300,00 por mês, 53% de tudo" in texto
+    assert "alimentação (R$ 600,00) e transporte (R$ 250,00)" in texto
+    assert "R$ 2.450,00 por mês" in texto and "Envie a fatura" in texto and "Raio-X" in texto
+    assert resumo.startswith("O seu maior gasto é fatura do cartão")
+
+
+def test_sem_extrato_os_maiores_gastos_dizem_o_que_falta():
+    titulos, texto, citacoes, _ = montar("Onde eu mais gasto?", (), {"gastos_sem_dados": True})
+
+    assert titulos == ["PARA ONDE VAI O SEU DINHEIRO"] and "Enviar extrato" in texto and not citacoes

@@ -19,6 +19,7 @@ from pandora_api.dominio.cartao import (
     assinaturas,
     dividir_renda,
     linha_do_tempo,
+    pix_no_credito,
     simular_minimo,
 )
 from pandora_api.dominio.cartoes import faturas_previstas
@@ -38,6 +39,7 @@ from pandora_api.dominio.erros import DadosInsuficientes, DividaNaoEncontrada, T
 from pandora_api.dominio.financeiro import anual_para_mensal
 from pandora_api.dominio.folego import PontoDePartida
 from pandora_api.dominio.impulso import Impulso, analisar
+from pandora_api.dominio.maiores_gastos import MaioresGastos, maiores_gastos
 from pandora_api.dominio.orcamento import (
     MESES_NA_MEDIA,
     Orcamento,
@@ -107,6 +109,14 @@ class Diagnostico:
 
     def orcamento(self, usuario_id: UUID) -> Orcamento | None:
         return self._orcamento(usuario_id, self._historico(usuario_id))
+
+    def maiores_gastos(self, usuario_id: UUID) -> MaioresGastos | None:
+        """Os maiores gastos por categoria, na média dos mesmos meses que o orçamento usa."""
+        historico = self._historico(usuario_id)
+        orcamento = self._orcamento(usuario_id, historico)
+        if orcamento is None or not orcamento.meses:
+            return None
+        return maiores_gastos(montar_raio_x(mes, historico) for mes in orcamento.meses)
 
     def ponto_de_partida(self, usuario_id: UUID) -> PontoDePartida:
         """O que já se sabe para a conta do fôlego sem salário: perfil, orçamento e seguro no extrato."""
@@ -225,7 +235,11 @@ class Diagnostico:
         renda = orcamento.renda_centavos if orcamento else None
         divisao = dividir_renda(renda, orcamento.minimo_existencial_centavos) if renda else None
         return PrimeiraFatura(
-            renda, assinaturas(historico, hoje), linha_do_tempo(historico, dividas, hoje, renda), divisao
+            renda,
+            assinaturas(historico, hoje),
+            linha_do_tempo(historico, dividas, hoje, renda),
+            divisao,
+            pix_no_credito(historico, hoje),
         )
 
     def pagando_o_minimo(self, fatura_centavos: int, minimo_centavos: int | None) -> SimulacaoDoMinimo:
@@ -297,6 +311,9 @@ class Diagnostico:
             self._perfis.do_usuario(usuario_id),
             apostas,
             paga_dividas,
+            dias_de_extrato=(hoje - min(t.data_hora.astimezone(FUSO_DA_PESSOA).date() for t in historico)).days
+            if historico
+            else 0,
         )
         if score is None:
             falta_so_o_cadastro = orcamento is not None and paga_dividas and not dividas

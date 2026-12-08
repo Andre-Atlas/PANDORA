@@ -49,6 +49,8 @@ export type ConviteDoCasalPrevia = Esquemas["ConviteDoCasalPrevia"];
 export type Decisao = Esquemas["Decisao"];
 
 export type ConexaoOpenFinance = Esquemas["ConexaoSaida"];
+export type CredenciaisOpenFinance = Esquemas["CredenciaisOpenFinanceSaida"];
+export type CredenciaisOpenFinanceEntrada = Esquemas["CredenciaisOpenFinanceEntrada"];
 
 export type Perfil = Esquemas["PerfilSaida"];
 export type PerfilEntrada = Esquemas["PerfilEntrada"];
@@ -139,3 +141,5 @@ export type DadosParaContestar = Esquemas["ContestacaoDePixSaida"];
 export type EtapaTrilha = Esquemas["EtapaTrilha"];
 export type LicaoTrilha = Esquemas["LicaoSaida"];
 export type PerguntaTrilha = Esquemas["PerguntaTrilha"];
+export type OpcaoTrilha = Esquemas["OpcaoTrilha"];
+export type CicloTrilha = Esquemas["CicloTrilha"];

@@ -98,6 +98,7 @@ jobs:
           python-version: "3.12"
       - run: uv lock --check
       - run: uv sync --frozen
+      - run: uv run ruff check .
       - run: uv run pytest -q
 
   web:

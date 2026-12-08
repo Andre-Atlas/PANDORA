@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+from pandora_api.adaptadores.dados.trilha_json import etapa_de_dados, etapa_para_dados
 from pandora_api.adaptadores.persistencia.migracoes import MIGRACOES, Migracao
 from pandora_api.dominio.cartoes import Cartao
 from pandora_api.dominio.casal import Casal
@@ -23,7 +24,7 @@ from pandora_api.dominio.espera import CompraEmEspera, Decisao, TipoDeEspera
 from pandora_api.dominio.extrato import Extrato, StatusExtrato
 from pandora_api.dominio.humor import CausaDoHumor, OrigemDoRegistro, RegistroDeHumor
 from pandora_api.dominio.meta import Meta
-from pandora_api.dominio.open_finance import ConexaoOpenFinance, StatusConexao
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, CredencialOpenFinance, StatusConexao
 from pandora_api.dominio.perfil import Envelope, Perfil, Preocupacao, TipoRenda
 from pandora_api.dominio.suitability import PerfilDeInvestidor, ResultadoSuitability
 from pandora_api.dominio.transacao import (
@@ -35,6 +36,7 @@ from pandora_api.dominio.transacao import (
     Transacao,
 )
 from pandora_api.dominio.travas import TipoTrava, Trava
+from pandora_api.dominio.trilha import CicloDeTrilha
 from pandora_api.dominio.usuario import Sessao, Usuario
 from pandora_api.dominio.vinculo import Aviso, TipoAviso, Vinculo
 
@@ -222,7 +224,7 @@ class ExtratosPostgres:
 class TransacoesPostgres:
     _COLUNAS = (
         "id, conta_id, data_hora, valor_centavos, forma_pagamento, descricao_mascarada, mcc, categoria, "
-        "origem_categoria, confianca_categoria, versao_modelo, essencial, parcela_numero, parcela_total"
+        "origem_categoria, confianca_categoria, versao_modelo, essencial, parcela_numero, parcela_total, contraparte"
     )
 
     def __init__(self, banco: BancoPostgres) -> None:
@@ -261,6 +263,7 @@ class TransacoesPostgres:
             t.essencial,
             t.parcela.numero if t.parcela else None,
             t.parcela.total if t.parcela else None,
+            t.contraparte,
         )
 
     def adicionar(self, usuario_id: UUID, transacoes: list[Transacao]) -> None:
@@ -270,20 +273,25 @@ class TransacoesPostgres:
             cur.executemany(
                 """INSERT INTO transacoes (id, usuario_id, conta_id, data_hora, mes, valor_centavos, forma_pagamento,
                     descricao_mascarada, mcc, categoria, origem_categoria, confianca_categoria, versao_modelo,
-                    essencial, parcela_numero, parcela_total)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    essencial, parcela_numero, parcela_total, contraparte)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 [self._valores(usuario_id, t) for t in transacoes],
             )
 
     def atualizar(self, usuario_id: UUID, t: Transacao) -> None:
-        with self._banco.conexao() as con:
+        self.atualizar_em_lote(usuario_id, [t])
+
+    def atualizar_em_lote(self, usuario_id: UUID, transacoes: Sequence[Transacao]) -> None:
+        if not transacoes:
+            return
+        with self._banco.conexao() as con, con.cursor() as cur:
             # Os dois primeiros valores são id e usuario_id, que não mudam.
-            con.execute(
+            cur.executemany(
                 """UPDATE transacoes SET conta_id = %s, data_hora = %s, mes = %s, valor_centavos = %s,
                     forma_pagamento = %s, descricao_mascarada = %s, mcc = %s, categoria = %s, origem_categoria = %s,
                     confianca_categoria = %s, versao_modelo = %s, essencial = %s, parcela_numero = %s,
-                    parcela_total = %s WHERE id = %s AND usuario_id = %s""",
-                (*self._valores(usuario_id, t)[2:], t.id, usuario_id),
+                    parcela_total = %s, contraparte = %s WHERE id = %s AND usuario_id = %s""",
+                [(*self._valores(usuario_id, t)[2:], t.id, usuario_id) for t in transacoes],
             )
 
     def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
@@ -300,6 +308,15 @@ class TransacoesPostgres:
                 f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND origem_categoria = %s "
                 "ORDER BY data_hora, id",
                 (usuario_id, OrigemCategoria.PESSOA.value),
+            ).fetchall()
+        return [self._de_linha(linha) for linha in linhas]
+
+    def de_origem_modelo(self, usuario_id: UUID) -> list[Transacao]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                f"SELECT {self._COLUNAS} FROM transacoes WHERE usuario_id = %s AND origem_categoria = %s "
+                "ORDER BY data_hora, id",
+                (usuario_id, OrigemCategoria.MODELO.value),
             ).fetchall()
         return [self._de_linha(linha) for linha in linhas]
 
@@ -331,11 +348,15 @@ class TransacoesPostgres:
         deslocamento: int,
         limite: int,
         busca: str | None = None,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
         filtro = (
             "usuario_id = %(u)s AND (%(m)s::text IS NULL OR mes = %(m)s) "
             "AND (%(c)s::text IS NULL OR categoria = %(c)s) "
-            f"AND (%(b)s::text IS NULL OR {self._SEM_ACENTO} LIKE %(b)s ESCAPE '\\')"
+            f"AND (%(b)s::text IS NULL OR {self._SEM_ACENTO} LIKE %(b)s ESCAPE '\\') "
+            "AND (%(limiar)s::double precision IS NULL OR "
+            "(origem_categoria = %(origem_modelo)s AND confianca_categoria IS NOT NULL "
+            "AND confianca_categoria < %(limiar)s))"
         )
         trecho = None
         if busca:
@@ -346,6 +367,8 @@ class TransacoesPostgres:
             "m": mes,
             "c": categoria.value if categoria else None,
             "b": trecho,
+            "limiar": confianca_abaixo_de,
+            "origem_modelo": OrigemCategoria.MODELO.value,
             "o": deslocamento,
             "l": limite,
         }
@@ -428,6 +451,9 @@ class ConexoesPostgres:
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
         return self._buscar("usuario_id = %s", (usuario_id,))
 
+    def todas(self) -> list[ConexaoOpenFinance]:
+        return self._buscar("TRUE", ())
+
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
         with self._banco.conexao() as con:
             con.execute(
@@ -507,6 +533,15 @@ class _UmPorPessoa(_TabelaDaPessoa):
 
 def _colunas(tipo: type) -> tuple[str, ...]:
     return tuple(c.name for c in fields(tipo))
+
+
+class CredenciaisOpenFinancePostgres(_UmPorPessoa):
+    tabela = "credenciais_open_finance"
+    tipo = CredencialOpenFinance
+    colunas = _colunas(CredencialOpenFinance)
+
+    def remover(self, usuario_id: UUID) -> None:
+        self.apagar_do_usuario(usuario_id)
 
 
 class DividasPostgres(_VariosPorPessoa):
@@ -741,3 +776,45 @@ class AvisosPostgres(_TabelaDaPessoa):
                 "DELETE FROM avisos_de_contato WHERE titular_id = %s OR destinatario_id = %s",
                 (usuario_id, usuario_id),
             )
+
+
+class CiclosDeTrilhaPostgres:
+    """Cada ciclo é uma linha nova; nada aqui atualiza ou apaga um ciclo, exceto a exclusão da conta."""
+
+    def __init__(self, banco: BancoPostgres) -> None:
+        self._banco = banco
+
+    def acrescentar(self, ciclo: CicloDeTrilha) -> None:
+        with self._banco.conexao() as con:
+            con.execute(
+                "INSERT INTO ciclos_de_trilha (id, usuario_id, numero, criado_em, etapas) VALUES (%s, %s, %s, %s, %s)",
+                (
+                    ciclo.id,
+                    ciclo.usuario_id,
+                    ciclo.numero,
+                    ciclo.criado_em,
+                    Jsonb([etapa_para_dados(e) for e in ciclo.etapas]),
+                ),
+            )
+
+    def do_usuario(self, usuario_id: UUID) -> list[CicloDeTrilha]:
+        with self._banco.conexao() as con:
+            linhas = con.execute(
+                "SELECT id, usuario_id, numero, criado_em, etapas FROM ciclos_de_trilha "
+                "WHERE usuario_id = %s ORDER BY numero",
+                (usuario_id,),
+            ).fetchall()
+        return [
+            CicloDeTrilha(
+                linha["id"],
+                linha["usuario_id"],
+                linha["numero"],
+                linha["criado_em"],
+                tuple(etapa_de_dados(e) for e in linha["etapas"]),
+            )
+            for linha in linhas
+        ]
+
+    def apagar_do_usuario(self, usuario_id: UUID) -> None:
+        with self._banco.conexao() as con:
+            con.execute("DELETE FROM ciclos_de_trilha WHERE usuario_id = %s", (usuario_id,))

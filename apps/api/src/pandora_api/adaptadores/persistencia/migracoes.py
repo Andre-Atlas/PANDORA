@@ -351,6 +351,54 @@ CARTOES_DE_CREDITO = Migracao(
     ),
 )
 
+CREDENCIAIS_OPEN_FINANCE = Migracao(
+    12,
+    "credenciais pessoais do Open Finance por usuário",
+    (
+        """
+        CREATE TABLE credenciais_open_finance (
+            usuario_id UUID PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+            client_id_cifrado TEXT NOT NULL,
+            client_secret_cifrado TEXT NOT NULL,
+            client_id_dica TEXT NOT NULL,
+            atualizada_em TIMESTAMPTZ NOT NULL
+        )
+        """,
+    ),
+)
+
+CICLOS_DE_TRILHA = Migracao(
+    13,
+    "ciclos de lições do Aprender mais",
+    (
+        """
+        CREATE TABLE ciclos_de_trilha (
+            id UUID PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            numero INTEGER NOT NULL CHECK (numero >= 2),
+            criado_em TIMESTAMPTZ NOT NULL,
+            etapas JSONB NOT NULL,
+            UNIQUE (usuario_id, numero)
+        )
+        """,
+    ),
+)
+
+INDICE_TRANSACOES_MODELO = Migracao(
+    14,
+    "índice parcial de transações classificadas pelo modelo",
+    (
+        "CREATE INDEX IF NOT EXISTS transacoes_usuario_modelo "
+        "ON transacoes (usuario_id, data_hora DESC, id DESC) WHERE origem_categoria = 'modelo'",
+    ),
+)
+
+CONTRAPARTE_DAS_TRANSACOES = Migracao(
+    15,
+    "pseudônimo da contraparte das transações",
+    ("ALTER TABLE transacoes ADD COLUMN IF NOT EXISTS contraparte text",),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -363,4 +411,8 @@ MIGRACOES: tuple[Migracao, ...] = (
     PAINEL_DO_CASAL,
     CUIDADO_DE_PESSOA_IDOSA,
     CARTOES_DE_CREDITO,
+    CREDENCIAIS_OPEN_FINANCE,
+    CICLOS_DE_TRILHA,
+    INDICE_TRANSACOES_MODELO,
+    CONTRAPARTE_DAS_TRANSACOES,
 )

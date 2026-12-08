@@ -32,10 +32,23 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const SERVIDOR = { configurada: true, origem: "servidor", client_id_dica: null, atualizada_em: null };
+
 describe("CartaoOpenFinance: atualizar", () => {
+  it("avisa antes de conectar que a busca é automática e o documento não é guardado", async () => {
+    simularApi({
+      "GET /open-finance/conexoes": () => json([]),
+      "GET /open-finance/credenciais": () => json(SERVIDOR),
+    });
+    await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
+    expect(screen.getByText(/busca lançamentos novos sozinho, em geral a cada 6 horas/)).toBeInTheDocument();
+    expect(screen.getByText(/CPF ou CNPJ .* não é guardado/)).toBeInTheDocument();
+  });
+
   it("pede a busca nova direto à API, sem abrir a tela da Pluggy", async () => {
     const api = simularApi({
       "GET /open-finance/conexoes": () => json([CONEXAO]),
+      "GET /open-finance/credenciais": () => json(SERVIDOR),
       "POST /open-finance/conexoes/c-1/atualizacao": () => json({ ...CONEXAO, status: "sincronizando" }, 202),
     });
     await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
@@ -48,6 +61,7 @@ describe("CartaoOpenFinance: atualizar", () => {
   it("só abre a tela da Pluggy quando o banco pede que a pessoa autorize de novo", async () => {
     simularApi({
       "GET /open-finance/conexoes": () => json([CONEXAO]),
+      "GET /open-finance/credenciais": () => json(SERVIDOR),
       "POST /open-finance/conexoes/c-1/atualizacao": () => problema(409),
       "POST /open-finance/token": () => json({ token: "t-1" }),
     });
@@ -61,6 +75,7 @@ describe("CartaoOpenFinance: atualizar", () => {
   it("mostra o motivo que a tela da Pluggy devolve, em português", async () => {
     simularApi({
       "GET /open-finance/conexoes": () => json([]),
+      "GET /open-finance/credenciais": () => json(SERVIDOR),
       "POST /open-finance/token": () => json({ token: "t-1" }),
     });
     tela.abrir.mockImplementation(async ({ aoFalhar }: { aoFalhar: (m: string) => void }) => {
@@ -74,11 +89,89 @@ describe("CartaoOpenFinance: atualizar", () => {
   it("erro de outro tipo ao atualizar aparece na tela, sem abrir a Pluggy", async () => {
     simularApi({
       "GET /open-finance/conexoes": () => json([CONEXAO]),
+      "GET /open-finance/credenciais": () => json(SERVIDOR),
       "POST /open-finance/conexoes/c-1/atualizacao": () => json({ title: "Fora do ar" }, 503),
     });
     await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
     await userEvent.click(await screen.findByRole("button", { name: "Atualizar" }));
     expect(await screen.findByText(/Tente de novo em instantes/)).toBeInTheDocument();
     expect(tela.abrir).not.toHaveBeenCalled();
+  });
+});
+
+describe("CartaoOpenFinance: credenciais pessoais", () => {
+  it("permite salvar (enviando payload limpo), remover e limpar campos ao fechar", async () => {
+    let pessoal = false;
+    const api = simularApi({
+      "GET /open-finance/conexoes": () => json([]),
+      "GET /open-finance/credenciais": () =>
+        json(
+          pessoal
+            ? { configurada: true, origem: "pessoal", client_id_dica: "1234…7890", atualizada_em: "2026-12-03T12:00:00Z" }
+            : SERVIDOR,
+        ),
+      "PUT /open-finance/credenciais": () => {
+        pessoal = true;
+        return json({
+          configurada: true,
+          origem: "pessoal",
+          client_id_dica: "1234…7890",
+          atualizada_em: "2026-12-03T12:00:00Z",
+        });
+      },
+      "DELETE /open-finance/credenciais": () => {
+        pessoal = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
+    expect(await screen.findByText(/Usando a conta Pluggy do servidor/)).toBeInTheDocument();
+
+    const botaoConfig = screen.getByRole("button", { name: "Usar minha conta Pluggy pessoal" });
+    expect(botaoConfig).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(botaoConfig);
+    expect(screen.getByRole("button", { name: "Fechar chaves Pluggy" })).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.type(screen.getByLabelText("Client ID da Pluggy"), "  1234567890123  ");
+    await userEvent.type(screen.getByLabelText("Client Secret da Pluggy"), "  segredo-teste{Enter}");
+
+    expect(await screen.findByText(/Usando sua conta Pluggy pessoal \(1234…7890\)/)).toBeInTheDocument();
+    expect(api.chamadas.find((c) => c.rota === "PUT /open-finance/credenciais")?.corpo).toEqual({
+      client_id: "1234567890123",
+      client_secret: "segredo-teste",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Usar minha conta Pluggy pessoal" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remover chaves pessoais" }));
+    expect(await screen.findByText(/Usando a conta Pluggy do servidor/)).toBeInTheDocument();
+    expect(api.chamadas.map((c) => c.rota)).toContain("DELETE /open-finance/credenciais");
+
+    // Fechar limpa segredo digitado
+    await userEvent.type(screen.getByLabelText("Client Secret da Pluggy"), "rascunho");
+    await userEvent.click(screen.getByRole("button", { name: "Fechar chaves Pluggy" }));
+    await userEvent.click(screen.getByRole("button", { name: "Usar minha conta Pluggy pessoal" }));
+    expect(screen.getByLabelText("Client Secret da Pluggy")).toHaveValue("");
+  });
+
+  it("valida campos vazios e exibe erro da API dentro do formulário", async () => {
+    simularApi({
+      "GET /open-finance/conexoes": () => json([]),
+      "GET /open-finance/credenciais": () =>
+        json({ configurada: false, origem: "nenhuma", client_id_dica: null, atualizada_em: null }),
+      "PUT /open-finance/credenciais": () => json({ title: "Chaves inválidas" }, 422),
+    });
+
+    await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
+    expect(await screen.findByText(/Configure sua conta Pluggy pessoal abaixo/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Usar minha conta Pluggy pessoal" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar chaves pessoais" }));
+    expect(await screen.findByText(/Informe o Client ID e o Client Secret da Pluggy/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Client ID da Pluggy"), "cid-invalido-123");
+    await userEvent.type(screen.getByLabelText("Client Secret da Pluggy"), "segredo");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar chaves pessoais" }));
+    expect(await screen.findByText(/Chaves inválidas/)).toBeInTheDocument();
   });
 });

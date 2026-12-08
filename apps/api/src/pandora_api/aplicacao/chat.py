@@ -35,6 +35,7 @@ from pandora_api.dominio.erros import (
     TaxasIndisponiveis,
 )
 from pandora_api.dominio.folego import pergunta_de_folego
+from pandora_api.dominio.maiores_gastos import pergunta_de_maiores_gastos
 from pandora_api.dominio.pedido_de_simulacao import PedidoDeSimulacao, pedido_de_simulacao
 from pandora_api.dominio.pedido_de_troca import pede_troca
 from pandora_api.dominio.troca import PedidoDeTroca, Troca, simular_troca
@@ -42,7 +43,7 @@ from pandora_api.dominio.vinculo import TipoAviso
 from pandora_api.portas.assistente import AssistenteElpis, PedidoDeConversa, RespostaElpis
 
 MENSAGEM_CRISE = (
-    "Sinto muito que esteja tão pesado. Você não precisa passar por isso sozinho. "
+    "Sinto muito que esteja tão pesado. Você não precisa passar por isso sem apoio. "
     "Se pensa em se machucar, ligue agora para o CVV no 188 (24 horas, gratuito) ou para o SAMU no 192. "
     "Deixei os contatos de apoio na tela. Quando quiser, a gente volta às dívidas, no seu ritmo."
 )
@@ -144,6 +145,8 @@ class Chat:
         pede_palavra = pedido_de_dinheiro_em_nome_de_alguem(texto)
         palavra, dica = self._contexto.palavra_da_familia(usuario_id) if pede_palavra else (None, None)
         antecipacao = _antecipar(contexto, texto)
+        pede_gastos = pergunta_de_maiores_gastos(texto)
+        gastos = self._contexto.maiores_gastos(usuario_id) if pede_gastos else None
         return replace(
             contexto,
             simulacao=self._simular(pedido_de_simulacao(texto)),
@@ -159,6 +162,8 @@ class Chat:
             dica_da_palavra=dica,
             antecipacao=antecipacao,
             antecipacao_sem_divida=pergunta_de_antecipacao(texto) and antecipacao is None,
+            gastos=gastos,
+            gastos_sem_dados=pede_gastos and gastos is None,
         )
 
     def _simular(self, pedido: PedidoDeSimulacao | None) -> SimulacaoPedida | None:

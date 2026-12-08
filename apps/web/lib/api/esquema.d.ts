@@ -213,7 +213,7 @@ export interface paths {
         head?: never;
         /**
          * Corrigir a categoria com um toque (RF10)
-         * @description A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.
+         * @description A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo com a mesma descrição normalizada e mesmo sentido.
          */
         patch: operations["corrigir_categoria"];
         trace?: never;
@@ -233,6 +233,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open-finance/credenciais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar origem das credenciais do agregador para o usuário */
+        get: operations["obter_credenciais_open_finance"];
+        /**
+         * Salvar credenciais pessoais da Pluggy para este usuário
+         * @description Valida o Client ID e Client Secret junto à Pluggy e os armazena cifrados para este usuário. O segredo nunca é devolvido nas respostas.
+         */
+        put: operations["salvar_credenciais_open_finance"];
+        post?: never;
+        /** Remover credenciais pessoais da Pluggy deste usuário */
+        delete: operations["remover_credenciais_open_finance"];
         options?: never;
         head?: never;
         patch?: never;
@@ -694,8 +716,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Compras não essenciais das 22h à 1h e o resumo da semana (RF11)
-         * @description Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite.
+         * Compras não essenciais das 22h à 1h, rajadas no mesmo dia e o resumo da semana (RF11)
+         * @description Insumos do MEI e gastos essenciais não contam. Compra sem hora no extrato não entra na noite, mas entra nas rajadas, que só olham o dia.
          */
         get: operations["obter_impulso"];
         put?: never;
@@ -792,7 +814,7 @@ export interface paths {
         };
         /**
          * Saídas fora do seu padrão: impulso e possível golpe (RF11)
-         * @description Compara cada saída recente com o próprio histórico. Precisa de pelo menos 30 saídas anteriores.
+         * @description Compara cada saída recente com o próprio histórico. Com 30 saídas anteriores ou mais, usa a Isolation Forest; com menos, só aponta saída muito acima do que a pessoa costuma mandar para o mesmo destino.
          */
         get: operations["listar_atipicos"];
         put?: never;
@@ -1798,6 +1820,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trilha/ciclos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ciclos do Aprender mais
+         * @description Do mais antigo para o mais novo. Nenhum ciclo é apagado quando outro chega.
+         */
+        get: operations["listar_ciclos"];
+        put?: never;
+        /**
+         * Aprender mais: gera um ciclo novo de lições
+         * @description Escolhe os temas pelos dados da pessoa (dívidas e gastos dos últimos meses, se houver consentimento do diagnóstico) e pede ao RAG lições novas com fontes. Ao RAG vai só o tema. Leva alguns minutos.
+         */
+        post: operations["aprender_mais"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trilha/ciclos/{ciclo_id}/licoes/{licao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lição de um ciclo do Aprender mais */
+        get: operations["obter_licao_do_ciclo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2261,7 +2324,7 @@ export interface components {
          * Categoria
          * @enum {string}
          */
-        Categoria: "MORADIA" | "UTILIDADES" | "ALIMENTACAO" | "SAUDE" | "TRANSPORTE" | "EDUCACAO" | "LAZER" | "COMPRAS_IMPULSO" | "INSUMO_MEI" | "RENDA" | "DIVIDA_JUROS" | "INVESTIMENTO" | "TRANSFERENCIA" | "APOSTAS_BETS" | "FRAUDE_SUSPEITA";
+        Categoria: "MORADIA" | "UTILIDADES" | "ALIMENTACAO" | "SAUDE" | "TRANSPORTE" | "EDUCACAO" | "LAZER" | "PET" | "COMPRAS_IMPULSO" | "INSUMO_MEI" | "RENDA" | "DIVIDA_JUROS" | "INVESTIMENTO" | "TRANSFERENCIA" | "APOSTAS_BETS" | "FRAUDE_SUSPEITA";
         /** CausaContada */
         CausaContada: {
             causa: components["schemas"]["CausaDoHumor"];
@@ -2310,6 +2373,29 @@ export interface components {
             saldo_do_perfil: boolean;
             /** @description Nulo enquanto falta o saldo da conta. */
             analise: components["schemas"]["RaioXDoChequeSaida"] | null;
+        };
+        /**
+         * CicloTrilha
+         * @description Lições novas do "Aprender mais", geradas a partir dos dados da pessoa. Os ciclos só se acumulam.
+         */
+        CicloTrilha: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Numero
+             * @description 2 é o primeiro gerado; o 1 é a trilha fixa, igual para todos.
+             */
+            numero: number;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Etapas */
+            etapas: components["schemas"]["EtapaTrilha"][];
         };
         /**
          * CitacaoSaida
@@ -2998,6 +3084,36 @@ export interface components {
             email: string;
             /** Senha */
             senha: string;
+        };
+        /** CredenciaisOpenFinanceEntrada */
+        CredenciaisOpenFinanceEntrada: {
+            /**
+             * Client Id
+             * @description Client ID pessoal no painel da Pluggy.
+             */
+            client_id: string;
+            /**
+             * Client Secret
+             * @description Client Secret pessoal no painel da Pluggy.
+             */
+            client_secret: string;
+        };
+        /** CredenciaisOpenFinanceSaida */
+        CredenciaisOpenFinanceSaida: {
+            /** Configurada */
+            configurada: boolean;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "pessoal" | "servidor" | "nenhuma";
+            /**
+             * Client Id Dica
+             * @description Prefixo e sufixo mascarados do Client ID pessoal, quando houver.
+             */
+            client_id_dica?: string | null;
+            /** Atualizada Em */
+            atualizada_em?: string | null;
         };
         /** CreditoDeBeneficioSaida */
         CreditoDeBeneficioSaida: {
@@ -3726,6 +3842,11 @@ export interface components {
             noite: components["schemas"]["ComprasANoiteSaida"] | null;
             /** @description Os 7 dias até o lançamento mais recente. */
             semana: components["schemas"]["SemanaDeComprasSaida"] | null;
+            /**
+             * Rajadas
+             * @description Dias com várias compras pequenas não essenciais em lugares diferentes. Não depende da hora.
+             */
+            rajadas?: components["schemas"]["RajadaDeComprasSaida"][];
             calculo: components["schemas"]["Calculo"];
         };
         /**
@@ -4264,6 +4385,16 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** OpcaoTrilha */
+        OpcaoTrilha: {
+            /** Texto */
+            texto: string;
+            /**
+             * Explicacao
+             * @description Por que esta alternativa está certa ou errada, com citação `[n]` às `fontes` da lição. Vem junto com a pergunta para não pedir nada ao responder; a tela só mostra depois da resposta.
+             */
+            explicacao: string;
+        };
         /** OrcamentoEmEnvelopesSaida */
         OrcamentoEmEnvelopesSaida: {
             /**
@@ -4525,8 +4656,11 @@ export interface components {
         PerguntaTrilha: {
             /** Enunciado */
             enunciado: string;
-            /** Opcoes */
-            opcoes: string[];
+            /**
+             * Opcoes
+             * @description Cinco alternativas. A ordem aqui é fixa; quem mostra embaralha a cada exibição.
+             */
+            opcoes: components["schemas"]["OpcaoTrilha"][];
             /**
              * Certa
              * @description Índice da opção correta em `opcoes`.
@@ -4571,6 +4705,26 @@ export interface components {
              * @description Nome de quem recebe, mascarado.
              */
             recebedor?: string | null;
+        };
+        /** PixNoCreditoSaida */
+        PixNoCreditoSaida: {
+            /**
+             * Quantidade
+             * @description Pares de valor adicionado pelo cartão e Pix enviado no mesmo dia.
+             */
+            quantidade: number;
+            /** Total Centavos */
+            total_centavos: number;
+            /**
+             * Meses
+             * @description Meses (AAAA-MM) em que houve Pix no Crédito, dos últimos 6.
+             */
+            meses: string[];
+            /**
+             * Ultimo
+             * Format: date
+             */
+            ultimo: string;
         };
         /** PixParaContestarSaida */
         PixParaContestarSaida: {
@@ -4756,6 +4910,8 @@ export interface components {
             linha: components["schemas"]["MesDaLinhaSaida"][];
             /** @description 50/30/20 sobre a renda: um ponto de partida. */
             divisao: components["schemas"]["DivisaoSaida"] | null;
+            /** @description Pix pagos com o limite do cartão, que costumam ter juros ou tarifa na fatura. Nulo sem nenhum. */
+            pix_no_credito?: components["schemas"]["PixNoCreditoSaida"] | null;
             calculo: components["schemas"]["Calculo"];
         };
         /** Problema */
@@ -4813,8 +4969,23 @@ export interface components {
              * @example 2026-10
              */
             mes: string;
-            /** Renda Centavos */
+            /**
+             * Renda Centavos
+             * @description Tudo o que entrou como renda no mês: salário e outras entradas.
+             */
             renda_centavos: number;
+            /**
+             * Salario Centavos
+             * @description Parte da renda que se repete em meses diferentes, do mesmo pagador e com valor parecido, ou que diz ser salário. Zero quando não deu para reconhecer.
+             * @default 0
+             */
+            salario_centavos: number;
+            /**
+             * Outras Entradas Centavos
+             * @description Renda que não é salário: Pix da família, reembolso, venda.
+             * @default 0
+             */
+            outras_entradas_centavos: number;
             /**
              * Minimo Existencial Centavos
              * @description Soma dos gastos essenciais do mês. Protegido: nenhum plano mexe nesse valor.
@@ -4822,9 +4993,41 @@ export interface components {
             minimo_existencial_centavos: number;
             /**
              * Folga Centavos
-             * @description Renda menos Mínimo Existencial. Negativa quando o essencial não cabe.
+             * @description Salário menos Mínimo Existencial; a renda inteira quando o mês não tem salário reconhecido. Negativa quando o essencial não cabe.
              */
             folga_centavos: number;
+            /**
+             * Gastos Centavos
+             * @description Soma dos gastos do mês, com a fatura sem detalhe.
+             * @default 0
+             */
+            gastos_centavos: number;
+            /**
+             * Fatura Sem Detalhe Centavos
+             * @description Pagamento de fatura num mês sem nenhuma compra no cartão: conta como gasto até a fatura ser enviada. Zero quando as compras do cartão estão no app.
+             * @default 0
+             */
+            fatura_sem_detalhe_centavos: number;
+            /**
+             * Salario Esperado Centavos
+             * @description Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses anteriores. Não está somado em `renda_centavos`.
+             */
+            salario_esperado_centavos?: number | null;
+            /**
+             * Essencial Esperado Centavos
+             * @description Com salário esperado: média do essencial dos até três meses anteriores com lançamentos.
+             */
+            essencial_esperado_centavos?: number | null;
+            /**
+             * A Guardar Centavos
+             * @description Essencial esperado menos o já pago no mês, nunca negativo. Nulo sem essencial esperado.
+             */
+            a_guardar_centavos?: number | null;
+            /**
+             * Margem Folga Centavos
+             * @description Salário esperado menos todos os gastos do mês e menos o que guardar para o essencial. Pode ser negativa. Nula sem salário esperado.
+             */
+            margem_folga_centavos?: number | null;
             /**
              * Encargos Centavos
              * @description Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição.
@@ -4887,6 +5090,23 @@ export interface components {
             /** Observacoes */
             observacoes: string[];
             calculo: components["schemas"]["Calculo"];
+        };
+        /** RajadaDeComprasSaida */
+        RajadaDeComprasSaida: {
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Quantidade */
+            quantidade: number;
+            /**
+             * Lugares
+             * @description Destinos diferentes no dia.
+             */
+            lugares: number;
+            /** Total Centavos */
+            total_centavos: number;
         };
         /** ReferenciaDoRepasse */
         ReferenciaDoRepasse: {
@@ -6299,6 +6519,10 @@ export interface operations {
                 q?: string | null;
                 pagina?: number;
                 por_pagina?: number;
+                /** @description Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`). */
+                para_revisar?: boolean;
+                /** @description Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`. */
+                confianca_abaixo_de?: number | null;
             };
             header?: never;
             path?: never;
@@ -6428,6 +6652,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    obter_credenciais_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredenciaisOpenFinanceSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    salvar_credenciais_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredenciaisOpenFinanceEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredenciaisOpenFinanceSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    remover_credenciais_open_finance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
                 };
             };
         };
@@ -11501,6 +11857,158 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_ciclos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CicloTrilha"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aprender_mais: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CicloTrilha"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    obter_licao_do_ciclo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ciclo_id: string;
+                licao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicaoSaida"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

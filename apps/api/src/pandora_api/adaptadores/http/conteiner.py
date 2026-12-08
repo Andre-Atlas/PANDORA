@@ -6,9 +6,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from uuid import UUID
 
 from pandora_api.adaptadores.http.limite import Limite, Limites
-from pandora_api.adaptadores.persistencia.memoria import CartoesEmMemoria
+from pandora_api.adaptadores.persistencia.memoria import CartoesEmMemoria, CiclosDeTrilhaEmMemoria
 from pandora_api.aplicacao.cartoes import Cartoes
 from pandora_api.aplicacao.casal import PainelDoCasal
 from pandora_api.aplicacao.chat import Chat
@@ -36,6 +37,7 @@ from pandora_api.aplicacao.privacidade import Privacidade
 from pandora_api.aplicacao.raio_x import Extratos, Transacoes
 from pandora_api.aplicacao.transicao import Transicao
 from pandora_api.aplicacao.trilha import Trilha
+from pandora_api.dominio.transacao import LIMIAR_CONFIANCA_REVISAO_PADRAO
 from pandora_api.portas.assistente import AssistenteElpis
 from pandora_api.portas.ingestao import (
     ClassificadorTransacoes,
@@ -51,13 +53,14 @@ from pandora_api.portas.motores import (
     GeradorDeDossie,
     TaxasBCB,
 )
-from pandora_api.portas.open_finance import BancoAberto
+from pandora_api.portas.open_finance import BancoAberto, Cifrador, FabricaBancoAberto
 from pandora_api.portas.repositorios import (
     RepositorioAvisos,
     RepositorioCartoes,
     RepositorioCasais,
     RepositorioConexoes,
     RepositorioConsentimentos,
+    RepositorioCredenciaisOpenFinance,
     RepositorioCustosDoCuidado,
     RepositorioDelegacoes,
     RepositorioDiario,
@@ -74,7 +77,7 @@ from pandora_api.portas.repositorios import (
     RepositorioVinculos,
 )
 from pandora_api.portas.servicos import Agendador, HasherSenha, Relogio
-from pandora_api.portas.trilha import RepositorioTrilha
+from pandora_api.portas.trilha import GeradorDeLicoes, RepositorioCiclosDeTrilha, RepositorioTrilha
 
 
 @dataclass(frozen=True)
@@ -132,6 +135,9 @@ class Agregador:
     agendador: Agendador | None = None
     aceita_webhook: bool = False
     esperar: Callable[[float], None] = time.sleep
+    credenciais: RepositorioCredenciaisOpenFinance | None = None
+    cifrador: Cifrador | None = None
+    fabrica_banco: FabricaBancoAberto | None = None
 
 
 @dataclass(frozen=True)
@@ -182,10 +188,17 @@ def montar(
     limite_auth_por_minuto: int = 10,
     limite_chat_por_minuto: int = 20,
     limite_preparo_por_minuto: int = 60,
+    ciclos_de_trilha: RepositorioCiclosDeTrilha | None = None,
+    gerador_de_licoes: GeradorDeLicoes | None = None,
+    limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO,
+    pseudonimo_da_contraparte: Callable[[UUID, str], str | None] | None = None,
 ) -> Conteiner:
+    """Sem `gerador_de_licoes`, o "Aprender mais" responde 503. Sem `ciclos_de_trilha`, os ciclos ficam em
+    memória (testes e documentação)."""
     casos_consentimento = Consentimentos(consentimentos, relogio)
     dividas = Dividas(motores.dividas, motores.taxas, casos_consentimento, relogio)
     repositorio_de_cartoes = motores.cartoes or CartoesEmMemoria()
+    repositorio_de_ciclos = ciclos_de_trilha or CiclosDeTrilhaEmMemoria()
     diagnostico = Diagnostico(
         financeiro.transacoes,
         motores.perfis,
@@ -201,13 +214,20 @@ def montar(
         agregador.conexoes,
         agregador.banco,
         Importador(
-            financeiro.transacoes, financeiro.classificador, motores.detector_apostas, motores.detector_contrapartes
+            financeiro.transacoes,
+            financeiro.classificador,
+            motores.detector_apostas,
+            motores.detector_contrapartes,
+            pseudonimo_da_contraparte,
         ),
         casos_consentimento,
         relogio,
         agregador.agendador,
         dividas,
         agregador.esperar,
+        credenciais=agregador.credenciais,
+        cifrador=agregador.cifrador,
+        fabrica_banco=agregador.fabrica_banco,
     )
     metas = Metas(motores.metas, casos_consentimento, relogio)
     cartoes = Cartoes(repositorio_de_cartoes, financeiro.transacoes, casos_consentimento, relogio)
@@ -239,6 +259,7 @@ def montar(
                 repositorio_de_cartoes,
                 motores.esperas,
                 motores.suitability,
+                repositorio_de_ciclos,
                 financeiro.transacoes,
                 financeiro.extratos,
                 sessoes,
@@ -254,7 +275,16 @@ def montar(
             reserva,
             contatos,
         ),
-        trilha=Trilha(repositorio_trilha, assistente),
+        trilha=Trilha(
+            repositorio_trilha,
+            assistente,
+            repositorio_de_ciclos,
+            gerador_de_licoes,
+            motores.dividas,
+            financeiro.transacoes,
+            casos_consentimento,
+            relogio,
+        ),
         extratos=Extratos(
             financeiro.extratos,
             financeiro.transacoes,
@@ -266,7 +296,12 @@ def montar(
             financeiro.agendador,
             motores.detector_apostas,
         ),
-        transacoes=Transacoes(financeiro.transacoes, financeiro.classificador),
+        transacoes=Transacoes(
+            financeiro.transacoes,
+            financeiro.classificador,
+            limiar_confianca_revisao=limiar_confianca_revisao,
+            relogio=relogio,
+        ),
         limites=Limites(
             Limite(limite_auth_por_minuto, relogio),
             Limite(limite_chat_por_minuto, relogio),

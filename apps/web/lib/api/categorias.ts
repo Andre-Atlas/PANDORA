@@ -12,6 +12,7 @@ export const NOME_DA_CATEGORIA: Record<Categoria, string> = {
   TRANSPORTE: "Transporte",
   EDUCACAO: "Educação",
   LAZER: "Lazer",
+  PET: "Pet",
   COMPRAS_IMPULSO: "Compras por impulso",
   INSUMO_MEI: "Insumos do MEI",
   RENDA: "Renda",

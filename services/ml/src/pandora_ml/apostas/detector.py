@@ -60,6 +60,10 @@ _MINIMO_PARA_APROXIMAR = 8
 _CASA_LOTERICA = re.compile(r"\bLOTERIC[AO]S?\b")
 
 
+MCC_DE_APOSTA = frozenset({"7995", "7801", "7802"})
+"""ISO 18245: 7995 apostas e jogos de azar, 7801 cassino on-line licenciado, 7802 corrida de cavalos e cães."""
+
+
 def indicio_de_aposta_no_texto(descricao_normalizada: str) -> bool:
     """A descrição traz BET, APOSTA ou CASSINO como palavra (e não um nome próprio ou palavra que termina em BET)."""
     return any(
@@ -174,10 +178,10 @@ def detectar_aposta(
     evidencias = []
 
     # Regra 1: MCC associado a apostas
-    if mcc == "7995" and not _CASA_LOTERICA.search(descricao_normalizada):
+    if mcc in MCC_DE_APOSTA and not _CASA_LOTERICA.search(descricao_normalizada):
         evidencias.append({
             "tipo": "mcc",
-            "valor": "7995",
+            "valor": mcc,
             "motivo": "MCC associado a apostas e jogos de azar."
         })
 
@@ -236,7 +240,7 @@ def detectar_aposta(
                 break
 
     # Regra 3: Identificação por nome ou marca
-    com_indicio = mcc == "7995" or indicio_de_aposta_no_texto(descricao_normalizada)
+    com_indicio = mcc in MCC_DE_APOSTA or indicio_de_aposta_no_texto(descricao_normalizada)
 
     for operadora in operadoras:
 

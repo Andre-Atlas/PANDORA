@@ -9,11 +9,13 @@ import re
 from pathlib import Path
 
 import pandas as pd
+
 from pandora_ml._versao import versao_componente
 from pandora_ml.anomalias import LIMIAR, VERSAO_MODELO, Lancamento, avaliar
 from pandora_ml.apostas.contrapartes import (
     chave_da_contraparte,
     contrapartes_com_rajada_noturna,
+    depositos_fracionados,
     e_premio_recebido,
 )
 from pandora_ml.apostas.detector import detectar_aposta
@@ -70,6 +72,14 @@ def test_gate_recall_e_precisao_do_detector_de_apostas():
             index=g.index,
         )
         contraparte.loc[g.index] = chave.loc[g.index].isin(suspeitas) & ((g.amount < 0) | premio)
+        # O produto também marca depósito fracionado: o gate mede o conjunto que a pessoa vê.
+        momentos = list(ts.loc[g.index].dt.to_pydatetime())
+        com_hora = [i for i, m in enumerate(momentos) if (m.hour, m.minute, m.second) != (0, 0, 0)]
+        lancamentos = [
+            (momentos[i], int(round(g.amount.iloc[i] * 100)), g.description_masked.iloc[i]) for i in com_hora
+        ]
+        for posicao in depositos_fracionados(lancamentos):
+            contraparte.loc[g.index[com_hora[posicao]]] = True
 
     marcadas = regras | contraparte
     reais = d.is_bet_verdadeiro
@@ -112,6 +122,7 @@ def test_gate_recall_e_fpr_do_detector_de_anomalias():
                 forma_pagamento=str(r.payment_method),
                 descricao=str(r.description_masked),
                 renda=(r.category == "RENDA" and r.amount > 0),
+                aposta=(r.category == "APOSTAS_BETS"),  # a API passa a categoria detectada; a aposta tem alerta próprio
             )
             for r in g.itertuples()
         ]

@@ -25,3 +25,4 @@ mlflow.db
 # Ambiente local de homologação (logs e PID do RAG) e pacotes de entrega
 .homolog/
 PANDORA-*.zip
+PANDORA-*/

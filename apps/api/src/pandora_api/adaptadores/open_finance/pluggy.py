@@ -7,8 +7,9 @@ a chave de conexão, que dura 30 minutos. Nenhuma mensagem de erro daqui carrega
 from __future__ import annotations
 
 import time as relogio_monotonico
+import unicodedata
 from collections.abc import Callable
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from threading import Lock
 from uuid import UUID
@@ -17,8 +18,9 @@ import httpx
 from pandora_ingestion.mascara import mascarar
 from pandora_ingestion.normalizar import forma_de_pagamento, mcc_valido, parcela_da_descricao
 
+from pandora_api.dominio.cnae import mcc_do_cnae
 from pandora_api.dominio.divida import Modalidade
-from pandora_api.dominio.erros import OpenFinanceIndisponivel
+from pandora_api.dominio.erros import OpenFinanceIndisponivel, RespostaInvalida
 from pandora_api.dominio.financeiro import mensal_para_anual
 from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Parcela, TransacaoLida
 from pandora_api.portas.ingestao import LeituraExtrato
@@ -28,6 +30,9 @@ URL = "https://api.pluggy.ai"
 VALIDADE_DA_CHAVE_S = 110 * 60
 """A chave de API vale 2 h; renova um pouco antes."""
 PAGINAS_NO_MAXIMO = 200
+DIAS_ANTES_DO_VENCIMENTO = 25
+"""O pagamento da fatura costuma vir entre o fechamento (7 a 10 dias antes do vencimento) e o vencimento.
+Com 25 dias, o pagamento da fatura anterior (cerca de 30 dias antes) fica de fora."""
 """500 lançamentos por página: bem acima de um ano de qualquer pessoa. Evita laço sem fim."""
 
 CNPJ_DO_INSS = "29979036000140"
@@ -54,6 +59,7 @@ class PluggyHttp:
         self._client_id = client_id
         self._client_secret = client_secret
         self._url_webhook = url_webhook
+        self._dono_do_cliente = cliente is None
         self._cliente = cliente or httpx.Client(base_url=URL, timeout=httpx.Timeout(30.0, connect=5.0))
         self._segundos = segundos
         self._agora = agora
@@ -65,6 +71,20 @@ class PluggyHttp:
         return "PluggyHttp(***)"
 
     # --- porta BancoAberto ---
+
+    def validar(self) -> None:
+        r = self._enviar("POST", "/auth", json={"clientId": self._client_id, "clientSecret": self._client_secret})
+        if r.status_code in (400, 401, 403):
+            raise RespostaInvalida("Client ID ou Client Secret da Pluggy não foram aceitos.")
+        if r.status_code != 200:
+            raise OpenFinanceIndisponivel(f"as chaves do agregador não foram aceitas ({r.status_code})")
+        with self._trava:
+            self._chave = _texto(_corpo(r), "apiKey")
+            self._chave_expira = self._segundos() + VALIDADE_DA_CHAVE_S
+
+    def fechar(self) -> None:
+        if self._dono_do_cliente:
+            self._cliente.close()
 
     def token_de_conexao(self, dono: str, item_id: UUID | None = None) -> str:
         opcoes = {"clientUserId": dono, "avoidDuplicates": True}
@@ -97,6 +117,11 @@ class PluggyHttp:
     def atualizar_item(self, item_id: UUID) -> bool:
         # `PATCH /items/{id}` sem corpo refaz a busca com a autorização que já existe. Sem ela (banco que pede
         # senha, código ou consentimento novo), a Pluggy recusa com 4xx: aí a pessoa precisa passar pela tela.
+        item = self.item(item_id)
+        if item is not None and _e_meu_pluggy(item.instituicao):
+            # O MeuPluggy só é atualizado pelo app dele, uma vez por dia, e recusa o PATCH. A tela da Pluggy
+            # também recusa. O que dá para fazer é reler o que a Pluggy já tem.
+            return True
         caminho = f"/items/{item_id}"
         r = self._enviar("PATCH", caminho, headers={"X-API-KEY": self._chave_de_api()}, json={})
         if r.status_code in (401, 403):  # chave vencida antes da hora: renova uma vez
@@ -140,7 +165,8 @@ class PluggyHttp:
                 elif divida.saldo_centavos > 0:
                     dividas.append(divida)
             for conta in contas["results"]:
-                if fatura := _fatura_vencida(item_id, instituicao, conta, hoje):
+                fatura = _fatura_vencida(item_id, instituicao, conta, hoje)
+                if fatura and not self._fatura_paga(conta["id"], hoje - timedelta(days=fatura.dias_atraso), hoje):
                     dividas.append(fatura)
         except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:
             raise OpenFinanceIndisponivel("resposta inesperada ao listar as dívidas") from exc
@@ -148,6 +174,21 @@ class PluggyHttp:
         if sem_saldo:
             avisos = (f"{sem_saldo} contrato(s) vieram sem saldo devedor: cadastre-os na tela de dívidas.",)
         return LeituraDividas(tuple(dividas), avisos)
+
+    def _fatura_paga(self, conta_id: str, vencimento: date, hoje: date) -> bool:
+        """O banco manda o vencimento da última fatura e o saldo de hoje, que já soma as compras da próxima.
+
+        Sem um pagamento no cartão desde pouco antes do vencimento, a fatura ficou em aberto. Pagar antes do
+        vencimento também conta: muita gente paga assim que a fatura fecha.
+        """
+        desde = vencimento - timedelta(days=DIAS_ANTES_DO_VENCIMENTO)
+        for d in self._paginas(conta_id, desde):
+            dia = _data_hora(d["date"]).astimezone(FUSO_DA_PESSOA).date()
+            texto = unicodedata.normalize("NFKD", str(d.get("description") or "")).encode("ascii", "ignore").decode()
+            # No cartão, a Pluggy manda o pagamento negativo.
+            if desde <= dia <= hoje and Decimal(str(d["amount"])) < 0 and "PAGAMENTO" in texto.upper():
+                return True
+        return False
 
     def apagar_item(self, item_id: UUID) -> None:
         self._pedir("DELETE", f"/items/{item_id}", ausente_ok=True)
@@ -218,10 +259,12 @@ class PluggyHttp:
             valor_centavos=centavos,
             forma_pagamento=forma,
             descricao_mascarada=mascarar(original, _nomes_de_pessoas(titular, pagamento)),
-            mcc=mcc_valido(str(fatura.get("payeeMCC") or "").zfill(4)),
+            mcc=mcc_valido(str(fatura.get("payeeMCC") or "").zfill(4))
+            or (mcc_do_cnae((d.get("merchant") or {}).get("cnae")) if centavos < 0 else None),
             parcela=_parcela(fatura) or parcela_da_descricao(original),
             descricao_original=original[:200],
             id_externo=f"pluggy:{identificador}",
+            documento_da_contraparte=_documento_da_contraparte(pagamento, centavos),
         )
 
     # --- HTTP ---
@@ -339,6 +382,10 @@ def _taxa_do_contrato(d: dict) -> tuple[Decimal | None, str | None]:
     return None, None
 
 
+def _e_meu_pluggy(instituicao: str) -> bool:
+    return "".join(instituicao.lower().split()) == "meupluggy"
+
+
 def _fatura_vencida(item_id: UUID, instituicao: str, conta: dict, hoje: date) -> DividaNoBanco | None:
     """O banco não diz se a fatura foi paga: só vira dívida a que passou do vencimento com saldo aberto."""
     if conta.get("type") != "CREDIT" or conta.get("currencyCode", "BRL") != "BRL":
@@ -392,6 +439,12 @@ def _parcela(fatura: dict) -> Parcela | None:
     if isinstance(numero, int) and isinstance(total, int) and 0 < numero <= total and total > 1:
         return Parcela(numero, total)
     return None
+
+
+def _documento_da_contraparte(pagamento: dict, centavos: int) -> str:
+    """Quem recebeu o que saiu, ou quem mandou o que entrou."""
+    parte = pagamento.get("receiver" if centavos < 0 else "payer") or {}
+    return str((parte.get("documentNumber") or {}).get("value") or "")
 
 
 def _nomes_de_pessoas(titular: str | None, pagamento: dict) -> list[str]:

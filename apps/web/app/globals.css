@@ -5,6 +5,14 @@
  * Não redefina nenhum deles aqui.
  */
 
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 html,
 body {
   margin: 0;
@@ -55,7 +63,7 @@ body {
  * veredito) para o leitor de tela começar por eles. Não são controles, então
  * não desenham o anel de foco. Botões e links continuam com o anel.
  */
-.app-tela [tabindex="-1"]:focus {
+.app-tela [tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -270,6 +278,41 @@ body {
   font-size: 17px;
   line-height: 24px;
 }
+/* No Safari a seleção nativa ignora altura e padding e fica com 26 px. Sem a aparência nativa,
+   ela segue os outros campos; a seta são dois triângulos na cor do texto, nos dois temas. */
+select.app-campo {
+  -webkit-appearance: none;
+  appearance: none;
+  /* 32 px: cabe "Variável, muda de um mês para outro" num celular de 390 px, como no controle nativo. */
+  padding-right: 32px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 18px top 50%,
+    right 12px top 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+select.app-campo option {
+  background: var(--cartao);
+  color: var(--texto);
+}
+select.app-campo:disabled,
+select.app-campo[aria-disabled="true"],
+.app-revisar-confirmar:disabled,
+.app-revisar-confirmar[aria-disabled="true"] {
+  background: var(--superficie-2);
+  color: var(--texto-2);
+  cursor: not-allowed;
+}
+/* Em alto contraste o sistema tira os degradês: volta o controle nativo, com a seta do sistema. */
+@media (forced-colors: active) {
+  select.app-campo {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+}
 .app-campo:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
@@ -320,6 +363,60 @@ body {
 }
 .app-transacao-categoria {
   grid-column: 1 / -1;
+}
+.app-revisar-acoes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-1);
+}
+.app-revisar-confirmar {
+  min-height: var(--alvo-minimo);
+  padding: var(--espaco-2) var(--espaco-4);
+  flex: 1 1 auto;
+  text-wrap: balance;
+  transition: transform 220ms ease-out, background-color 220ms ease-out;
+}
+.app-revisar-confirmar .pd-svg {
+  flex: none;
+}
+.app-revisar-confirmar:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--selecao);
+}
+.app-revisar-confirmar:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+.app-revisar-seletor {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.app-revisar-linha-erro {
+  grid-column: 1 / -1;
+  margin-top: var(--espaco-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-revisar-confirmar {
+    transition: none;
+  }
+  .app-revisar-confirmar:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .app-revisar-confirmar {
+    border-color: ButtonText;
+  }
+  .app-revisar-confirmar:disabled,
+  .app-revisar-confirmar[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .app-revisar-linha-erro {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* Confirmação de uma ação que apaga, listas com ações e linhas dentro de listas. */
@@ -834,4 +931,116 @@ body {
 }
 .app-busca-transacoes > .app-busca-detalhe {
   padding: var(--espaco-2) var(--espaco-3) 0;
+}
+
+/* Barra de caminho (breadcrumb) nas subpáginas do app. */
+.pd-fluido .pd-tela-conteudo > .app-trilha-nav:first-child {
+  padding-top: calc(var(--espaco-2) + env(safe-area-inset-top, 0px));
+}
+.app-trilha-nav {
+  padding: var(--espaco-2) var(--espaco-4);
+  background: var(--superficie-2);
+  border-bottom: 1px solid var(--linha);
+}
+.app-trilha-caminho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  max-width: 1200px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 26px;
+}
+.app-trilha-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--alvo-minimo);
+  min-height: var(--alvo-minimo);
+  color: var(--acao);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.app-trilha-link:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.app-trilha-sep {
+  color: var(--texto-2);
+}
+.app-trilha-atual {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+/* Regras de grade no desktop: fluxo em ordem de DOM e cartões da mesma linha alinhados sem buracos. */
+.app-largura-toda {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+.app-largura-toda:empty {
+  display: none;
+}
+.app-largura-toda > .pd-cartao:only-child {
+  height: 100%;
+}
+.app-links-grade {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-3);
+  align-items: stretch;
+}
+.app-links-grade > .pd-link-cartao {
+  height: 100%;
+}
+@container pd-tela (min-width: 1024px) {
+  .app-trilha-nav {
+    padding-inline: var(--espaco-8);
+  }
+  .app-tela .pd-corpo:not(.pd-corpo-trilha):not(.pd-conversa) {
+    grid-auto-flow: row;
+    align-items: stretch;
+  }
+  .app-tela .pd-corpo:not(.pd-corpo-trilha):not(.pd-conversa) > .pd-cartao {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .app-largura-toda {
+    gap: var(--espaco-4);
+  }
+  .app-links-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espaco-4);
+  }
+}
+
+/* Trilha: cada alternativa mostra o porquê depois da resposta (texto que já veio com a lição). */
+.app-quiz-alternativa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+}
+.app-quiz-explicacao {
+  padding: 0 var(--espaco-3) var(--espaco-1);
+  color: var(--texto-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.app-quiz-explicacao p {
+  margin: 0;
+}
+.app-quiz-explicacao[data-estado="certa"] {
+  color: var(--texto);
+}
+.app-rever-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
 }

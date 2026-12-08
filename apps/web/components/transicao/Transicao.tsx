@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CabecalhoMitoVoltar } from "@/components/Controlados";
 import { obterDadosDaTransicao } from "@/lib/api/cliente";
+import { voltarParaPaiOuHistorico } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 import { Decisoes } from "./Decisoes";
 import { Folego } from "./Folego";
@@ -16,7 +19,8 @@ const ABAS = ["Rescisão", "Fôlego", "Decisões"];
  * com ele (RF08, RF13, RF14). Todas as contas são da API.
  */
 export function Transicao() {
-  const { CabecalhoMito, Segmento } = usePandora();
+  const { Segmento } = usePandora();
+  const router = useRouter();
   const [aba, setAba] = useState(ABAS[0]);
   const [situacao, setSituacao] = useState<Situacao>(SITUACAO_VAZIA);
 
@@ -32,7 +36,9 @@ export function Transicao() {
 
   return (
     <>
-      <CabecalhoMito titulo="Saí do emprego" subtitulo="Primeiro entender, depois decidir." />
+      <CabecalhoMitoVoltar titulo="Saí do emprego" onVoltar={() => voltarParaPaiOuHistorico(router, "/inicio")}>
+        <p className="pd-mito-sub">Primeiro entender, depois decidir.</p>
+      </CabecalhoMitoVoltar>
       <div className="pd-corpo">
         <Segmento rotulo="Etapa" opcoes={ABAS} valor={aba} onChange={setAba} />
         {/* As três ficam montadas: trocar de aba não apaga o que foi digitado. */}

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PandoraProvider } from "@/lib/pandora/PandoraProvider";
@@ -61,7 +61,8 @@ describe("NavegacaoInferior", () => {
 
   it("faz prefetch de todas as abas", async () => {
     await renderizar();
-    expect(navegacao.prefetch).toHaveBeenCalledTimes(5);
+    // O prefetch roda depois da montagem; com a CI carregada, pode chegar depois do primeiro render.
+    await waitFor(() => expect(navegacao.prefetch).toHaveBeenCalledTimes(5));
   });
 
   it("tem lupa e botão de tema na navegação", async () => {

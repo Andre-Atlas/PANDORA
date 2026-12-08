@@ -66,12 +66,44 @@ def _reais(centavos: int) -> str:
     return f"{sinal}R$ {inteiro:,}".replace(",", ".") + f",{resto:02d}"
 
 
+def _do_salario_esperado(r: dominio.RaioX) -> list[EntradaCalculo]:
+    if r.salario_esperado_centavos is None:
+        return []
+    meses = ", ".join(r.meses_do_salario_esperado)
+    linhas = [EntradaCalculo(nome=f"Salário esperado (mediana de {meses})", valor=_reais(r.salario_esperado_centavos))]
+    if r.essencial_esperado_centavos is not None:
+        meses_ess = ", ".join(r.meses_do_essencial_esperado)
+        linhas += [
+            EntradaCalculo(
+                nome=f"Essencial esperado (média de {meses_ess})", valor=_reais(r.essencial_esperado_centavos)
+            ),
+            EntradaCalculo(
+                nome="A guardar = essencial esperado − essencial já pago", valor=_reais(r.a_guardar_centavos or 0)
+            ),
+        ]
+    linhas.append(
+        EntradaCalculo(
+            nome="Margem de folga = salário esperado − gastos do mês − a guardar",
+            valor=_reais(r.margem_folga_centavos or 0),
+        )
+    )
+    return linhas
+
+
 def _raio_x(r: dominio.RaioX) -> RaioX:
     return RaioX(
         mes=r.mes,
         renda_centavos=r.renda_centavos,
+        salario_centavos=r.salario_centavos,
+        outras_entradas_centavos=r.outras_entradas_centavos,
         minimo_existencial_centavos=r.minimo_existencial_centavos,
         folga_centavos=r.folga_centavos,
+        gastos_centavos=r.gastos_centavos,
+        salario_esperado_centavos=r.salario_esperado_centavos,
+        essencial_esperado_centavos=r.essencial_esperado_centavos,
+        a_guardar_centavos=r.a_guardar_centavos,
+        margem_folga_centavos=r.margem_folga_centavos,
+        fatura_sem_detalhe_centavos=r.fatura_sem_detalhe_centavos,
         encargos_centavos=r.encargos_centavos,
         negocio=r.negocio and NegocioDoMesSaida.model_validate(r.negocio),
         gastos=[
@@ -82,12 +114,27 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
         ],
         calculo=Calculo(
             entradas=[
+                *_do_salario_esperado(r),
                 EntradaCalculo(nome="Transações do mês", valor=str(r.transacoes_consideradas)),
                 EntradaCalculo(nome="Renda do mês", valor=_reais(r.renda_centavos)),
+                EntradaCalculo(nome="Salário (se repete todo mês)", valor=_reais(r.salario_centavos)),
+                EntradaCalculo(nome="Outras entradas", valor=_reais(r.outras_entradas_centavos)),
                 EntradaCalculo(
                     nome="Gastos essenciais (Mínimo Existencial)", valor=_reais(r.minimo_existencial_centavos)
                 ),
-                EntradaCalculo(nome="Folga = renda − Mínimo Existencial", valor=_reais(r.folga_centavos)),
+                EntradaCalculo(
+                    nome=(
+                        "Folga = salário − Mínimo Existencial"
+                        if r.salario_centavos
+                        else "Folga = renda − Mínimo Existencial (sem salário reconhecido)"
+                    ),
+                    valor=_reais(r.folga_centavos),
+                ),
+                EntradaCalculo(nome="Gastos do mês", valor=_reais(r.gastos_centavos)),
+                EntradaCalculo(
+                    nome="Fatura paga sem as compras do cartão (conta como gasto)",
+                    valor=_reais(r.fatura_sem_detalhe_centavos),
+                ),
                 EntradaCalculo(
                     nome="Encargos (juros, multa, IOF, anuidade e tarifas)", valor=_reais(r.encargos_centavos)
                 ),
@@ -135,15 +182,50 @@ def listar_transacoes(
     ] = None,
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=200)] = 50,
+    para_revisar: Annotated[
+        bool,
+        Query(
+            description=(
+                "Filtra lançamentos de modelo com confiança abaixo do limiar de revisão "
+                "(`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`)."
+            ),
+        ),
+    ] = False,
+    confianca_abaixo_de: Annotated[
+        float | None,
+        Query(
+            gt=0,
+            le=1,
+            allow_inf_nan=False,
+            description=(
+                "Limiar customizado de confiança (0 < x <= 1); exige "
+                "`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`."
+            ),
+        ),
+    ] = None,
 ) -> PaginaTransacoes:
-    itens, total = c.transacoes.listar(usuario.id, mes, categoria, pagina, por_pagina, q)
+    itens, total = c.transacoes.listar(
+        usuario.id,
+        mes,
+        categoria,
+        pagina,
+        por_pagina,
+        q,
+        para_revisar=para_revisar,
+        confianca_abaixo_de=confianca_abaixo_de,
+    )
     return PaginaTransacoes(itens=[_transacao(t) for t in itens], total=total, pagina=pagina, por_pagina=por_pagina)
 
 
 @router.patch(
     "/transacoes/{transacao_id}/categoria",
     summary="Corrigir a categoria com um toque (RF10)",
-    description="A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.",
+    description=(
+        "A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. "
+        "Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem "
+        "mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo "
+        "com a mesma descrição normalizada e mesmo sentido."
+    ),
     responses=respostas(404),
 )
 def corrigir_categoria(

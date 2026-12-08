@@ -25,7 +25,7 @@ type Peso = (typeof PESOS)[number][3];
 
 const MODOS = [
   ["upload", "Enviar fatura ou extrato", "CSV, OFX ou PDF. Nada é conectado ao seu banco."],
-  ["banco", "Conectar pelo Open Finance", "Ambiente de testes (sandbox), só leitura."],
+  ["banco", "Conectar pelo Open Finance", "Ambiente de testes (sandbox), só leitura. Depois, busca lançamentos novos sozinho."],
 ] as const;
 
 const COMBINADO = [
@@ -65,6 +65,10 @@ export function Perguntas() {
 
   const [registrando, setRegistrando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  // Com `cacheComponents`, o Next guarda esta tela escondida depois de "Abrir minha caixa". Quem voltava
+  // a ela achava o botão desativado para sempre, porque `registrando` ficava ligado. Ao esconder, desliga.
+  useEffect(() => () => setRegistrando(false), []);
 
   /** As respostas dadas, no formato do perfil: a escala de 1 a 10 tem cinco rótulos, e a API guarda 1 a 5. */
   function respostas(): PerfilEntrada {

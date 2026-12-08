@@ -13,7 +13,7 @@ from pandora_api.dominio.espera import CompraEmEspera
 from pandora_api.dominio.extrato import Extrato
 from pandora_api.dominio.humor import RegistroDeHumor
 from pandora_api.dominio.meta import Meta
-from pandora_api.dominio.open_finance import ConexaoOpenFinance
+from pandora_api.dominio.open_finance import ConexaoOpenFinance, CredencialOpenFinance
 from pandora_api.dominio.perfil import Perfil
 from pandora_api.dominio.suitability import ResultadoSuitability
 from pandora_api.dominio.transacao import Categoria, Transacao
@@ -69,6 +69,10 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         """Regrava a transação inteira."""
         ...
 
+    def atualizar_em_lote(self, usuario_id: UUID, transacoes: Sequence[Transacao]) -> None:
+        """Regrava um conjunto de transações do usuário em uma operação."""
+        ...
+
     def por_id(self, usuario_id: UUID, transacao_id: UUID) -> Transacao | None: ...
 
     def listar(
@@ -79,6 +83,7 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         deslocamento: int,
         limite: int,
         busca: str | None = None,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
         """Da mais nova para a mais antiga. Devolve a página e o total do filtro.
 
@@ -97,6 +102,10 @@ class RepositorioTransacoes(ApagaDadosDoUsuario, Protocol):
         """As que a pessoa corrigiu, da mais antiga para a mais nova."""
         ...
 
+    def de_origem_modelo(self, usuario_id: UUID) -> list[Transacao]:
+        """As transações ainda classificadas pelo modelo."""
+        ...
+
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
         """Apaga o que veio das contas cujo `conta_id` começa com `prefixo`. Devolve quantas eram."""
         ...
@@ -110,11 +119,24 @@ class RepositorioConexoes(ApagaDadosDoUsuario, Protocol):
     def por_id(self, usuario_id: UUID, conexao_id: UUID) -> ConexaoOpenFinance | None: ...
     def por_item(self, item_id: UUID) -> ConexaoOpenFinance | None: ...
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]: ...
+    def todas(self) -> list[ConexaoOpenFinance]:
+        """De todas as pessoas: só para a sincronização periódica."""
+        ...
+
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None: ...
 
     def interromper_pendentes(self, aviso: str) -> int:
         """Marca como falha o que ficou `sincronizando` quando o serviço parou. Devolve quantas eram."""
         ...
+
+
+class RepositorioCredenciaisOpenFinance(ApagaDadosDoUsuario, Protocol):
+    def salvar(self, credencial: CredencialOpenFinance) -> None:
+        """Insere ou atualiza as credenciais pessoais do usuário."""
+        ...
+
+    def do_usuario(self, usuario_id: UUID) -> CredencialOpenFinance | None: ...
+    def remover(self, usuario_id: UUID) -> None: ...
 
 
 class RepositorioDividas(ApagaDadosDoUsuario, Protocol):

@@ -23,6 +23,8 @@ class Orcamento:
     essencial_declarado: bool
     ajuste_informado_centavos: int = 0
     """Quanto os envelopes informados pela pessoa mudaram o Mínimo Existencial."""
+    sobra_centavos: int | None = None
+    """Média de renda menos todos os gastos nos meses usados. `None` quando a renda é a declarada."""
 
     @property
     def folga_centavos(self) -> int:
@@ -55,7 +57,7 @@ def montar_orcamento(meses: Sequence[RaioX], mes_atual: str, perfil: Perfil | No
     fechados = [r for r in com_dados if r.mes < mes_atual]
     usados = (fechados or [r for r in com_dados if r.mes == mes_atual])[-MESES_NA_MEDIA:]
 
-    renda = _media([r.renda_centavos for r in usados])
+    renda = _media([r.renda_da_folga_centavos for r in usados])
     essencial = _media([r.minimo_existencial_centavos for r in usados])
     renda_declarada = essencial_declarado = False
     if not renda and perfil and perfil.renda_mensal_centavos:
@@ -64,7 +66,10 @@ def montar_orcamento(meses: Sequence[RaioX], mes_atual: str, perfil: Perfil | No
         essencial, essencial_declarado = perfil.gasto_essencial_centavos, True
     if not renda:
         return None
-    return Orcamento(renda, essencial, tuple(r.mes for r in usados), renda_declarada, essencial_declarado)
+    sobra = None if renda_declarada else _media([r.sobra_centavos for r in usados])
+    return Orcamento(
+        renda, essencial, tuple(r.mes for r in usados), renda_declarada, essencial_declarado, sobra_centavos=sobra
+    )
 
 
 def _media(valores: list[int]) -> int:

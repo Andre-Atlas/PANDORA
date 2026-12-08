@@ -296,7 +296,7 @@
 
 /* Botões: filete interno e uma chave em cada ponta */
 .pd-botao-primario::before, .pd-botao-mito::before, .pd-botao-claro::before { content: ""; position: absolute; inset: 3px; border-radius: inherit; border: 1px solid currentColor; opacity: .5; pointer-events: none; }
-.pd-botao-primario::after, .pd-botao-mito::after, .pd-botao-claro::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: currentColor; opacity: .85; -webkit-mask: var(--orn-gancho) left 16px center / 14px 14px no-repeat, var(--orn-gancho-espelho) right 16px center / 14px 14px no-repeat; mask: var(--orn-gancho) left 16px center / 14px 14px no-repeat, var(--orn-gancho-espelho) right 16px center / 14px 14px no-repeat; }
+.pd-botao-primario::after, .pd-botao-mito::after, .pd-botao-claro::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: currentColor; opacity: .85; -webkit-mask: var(--orn-gancho) left 16px top 50% / 14px 14px no-repeat, var(--orn-gancho-espelho) right 16px top 50% / 14px 14px no-repeat; mask: var(--orn-gancho) left 16px top 50% / 14px 14px no-repeat, var(--orn-gancho-espelho) right 16px top 50% / 14px 14px no-repeat; }
 .pd-botao[disabled]::before, .pd-botao[disabled]::after { display: none; }
 .pd-botao-icone-mito, .pd-botao-icone-acao { box-shadow: inset 0 0 0 3px var(--bg-anel, transparent), inset 0 0 0 4px currentColor; }
 .pd-botao-icone-mito { --bg-anel: var(--mito-figura); }

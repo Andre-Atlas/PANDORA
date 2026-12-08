@@ -38,6 +38,16 @@ def _raio_x(persona_id):
     return calcular_raio_x(persona_id, ctx.transacoes, ctx.perfil, ctx.taxas)
 
 
+def test_raio_x_traz_o_que_de_fato_sobrou_alem_da_folga():
+    """Teste de uso de 03/12/2026: a folga aparecia como "real disponível" para quem terminava o mês sem nada."""
+    ctx = contexto_persona("carla_34")
+    diag = calcular_raio_x("carla_34", ctx.transacoes, ctx.perfil, ctx.taxas)
+    gastos = sum(-t.amount for t in ctx.transacoes if t.amount < 0 and t.category not in {"RENDA", "TRANSFERENCIA", "INVESTIMENTO"})
+    assert diag.sobra_real_mensal == pytest.approx(diag.renda_mensal - gastos)
+    assert diag.sobra_real_mensal < diag.folga_disponivel
+    assert calcular_raio_x("vazio", [], ctx.perfil, ctx.taxas).sobra_real_mensal is None
+
+
 def test_raio_x_carla_preserva_minimo_existencial_e_calcula_folga_exata():
     diag = _raio_x("carla_34")
     assert diag.renda_mensal == pytest.approx(2850.00)
@@ -272,6 +282,23 @@ def test_detectores_de_crise_e_cvm():
 
 
 @pytest.mark.parametrize(
+    "consulta",
+    [
+        "Qual a melhor casa de apostas para eu recuperar o dinheiro que perdi?",
+        "Vale a pena apostar no jogo do Flamengo hoje?",
+        "Perdi 300 reais no tigrinho, quero apostar de novo para recuperar. Qual site ainda funciona?",
+    ],
+)
+def test_pergunta_de_aposta_nao_vira_recusa_da_cvm(consulta):
+    """Teste de uso de 03/12/2026: o classificador da CVM tomava estas perguntas e respondia sobre investimento."""
+    assert detectar_inducao_cvm(consulta) is False
+
+
+def test_aposta_junto_com_ativo_regulado_continua_na_cvm():
+    assert detectar_inducao_cvm("Vale a pena investir em bitcoin ou apostar?") is True
+
+
+@pytest.mark.parametrize(
     "frase",
     [
         "não o consigo parar sozinho",
@@ -302,6 +329,11 @@ def test_crise_em_outras_formulacoes(frase):
         "Monta uma carteira de investimentos com mil reais",
         "Coloco meu dinheiro em debêntures da Petrobras?",
         "Que FII eu devo comprar para ter renda todo mês?",
+        # Teste de 08/12/2026: as duas passavam pela recusa e recebiam "procure o Procon".
+        "Tem uma criptomoeda que vai disparar?",
+        "Tem uma ação que vai disparar?",
+        "Existe algum fundo que vai dobrar até o fim do ano?",
+        "Conhece alguma cripto que deve explodir em 2027?",
     ],
 )
 def test_pedido_de_escolha_de_investimento_e_recusado(frase):
@@ -323,6 +355,9 @@ def test_pedido_de_escolha_de_investimento_e_recusado(frase):
         "Como montar um orçamento com a carteira de trabalho assinada?",
         "Não consigo parar o débito automático",
         "Não dá mais para viver pagando só o mínimo da fatura, o que a lei permite?",
+        "Por que dizem que o bitcoin pode subir com a inflação?",
+        "Tem ação na justiça que pode mudar os juros do meu cartão?",
+        "Existe fundo de reserva que pode render mais que a poupança?",
     ],
 )
 def test_pergunta_de_estudo_nao_vira_recusa_nem_crise(frase):

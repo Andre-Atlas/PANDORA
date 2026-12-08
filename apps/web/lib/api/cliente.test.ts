@@ -107,15 +107,19 @@ describe("cliente da API", () => {
       vi.stubGlobal("fetch", fetchFalso);
       await listarTransacoes({ mes: "2026-10", porPagina: 200 });
       await listarTransacoes();
+      await listarTransacoes({ paraRevisar: true, porPagina: 200 });
+      await listarTransacoes({ confiancaAbaixoDe: 0.85 });
       await obterRaioX("2026-10");
       await corrigirCategoria("t/1", "MORADIA");
       expect(fetchFalso.mock.calls.map((c) => c[0])).toEqual([
         `${URL_API}/transacoes?mes=2026-10&por_pagina=200`,
         `${URL_API}/transacoes`,
+        `${URL_API}/transacoes?para_revisar=true&por_pagina=200`,
+        `${URL_API}/transacoes?confianca_abaixo_de=0.85`,
         `${URL_API}/raio-x?mes=2026-10`,
         `${URL_API}/transacoes/t%2F1/categoria`,
       ]);
-      expect((fetchFalso.mock.calls[3][1] as RequestInit).method).toBe("PATCH");
+      expect((fetchFalso.mock.calls[5][1] as RequestInit).method).toBe("PATCH");
     });
 
     it("registra o consentimento com a finalidade e a versão do termo", async () => {

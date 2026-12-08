@@ -12,6 +12,7 @@ from pandora_api.dominio.cuidado import CustosDoCuidado, DescontoRecorrente
 from pandora_api.dominio.divida import DividaAnalisada, Serie
 from pandora_api.dominio.erros import ArquivoGrandeDemais, RespostaInvalida
 from pandora_api.dominio.folego import Folego
+from pandora_api.dominio.maiores_gastos import MaioresGastos
 from pandora_api.dominio.orcamento import Orcamento
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SimulacaoDeReserva, degraus
@@ -132,6 +133,10 @@ class ContextoDaPessoa:
     antecipacao_sem_divida: bool = False
     """Perguntou como sair do parcelamento e não há dívida parcelada cadastrada."""
     """A pergunta é sobre pagar o mínimo, mas não diz o valor da fatura."""
+    gastos: MaioresGastos | None = None
+    """Os maiores gastos por categoria, quando a mensagem pergunta para onde vai o dinheiro."""
+    gastos_sem_dados: bool = False
+    """Perguntou dos maiores gastos e ainda não há extrato (ou consentimento) para a conta."""
 
     @property
     def parcelas_centavos(self) -> int:
@@ -139,7 +144,13 @@ class ContextoDaPessoa:
 
     @property
     def sobra_para_poupar_centavos(self) -> int:
-        return max(0, self.orcamento.folga_centavos - self.parcelas_centavos) if self.orcamento else 0
+        """A folga menos as parcelas, limitada ao que de fato sobrou nos últimos meses."""
+        if not self.orcamento:
+            return 0
+        pela_folga = self.orcamento.folga_centavos - self.parcelas_centavos
+        if self.orcamento.sobra_centavos is not None:
+            pela_folga = min(pela_folga, self.orcamento.sobra_centavos)
+        return max(0, pela_folga)
 
     @property
     def meta_de_reserva_centavos(self) -> int:

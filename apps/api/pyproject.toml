@@ -13,6 +13,7 @@ dependencies = [
   "pandora-ingestion",
   "pandora-ml",
   "reportlab>=4",
+  "cryptography>=44",
 ]
 
 [dependency-groups]

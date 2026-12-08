@@ -14,6 +14,7 @@ from pandora_api.dominio.conversa import ContextoDaPessoa, DescontosNaConversa, 
 from pandora_api.dominio.cuidado import CustosDoCuidado
 from pandora_api.dominio.divida import DividaAnalisada, Serie, TipoAlerta
 from pandora_api.dominio.folego import Folego
+from pandora_api.dominio.maiores_gastos import MaioresGastos
 from pandora_api.dominio.plano import PlanoCalculado
 from pandora_api.dominio.reserva import SERIE_CDI, SERIE_SELIC
 from pandora_api.dominio.troca import Troca
@@ -41,6 +42,9 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
             "renda_mensal": _reais(orcamento.renda_centavos),
             "minimo_existencial": _reais(orcamento.minimo_existencial_centavos),
             "folga_disponivel": _reais(max(0, orcamento.folga_centavos)),
+            "sobra_real_mensal": (
+                _reais(orcamento.sobra_centavos) if orcamento.sobra_centavos is not None else None
+            ),
             "gasto_dividas_mensal": _reais(soma),
             "total_dividas": _reais(sum(a.divida.saldo_centavos for a in dividas)),
             "comprometimento_dividas_pct": (
@@ -78,6 +82,10 @@ def contexto_para_o_rag(contexto: ContextoDaPessoa) -> dict:
         corpo["antecipacao"] = _antecipacao(contexto.antecipacao)
     if contexto.antecipacao_sem_divida:
         corpo["antecipacao_sem_divida"] = True
+    if contexto.gastos is not None:
+        corpo["gastos"] = _gastos(contexto.gastos)
+    if contexto.gastos_sem_dados:
+        corpo["gastos_sem_dados"] = True
     return corpo
 
 
@@ -188,6 +196,17 @@ def _troca(t: Troca) -> dict:
         "limite_novo": _reais(condicao.limite_novo_centavos) if condicao else None,
         "mensal_se_voltar": _reais(condicao.mensal_centavos) if condicao else None,
         "divida_se_voltar": _reais(condicao.divida_total_centavos) if condicao else None,
+    }
+
+
+def _gastos(g: MaioresGastos) -> dict:
+    return {
+        "meses": list(g.meses),
+        "total_medio": _reais(g.total_medio_centavos),
+        "categorias": [
+            {"nome": c.nome, "media_mensal": _reais(c.media_mensal_centavos), "essencial": _reais(c.essencial_centavos)}
+            for c in g.gastos
+        ],
     }
 
 
