@@ -58,7 +58,7 @@ def chave_da_contraparte(descricao: str) -> str:
 
 
 PREFIXO_MINIMO = 8
-"""Nome cortado pelo banco: chave de 2+ termos com 8+ caracteres, cuja última palavra é começo da mesma palavra de outra."""
+"""Nome cortado pelo banco: chave de 2+ termos e 8+ caracteres cuja última palavra começa a mesma palavra de outra."""
 
 
 def _e_nome_cortado(curta: str, longa: str) -> bool:
@@ -69,7 +69,9 @@ def _e_nome_cortado(curta: str, longa: str) -> bool:
 
 
 def _unificar_chaves(chaves: Iterable[str]) -> dict[str, str]:
-    """Liga cada chave à mais longa de que ela é o nome cortado: `LEGACY GAMI` (recebido) e `LEGACY GAMING` (enviado)."""
+    """Liga cada chave à mais longa de que ela é o nome cortado.
+
+    Exemplo: `LEGACY GAMI` (recebido) e `LEGACY GAMING` (enviado)."""
     unicas = sorted(set(chaves), key=len, reverse=True)
     return {c: next((o for o in unicas if _e_nome_cortado(c, o)), c) for c in unicas}
 
@@ -137,7 +139,8 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
         for chave, momentos in retornos.items()
         if chave not in pessoas
         and len(pequenos.get(chave, ())) >= ENVIOS_PEQUENOS_NO_CICLO
-        and sum(any(timedelta(0) <= r - e <= JANELA_DO_PREMIO for e in pequenos[chave]) for r in momentos) >= RETORNOS_NO_CICLO
+        and sum(any(timedelta(0) <= r - e <= JANELA_DO_PREMIO for e in pequenos[chave]) for r in momentos)
+        >= RETORNOS_NO_CICLO
     }
     suspeitas = com_ciclo | com_retorno
     for chave, momentos in envios.items():
@@ -222,7 +225,9 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
 
 
 def e_retorno_de_pix(valor: int, descricao: str) -> bool:
-    """Pix recebido que não é devolução nem estorno: candidato a retorno de aposta quando vem de uma contraparte suspeita."""
+    """Pix recebido que não é devolução nem estorno.
+
+    Candidato a retorno de aposta quando vem de uma contraparte suspeita."""
     texto = normalizar_texto(descricao)
     return valor > 0 and "PIX" in texto.split() and _DEVOLUCAO.search(texto) is None
 

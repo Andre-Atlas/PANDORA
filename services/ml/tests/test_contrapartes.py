@@ -210,7 +210,8 @@ def test_premio_sem_envio_antes_nao_marca():
 def test_nome_que_comeca_por_uma_letra_ou_numero_nao_vira_chave_de_uma_letra():
     assert chave_da_contraparte("PIX ENVIADO Z-ARENAJOGOS BRASIL") == "Z ARENAJOGOS"
     assert chave_da_contraparte("PIX ENVIADO 77 SERVICOS LTDA") == "77 SERVICOS"
-    assert chave_da_contraparte("PIX ENVIADO Z LAR DOS MOVEIS") != chave_da_contraparte("PIX ENVIADO Z-ARENAJOGOS BRASIL")
+    moveis = chave_da_contraparte("PIX ENVIADO Z LAR DOS MOVEIS")
+    assert moveis != chave_da_contraparte("PIX ENVIADO Z-ARENAJOGOS BRASIL")
     assert chave_da_contraparte("PIX ENVIADO PAYFAST INTERMEDIACAO") == "PAYFAST"
 
 
@@ -255,7 +256,8 @@ def test_um_so_retorno_ou_retorno_fora_de_24h_nao_marca():
 def test_poucos_envios_pequenos_ou_valores_quebrados_nao_formam_ciclo():
     retornos = _retornos("PIX RECEBIDO ZETA PAGAMENTOS", [datetime(2026, 8, 3, 14, 0), datetime(2026, 8, 4, 9, 0)])
     dois = _envios("PIX ENVIADO ZETA PAGAMENTOS", datetime(2026, 8, 3, 10, 0), 2, passo_min=40)
-    quebrados = [(datetime(2026, 8, 3, 10, 0) + timedelta(minutes=40 * i), -4783, "PIX ENVIADO ZETA PAGAMENTOS") for i in range(3)]
+    inicio = datetime(2026, 8, 3, 10, 0)
+    quebrados = [(inicio + timedelta(minutes=40 * i), -4783, "PIX ENVIADO ZETA PAGAMENTOS") for i in range(3)]
 
     assert contrapartes_com_rajada_noturna(dois + retornos) == frozenset()
     assert contrapartes_com_rajada_noturna(quebrados + retornos) == frozenset()

@@ -165,5 +165,5 @@ Decisão do dono em 08/12: a cada 6 horas, dentro da API. Como funciona está em
 
 - Mesmas regras da API (`E, F, I, B, UP`, 120 colunas), mais `ISC004`. O job "Modelos" do CI roda `ruff check`.
 - `E501` fica desligado só nas duas tabelas do gerador sintético (`catalogo.py` e `gerar_dataset.py`).
-- **Comportamento igual:** o dataset gerado e o relatório do gerador saíram idênticos antes e depois (hash), assim como as regex de marcas; 200 testes passam, 1 pulado.
+- **Comportamento igual:** o dataset gerado e o relatório do gerador saíram idênticos antes e depois (hash), assim como as regex de marcas; 200 testes passavam antes e depois (1 pulado); com a develop mais nova, 208.
 - `ruff format` não foi aplicado nem entrou no CI: reformataria 23 arquivos. Fica para o time decidir.
