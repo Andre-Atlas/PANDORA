@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
+from pandora_api.dominio.transacao import LIMIAR_CONFIANCA_REVISAO_PADRAO, validar_limiar_confianca
+
 
 @dataclass(frozen=True)
 class Config:
@@ -25,6 +27,7 @@ class Config:
     origens_cors_regex: str | None = None
     chave_credenciais: str | None = field(default=None, repr=False)
     """Chave usada para cifrar credenciais Pluggy pessoais em repouso (`PANDORA_CHAVE_CREDENCIAIS`)."""
+    limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO
 
     @classmethod
     def do_ambiente(cls) -> Config:
@@ -45,6 +48,16 @@ class Config:
                 re.compile(origens_regex)
             except re.error as exc:
                 raise RuntimeError(f"PANDORA_ORIGENS_CORS_REGEX inválida: {exc}") from exc
+        bruto_limiar = (
+            os.environ.get("PANDORA_LIMIAR_CONFIANCA_REVISAO", str(LIMIAR_CONFIANCA_REVISAO_PADRAO)).strip()
+            or str(LIMIAR_CONFIANCA_REVISAO_PADRAO)
+        )
+        try:
+            limiar_confianca_revisao = validar_limiar_confianca(float(bruto_limiar))
+        except ValueError as exc:
+            raise RuntimeError(
+                f"PANDORA_LIMIAR_CONFIANCA_REVISAO inválida ({bruto_limiar!r}): informe número em (0.0, 1.0]."
+            ) from exc
         trilha = os.environ.get("PANDORA_TRILHA_JSON")
         return cls(
             url_banco=url,
@@ -61,4 +74,5 @@ class Config:
             pluggy_url_webhook=os.environ.get("PLUGGY_WEBHOOK_URL", "").strip() or None,
             origens_cors_regex=origens_regex,
             chave_credenciais=os.environ.get("PANDORA_CHAVE_CREDENCIAIS", "").strip() or None,
+            limiar_confianca_revisao=limiar_confianca_revisao,
         )

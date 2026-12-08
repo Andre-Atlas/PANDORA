@@ -17,7 +17,7 @@ import type {
 } from "@/lib/api/tipos";
 import { CHAVE_SESSAO } from "@/lib/conta/sessao";
 
-type Manipulador = (corpo: unknown, init?: RequestInit) => Response | Promise<Response>;
+type Manipulador = (corpo: unknown, init?: RequestInit, busca?: string) => Response | Promise<Response>;
 
 export const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -38,7 +38,7 @@ export function simularApi(rotas: Record<string, Manipulador>) {
     pedidos.push({ rota, busca: endereco.search, init });
     const manipulador = rotas[rota];
     if (!manipulador) throw new Error(`rota sem simulação: ${rota}`);
-    return manipulador(corpo, init);
+    return manipulador(corpo, init, endereco.search);
   });
   vi.stubGlobal("fetch", falso);
   return { chamadas, pedidos, fetch: falso };

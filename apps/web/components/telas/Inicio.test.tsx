@@ -454,3 +454,330 @@ describe("Open Finance", () => {
     await waitFor(() => expect(screen.queryByText("Pluggy Bank")).not.toBeInTheDocument());
   });
 });
+
+describe("Para revisar", () => {
+  function itemRevisao(
+    id: string,
+    data: string,
+    descricao: string,
+    categoria: (typeof TRANSACOES)[number]["categoria"],
+    valorCentavos = -4500,
+    confianca = 0.63,
+  ): (typeof TRANSACOES)[number] {
+    return {
+      ...TRANSACOES[0],
+      id,
+      data_hora: `${data}T00:00:00-03:00`,
+      descricao_mascarada: descricao,
+      categoria,
+      valor_centavos: valorCentavos,
+      origem_categoria: "modelo",
+      confianca_categoria: confianca,
+    };
+  }
+
+  function apiComRevisao(
+    obterPendentes: () => (typeof TRANSACOES)[number][],
+    extras: Parameters<typeof simularApi>[0] = {},
+  ) {
+    return apiComMes(TRANSACOES, {
+      "GET /transacoes": (_corpo, _init, busca) => {
+        if (busca?.includes("para_revisar=true")) {
+          return pagina(obterPendentes());
+        }
+        return pagina(TRANSACOES);
+      },
+      ...extras,
+    });
+  }
+
+  it("não renderiza o cartão quando não há pendências", async () => {
+    apiComRevisao(() => []);
+    await renderizar();
+
+    expect(await screen.findByRole("heading", { name: "Alguma categoria errada?" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Para revisar" })).not.toBeInTheDocument();
+  });
+
+  it("exibe pendências acima de Alguma categoria errada? com rótulos acessíveis e data por ano", async () => {
+    const anoAtual = new Date().getFullYear();
+    const anoPassado = anoAtual - 1;
+    const pendentes = [
+      itemRevisao("r-1", `${anoAtual}-10-15`, "PADARIA DO BAIRRO", "ALIMENTACAO", -2350),
+      itemRevisao("r-2", `${anoPassado}-12-20`, "FARMACIA CENTRAL", "SAUDE", -8900),
+    ];
+    apiComRevisao(() => pendentes);
+    await renderizar();
+
+    const tituloRevisar = await screen.findByRole("heading", { name: "Para revisar" });
+    const tituloMes = screen.getByRole("heading", { name: "Alguma categoria errada?" });
+    expect(tituloRevisar.compareDocumentPosition(tituloMes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    expect(screen.getByText("2 lançamentos para conferir")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Ainda não tenho certeza sobre estas categorias. Confirme em um toque ou escolha outra — o Raio-X se refaz na hora.",
+      ),
+    ).toBeInTheDocument();
+
+    const botaoConfirmar1 = screen.getByRole("button", {
+      name: /Confirmar Alimentação para PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    expect(botaoConfirmar1).toHaveTextContent("Confirmar Alimentação");
+
+    const botaoConfirmar2 = screen.getByRole("button", {
+      name: new RegExp(`Confirmar Saúde para FARMACIA CENTRAL, 20\\/12\\/${anoPassado}, -R\\$\\s89,00`),
+    });
+    expect(botaoConfirmar2).toBeInTheDocument();
+
+    const seletor1 = screen.getByRole("combobox", {
+      name: /Trocar categoria de PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    expect(seletor1).toHaveValue("");
+  });
+
+  it("confirma em 1 toque com estado otimista, atualiza lista, foca próximo botão e refaz o Raio-X", async () => {
+    const anoAtual = new Date().getFullYear();
+    let pendentes = [
+      itemRevisao("r-1", `${anoAtual}-10-15`, "PADARIA DO BAIRRO", "ALIMENTACAO", -2350),
+      itemRevisao("r-2", `${anoAtual}-10-12`, "FARMACIA CENTRAL", "SAUDE", -8900),
+    ];
+    let resolverPatch: () => void = () => {};
+    const api = apiComRevisao(() => pendentes, {
+      "PATCH /transacoes/r-1/categoria": async (corpo) => {
+        await new Promise<void>((resolve) => {
+          resolverPatch = resolve;
+        });
+        const atualizado = {
+          ...pendentes[0],
+          categoria: (corpo as { categoria: string }).categoria,
+          origem_categoria: "pessoa",
+        };
+        pendentes = [pendentes[1]];
+        return json(atualizado);
+      },
+    });
+    await renderizar();
+
+    const botao1 = await screen.findByRole("button", {
+      name: /Confirmar Alimentação para PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    const raioXAntes = api.chamadas.filter((c) => c.rota === "GET /raio-x").length;
+
+    const clique = userEvent.click(botao1);
+    await waitFor(() => expect(screen.getByText("Salvando…")).toBeInTheDocument());
+    const linha = botao1.closest("li") as HTMLElement;
+    expect(linha).toHaveAttribute("aria-busy", "true");
+    expect(botao1).toHaveAttribute("aria-disabled", "true");
+    expect(botao1).toHaveAttribute(
+      "aria-label",
+      expect.stringMatching(/^Salvando Alimentação para PADARIA DO BAIRRO, 15\/10, -R\$\s23,50$/),
+    );
+
+    resolverPatch();
+    await clique;
+
+    expect(await screen.findByText("PADARIA DO BAIRRO: confirmada em Alimentação.")).toBeInTheDocument();
+    expect(screen.getByText("1 lançamento para conferir")).toBeInTheDocument();
+    expect(screen.queryByText("PADARIA DO BAIRRO")).not.toBeInTheDocument();
+
+    const botao2 = screen.getByRole("button", {
+      name: /Confirmar Saúde para FARMACIA CENTRAL, 12\/10, -R\$\s89,00/,
+    });
+    expect(botao2).toHaveFocus();
+    expect(api.chamadas.find((c) => c.rota === "PATCH /transacoes/r-1/categoria")?.corpo).toEqual({
+      categoria: "ALIMENTACAO",
+    });
+    await waitFor(() => expect(api.chamadas.filter((c) => c.rota === "GET /raio-x").length).toBeGreaterThan(raioXAntes));
+  });
+
+  it("troca categoria no select, remove repetidos propagados e anuncia a contagem", async () => {
+    const anoAtual = new Date().getFullYear();
+    let pendentes = [
+      itemRevisao("r-1", `${anoAtual}-10-15`, "LOJA PARCELA 1/3", "COMPRAS_IMPULSO", -12000),
+      itemRevisao("r-2", `${anoAtual}-09-15`, "LOJA PARCELA 2/3", "COMPRAS_IMPULSO", -12000),
+      itemRevisao("r-3", `${anoAtual}-08-15`, "LOJA PARCELA 3/3", "COMPRAS_IMPULSO", -12000),
+      itemRevisao("r-4", `${anoAtual}-10-10`, "OUTRA COMPRA", "LAZER", -5000),
+    ];
+    const api = apiComRevisao(() => pendentes, {
+      "PATCH /transacoes/r-1/categoria": (corpo) => {
+        const atualizado = {
+          ...pendentes[0],
+          categoria: (corpo as { categoria: string }).categoria,
+          origem_categoria: "pessoa",
+        };
+        pendentes = [pendentes[3]];
+        return json(atualizado);
+      },
+    });
+    await renderizar();
+
+    const seletor = await screen.findByRole("combobox", {
+      name: /Trocar categoria de LOJA PARCELA 1\/3, 15\/10, -R\$\s120,00/,
+    });
+    await userEvent.selectOptions(seletor, "EDUCACAO");
+
+    expect(
+      await screen.findByText("LOJA PARCELA 1/3 e mais 2 parecido(s): atualizados para Educação."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 lançamento para conferir")).toBeInTheDocument();
+    const proximoSeletor = screen.getByRole("combobox", {
+      name: /Trocar categoria de OUTRA COMPRA, 10\/10, -R\$\s50,00/,
+    });
+    expect(proximoSeletor).toHaveFocus();
+    expect(api.chamadas.find((c) => c.rota === "PATCH /transacoes/r-1/categoria")?.corpo).toEqual({
+      categoria: "EDUCACAO",
+    });
+  });
+
+  it("pagina quando há mais de 5 itens com Ver mais X (Y no total) e Mostrar menos pendências", async () => {
+    const anoAtual = new Date().getFullYear();
+    const pendentes = Array.from({ length: 7 }, (_, i) =>
+      itemRevisao(`r-${i + 1}`, `${anoAtual}-10-${String(20 - i).padStart(2, "0")}`, `ITEM REVISAO ${i + 1}`, "LAZER"),
+    );
+    apiComRevisao(() => pendentes);
+    await renderizar();
+
+    expect(await screen.findByText("7 lançamentos para conferir")).toBeInTheDocument();
+    expect(screen.getByText("ITEM REVISAO 5")).toBeInTheDocument();
+    expect(screen.queryByText("ITEM REVISAO 6")).not.toBeInTheDocument();
+
+    const verMais = screen.getByRole("button", { name: "Ver mais 2 (7 no total)" });
+    await userEvent.click(verMais);
+
+    expect(screen.getByText("ITEM REVISAO 6")).toBeInTheDocument();
+    expect(screen.getByText("ITEM REVISAO 7")).toBeInTheDocument();
+    const mostrarMenos = screen.getByRole("button", { name: "Mostrar menos pendências" });
+
+    await userEvent.click(mostrarMenos);
+    expect(screen.queryByText("ITEM REVISAO 6")).not.toBeInTheDocument();
+  });
+
+  it("reverte estado, mostra alerta e preserva foco na linha quando o PATCH falha", async () => {
+    const anoAtual = new Date().getFullYear();
+    const pendentes = [itemRevisao("r-1", `${anoAtual}-10-15`, "PADARIA DO BAIRRO", "ALIMENTACAO", -2350)];
+    apiComRevisao(() => pendentes, {
+      "PATCH /transacoes/r-1/categoria": () => json({ title: "Serviço indisponível.", status: 500 }, 500),
+    });
+    await renderizar();
+
+    const seletor = await screen.findByRole("combobox", {
+      name: /Trocar categoria de PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    await userEvent.selectOptions(seletor, "SAUDE");
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(
+      "Não consegui salvar agora. Nada mudou — tente de novo. Algo deu errado do nosso lado. Tente de novo em instantes.",
+    );
+    expect(seletor).toHaveValue("");
+    expect(seletor).toHaveAttribute("aria-disabled", "false");
+    expect(seletor).toHaveAttribute("aria-describedby", "revisao-erro-r-1");
+    expect(seletor).toHaveFocus();
+  });
+
+  it("exibe aviso sem dizer Nada mudou quando o PATCH salva mas a recarga da lista falha", async () => {
+    const anoAtual = new Date().getFullYear();
+    const pendentes = [
+      itemRevisao("r-1", `${anoAtual}-10-15`, "PADARIA DO BAIRRO", "ALIMENTACAO", -2350),
+      itemRevisao("r-2", `${anoAtual}-10-12`, "FARMACIA CENTRAL", "SAUDE", -8900),
+    ];
+    let falharListaRevisao = false;
+    const api = apiComRevisao(() => pendentes, {
+      "GET /transacoes": (_corpo, _init, busca) => {
+        if (busca?.includes("para_revisar=true")) {
+          if (falharListaRevisao) return json({ title: "Falha temporária", status: 500 }, 500);
+          return pagina(pendentes);
+        }
+        return pagina(TRANSACOES);
+      },
+      "PATCH /transacoes/r-1/categoria": (corpo) => {
+        falharListaRevisao = true;
+        return json({ ...pendentes[0], categoria: (corpo as { categoria: string }).categoria, origem_categoria: "pessoa" });
+      },
+    });
+    await renderizar();
+
+    const botao1 = await screen.findByRole("button", {
+      name: /Confirmar Alimentação para PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    const raioXAntes = api.chamadas.filter((c) => c.rota === "GET /raio-x").length;
+
+    await userEvent.click(botao1);
+
+    expect(
+      await screen.findByText(
+        "PADARIA DO BAIRRO: confirmada em Alimentação. Não consegui atualizar a lista agora; tente recarregar em instantes.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nada mudou/)).not.toBeInTheDocument();
+    expect(screen.queryByText("PADARIA DO BAIRRO")).not.toBeInTheDocument();
+    await waitFor(() => expect(api.chamadas.filter((c) => c.rota === "GET /raio-x").length).toBeGreaterThan(raioXAntes));
+  });
+
+  it("bloqueia clique concorrente enquanto uma pendência está salvando", async () => {
+    const anoAtual = new Date().getFullYear();
+    let pendentes = [
+      itemRevisao("r-1", `${anoAtual}-10-15`, "PADARIA DO BAIRRO", "ALIMENTACAO", -2350),
+      itemRevisao("r-2", `${anoAtual}-10-12`, "FARMACIA CENTRAL", "SAUDE", -8900),
+    ];
+    let resolverPatch: () => void = () => {};
+    const api = apiComRevisao(() => pendentes, {
+      "PATCH /transacoes/r-1/categoria": async (corpo) => {
+        await new Promise<void>((resolve) => {
+          resolverPatch = resolve;
+        });
+        const atualizado = {
+          ...pendentes[0],
+          categoria: (corpo as { categoria: string }).categoria,
+          origem_categoria: "pessoa",
+        };
+        pendentes = [pendentes[1]];
+        return json(atualizado);
+      },
+    });
+    await renderizar();
+
+    const botao1 = await screen.findByRole("button", {
+      name: /Confirmar Alimentação para PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    const botao2 = screen.getByRole("button", {
+      name: /Confirmar Saúde para FARMACIA CENTRAL, 12\/10, -R\$\s89,00/,
+    });
+
+    const clique1 = userEvent.click(botao1);
+    await waitFor(() => expect(botao1).toHaveAttribute("aria-disabled", "true"));
+    expect(botao2).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(botao2);
+    expect(api.chamadas.filter((c) => c.rota.startsWith("PATCH /transacoes/"))).toHaveLength(1);
+
+    resolverPatch();
+    await clique1;
+    expect(await screen.findByText("PADARIA DO BAIRRO: confirmada em Alimentação.")).toBeInTheDocument();
+  });
+
+  it("ao confirmar o último item, desmonta o cartão, anuncia em status persistente e move foco para TransacoesDoMes", async () => {
+    const anoAtual = new Date().getFullYear();
+    let pendentes = [itemRevisao("r-1", `${anoAtual}-10-15`, "PADARIA DO BAIRRO", "ALIMENTACAO", -2350)];
+    apiComRevisao(() => pendentes, {
+      "PATCH /transacoes/r-1/categoria": () => {
+        pendentes = [];
+        return json({ ...TRANSACOES[0], id: "r-1", categoria: "ALIMENTACAO", origem_categoria: "pessoa" });
+      },
+    });
+    await renderizar();
+
+    const botaoConfirmar = await screen.findByRole("button", {
+      name: /Confirmar Alimentação para PADARIA DO BAIRRO, 15\/10, -R\$\s23,50/,
+    });
+    await userEvent.click(botaoConfirmar);
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Para revisar" })).not.toBeInTheDocument());
+    expect(screen.getByText("PADARIA DO BAIRRO: confirmada em Alimentação. Tudo revisado por aqui.")).toBeInTheDocument();
+
+    const tituloMes = screen.getByRole("heading", { name: "Alguma categoria errada?" });
+    const containerMes = tituloMes.closest("[tabindex='-1']") as HTMLElement;
+    expect(containerMes).toHaveFocus();
+  });
+});

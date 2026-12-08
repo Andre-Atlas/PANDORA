@@ -658,6 +658,38 @@
               "default": 50,
               "title": "Por Pagina"
             }
+          },
+          {
+            "name": "para_revisar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`).",
+              "default": false,
+              "title": "Para Revisar"
+            },
+            "description": "Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`)."
+          },
+          {
+            "name": "confianca_abaixo_de",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`.",
+              "title": "Confianca Abaixo De"
+            },
+            "description": "Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`."
           }
         ],
         "responses": {
@@ -701,7 +733,7 @@
           "raio-x"
         ],
         "summary": "Corrigir a categoria com um toque (RF10)",
-        "description": "A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.",
+        "description": "A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo com a mesma descrição normalizada e mesmo sentido.",
         "operationId": "corrigir_categoria",
         "security": [
           {

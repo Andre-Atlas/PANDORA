@@ -213,7 +213,7 @@ export interface paths {
         head?: never;
         /**
          * Corrigir a categoria com um toque (RF10)
-         * @description A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.
+         * @description A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo com a mesma descrição normalizada e mesmo sentido.
          */
         patch: operations["corrigir_categoria"];
         trace?: never;
@@ -6499,6 +6499,10 @@ export interface operations {
                 q?: string | null;
                 pagina?: number;
                 por_pagina?: number;
+                /** @description Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`). */
+                para_revisar?: boolean;
+                /** @description Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`. */
+                confianca_abaixo_de?: number | null;
             };
             header?: never;
             path?: never;
