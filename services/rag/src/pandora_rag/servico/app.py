@@ -32,6 +32,8 @@ from pandora_rag.ingest.agenda import (
 )
 from pandora_rag.ingest.consulta_web import faixa
 from pandora_rag.ingest.fontes import ID_VALIDO
+from pandora_rag.rastreio import iniciar as iniciar_rastreio
+from pandora_rag.rastreio import trecho
 from pandora_rag.servico.agente import (
     MAX_ANEXO_BASE64,
     AgenteEntrada,
@@ -243,6 +245,7 @@ def criar_app(
             logger.warning("classificadores não carregaram: %s: %s", type(exc).__name__, exc)
 
     def carregar() -> None:
+        iniciar_rastreio()
         try:
             estado["retriever"] = montar_retriever()
             estado["gateway"] = montar_gateway()
@@ -412,6 +415,12 @@ def criar_app(
 
     def _buscar_e_gerar(p: PerguntaEntrada):
         """Recupera, consulta a web se preciso e redige. Quem chama segura a `trava`."""
+        with trecho("elpis.responder", "CHAIN", pergunta=p.pergunta, k=p.k) as span:
+            resp, c, f, hits = _buscar_e_gerar_sem_rastreio(p)
+            span.set_outputs({"texto": resp.texto, "abstencao": resp.abstencao, "faixa": f, "modelo": resp.modelo})
+            return resp, c, f, hits
+
+    def _buscar_e_gerar_sem_rastreio(p: PerguntaEntrada):
         revisada = resposta_revisada(estado["retriever"], p.pergunta)
         if revisada is not None:
             return revisada, None, "baixa" if revisada.abstencao else "alta", revisada.hits

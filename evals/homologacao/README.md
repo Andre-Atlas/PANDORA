@@ -31,3 +31,20 @@ Em `resultado_jornadas_antes.json` aparecem 7 de 15: a jornada `mariana2` falhou
 ## Regras de recusa
 
 A recusa a promessa de resultado e a recusa a norma que as fontes não trazem foram escritas depois de ver perguntas do conjunto de desenvolvimento passarem sem recusa. Em `resultado_respostas.json` essas perguntas mostram os casos conhecidos resolvidos, e não o acerto em frases novas.
+
+## Acompanhamento no MLflow (local)
+
+Tudo roda na máquina, sem serviço pago. O servidor é a configuração `mlflow-rag` do `.claude/launch.json`
+(porta 5001; a 5000 é do Receptor AirPlay do macOS) e grava em `services/rag/data/mlflow`, fora do git.
+
+- **Traces da Elpis:** suba o RAG com `PANDORA_RASTREAR=1` (configuração `rag-rastreado`, porta 8011). Cada
+  resposta vira um trace no experimento `elpis`, com os nós do LangGraph (autolog) e os trechos manuais
+  `recuperacao`, `rerank`, `llm`, `secoes_fixas` e `elpis.responder`. O trace guarda a pergunta e os trechos:
+  não publique. Sem a variável (padrão e CI), o MLflow nem é importado.
+- **Antes e depois:** `mlflow_registro.py` grava cada medição no experimento `elpis-medicoes` com a fase e o
+  item como etiquetas. `baseline` registra os números de 02/12/2026 e as metas; `arquivo` lê um
+  `resultado_*.json` desta pasta.
+
+```bash
+cd services/rag && uv run --frozen --extra train python ../../evals/homologacao/mlflow_registro.py baseline
+```

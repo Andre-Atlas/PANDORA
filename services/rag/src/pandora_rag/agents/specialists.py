@@ -58,6 +58,7 @@ from pandora_rag.generate.answer import (
 )
 from pandora_rag.generate.gateway import Gateway, OrcamentoExcedido
 from pandora_rag.generate.pii import mascarar
+from pandora_rag.rastreio import trecho
 from pandora_rag.retrieve.hybrid import Retriever
 
 logger = logging.getLogger(__name__)
@@ -1628,7 +1629,9 @@ class EducadorAgent:
     def _acompanhar_com_texto_fixo(self, estado: EstadoMultiagente, retriever: Retriever, consulta: str) -> bool:
         """Proteção contra apostas, critérios, promessa de ganho e simulação: texto fixo com as próprias fontes."""
         registros = getattr(retriever, "registros", None) or []
-        secoes, fontes, resumo = secoes_fixas.montar(estado, consulta, registros)
+        with trecho("secoes_fixas", "CHAIN") as span:
+            secoes, fontes, resumo = secoes_fixas.montar(estado, consulta, registros)
+            span.set_outputs([titulo for titulo, _ in secoes])
         if not secoes:
             return False
         estado.secoes_fixas = secoes
