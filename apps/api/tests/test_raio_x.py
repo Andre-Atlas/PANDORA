@@ -290,3 +290,184 @@ def test_leitura_por_imagem_que_tambem_falha_mantem_o_motivo_do_texto(com_consen
     assert extrato["status"] == "falhou"
     aviso = extrato["avisos"][0]
     assert "Não reconhecemos o layout" in aviso and "A imagem não tem lançamentos." in aviso
+
+
+def _transacao_modelo(
+    descricao: str,
+    valor: int,
+    categoria: Categoria = Categoria.LAZER,
+    confianca: float | None = 0.65,
+    origem: OrigemCategoria = OrigemCategoria.MODELO,
+    dia: int = 10,
+) -> Transacao:
+    momento = datetime(2026, 10, dia, 9, tzinfo=FUSO_DA_PESSOA)
+    return Transacao(
+        uuid4(), "conta", momento, valor, FormaPagamento.PIX, descricao, None,
+        categoria, origem, confianca, "lightgbm-teste", False,
+    )
+
+
+def test_listar_para_revisar_filtra_modelo_com_confianca_abaixo_do_limiar(conteiner, repos):
+    transacoes_repo = repos[4]
+    usuario_id = uuid4()
+    aposta = _transacao_modelo("PIX BET", -5000, Categoria.APOSTAS_BETS, confianca=None, dia=5)
+    alta = _transacao_modelo("MERCADO", -12000, Categoria.ALIMENTACAO, confianca=0.90, dia=6)
+    media = _transacao_modelo("LOJA X", -8000, Categoria.LAZER, confianca=0.89, dia=7)
+    baixa = _transacao_modelo("PIX FULANO", -3000, Categoria.TRANSFERENCIA, confianca=0.40, dia=8)
+    pessoa = _transacao_modelo(
+        "PADARIA", -1500, Categoria.ALIMENTACAO, confianca=None, origem=OrigemCategoria.PESSOA, dia=9
+    )
+    transacoes_repo.adicionar(usuario_id, [aposta, alta, media, baixa, pessoa])
+
+    itens, total = conteiner.transacoes.listar(usuario_id, None, None, 1, 50, para_revisar=True)
+    assert total == 2
+    assert [t.id for t in itens] == [baixa.id, media.id]
+
+    itens_baixo, total_baixo = conteiner.transacoes.listar(usuario_id, None, None, 1, 50, confianca_abaixo_de=0.5)
+    assert total_baixo == 1
+    assert [t.id for t in itens_baixo] == [baixa.id]
+
+
+def test_http_listar_para_revisar_e_validacao_confianca(com_consentimento, repos):
+    usuario_id = next(iter(repos[0].dados))
+    transacoes_repo = repos[4]
+    aposta = _transacao_modelo("PIX BET", -5000, Categoria.APOSTAS_BETS, confianca=None, dia=5)
+    alta = _transacao_modelo("MERCADO", -12000, Categoria.ALIMENTACAO, confianca=0.90, dia=6)
+    media = _transacao_modelo("LOJA X", -8000, Categoria.LAZER, confianca=0.89, dia=7)
+    baixa = _transacao_modelo("PIX FULANO", -3000, Categoria.TRANSFERENCIA, confianca=0.40, dia=8)
+    pessoa = _transacao_modelo(
+        "PADARIA", -1500, Categoria.ALIMENTACAO, confianca=None, origem=OrigemCategoria.PESSOA, dia=9
+    )
+    transacoes_repo.adicionar(usuario_id, [aposta, alta, media, baixa, pessoa])
+
+    r_revisar = com_consentimento.get("/transacoes?para_revisar=true")
+    assert r_revisar.status_code == 200
+    assert r_revisar.json()["total"] == 2
+    assert [t["id"] for t in r_revisar.json()["itens"]] == [str(baixa.id), str(media.id)]
+
+    r_limiar = com_consentimento.get("/transacoes?confianca_abaixo_de=0.5")
+    assert r_limiar.status_code == 200
+    assert r_limiar.json()["total"] == 1
+    assert [t["id"] for t in r_limiar.json()["itens"]] == [str(baixa.id)]
+
+    assert com_consentimento.get("/transacoes?confianca_abaixo_de=0").status_code == 422
+    assert com_consentimento.get("/transacoes?confianca_abaixo_de=1.5").status_code == 422
+
+
+def test_config_valida_limiar_confianca_revisao(monkeypatch):
+    from pandora_api.config import Config
+
+    monkeypatch.setenv("PANDORA_DB_URL", "postgresql://u:p@localhost:5432/db")
+    monkeypatch.setenv("PANDORA_MODELO_CLASSIFICADOR", "/tmp/modelo.joblib")
+    monkeypatch.delenv("PANDORA_LIMIAR_CONFIANCA_REVISAO", raising=False)
+    assert Config.do_ambiente().limiar_confianca_revisao == 0.9
+
+    monkeypatch.setenv("PANDORA_LIMIAR_CONFIANCA_REVISAO", "0.85")
+    assert Config.do_ambiente().limiar_confianca_revisao == 0.85
+
+    for invalido in ("0", "-0.1", "1.1", "abc"):
+        monkeypatch.setenv("PANDORA_LIMIAR_CONFIANCA_REVISAO", invalido)
+        with pytest.raises(RuntimeError, match="PANDORA_LIMIAR_CONFIANCA_REVISAO"):
+            Config.do_ambiente()
+
+
+def test_confirmar_mesma_categoria_vira_pessoa_e_sai_da_revisao(com_consentimento, conteiner, repos):
+    usuario_id = next(iter(repos[0].dados))
+    transacoes_repo = repos[4]
+    t1 = _transacao_modelo("PADARIA CENTRAL", -2500, Categoria.ALIMENTACAO, confianca=0.72, dia=10)
+    t2 = _transacao_modelo("RESTAURANTE", -4500, Categoria.ALIMENTACAO, confianca=0.68, dia=11)
+    transacoes_repo.adicionar(usuario_id, [t1, t2])
+
+    confirmada = conteiner.transacoes.corrigir_categoria(usuario_id, t1.id, Categoria.ALIMENTACAO)
+    assert confirmada.origem_categoria == OrigemCategoria.PESSOA
+    assert confirmada.confianca_categoria is None
+
+    r = com_consentimento.patch(f"/transacoes/{t2.id}/categoria", json={"categoria": "ALIMENTACAO"})
+    assert r.status_code == 200
+    saida = TransacaoSaida.model_validate(r.json())
+    assert saida.origem_categoria == OrigemCategoria.PESSOA
+    assert saida.confianca_categoria is None
+
+    pendentes, total = conteiner.transacoes.listar(usuario_id, None, None, 1, 50, para_revisar=True)
+    assert (pendentes, total) == ([], 0)
+
+
+def test_corrigir_categoria_propaga_para_repetidas_de_modelo_sem_tocar_em_pessoa(conteiner, repos):
+    transacoes_repo = repos[4]
+    usuario_id = uuid4()
+    p1 = _transacao_modelo("LOJA CENTRO PARC 1/4", -10000, Categoria.COMPRAS_IMPULSO, confianca=0.60, dia=5)
+    p2 = _transacao_modelo("LOJA CENTRO PARC 2/4", -10000, Categoria.LAZER, confianca=0.70, dia=6)
+    p3_pessoa = _transacao_modelo(
+        "LOJA CENTRO PARC 3/4", -10000, Categoria.EDUCACAO, confianca=None, origem=OrigemCategoria.PESSOA, dia=7
+    )
+    entrada = _transacao_modelo("LOJA CENTRO", 10000, Categoria.TRANSFERENCIA, confianca=0.60, dia=8)
+    aposta = _transacao_modelo("LOJA CENTRO PARC 4/4", -10000, Categoria.APOSTAS_BETS, confianca=None, dia=9)
+    outra_modelo = _transacao_modelo("OUTRA LOJA", -5000, Categoria.LAZER, confianca=0.55, dia=10)
+    outra_repetida = _transacao_modelo("OUTRA LOJA", -5000, Categoria.LAZER, confianca=0.55, dia=11)
+    transacoes_repo.adicionar(usuario_id, [p1, p2, p3_pessoa, entrada, aposta, outra_modelo, outra_repetida])
+
+    corrigida = conteiner.transacoes.corrigir_categoria(usuario_id, p1.id, Categoria.MORADIA)
+    assert (corrigida.categoria, corrigida.origem_categoria, corrigida.confianca_categoria, corrigida.essencial) == (
+        Categoria.MORADIA, OrigemCategoria.PESSOA, None, True
+    )
+    p2_atual = transacoes_repo.por_id(usuario_id, p2.id)
+    assert (p2_atual.categoria, p2_atual.origem_categoria, p2_atual.confianca_categoria, p2_atual.essencial) == (
+        Categoria.MORADIA, OrigemCategoria.PESSOA, None, True
+    )
+    assert transacoes_repo.por_id(usuario_id, p3_pessoa.id).categoria == Categoria.EDUCACAO
+    assert transacoes_repo.por_id(usuario_id, entrada.id).origem_categoria == OrigemCategoria.MODELO
+    assert transacoes_repo.por_id(usuario_id, aposta.id).categoria == Categoria.APOSTAS_BETS
+
+    # Categorias em NUNCA_APRENDIDAS não propagam para outras transações.
+    conteiner.transacoes.corrigir_categoria(usuario_id, outra_modelo.id, Categoria.APOSTAS_BETS)
+    assert transacoes_repo.por_id(usuario_id, outra_repetida.id).categoria == Categoria.LAZER
+    assert transacoes_repo.por_id(usuario_id, outra_repetida.id).origem_categoria == OrigemCategoria.MODELO
+
+
+def test_corrigir_categoria_nao_propaga_descricao_mascarada_com_asteriscos(conteiner, repos):
+    transacoes_repo = repos[4]
+    usuario_id = uuid4()
+    pix1 = _transacao_modelo(
+        "Transferência enviada pelo Pix - *** - *** - NU PAGAMENTOS",
+        -10000,
+        Categoria.TRANSFERENCIA,
+        confianca=0.55,
+        dia=5,
+    )
+    pix2 = _transacao_modelo(
+        "Transferência enviada pelo Pix - *** - *** - NU PAGAMENTOS",
+        -25000,
+        Categoria.TRANSFERENCIA,
+        confianca=0.60,
+        dia=6,
+    )
+    transacoes_repo.adicionar(usuario_id, [pix1, pix2])
+
+    corrigida = conteiner.transacoes.corrigir_categoria(usuario_id, pix1.id, Categoria.ALIMENTACAO)
+    assert (corrigida.categoria, corrigida.origem_categoria) == (Categoria.ALIMENTACAO, OrigemCategoria.PESSOA)
+    pix2_atual = transacoes_repo.por_id(usuario_id, pix2.id)
+    assert (pix2_atual.categoria, pix2_atual.origem_categoria) == (Categoria.TRANSFERENCIA, OrigemCategoria.MODELO)
+
+
+def test_para_revisar_e_propagacao_isolados_por_usuario(conteiner, repos):
+    transacoes_repo = repos[4]
+    ana, diego = uuid4(), uuid4()
+    ana_1 = _transacao_modelo("PADARIA DO BAIRRO", -2000, Categoria.LAZER, confianca=0.60, dia=5)
+    ana_2 = _transacao_modelo("PADARIA DO BAIRRO", -3000, Categoria.LAZER, confianca=0.75, dia=6)
+    diego_1 = _transacao_modelo("PADARIA DO BAIRRO", -2000, Categoria.LAZER, confianca=0.50, dia=7)
+    transacoes_repo.adicionar(ana, [ana_1, ana_2])
+    transacoes_repo.adicionar(diego, [diego_1])
+
+    itens_ana, total_ana = conteiner.transacoes.listar(ana, None, None, 1, 50, para_revisar=True)
+    assert total_ana == 2 and {t.id for t in itens_ana} == {ana_1.id, ana_2.id}
+
+    itens_diego, total_diego = conteiner.transacoes.listar(diego, None, None, 1, 50, para_revisar=True)
+    assert total_diego == 1 and [t.id for t in itens_diego] == [diego_1.id]
+
+    conteiner.transacoes.corrigir_categoria(ana, ana_1.id, Categoria.ALIMENTACAO)
+    assert transacoes_repo.por_id(ana, ana_2.id).categoria == Categoria.ALIMENTACAO
+    assert transacoes_repo.por_id(ana, ana_2.id).origem_categoria == OrigemCategoria.PESSOA
+
+    diego_atual = transacoes_repo.por_id(diego, diego_1.id)
+    assert diego_atual.categoria == Categoria.LAZER
+    assert diego_atual.origem_categoria == OrigemCategoria.MODELO

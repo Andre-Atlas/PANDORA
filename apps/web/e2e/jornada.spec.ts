@@ -172,7 +172,7 @@ test("Elpis responde com fonte e usa os números da pessoa", async () => {
     await campo.fill("Quanto sobra no meu mês?");
     await campo.press("Enter");
   });
-  await expect(sobra).toContainText(/Folga real disponível/);
+  await expect(sobra).toContainText(/O que de fato sobrou/);
 });
 
 test("o que está sendo digitado adianta a busca das fontes", async () => {

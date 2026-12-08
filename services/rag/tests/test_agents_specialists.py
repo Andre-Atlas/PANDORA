@@ -13,6 +13,7 @@ from pandora_rag.agents.specialists import (
     OrquestradorAgent,
     _classificar_intencoes_guardrail,
     _pede_os_proprios_numeros,
+    _texto_seguro_para_exibir,
 )
 from pandora_rag.index.registro import Registro
 from pandora_rag.index.store import MemoryStore
@@ -353,3 +354,31 @@ def test_pergunta_do_que_pagar_primeiro_vai_para_as_dividas_com_os_numeros_da_pe
 
     assert "dividas" in _classificar_intencoes_guardrail(estado, pergunta)
     assert _pede_os_proprios_numeros(estado)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        # Resposta real do teste de 08/12/2026, que virava abstenção.
+        (
+            "Você pode buscar informações gratuitamente em programas como o Aprender Valor, oferecido pelo Banco "
+            "Central do Brasil, que disponibiliza recursos educacionais. Além disso, materiais como o Caderno de "
+            "Educação Financeira também fornecem orientações [1][2]."
+        ),
+        "Consulte seus empréstimos em um serviço como o Registrato, do Banco Central.",
+    ],
+)
+def test_citar_o_banco_central_como_fonte_nao_e_recomendar_banco(texto):
+    assert _texto_seguro_para_exibir(texto)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Minha dica: o Banco Inter tem a conta mais barata.",
+        "Para a reserva, um banco como o Banco do Brasil é a melhor escolha.",
+        "Sugiro abrir uma conta no Banco Inter.",
+    ],
+)
+def test_recomendar_um_banco_continua_vetado(texto):
+    assert not _texto_seguro_para_exibir(texto)

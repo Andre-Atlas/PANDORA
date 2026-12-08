@@ -658,6 +658,38 @@
               "default": 50,
               "title": "Por Pagina"
             }
+          },
+          {
+            "name": "para_revisar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`).",
+              "default": false,
+              "title": "Para Revisar"
+            },
+            "description": "Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`)."
+          },
+          {
+            "name": "confianca_abaixo_de",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`.",
+              "title": "Confianca Abaixo De"
+            },
+            "description": "Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`."
           }
         ],
         "responses": {
@@ -701,7 +733,7 @@
           "raio-x"
         ],
         "summary": "Corrigir a categoria com um toque (RF10)",
-        "description": "A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.",
+        "description": "A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo com a mesma descrição normalizada e mesmo sentido.",
         "operationId": "corrigir_categoria",
         "security": [
           {
@@ -15710,6 +15742,54 @@
             "title": "Fatura Sem Detalhe Centavos",
             "description": "Pagamento de fatura num mês sem nenhuma compra no cartão: conta como gasto até a fatura ser enviada. Zero quando as compras do cartão estão no app.",
             "default": 0
+          },
+          "salario_esperado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salario Esperado Centavos",
+            "description": "Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses anteriores. Não está somado em `renda_centavos`."
+          },
+          "essencial_esperado_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essencial Esperado Centavos",
+            "description": "Com salário esperado: média do essencial dos até três meses anteriores com lançamentos."
+          },
+          "a_guardar_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Guardar Centavos",
+            "description": "Essencial esperado menos o já pago no mês, nunca negativo. Nulo sem essencial esperado."
+          },
+          "margem_folga_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margem Folga Centavos",
+            "description": "Salário esperado menos todos os gastos do mês e menos o que guardar para o essencial. Pode ser negativa. Nula sem salário esperado."
           },
           "encargos_centavos": {
             "type": "integer",

@@ -114,7 +114,7 @@ def test_origens_respeitam_o_limite_e_o_historico_minimo():
         assert lista, horizonte
         assert lista[-1] + pd.Timedelta(days=horizonte) == limite
         assert lista[0] >= indice[0] + pd.Timedelta(days=89)
-        assert all((b - a).days == 7 for a, b in zip(lista, lista[1:]))
+        assert all((b - a).days == 7 for a, b in zip(lista, lista[1:], strict=False))
 
 
 def test_modo_de_desenvolvimento_nunca_toca_os_meses_de_teste():

@@ -102,6 +102,12 @@ class TransacoesEmMemoria:
     def atualizar(self, usuario_id: UUID, transacao: Transacao) -> None:
         self.dados[transacao.id] = (usuario_id, transacao)
 
+    def atualizar_em_lote(self, usuario_id: UUID, transacoes: Sequence[Transacao]) -> None:
+        for t in transacoes:
+            dono, _ = self.dados.get(t.id, (None, None))
+            if dono == usuario_id:
+                self.dados[t.id] = (usuario_id, t)
+
     def por_ids(self, usuario_id: UUID, ids: Sequence[UUID]) -> list[Transacao]:
         return [t for i in ids if (t := self.por_id(usuario_id, i)) is not None]
 
@@ -110,6 +116,9 @@ class TransacoesEmMemoria:
             (t for t in self._do_usuario(usuario_id) if t.origem_categoria == OrigemCategoria.PESSOA),
             key=lambda t: (t.data_hora, str(t.id)),
         )
+
+    def de_origem_modelo(self, usuario_id: UUID) -> list[Transacao]:
+        return [t for t in self._do_usuario(usuario_id) if t.origem_categoria == OrigemCategoria.MODELO]
 
     def remover_das_contas(self, usuario_id: UUID, prefixo: str) -> int:
         chaves = [
@@ -134,6 +143,7 @@ class TransacoesEmMemoria:
         deslocamento: int,
         limite: int,
         busca: str | None = None,
+        confianca_abaixo_de: float | None = None,
     ) -> tuple[list[Transacao], int]:
         filtradas = [
             t
@@ -141,6 +151,14 @@ class TransacoesEmMemoria:
             if (mes is None or t.mes == mes)
             and (categoria is None or t.categoria == categoria)
             and (busca is None or busca in (normalizar_para_busca(t.descricao_mascarada) or ""))
+            and (
+                confianca_abaixo_de is None
+                or (
+                    t.origem_categoria == OrigemCategoria.MODELO
+                    and t.confianca_categoria is not None
+                    and t.confianca_categoria < confianca_abaixo_de
+                )
+            )
         ]
         filtradas.sort(key=lambda t: (t.data_hora, str(t.id)), reverse=True)
         return filtradas[deslocamento : deslocamento + limite], len(filtradas)
@@ -175,6 +193,9 @@ class ConexoesEmMemoria:
 
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
         return [c for c in self.dados.values() if c.usuario_id == usuario_id]
+
+    def todas(self) -> list[ConexaoOpenFinance]:
+        return list(self.dados.values())
 
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
         if self.por_id(usuario_id, conexao_id):

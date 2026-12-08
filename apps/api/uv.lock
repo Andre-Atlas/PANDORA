@@ -556,16 +556,23 @@ dependencies = [
 requires-dist = [
     { name = "joblib", specifier = ">=1.4" },
     { name = "lightgbm", specifier = ">=4.5" },
+    { name = "mlflow", marker = "extra == 'rastreio'", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "optuna", marker = "extra == 'rastreio'", specifier = ">=4.0" },
+    { name = "optuna-dashboard", marker = "extra == 'rastreio'", specifier = ">=0.17" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "rapidfuzz", specifier = ">=3.9" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "statsmodels", specifier = ">=0.14" },
     { name = "tzdata", specifier = ">=2024.1" },
 ]
+provides-extras = ["rastreio"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8.0" }]
+dev = [
+    { name = "pytest", specifier = ">=8.0" },
+    { name = "ruff", specifier = ">=0.6" },
+]
 
 [[package]]
 name = "patsy"

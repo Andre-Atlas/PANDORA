@@ -5,6 +5,7 @@ PANDORA_TEST_DB_URL=postgresql://pandora:pandora_local@localhost:5434/pandora uv
 """
 
 import os
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
@@ -212,6 +213,7 @@ def test_fluxo_completo_e_exclusao(banco):
     lida = conexoes.por_id(usuario.id, conexao.id)
     assert (lida.status, lida.transacoes_importadas) == (StatusConexao.ATUALIZADA, 2)
     assert lida.sincronizada_em.utcoffset() == timedelta(0)
+    assert lida in conexoes.todas(), "a sincronização periódica enxerga a conexão"
     assert conexoes.por_item(item).id == conexao.id
     do_banco = c.dividas.mapa(usuario.id)
     assert [(a.divida.saldo_centavos, a.divida.origem) for a in do_banco] == [(500_000, OrigemDivida.OPEN_FINANCE)]
@@ -459,3 +461,132 @@ def test_ciclos_de_trilha_se_acumulam_e_saem_com_a_conta(banco):
     ciclos.apagar_do_usuario(uid)
     assert ciclos.do_usuario(uid) == []
     usuarios.apagar_do_usuario(uid)
+
+
+def test_revisao_e_propagacao_atomica_postgres(banco):
+    from pandora_api.adaptadores.persistencia.postgres import TransacoesPostgres, UsuariosPostgres
+    from pandora_api.aplicacao.raio_x import Transacoes as CasoTransacoes
+    from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Transacao
+    from pandora_api.dominio.usuario import Usuario
+
+    usuarios, transacoes = UsuariosPostgres(banco), TransacoesPostgres(banco)
+    caso = CasoTransacoes(transacoes, ClassificadorFalso())
+    ana, diego = uuid4(), uuid4()
+    usuarios.adicionar(
+        Usuario(id=ana, email=f"pg-rev-a-{ana.hex[:8]}@p.local", senha_hash="h", criado_em=datetime.now(UTC))
+    )
+    usuarios.adicionar(
+        Usuario(id=diego, email=f"pg-rev-d-{diego.hex[:8]}@p.local", senha_hash="h", criado_em=datetime.now(UTC))
+    )
+    try:
+        def _t(desc: str, valor: int, cat: Categoria, conf: float | None, orig: OrigemCategoria, dia: int) -> Transacao:
+            return Transacao(
+                uuid4(),
+                "conta",
+                datetime(2026, 10, dia, 9, tzinfo=FUSO_DA_PESSOA),
+                valor,
+                FormaPagamento.PIX,
+                desc,
+                None,
+                cat,
+                orig,
+                conf,
+                "lightgbm-teste",
+                False,
+            )
+
+        alta = _t("MERCADO", -12000, Categoria.ALIMENTACAO, 0.90, OrigemCategoria.MODELO, 5)
+        aposta = _t("PIX BET", -5000, Categoria.APOSTAS_BETS, None, OrigemCategoria.MODELO, 6)
+        pessoa = _t("PADARIA", -1500, Categoria.ALIMENTACAO, None, OrigemCategoria.PESSOA, 7)
+        media = _t("LOJA PARC 1/2", -8000, Categoria.LAZER, 0.89, OrigemCategoria.MODELO, 8)
+        baixa = _t("LOJA PARC 2/2", -8000, Categoria.LAZER, 0.40, OrigemCategoria.MODELO, 9)
+        mascarada_1 = _t(
+            "Transferência enviada pelo Pix - *** - *** - NU PAGAMENTOS",
+            -3000,
+            Categoria.TRANSFERENCIA,
+            0.45,
+            OrigemCategoria.MODELO,
+            10,
+        )
+        mascarada_2 = _t(
+            "Transferência enviada pelo Pix - *** - *** - NU PAGAMENTOS",
+            -4000,
+            Categoria.TRANSFERENCIA,
+            0.50,
+            OrigemCategoria.MODELO,
+            11,
+        )
+        outro_user = _t("LOJA PARC 1/2", -8000, Categoria.LAZER, 0.30, OrigemCategoria.MODELO, 12)
+        transacoes.adicionar(ana, [alta, aposta, pessoa, media, baixa, mascarada_1, mascarada_2])
+        transacoes.adicionar(diego, [outro_user])
+
+        itens_rev, total_rev = caso.listar(ana, None, None, 1, 50, para_revisar=True)
+        assert total_rev == 4
+        assert [t.id for t in itens_rev] == [mascarada_2.id, mascarada_1.id, baixa.id, media.id]
+
+        itens_05, total_05 = caso.listar(ana, None, None, 1, 50, confianca_abaixo_de=0.5)
+        assert total_05 == 2
+        assert [t.id for t in itens_05] == [mascarada_1.id, baixa.id]
+
+        corrigida = caso.corrigir_categoria(ana, media.id, Categoria.MORADIA)
+        assert (
+            corrigida.categoria,
+            corrigida.origem_categoria,
+            corrigida.confianca_categoria,
+            corrigida.essencial,
+        ) == (
+            Categoria.MORADIA,
+            OrigemCategoria.PESSOA,
+            None,
+            True,
+        )
+        baixa_atual = transacoes.por_id(ana, baixa.id)
+        assert (baixa_atual.categoria, baixa_atual.origem_categoria, baixa_atual.confianca_categoria) == (
+            Categoria.MORADIA,
+            OrigemCategoria.PESSOA,
+            None,
+        )
+        assert transacoes.por_id(diego, outro_user.id).categoria == Categoria.LAZER
+
+        caso.corrigir_categoria(ana, mascarada_1.id, Categoria.ALIMENTACAO)
+        assert transacoes.por_id(ana, mascarada_2.id).categoria == Categoria.TRANSFERENCIA
+        assert transacoes.por_id(ana, mascarada_2.id).origem_categoria == OrigemCategoria.MODELO
+    finally:
+        transacoes.apagar_do_usuario(ana)
+        transacoes.apagar_do_usuario(diego)
+        usuarios.apagar_do_usuario(ana)
+        usuarios.apagar_do_usuario(diego)
+
+
+def test_contraparte_vai_e_volta_do_postgres(banco):
+    from pandora_api.adaptadores.persistencia.postgres import TransacoesPostgres, UsuariosPostgres
+    from pandora_api.dominio.transacao import FUSO_DA_PESSOA, FormaPagamento, Transacao
+    from pandora_api.dominio.usuario import Usuario
+
+    usuarios, transacoes = UsuariosPostgres(banco), TransacoesPostgres(banco)
+    eu = uuid4()
+    usuarios.adicionar(Usuario(id=eu, email=f"pg-cp-{eu.hex[:8]}@p.local", senha_hash="h", criado_em=datetime.now(UTC)))
+    try:
+        salva = Transacao(
+            uuid4(),
+            "conta",
+            datetime(2026, 10, 5, 9, tzinfo=FUSO_DA_PESSOA),
+            -1000,
+            FormaPagamento.PIX,
+            "Pix ***",
+            None,
+            Categoria.TRANSFERENCIA,
+            OrigemCategoria.MODELO,
+            0.5,
+            "teste",
+            False,
+            contraparte="a" * 64,
+        )
+        transacoes.adicionar(eu, [salva])
+        assert transacoes.por_id(eu, salva.id).contraparte == "a" * 64
+
+        transacoes.atualizar(eu, replace(salva, contraparte="b" * 64))
+        assert transacoes.por_id(eu, salva.id).contraparte == "b" * 64
+    finally:
+        transacoes.apagar_do_usuario(eu)
+        usuarios.apagar_do_usuario(eu)

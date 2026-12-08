@@ -89,17 +89,27 @@ def frases_fora_do_gerador(modelo: Classificador) -> dict:
     }
 
 
-def avaliar(caminho_dados: Path) -> dict:
+def avaliar(caminho_dados: Path, ouro: Path | None = None, rapido: bool = False) -> dict:
+    """`ouro`: conjunto real, local (`ouro.py`). `rapido`: pula a validação cruzada, a parte lenta."""
     dados = carregar(caminho_dados)
     treino, fora = personas_de_treino(caminho_dados.with_name("split.json"))
-    cruzada = validacao_cruzada(dados)
+    cruzada = None if rapido else validacao_cruzada(dados)
     generalizacao = holdout(dados, treino, fora)
-    frases = frases_fora_do_gerador(Classificador(treinar(dados.das_personas(treino))))
-    return {
+    servido = Classificador(treinar(dados.das_personas(treino)))
+    frases = frases_fora_do_gerador(servido)
+    relatorio = {
         "metas": {"f1_macro_consumo": META_F1_CONSUMO, "recall_essencial": META_RECALL_ESSENCIAL},
         "validacao_cruzada_5": cruzada,
         "holdout_personas": generalizacao,
         "frases_fora_do_gerador": frases,
-        "atinge_metas_na_validacao_cruzada": cruzada["f1_macro_consumo"] >= META_F1_CONSUMO
+        "atinge_metas_na_validacao_cruzada": cruzada is not None
+        and cruzada["f1_macro_consumo"] >= META_F1_CONSUMO
         and cruzada["recall_essencial"] >= META_RECALL_ESSENCIAL,
     }
+    if cruzada is None:
+        del relatorio["validacao_cruzada_5"]
+    if ouro is not None:
+        from pandora_ml.classificador.ouro import avaliar_ouro
+
+        relatorio["ouro"] = avaliar_ouro(servido, ouro)
+    return relatorio

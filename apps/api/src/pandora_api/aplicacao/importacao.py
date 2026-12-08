@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -13,19 +13,19 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from pandora_api.dominio.apostas import Detector, DetectorDeContrapartes, marcar_aposta, marcar_contrapartes_de_aposta
 from pandora_api.dominio.transacao import (
     FUSO_DA_PESSOA,
+    NUNCA_APRENDIDAS,
     Categoria,
     FormaPagamento,
     OrigemCategoria,
     Transacao,
     TransacaoLida,
+    chave_de_aprendizado,
     mes_local,
 )
 from pandora_api.portas.ingestao import Classificacao, ClassificadorTransacoes
 from pandora_api.portas.repositorios import RepositorioTransacoes
 
 PREFIXO_OPEN_FINANCE = "openfinance:"
-NUNCA_APRENDIDAS = frozenset({Categoria.APOSTAS_BETS, Categoria.FRAUDE_SUSPEITA})
-"""O que o modelo reconhece como aposta ou golpe continua valendo: uma correção antiga não esconde um novo."""
 
 
 @dataclass(frozen=True)
@@ -46,11 +46,14 @@ class Importador:
         classificador: ClassificadorTransacoes,
         detector: Detector | None = None,
         detector_de_contrapartes: DetectorDeContrapartes | None = None,
+        pseudonimo: Callable[[UUID, str], str | None] | None = None,
     ) -> None:
         self._transacoes = transacoes
         self._classificador = classificador
         self._detector = detector
         self._contrapartes = detector_de_contrapartes
+        self._pseudonimo = pseudonimo
+        """Sem chave no servidor, nada é guardado sobre a contraparte."""
 
     def de_arquivo(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
         """Arquivo não tem identificador confiável: descarta o que já está no app, contando repetições.
@@ -96,9 +99,20 @@ class Importador:
         classificacoes = self._classificador.classificar(list(mudadas.values()))
         for (i, lida), classificacao in zip(mudadas.items(), classificacoes, strict=True):
             nova = _atualizada(existentes[i], lida, classificacao)
+            nova = replace(nova, contraparte=self._contraparte(usuario_id, lida) or existentes[i].contraparte)
             if nova.origem_categoria == OrigemCategoria.MODELO:
                 nova = self._com_apostas(nova)
             self._transacoes.atualizar(usuario_id, nova)
+        # O que já estava salvo ganha só a contraparte, sem ser classificado de novo.
+        sem_contraparte = [
+            replace(existentes[i], contraparte=pseudonimo)
+            for i, lida in por_id.items()
+            if i in existentes
+            and i not in mudadas
+            and existentes[i].contraparte is None
+            and (pseudonimo := self._contraparte(usuario_id, lida))
+        ]
+        self._transacoes.atualizar_em_lote(usuario_id, sem_contraparte)
         return Resultado(len(novas), atualizadas=len(mudadas), parecidas_com_arquivo=parecidas)
 
     def esquecer_contas(self, usuario_id: UUID, prefixo: str) -> int:
@@ -108,14 +122,26 @@ class Importador:
         if not lidas:
             return
         classificacoes = self._classificador.classificar(lidas)
-        aprendidas = {_mesma_descricao(t): t for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)}
+        aprendidas = {
+            chave_de_aprendizado(t): t
+            for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)
+            if t.ensina_regra()
+        }
         transacoes = [
-            _como_a_pessoa_ensinou(self._com_apostas(_transacao(i, lida, c)), aprendidas)
+            _como_a_pessoa_ensinou(
+                self._com_apostas(replace(_transacao(i, lida, c), contraparte=self._contraparte(usuario_id, lida))),
+                aprendidas,
+            )
             for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
         ]
         if self._contrapartes is not None:
             transacoes = marcar_contrapartes_de_aposta(transacoes, self._contrapartes)
         self._transacoes.adicionar(usuario_id, transacoes)
+
+    def _contraparte(self, usuario_id: UUID, lida: TransacaoLida) -> str | None:
+        if self._pseudonimo is None or not lida.documento_da_contraparte:
+            return None
+        return self._pseudonimo(usuario_id, lida.documento_da_contraparte)
 
     def _com_apostas(self, transacao: Transacao) -> Transacao:
         return transacao if self._detector is None else marcar_aposta(transacao, self._detector)
@@ -126,15 +152,11 @@ class Importador:
         return self._transacoes.dos_meses(usuario_id, sorted(meses)) if meses else []
 
 
-def _mesma_descricao(t: Transacao) -> tuple[bool, str]:
-    """A descrição sem o número da parcela, no mesmo sentido (entrada ou saída)."""
-    texto = re.sub(r"\bPARC(ELA)?\s*\d{1,2}/\d{1,2}\b|\b\d{1,2}/\d{1,2}\b", " ", t.descricao_mascarada.upper())
-    return t.valor_centavos > 0, " ".join(texto.split())
-
-
-def _como_a_pessoa_ensinou(nova: Transacao, aprendidas: dict[tuple[bool, str], Transacao]) -> Transacao:
+def _como_a_pessoa_ensinou(
+    nova: Transacao, aprendidas: dict[tuple[bool, str, str | None], Transacao]
+) -> Transacao:
     """A correção de um lançamento vale para os próximos com a mesma descrição (RF02)."""
-    anterior = aprendidas.get(_mesma_descricao(nova))
+    anterior = aprendidas.get(chave_de_aprendizado(nova))
     if anterior is None or nova.categoria in NUNCA_APRENDIDAS:
         return nova
     return nova.corrigida_pela_pessoa(anterior.categoria, anterior.essencial)
@@ -319,11 +341,26 @@ def _e_de_pet(lida: TransacaoLida) -> bool:
     return lida.mcc in _MCC_DE_PET or bool(_PET.search(_maiusculas_sem_acento(lida.descricao_mascarada)))
 
 
+_FALA_EM_DIVIDA = re.compile(r"\b(?:FATURA|EMPRESTIMO|FINANCIAMENTO|PARCELAMENTO|JUROS|IOF|MULTA|ENCARGOS)\b")
+
+
+def _pode_virar_pet(lida: TransacaoLida, c: Classificacao) -> bool:
+    """Consumo, ou um palpite fraco de Dívidas e juros num texto que não fala em dívida: o modelo chutava
+    isso em compra grande de ração."""
+    if c.categoria in _CATEGORIAS_DE_CONSUMO:
+        return True
+    return (
+        c.categoria == Categoria.DIVIDA_JUROS
+        and c.confianca < 0.9
+        and not _FALA_EM_DIVIDA.search(_maiusculas_sem_acento(lida.descricao_mascarada))
+    )
+
+
 def _transacao(id_: UUID, lida: TransacaoLida, c: Classificacao) -> Transacao:
     if c.categoria == Categoria.TRANSFERENCIA and (ramo := _ramo_da_empresa(lida)) is not None:
         c = replace(c, categoria=ramo[0], essencial=ramo[1])
     # O modelo não conhece Pet: ração, pet shop e veterinário saíam como contas da casa, essenciais.
-    if lida.valor_centavos < 0 and c.categoria in _CATEGORIAS_DE_CONSUMO and _e_de_pet(lida):
+    if lida.valor_centavos < 0 and _e_de_pet(lida) and _pode_virar_pet(lida, c):
         c = replace(c, categoria=Categoria.PET, essencial=False)
     return Transacao(
         id=id_,

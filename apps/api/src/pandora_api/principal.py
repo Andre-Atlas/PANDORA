@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
-from pandora_api.adaptadores.agendador import AgendadorEmThread
+from pandora_api.adaptadores.agendador import AgendadorEmThread, Periodico
 from pandora_api.adaptadores.bcb.sgs import SgsHttp
 from pandora_api.adaptadores.dados.trilha_json import CAMINHO_PADRAO, TrilhaEmArquivo
 from pandora_api.adaptadores.deteccao.anomalias import AnomaliasIsolationForest
@@ -44,10 +45,14 @@ from pandora_api.adaptadores.persistencia.postgres import (
 from pandora_api.adaptadores.rag.http import AssistenteHttp, GeradorDeLicoesHttp
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.cifra import CifradorFernet
+from pandora_api.adaptadores.seguranca.pseudonimo import PseudonimoHmac
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.open_finance import AVISO_INTERROMPIDA
 from pandora_api.aplicacao.raio_x import AVISO_INTERROMPIDO
 from pandora_api.config import Config
+
+VERIFICAR_SINCRONIZACAO_A_CADA = timedelta(minutes=5)
+PRIMEIRA_VERIFICACAO_EM_S = 60
 
 
 def criar_app_padrao():
@@ -71,7 +76,17 @@ def criar_app_padrao():
         banco.migrar()
         extratos.interromper_pendentes(AVISO_INTERROMPIDO)
         conexoes.interromper_pendentes(AVISO_INTERROMPIDA)
+        periodico = None
+        if config.intervalo_sincronizacao is not None:
+            periodico = Periodico(
+                lambda: conteiner.open_finance.sincronizar_vencidas(config.intervalo_sincronizacao),
+                VERIFICAR_SINCRONIZACAO_A_CADA.total_seconds(),
+                PRIMEIRA_VERIFICACAO_EM_S,
+            )
+            periodico.iniciar()
         yield
+        if periodico is not None:
+            periodico.encerrar()
         agendador.encerrar()
         agendador_open_finance.encerrar()
         conteiner.open_finance.fechar()
@@ -134,6 +149,8 @@ def criar_app_padrao():
         config.limite_preparo_por_minuto,
         ciclos_de_trilha=CiclosDeTrilhaPostgres(banco),
         gerador_de_licoes=GeradorDeLicoesHttp(config.url_rag),
+        limiar_confianca_revisao=config.limiar_confianca_revisao,
+        pseudonimo_da_contraparte=PseudonimoHmac(config.chave_credenciais) if config.chave_credenciais else None,
     )
     return criar_app(conteiner, config.origens_cors, lifespan=ciclo, origens_cors_regex=config.origens_cors_regex)
 

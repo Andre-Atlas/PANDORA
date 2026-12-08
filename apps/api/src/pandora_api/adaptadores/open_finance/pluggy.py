@@ -18,6 +18,7 @@ import httpx
 from pandora_ingestion.mascara import mascarar
 from pandora_ingestion.normalizar import forma_de_pagamento, mcc_valido, parcela_da_descricao
 
+from pandora_api.dominio.cnae import mcc_do_cnae
 from pandora_api.dominio.divida import Modalidade
 from pandora_api.dominio.erros import OpenFinanceIndisponivel, RespostaInvalida
 from pandora_api.dominio.financeiro import mensal_para_anual
@@ -258,10 +259,12 @@ class PluggyHttp:
             valor_centavos=centavos,
             forma_pagamento=forma,
             descricao_mascarada=mascarar(original, _nomes_de_pessoas(titular, pagamento)),
-            mcc=mcc_valido(str(fatura.get("payeeMCC") or "").zfill(4)),
+            mcc=mcc_valido(str(fatura.get("payeeMCC") or "").zfill(4))
+            or (mcc_do_cnae((d.get("merchant") or {}).get("cnae")) if centavos < 0 else None),
             parcela=_parcela(fatura) or parcela_da_descricao(original),
             descricao_original=original[:200],
             id_externo=f"pluggy:{identificador}",
+            documento_da_contraparte=_documento_da_contraparte(pagamento, centavos),
         )
 
     # --- HTTP ---
@@ -436,6 +439,12 @@ def _parcela(fatura: dict) -> Parcela | None:
     if isinstance(numero, int) and isinstance(total, int) and 0 < numero <= total and total > 1:
         return Parcela(numero, total)
     return None
+
+
+def _documento_da_contraparte(pagamento: dict, centavos: int) -> str:
+    """Quem recebeu o que saiu, ou quem mandou o que entrou."""
+    parte = pagamento.get("receiver" if centavos < 0 else "payer") or {}
+    return str((parte.get("documentNumber") or {}).get("value") or "")
 
 
 def _nomes_de_pessoas(titular: str | None, pagamento: dict) -> list[str]:

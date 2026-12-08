@@ -29,7 +29,7 @@ from pandora_rag.generate import fluxo
 from pandora_rag.generate.cache import CacheDeRespostas
 from pandora_rag.generate.normas import NormasConhecidas
 from pandora_rag.generate.pii import mascarar
-from pandora_rag.generate.revisadas import resposta_revisada
+from pandora_rag.generate.revisadas import fontes_citadas_fora_do_indice, resposta_revisada
 from pandora_rag.ingest.agenda import (
     FonteEmExecucaoError,
     FonteNaoEncontradaError,
@@ -46,6 +46,7 @@ from pandora_rag.servico.agente import (
     AnexoInvalido,
     executar_agente,
 )
+from pandora_rag.servico.monitoramento import registrar_evento, registrar_monitoramento
 
 logger = logging.getLogger("pandora.servico")
 
@@ -109,6 +110,9 @@ class Saude(BaseModel):
     consulta_web: dict | None = None
     cache: dict[str, int] | None = None
     classificadores: list[str] | None = None
+    fontes_citadas_fora_do_indice: list[str] | None = Field(
+        None, description="Fontes que os textos fixos citam e o índice não tem: as seções delas saem das respostas."
+    )
 
 
 class Recarga(BaseModel):
@@ -254,6 +258,18 @@ def criar_app(
         except Exception as exc:  # sem eles, as regras continuam decidindo
             logger.warning("classificadores não carregaram: %s: %s", type(exc).__name__, exc)
 
+    def _conferir_fontes_citadas(retriever) -> None:
+        """Um índice velho tira seções inteiras das respostas sem erro nenhum: avisa no log e em /saude."""
+        faltam = fontes_citadas_fora_do_indice(getattr(retriever, "registros", []))
+        estado["fontes_fora"] = faltam or None
+        if faltam:
+            logger.warning(
+                "o índice não tem %d fonte(s) citada(s) pelos textos fixos (%s); as seções delas saem das "
+                "respostas. Reindexe (docs/rag/11-guia-operacao.md).",
+                len(faltam),
+                ", ".join(faltam),
+            )
+
     def carregar() -> None:
         iniciar_rastreio()
         try:
@@ -262,6 +278,7 @@ def criar_app(
         except Exception as exc:  # o serviço sobe e informa o erro em /saude
             estado["erro"] = f"{type(exc).__name__}: {exc}"
             return
+        _conferir_fontes_citadas(estado["retriever"])
         with trava:
             _ligar_classificadores()
             _aquecer("Pergunta de aquecimento.", [])
@@ -280,6 +297,7 @@ def criar_app(
         yield
 
     app = FastAPI(title="PANDORA RAG", version="0.1.0", lifespan=ciclo)
+    registrar_monitoramento(app)
 
     @app.get("/saude", response_model=Saude, response_model_exclude_none=True)
     def saude() -> Saude:
@@ -291,7 +309,8 @@ def criar_app(
                      versao_corpus=versao_de(estado["retriever"]) if pronto else None,
                      recarregando=estado["recarregando"] or None,
                      consulta_web=consulta.saude() if consulta is not None and consulta.config.ligada else None,
-                     cache=cache.estado() if pronto else None, classificadores=estado.get("classificadores"))
+                     cache=cache.estado() if pronto else None, classificadores=estado.get("classificadores"),
+                     fontes_citadas_fora_do_indice=estado.get("fontes_fora"))
 
     @app.post("/recarregar", response_model=Recarga, response_model_exclude_none=True)
     async def recarregar_indice(request: Request) -> Recarga:
@@ -318,6 +337,7 @@ def criar_app(
             raise HTTPException(500, f"falha na recarga: {type(exc).__name__}: {exc}") from exc
         finally:
             estado["recarregando"] = False
+        _conferir_fontes_citadas(novo)
         return Recarga(estado="recarregado", chunks=len(novo.registros), versao_corpus=versao_de(novo))
 
     def _autorizar_webhook(request: Request) -> None:
@@ -510,8 +530,22 @@ def criar_app(
             _monitorar(p, resp, c, hits)
             return resp
 
+        t0 = time.perf_counter()
         with trava:
-            return executar_agente(_grafo(), entrada, redator, llm_agentes=llm_agentes, vlm=vlm)
+            saida = executar_agente(_grafo(), entrada, redator, llm_agentes=llm_agentes, vlm=vlm)
+        registrar_evento(
+            "agente",
+            agentes=saida.agentes,
+            anexos=[a.tipo for a in entrada.anexos],
+            abstencao=saida.abstencao,
+            crise=saida.crise,
+            bloqueio_cvm=saida.bloqueio_cvm,
+            citacoes=len(saida.citacoes),
+            origem=saida.origem_resposta,
+            modelo=saida.modelo,
+            s=round(time.perf_counter() - t0, 2),
+        )
+        return saida
 
     def _exigir_pronto() -> None:
         if estado["erro"]:
@@ -568,6 +602,7 @@ def criar_app(
         except Exception as exc:
             # o corpo da requisição tem dados pessoais: o log guarda só o tipo do erro
             logger.warning("agente falhou: %s", type(exc).__name__)
+            registrar_evento("agente_falhou", logging.ERROR, erro=type(exc).__name__)
             raise HTTPException(502, f"falha ao responder: {type(exc).__name__}") from exc
 
     @app.post("/responder", response_model=RespostaSaida)

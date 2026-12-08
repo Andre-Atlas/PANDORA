@@ -46,6 +46,33 @@ def salarios(transacoes: Iterable[Transacao]) -> frozenset[UUID]:
     return frozenset(ids)
 
 
+MESES_DO_HISTORICO = 3
+
+
+def salario_esperado(transacoes: Iterable[Transacao], mes: str) -> tuple[int, tuple[str, ...]] | None:
+    """O salário que costuma entrar, pela mediana dos até três meses anteriores a `mes`, e os meses usados.
+
+    `None` sem salário em pelo menos dois deles, ou sem salário no mês passado: o emprego pode ter acabado.
+    """
+    todas = list(transacoes)
+    do_salario = salarios(todas)
+    por_mes: dict[str, int] = {}
+    for t in todas:
+        if t.id in do_salario:
+            por_mes[t.mes] = por_mes.get(t.mes, 0) + t.valor_centavos
+    anteriores = meses_antes(mes, MESES_DO_HISTORICO)
+    usados = tuple(m for m in anteriores if m in por_mes)
+    if len(usados) < MESES_PARA_REPETIR or anteriores[-1] not in por_mes:
+        return None
+    return _mediana([por_mes[m] for m in usados]), usados
+
+
+def meses_antes(mes: str, quantos: int) -> list[str]:
+    ano, numero = (int(p) for p in mes.split("-"))
+    indice = ano * 12 + numero - 1
+    return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(indice - quantos, indice)]
+
+
 _TIPO_DA_ENTRADA = re.compile(
     r"^\s*(?:TRANSFERENCIA|TRANSF|TED|DOC|PIX|CREDITO|CRED)\b"
     r"(?:\s+(?:RECEBIDA|RECEBIDO|DE|EM CONTA|PELO PIX|VIA PIX|PIX))*"

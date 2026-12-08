@@ -2,7 +2,8 @@
 
 Desligado por padrão e na CI. Liga com `PANDORA_RASTREAR=1` e precisa do extra `train` (MLflow) e de um
 servidor local (`mlflow-rag` no `.claude/launch.json`, porta 5001). Nada sai da máquina: o servidor grava em
-`services/rag/data/mlflow`, fora do git. Os traces guardam a pergunta e os trechos, então nunca os publique.
+`services/rag/data/mlflow`, fora do git. CPF, CNPJ, e-mail, telefone, cartão e chave Pix são mascarados antes de
+gravar, mas os traces ainda guardam a pergunta e os trechos, então nunca os publique.
 
 Desligado, `trecho()` devolve um objeto que ignora tudo, sem importar o MLflow.
 """
@@ -14,6 +15,8 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
+
+from pandora_rag.generate.pii import mascarar
 
 logger = logging.getLogger("pandora.rastreio")
 
@@ -32,6 +35,37 @@ def ativo() -> bool:
     return _estado["iniciado"]
 
 
+_OMITIDO = "[omitido: não deu para mascarar]"
+
+
+def _sem_dados_pessoais(valor: Any) -> Any:
+    if isinstance(valor, str):
+        return mascarar(valor)[0]
+    if isinstance(valor, dict):
+        return {_sem_dados_pessoais(k): _sem_dados_pessoais(v) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return [_sem_dados_pessoais(v) for v in valor]
+    return valor
+
+
+def _mascarar_span(span: Any) -> None:
+    """Roda em todo span, inclusive os do autolog, antes de ele ir para o MLflow. O estado do grafo leva a
+    mensagem como a pessoa digitou. Se a máscara falhar, o conteúdo é omitido, nunca gravado como veio."""
+    for ler, gravar in (("inputs", span.set_inputs), ("outputs", span.set_outputs)):
+        try:
+            if (valor := getattr(span, ler)) is not None:
+                gravar(_sem_dados_pessoais(valor))
+        except Exception:  # noqa: BLE001
+            gravar(_OMITIDO)
+    for chave, valor in list(span.attributes.items()):
+        if chave.startswith("mlflow."):  # ids, tipo e as entradas e saídas já tratadas acima
+            continue
+        try:
+            span.set_attribute(chave, _sem_dados_pessoais(valor))
+        except Exception:  # noqa: BLE001
+            span.set_attribute(chave, _OMITIDO)
+
+
 def iniciar() -> bool:
     """Liga o autolog do LangChain/LangGraph e o destino dos traces. Sem `PANDORA_RASTREAR=1`, não faz nada."""
     if not pedido():
@@ -47,6 +81,7 @@ def iniciar() -> bool:
         try:
             mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", URI_PADRAO))
             mlflow.set_experiment(os.environ.get("PANDORA_RASTREIO_EXPERIMENTO", EXPERIMENTO_PADRAO))
+            mlflow.tracing.configure(span_processors=[_mascarar_span])
             mlflow.langchain.autolog(log_traces=True, silent=True)
         except Exception as exc:  # noqa: BLE001 - sem servidor o serviço segue respondendo, só sem traces
             logger.warning("rastreio não ligou: %s: %s", type(exc).__name__, exc)

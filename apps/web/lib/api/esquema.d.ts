@@ -213,7 +213,7 @@ export interface paths {
         head?: never;
         /**
          * Corrigir a categoria com um toque (RF10)
-         * @description A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial.
+         * @description A correção da pessoa vence a do modelo (`origem_categoria = pessoa`) e recalcula se é essencial. Quando a categoria não está em `NUNCA_APRENDIDAS` e a descrição é identificável (não vazia nem mascarada com `***`), propaga retroativamente para outras transações ainda classificadas pelo modelo com a mesma descrição normalizada e mesmo sentido.
          */
         patch: operations["corrigir_categoria"];
         trace?: never;
@@ -5029,6 +5029,26 @@ export interface components {
              */
             fatura_sem_detalhe_centavos: number;
             /**
+             * Salario Esperado Centavos
+             * @description Só no mês que ainda corre e enquanto o salário não entrou: a mediana do salário dos até três meses anteriores. Não está somado em `renda_centavos`.
+             */
+            salario_esperado_centavos?: number | null;
+            /**
+             * Essencial Esperado Centavos
+             * @description Com salário esperado: média do essencial dos até três meses anteriores com lançamentos.
+             */
+            essencial_esperado_centavos?: number | null;
+            /**
+             * A Guardar Centavos
+             * @description Essencial esperado menos o já pago no mês, nunca negativo. Nulo sem essencial esperado.
+             */
+            a_guardar_centavos?: number | null;
+            /**
+             * Margem Folga Centavos
+             * @description Salário esperado menos todos os gastos do mês e menos o que guardar para o essencial. Pode ser negativa. Nula sem salário esperado.
+             */
+            margem_folga_centavos?: number | null;
+            /**
              * Encargos Centavos
              * @description Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição.
              */
@@ -6519,6 +6539,10 @@ export interface operations {
                 q?: string | null;
                 pagina?: number;
                 por_pagina?: number;
+                /** @description Filtra lançamentos de modelo com confiança abaixo do limiar de revisão (`origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`). */
+                para_revisar?: boolean;
+                /** @description Limiar customizado de confiança (0 < x <= 1); exige `origem_categoria = 'modelo' AND confianca_categoria IS NOT NULL`. */
+                confianca_abaixo_de?: number | null;
             };
             header?: never;
             path?: never;

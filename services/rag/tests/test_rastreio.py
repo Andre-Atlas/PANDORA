@@ -50,3 +50,19 @@ def test_ligado_grava_os_trechos_aninhados(monkeypatch, tmp_path):
     trace = mlflow.get_trace(mlflow.get_last_active_trace_id())
     nomes = {s.name for s in trace.data.spans}
     assert {"elpis.responder", "recuperacao", "llm"} <= nomes
+
+
+def test_dados_pessoais_nao_chegam_ao_mlflow(monkeypatch, tmp_path):
+    mlflow = pytest.importorskip("mlflow")
+    monkeypatch.setenv("PANDORA_RASTREAR", "1")
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path}/mlflow.db")
+    assert rastreio.iniciar() is True
+    pergunta = "Meu CPF é 111.444.777-35 e meu e-mail é pessoa.inventada@example.com"
+    with rastreio.trecho("elpis.grafo", "AGENT", estado={"mensagens": [pergunta]}) as span:
+        span.set_outputs({"texto": pergunta})
+        span.set_attribute("recebido", pergunta)
+    mlflow.flush_trace_async_logging()
+    trace = mlflow.get_trace(mlflow.get_last_active_trace_id())
+    gravado = trace.to_json()
+    assert "111.444.777-35" not in gravado and "pessoa.inventada" not in gravado
+    assert "[CPF]" in gravado and "[EMAIL]" in gravado
