@@ -16,6 +16,7 @@ import yaml
 
 from pandora_rag.config import OLLAMA_URL, ROOT
 from pandora_rag.generate.pii import mascarar
+from pandora_rag.rastreio import trecho
 
 
 # Trocar o tamanho do contexto recarrega o modelo, e o padrão do Ollama o descarrega após 5 minutos parado.
@@ -82,10 +83,13 @@ class Gateway:
             if self.gasto >= self.orcamento:
                 raise OrcamentoExcedido(f"orçamento de US$ {self.orcamento:.2f} atingido (gasto US$ {self.gasto:.2f})")
         t0 = time.perf_counter()
-        if m["provedor"] == "ollama":
-            texto, tin, tout = self._ollama(m, sistema, usuario, max_tokens, json_modo)
-        else:
-            texto, tin, tout = self._anthropic_chamar(m, sistema, usuario, max_tokens)
+        with trecho("llm", "LLM", modelo=m["id"], usuario=usuario) as span:
+            if m["provedor"] == "ollama":
+                texto, tin, tout = self._ollama(m, sistema, usuario, max_tokens, json_modo)
+            else:
+                texto, tin, tout = self._anthropic_chamar(m, sistema, usuario, max_tokens)
+            span.set_outputs(texto)
+            span.set_attributes({"tokens_in": tin, "tokens_out": tout})
         latencia = time.perf_counter() - t0
         custo = (tin * m.get("usd_in", 0) + tout * m.get("usd_out", 0)) / 1_000_000
         self.gasto += custo

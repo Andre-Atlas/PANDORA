@@ -10,6 +10,7 @@ import numpy as np
 from pandora_rag.index.registro import Registro
 from pandora_rag.index.store import Store, mascara
 from pandora_rag.index.tokenizer import tokenizar
+from pandora_rag.rastreio import trecho
 
 
 @dataclass
@@ -70,6 +71,12 @@ class Retriever:
         return self.store.registros
 
     def buscar(self, pergunta: str, k: int = 5, filtro: dict[str, Any] | None = None, params: Parametros | None = None) -> list[Hit]:
+        with trecho("recuperacao", "RETRIEVER", pergunta=pergunta, k=k) as span:
+            hits = self._buscar(pergunta, k, filtro, params)
+            span.set_outputs([{"id": h.registro.id, "norma": h.registro.norma, "score": h.score} for h in hits])
+            return hits
+
+    def _buscar(self, pergunta: str, k: int, filtro: dict[str, Any] | None, params: Parametros | None) -> list[Hit]:
         p = params or self.params
         regs = self.registros
         rankings: list[tuple[list[int], float]] = []
@@ -99,7 +106,8 @@ class Retriever:
             for i in topo
         ]
         if self.reranker and hits:
-            notas = self.reranker.pontuar(pergunta, [h.registro.texto_indexado(self.com_cabecalho_rerank) for h in hits])
+            with trecho("rerank", "RERANKER", candidatos=len(hits)):
+                notas = self.reranker.pontuar(pergunta, [h.registro.texto_indexado(self.com_cabecalho_rerank) for h in hits])
             for h, n in zip(hits, notas):
                 h.score_rerank = float(n)
                 h.score = float(n)
