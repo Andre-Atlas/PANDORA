@@ -1,0 +1,107 @@
+# Desempenho dos modelos: andamento e próximos passos
+
+Registro da rodada de 08/12/2026 de melhoria dos modelos (classificador, apostas e anomalias), com o que foi feito, o que foi medido, o que foi descartado e o que falta. Só ferramentas gratuitas e locais: nada de LangSmith, API paga ou serviço em nuvem (`PANDORA_PERMITIR_LLM_EXTERNO` continua desligado).
+
+A fila do que falta está no Linear, projeto **PANDORA · Desempenho dos modelos**, em ordem: cada issue bloqueia a seguinte. Quem pegar o trabalho (Antigravity ou outra pessoa) segue a ordem e não começa uma issue antes de a anterior estar fechada.
+
+## 1. Regras que valem para todo o trabalho
+
+- O repositório é público. **Extrato real nunca entra no git**, nem em artefato do MLflow, nem em issue. O conjunto de ouro fica só na máquina de quem mede.
+- Tudo vai para a `develop`, por PR com CI verde. Nunca PR para a `main`.
+- Correção feita pela pessoa (`origem = pessoa`) não é sobrescrita por reclassificação.
+- Toda mudança de modelo tem um run "antes" e um "depois" no MLflow, medido no conjunto de ouro real **e** numa semente sintética nova (que não foi usada para ajustar regra nenhuma).
+
+## 2. Como medir
+
+### Interfaces web (locais)
+
+| Ferramenta | Endereço | Como abrir |
+|---|---|---|
+| MLflow 3 | http://localhost:5050 | configuração `mlflow` do `.claude/launch.json` (a porta 5000 é do AirPlay no macOS) |
+| Optuna Dashboard | http://localhost:8080 | configuração `optuna` do `.claude/launch.json` |
+
+Os dados ficam em `~/.pandora/` (`mlflow/mlflow.db`, `mlflow/artefatos`, `optuna.db`), fora do repositório.
+
+### Comandos (em `services/ml`)
+
+```bash
+uv sync --extra rastreio
+# No macOS o LightGBM precisa da libomp do scikit-learn; chame o binário do venv direto (o `uv run` perde a variável).
+export DYLD_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/sklearn/.dylibs
+
+.venv/bin/pandora-ml treinar --mlflow http://127.0.0.1:5050
+.venv/bin/pandora-ml avaliar --ouro ~/caminho/fora/do/repo/ouro.csv --mlflow http://127.0.0.1:5050 --nome "depois: <mudança>"
+.venv/bin/pandora-ml avaliar --rapido ...   # pula a validação cruzada
+.venv/bin/pandora-ml ajustar --tentativas 30 --armazenamento sqlite:///$HOME/.pandora/optuna.db --estudo classificador
+```
+
+### Conjunto de ouro
+
+CSV local com as colunas de entrada do sintético (`description_masked`, `mcc`, `payment_method`, `amount`, `posted_at`) mais `category`, `is_essential` e `origem` (`pessoa` quando a pessoa corrigiu ou confirmou). Ele sai das transações do usuário no banco local. O recorte `corrigidos_pela_pessoa` é o mais honesto, porque são justamente os lançamentos que o modelo já errou. O relatório (`classificador/ouro.py`) nunca inclui descrições.
+
+### Semente sintética nova
+
+```python
+import catalogo; catalogo.SEED = 99   # antes de importar o gerador
+import gerar_dataset; gerar_dataset.main(["--saida", "/tmp/sint-99"])
+```
+
+As sementes 42, 7 e 2026 já foram usadas para ajustar regras. A 99 foi a medida honesta desta rodada; a próxima rodada deve usar outra.
+
+## 3. O que foi feito
+
+| PR | O que muda | Estado em 08/12 |
+|---|---|---|
+| [#180](https://github.com/Andre-Atlas/PANDORA/pull/180) | MLflow e Optuna (extra `rastreio`), `avaliar --ouro --mlflow --rapido`, `rastreio.py`, `ouro.py` | na `develop` |
+| [#182](https://github.com/Andre-Atlas/PANDORA/pull/182) | Classificador `lightgbm-0.4.0`: lojas e MCC conhecidos (`conhecidos.py`) valem mais que o modelo nas categorias de consumo; `pandora-ml ajustar` (Optuna) | aberto, CI verde |
+| [#183](https://github.com/Andre-Atlas/PANDORA/pull/183) | Apostas: MCC 7995/7801/7802, ciclo envio → prêmio em 24 h, chave de pessoa fora da rajada noturna | aberto, CI verde |
+| [#184](https://github.com/Andre-Atlas/PANDORA/pull/184) | Anomalias: golpes conhecidos (desconto de associação, taxa de liberação, rendimento garantido); aposta não vira anomalia | aberto; a falha do web é o teste instável `Busca.test.tsx` |
+
+### Números medidos
+
+| Modelo | Métrica | Antes | Depois |
+|---|---|---|---|
+| Classificador | acerto no ouro real | 0,671 | **0,859** |
+| | F1 macro no ouro real | 0,538 | **0,684** |
+| | essencial certo no ouro real | 0,762 | **0,897** |
+| | acerto no que a pessoa corrigiu | 0,139 | **0,876** |
+| | F1 holdout sintético | 0,989 | 0,991 |
+| | frases fora do gerador | 0,533 | 0,567 |
+| Apostas | recall / precisão, semente 99 | 0,940 / 1,0 | **0,954 / 1,0** |
+| | precisão, semente 7 | 0,892 | 1,0 |
+| Anomalias | recall, semente 99 | 0,333 | **0,564** |
+| | falsos positivos, semente 99 | 3,74% | **1,93%** |
+| | pior persona, falsos positivos | 17,5% | 4,0% |
+
+Confiança do classificador no ouro real: abaixo de 0,9 ficam 108 linhas com cerca de 60% de acerto; de 0,9 para cima, 408 linhas com 93%. Essa é a base da lista "Para revisar".
+
+## 4. O que foi testado e descartado (não repetir sem ideia nova)
+
+- **Embeddings da descrição** (bge-m3 e MiniLM, sozinhos ou misturados ao TF-IDF): o acerto no ouro caiu de 0,86 para 0,73–0,83.
+- **Hiperparâmetros do Optuna**: a validação subiu (0,899 → 0,983), mas o holdout caiu para 0,971 e o ouro para 0,812. O modelo padrão ficou.
+- **Correção da pessoa por aproximação** (rapidfuzz): ganho zero a partir de 85; com token_set 80, 17 acertos contra 4 erros novos. Não compensa.
+- **MCC ambíguos** (5943, 5712, 5719, 5734, 5945, 4899, 5499): derrubavam o holdout sintético. Ficaram fora de `conhecidos.py`.
+- **Marca sem limite de palavra**: "NATURA" casava com "ASSINATURA". Toda marca curta usa `\b`.
+
+## 5. Erros que ainda sobram no classificador cru
+
+- Entradas de dinheiro previstas como renda quando são transferência: as regras da API já tratam.
+- Previdência privada prevista como conta da casa: as regras da API já tratam.
+- Categorias fora do modelo (Pet) vêm das regras da API e ficam de fora da conta do ouro.
+
+## 6. Em andamento em outro lugar
+
+Latência e qualidade da Elpis (RAG, streaming, tracing no MLflow) estão numa sessão própria do Claude Code e não fazem parte desta fila.
+
+## 7. Fila (Linear, em ordem)
+
+Projeto **PANDORA · Desempenho dos modelos** no Linear (equipe AND). Cada issue é bloqueada pela anterior:
+
+1. **AND-28** — Revisar e juntar #182, #183 e #184 na `develop`.
+2. **AND-29** — Subir a pilha local com `lightgbm-0.4.0`, reclassificar o que é de origem `modelo` (sem tocar em `pessoa`) e conferir o Raio-X de ponta a ponta.
+3. **AND-30** — Lista "Para revisar": lançamentos com confiança < 0,9 (API e web).
+4. **AND-31** — Anomalias: recall ≥ 0,80 numa semente nova, com falsos positivos ≤ 5% em todas as personas.
+5. **AND-32** — Apostas: os erros que sobram numa semente nova, mantendo precisão ≥ 0,98.
+6. **AND-33** — Classificador: categoria ou CNAE do comerciante vindo do Open Finance, se a Pluggy entregar; chave do destinatário do Pix para as correções não colidirem.
+7. **AND-34** — Sincronização periódica do Open Finance.
+8. **AND-35** — Limpeza de lint em `services/ml` (ISC004 em `conhecidos.py`) e ruff no CI do `services/ml`.
