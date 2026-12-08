@@ -267,6 +267,24 @@ function Lembretes() {
   );
 }
 
+/** O que ficou depois de todos os gastos do mês, não só do essencial. */
+function SobraDoMes({ sobra }: { sobra: number }) {
+  return (
+    <p className="pd-apoio">
+      Folga é o que fica depois do essencial, antes dos outros gastos.{" "}
+      {sobra >= 0 ? (
+        <>
+          Depois de todos os gastos do mês, sobraram <strong className="pd-num">{reais(sobra)}</strong>.
+        </>
+      ) : (
+        <>
+          Somando todos os gastos, o mês fechou <strong className="pd-num">{reais(-sobra)}</strong> no vermelho.
+        </>
+      )}
+    </p>
+  );
+}
+
 /**
  * `ultimoLancamento` é o mais recente do mês. No mês que ainda corre, o salário pode não ter entrado: a renda e
  * a folga valem só até esse dia, e uma folga negativa não é o retrato do mês.
@@ -338,6 +356,12 @@ function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamen
               <strong className="pd-num">{reais(folga)}</strong>
             </div>
           </div>
+          {/* A folga só desconta o essencial: sem esta linha, "folga real" parecia o que sobrou no fim do mês
+              (teste de uso de 04/12/2026). A conta é a mesma "O que de fato sobrou" da Elpis; no mês que ainda
+              corre ela não fecha, então só aparece no mês encerrado. */}
+          {!emAndamento && raioX.gastos_centavos > 0 ? (
+            <SobraDoMes sobra={raioX.renda_centavos - raioX.gastos_centavos} />
+          ) : null}
         </>
       ) : (
         // Sem o essencial, a "folga" seria a renda inteira, e parte dela já tem destino.
