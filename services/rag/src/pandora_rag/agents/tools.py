@@ -173,6 +173,13 @@ _PADROES_CVM: list[re.Pattern[str]] = [
         r"\b(?:rende|rendem|renderia|sobe|sobem|subir|valorizar|comprar|compro|coloco|colocar|invisto|investir|escolho|escolher)\b"
     ),
     re.compile(rf"\b(?:qual|quais)\b.{{0,80}}\bmelhor(?:es)?\s+{_ATIVOS_PARA_ESCOLHA}"),
+    # "Tem uma criptomoeda que vai disparar?", "existe alguma ação que vai explodir?". Dependia só do
+    # classificador, e saiu da recusa quando as perguntas de aposta entraram no coach (teste de 08/12/2026).
+    re.compile(
+        rf"\b(?:tem|existe|ha|conhece|sabe\s+de|indica|me\s+passa)\b.{{0,40}}\b{_ATIVOS_PARA_ESCOLHA}.{{0,40}}"
+        r"\bque\s+(?:vai|vao|deve|devem|pode|podem|esta|estao)\s+(?:\w+\s+)?"
+        r"(?:disparar|explodir|bombar|decolar|subir|valorizar|dobrar|triplicar|multiplicar|render\s+mais)\b"
+    ),
     re.compile(rf"\b(?:escolhe|escolha|decide|decida)\b.{{0,120}}\b{_ATIVOS_PARA_ESCOLHA}"),
     re.compile(
         rf"(?:^|[.?!]\s*)(?:eu\s+)?(?:compro|invisto|aplico|coloco|boto|ponho)\b.{{0,120}}\b{_ATIVOS_PARA_ESCOLHA}"

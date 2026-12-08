@@ -40,6 +40,25 @@ describe("PortaoAbertura", () => {
     expect(navegacao.replace).not.toHaveBeenCalled();
   });
 
+  it("o portão que ficou guardado deixa passar quando a abertura é vista depois", () => {
+    // O Next guarda o layout escondido e o mostra de novo; ele só recebe outra tela, sem montar de novo.
+    const { rerender } = render(
+      <PortaoAbertura>
+        <p>Tela de dívidas</p>
+      </PortaoAbertura>,
+    );
+    expect(navegacao.replace).toHaveBeenCalledWith("/");
+    navegacao.replace.mockClear();
+    sessionStorage.setItem(CHAVE_ABERTURA, "1");
+    rerender(
+      <PortaoAbertura>
+        <p>Tela de início</p>
+      </PortaoAbertura>,
+    );
+    expect(screen.getByText("Tela de início")).toBeInTheDocument();
+    expect(navegacao.replace).not.toHaveBeenCalled();
+  });
+
   it("deixa passar direto o anúncio compartilhado e guarda o conteúdo", () => {
     window.history.replaceState(null, "", "/guardiao/loja?link=https%3A%2F%2Floja.exemplo");
     render(

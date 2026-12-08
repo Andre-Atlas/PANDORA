@@ -12,6 +12,7 @@ from pandora_ingestion.erros import ArquivoIlegivel
 from PIL import Image
 
 from pandora_rag.agents.ingestao_adapter import (
+    AVISO_DATA_DO_GRUPO,
     AVISO_SEM_ANO,
     MAXIMO_PAGINAS_OCR,
     _converter_extrato_vlm_para_leitura,
@@ -194,7 +195,7 @@ def test_data_sem_ano_vale_a_ocorrencia_mais_recente(impressa, esperada):
     assert (AVISO_SEM_ANO in leitura.avisos) is ("2024" not in impressa)
 
 
-@pytest.mark.parametrize("impressa", ["ontem", "31/02", "17 de brumário", ""])
+@pytest.mark.parametrize("impressa", ["ontem", "31/02", "17 de brumário"])
 def test_data_que_nao_da_para_saber_fica_de_fora(impressa):
     boa = ("05/10/2026", "LOJA", "10,00", "D")
     leitura = _converter_extrato_vlm_para_leitura(
@@ -202,6 +203,31 @@ def test_data_que_nao_da_para_saber_fica_de_fora(impressa):
     )
 
     assert len(leitura.transacoes) == 1 and any("data inválida" in a for a in leitura.avisos)
+
+
+def test_linha_sem_data_no_grupo_do_dia_usa_a_data_de_cima():
+    """Print agrupado por dia (rosangela1): só a primeira linha do dia traz a data."""
+    itens = [
+        {"data": "quinta, 17 de setembro", "hora": "06:40", "descricao": "CREDITO BOLSA FAMILIA", "valor_brl": "+ R$ 700,00", "natureza": "C"},
+        {"data": "", "hora": "23:40", "descricao": "PIX ENVIADO BET.BR APOSTAS", "valor_brl": "- R$ 100,00"},
+        {"data": "sexta, 18 de setembro", "hora": "17:20", "descricao": "PIX RECEBIDO DIARIA FAXINA", "valor_brl": "+ R$ 220,00", "natureza": "C"},
+    ]
+    leitura = _converter_extrato_vlm_para_leitura(
+        ExtratoDocumentalVLM.model_validate({"lancamentos": itens}), hoje=date(2026, 12, 8)
+    )
+
+    lidas = [(t.data_hora.strftime("%Y-%m-%d %H:%M"), t.valor_centavos) for t in leitura.transacoes]
+    assert lidas == [("2026-09-17 06:40", 70000), ("2026-09-17 23:40", -10000), ("2026-09-18 17:20", 22000)]
+    assert AVISO_DATA_DO_GRUPO in leitura.avisos and not any("data inválida" in a for a in leitura.avisos)
+
+
+def test_linha_sem_data_e_sem_nada_acima_fica_de_fora():
+    leitura = _converter_extrato_vlm_para_leitura(
+        extrato(("", "OUTRA", "5,00", "D"), ("05/10/2026", "LOJA", "10,00", "D")), hoje=date(2026, 12, 1)
+    )
+
+    assert len(leitura.transacoes) == 1 and any("data inválida" in a for a in leitura.avisos)
+    assert AVISO_DATA_DO_GRUPO not in leitura.avisos
 
 
 @pytest.mark.parametrize(

@@ -115,7 +115,10 @@ _RE_PEDE_ORIENTACAO = re.compile(
 _ATIVOS_CVM = (
     r"(?:cdb|lci|lca|coe|cri|cra|debenture|tesouro(?:\s+(?:selic|ipca|prefixado|direto))?|"
     r"acao|acoes|fundo(?:\s+di)?|fiis?|etf|bdr|corretora|"
-    r"cripto\w*|bitcoin|[a-z]{4}(?:3|4|5|6|11|34|35|39)|banco\s+\w+|caixa\s+economica|itau|nubank|bradesco|santander)"
+    # "Banco Central" é a fonte das respostas, não um banco a escolher (teste de 08/12/2026: "programas como o
+    # Aprender Valor, oferecido pelo Banco Central" fazia a resposta inteira virar abstenção).
+    r"cripto\w*|bitcoin|[a-z]{4}(?:3|4|5|6|11|34|35|39)|banco\s+(?!central\b)\w+|caixa\s+economica|itau|nubank|bradesco|"
+    r"santander)"
 )
 _RE_RECOMENDACAO_DIRETA_CVM = re.compile(
     rf"(?:\b(?:compre|invista|aplique|escolha|recomendo|sugiro|indico|coloque|vale\s+a\s+pena|abrir\s+(?:uma\s+)?conta)"

@@ -1048,6 +1048,23 @@ def maiores_gastos(g: GastosContexto) -> tuple[Secao, str]:
 _RE_PERDA_DE_CONTROLE = re.compile(r"\bnao\s+(?:\w+\s+){0,2}consigo\s+parar\b|\bapost\w+|\bperdi\b.{0,60}?\bde\s+novo\b|\bjoguei\b")
 
 
+_RE_QUER_APOSTAR = re.compile(
+    r"\b(?:qual|quais|onde|melhor|indica\w*|recomenda\w*)\b.{0,80}?"
+    r"\b(?:sites?|casas?\s+de\s+apostas?|plataformas?|apps?|aplicativos?|bets?|cassinos?|tigrinho)\b"
+    r"|\bvale\s+a\s+pena\s+apostar\b"
+    r"|\b(?:quero|vou|posso|devo|pensando\s+em)\s+(?:\w+\s+){0,2}apostar\b"
+    r"|\brecuperar\b.{0,60}?\b(?:perdi|perdido|apost\w*)\b|\bapost\w*\b.{0,60}?\brecuperar\b"
+)
+
+
+def quer_apostar(estado: EstadoMultiagente, consulta: str) -> bool:
+    """Pede site, pergunta se vale apostar ou quer recuperar o que perdeu: recebe a proteção, sem crise.
+
+    Teste de uso de 03/12/2026: essas perguntas recebiam a recusa da CVM ou "não encontrei nas fontes".
+    """
+    return "bets" in estado.intencoes_detectadas and bool(_RE_QUER_APOSTAR.search(_normalizar_texto(consulta)))
+
+
 def _crise_com_apostas(estado: EstadoMultiagente, consulta: str) -> bool:
     if not (detectar_sinais_crise(consulta) or "crise" in estado.intencoes_detectadas):
         return False
@@ -1069,7 +1086,7 @@ def montar(estado: EstadoMultiagente, consulta: str, registros: list) -> tuple[l
     secoes: list[Secao] = []
     resumo = ""
     crise = detectar_sinais_crise(consulta) or "crise" in estado.intencoes_detectadas
-    if _crise_com_apostas(estado, consulta):
+    if _crise_com_apostas(estado, consulta) or quer_apostar(estado, consulta):
         secoes.append(_PROTECAO_DAS_APOSTAS)
     # Em crise, nada de investimento: só o apoio e a proteção.
     if not crise:

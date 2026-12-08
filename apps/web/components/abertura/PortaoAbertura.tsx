@@ -13,15 +13,19 @@ import { ROTA_CONFERIR_LOJA } from "@/lib/navegacao";
  */
 export function PortaoAbertura({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [liberado] = useState(() => {
+  const [compartilhado] = useState(() => {
     // Quem compartilhou um anúncio quer conferir agora: vai direto, sem passar pela abertura.
     const { pathname, search } = window.location;
     if (pathname === ROTA_CONFERIR_LOJA && search) {
       guardarCompartilhado(search);
       return true;
     }
-    return aberturaVista();
+    return false;
   });
+  // Lido a cada render, não só ao montar: com `cacheComponents`, o Next guarda escondido o layout de quem
+  // caiu numa tela antes da abertura e o mostra de novo depois dela. Lendo só ao montar, a pessoa voltava
+  // para "/" logo depois de "Abrir minha caixa" (teste de uso de 04/12/2026).
+  const liberado = compartilhado || aberturaVista();
 
   useEffect(() => {
     if (!liberado) router.replace("/");

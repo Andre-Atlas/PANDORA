@@ -100,6 +100,27 @@ def test_mcc_de_aposta_continua_marcando_aposta(modelo):
     assert previsao.categoria == "APOSTAS_BETS"
 
 
+def test_marca_conhecida_sem_indicio_nao_vira_aposta(modelo):
+    # O modelo do teste de uso dava 0,99 de aposta para a Netflix: a trava não pode depender do palpite.
+    palpite = {"APOSTAS_BETS": 0.99, "COMPRAS_IMPULSO": 0.006, "LAZER": 0.004}
+    for descricao in ("COMPRA DEBITO NETFLIX COM", "COMPRA DEBITO APPLE COM BILL"):
+        assert modelo._decidir(descricao, "", palpite)[0] != "APOSTAS_BETS"
+    netflix, apple = modelo.classificar(
+        [_tx("COMPRA DEBITO NETFLIX.COM", valor=-44.9), _tx("COMPRA DEBITO APPLE.COM/BILL", valor=-14.9)]
+    )
+    assert (netflix.categoria, apple.categoria) == ("LAZER", "LAZER")
+    assert modelo._decidir("PIX ENVIADO SORTEBET NETFLIX", "7995", palpite)[0] == "APOSTAS_BETS"
+
+
+def test_aluguel_e_condominio_sao_essenciais_em_qualquer_valor(modelo):
+    for valor in (-500.0, -880.0, -2400.0):
+        for descricao in ("PIX ENVIADO ALUGUEL APTO 12 IMOBILIARIA CENTRO", "BOLETO CONDOMINIO EDIFICIO SOL"):
+            [previsao] = modelo.classificar([_tx(descricao, valor=valor, forma="PIX")])
+            assert (previsao.categoria, previsao.essencial) == ("MORADIA", True), (descricao, valor)
+    assert modelo.essencial(_tx("PIX ENVIADO ALUGUEL APTO 12", valor=-880.0), "MORADIA") is True
+    assert modelo.essencial(_tx("PIX ENVIADO ALUGUEL APTO 12", valor=-880.0), "LAZER") is False
+
+
 def test_nome_com_pedaco_de_bet_nao_vira_aposta_pela_regra_de_base(modelo):
     previsoes = modelo.classificar(
         [

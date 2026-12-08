@@ -105,6 +105,34 @@ describe("Início", () => {
     expect(autorizacao).toBe("Bearer token-de-teste");
   });
 
+  it("no mês fechado, separa a folga real do que de fato sobrou depois de todos os gastos", async () => {
+    apiComMes();
+    await renderizar();
+    expect(await screen.findByText("Folga real")).toBeInTheDocument();
+    expect(screen.getByText(/Folga é o que fica depois do essencial/)).toBeInTheDocument();
+    expect(screen.getByText(/Depois de todos os gastos do mês, sobraram/)).toHaveTextContent(/R\$\s1\.900,00/);
+  });
+
+  it("diz quando os gastos do mês passaram da renda", async () => {
+    apiComMes(TRANSACOES, { "GET /raio-x": () => json({ ...RAIO_X, gastos_centavos: 300000 }) });
+    await renderizar();
+    expect(await screen.findByText(/o mês fechou/)).toHaveTextContent(/R\$\s150,00\s*no vermelho/);
+  });
+
+  it("no mês que ainda corre, não diz quanto sobrou: a conta ainda não fechou", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-20T12:00:00-03:00"));
+    try {
+      apiComMes();
+      await renderizar();
+      expect(await screen.findByText("Folga até agora")).toBeInTheDocument();
+      expect(screen.queryByText(/Depois de todos os gastos do mês/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/o mês fechou/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("com o aviso ligado, mostra o que saiu depois do benefício", async () => {
     apiComMes(TRANSACOES, { "GET /protecao/beneficio": () => json(COFRE) });
     await renderizar();

@@ -68,6 +68,7 @@ _RE_DIA_E_NOME_DO_MES = re.compile(
 _RE_DIA_DA_SEMANA = re.compile(r"^(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|seg|ter|qua|qui|sex|s[áa]b|dom)(?:-feira)?\.?\s*,\s*")
 _RE_HORA = re.compile(r"\b([01]?\d|2[0-3])\s*[:h]\s*([0-5]\d)\b")
 AVISO_SEM_ANO = "Há datas sem o ano na imagem: usamos a ocorrência mais recente de cada uma. Confira."
+AVISO_DATA_DO_GRUPO = "Há lançamentos sem data na própria linha: usamos a do dia que vem acima deles. Confira."
 
 _RE_SALDO_INICIAL_ANCORA = re.compile(
     r"SALDO\s+(?:ANTERIOR|INICIAL)\s*:?\s*(?:R\$\s*)?([+-]?\d[\d.]*,\d{2})",
@@ -427,9 +428,17 @@ def _converter_extrato_vlm_para_leitura(
     sem_ano = False
     # Num extrato que imprime o sinal nas saídas, valor sem sinal é entrada, diga o modelo o que disser.
     com_sinal = any(_negativo(item.valor_brl) for item in extrato.lancamentos)
+    dia_acima: tuple[datetime, bool] | None = None
+    data_do_grupo = False
     for idx, item in enumerate(extrato.lancamentos, start=1):
         try:
-            dt, deduzido = _data_impressa(item.data, hoje)
+            if not item.data.strip() and dia_acima is not None:
+                # App de banco agrupa por dia e só a primeira linha mostra a data; o prompt pede para repeti-la,
+                # mas o modelo às vezes deixa vazio (teste de 08/12/2026: um Pix de aposta às 23:40 sumia).
+                (dt, deduzido), data_do_grupo = dia_acima, True
+            else:
+                dt, deduzido = _data_impressa(item.data, hoje)
+                dia_acima = (dt.replace(hour=0, minute=0, second=0, microsecond=0), deduzido)
             dt = _com_hora(dt, item.hora)
             val = centavos(item.valor_brl)
             if extrato.eh_fatura_cartao:
@@ -460,6 +469,8 @@ def _converter_extrato_vlm_para_leitura(
         raise ArquivoIlegivel("Nenhum lançamento com data e valor legíveis no arquivo.")
     if sem_ano:
         avisos.append(AVISO_SEM_ANO)
+    if data_do_grupo:
+        avisos.append(AVISO_DATA_DO_GRUPO)
 
     reconciliado: bool | None = None
     divergencia = 0

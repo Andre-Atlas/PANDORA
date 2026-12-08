@@ -1001,7 +1001,9 @@ def fernanda3(c: Conta):
     opcoes = [
         {"tipo": "amortizar", "descricao": "Abater o financiamento", "valor_centavos": 2_890_000, "reducao_na_parcela_centavos": 39_000},
         {"tipo": "com_carencia", "descricao": "Previdência do gerente", "valor_centavos": 3_000_000, "carencia_meses": 24},
-        {"tipo": "negocio", "descricao": "Franquia de cosméticos", "valor_centavos": 3_500_000, "prazo_da_oferta": "2026-12-04"},
+        # O alerta vale para prazo de 0 a 7 dias à frente: uma data fixa passou a falhar em 05/12/2026.
+        {"tipo": "negocio", "descricao": "Franquia de cosméticos", "valor_centavos": 3_500_000,
+         "prazo_da_oferta": (date.today() + timedelta(days=3)).isoformat()},
     ]
     # O contrato acabou em 19/11/2026 (o aviso de 66 dias conta): os 60 dias vão até 18/01/2027.
     m = c.post("/transicao/decisoes", {**SITUACAO_DA_FERNANDA, "opcoes": opcoes, "saida": "2026-11-19"})

@@ -4,7 +4,8 @@ O LightGBM aprendeu o vocabulário do dataset sintético. Quando a descrição �
 ele, a previsão não é confiável e valem as regras de base (`baseline.py`), quando alguma casa.
 
 Marcar alguém por engano é o pior erro aqui: o modelo sozinho só marca aposta ou fraude quando conhece a
-descrição e tem confiança alta. Sem isso, precisa de outro indício (MCC 7995 ou termo de aposta no texto).
+descrição e tem confiança alta, e nunca aposta numa marca conhecida de outra coisa. Sem isso, precisa de outro
+indício (MCC 7995 ou termo de aposta no texto).
 """
 
 from __future__ import annotations
@@ -97,7 +98,10 @@ class Classificador:
             if achada != "NAO_CLASSIFICADO" and (achada != "APOSTAS_BETS" or indicio):
                 return achada, float(regra["confianca"]), f"regras-{regra['versao']}"
         firme = conhecida and probabilidades[categoria] >= _CONFIANCA_MINIMA_SENSIVEL
-        if categoria in SENSIVEIS and not firme and not indicio:
+        # "COMPRA DEBITO NETFLIX COM" parece conhecida (COMPRA, DEBITO e COM estão no treino, e os sites de aposta
+        # do dataset terminam em .COM): saía aposta com 0,99 no teste de uso de 03/12/2026, e Apple com 0,84.
+        outra_marca = categoria == "APOSTAS_BETS" and conhecidos.pela_marca(descricao) is not None
+        if categoria in SENSIVEIS and not indicio and (not firme or outra_marca):
             categoria = max(probabilidades.keys() - SENSIVEIS, key=probabilidades.__getitem__)
         return categoria, float(probabilidades[categoria]), self.versao
 
@@ -108,8 +112,10 @@ class Classificador:
     def _avaliar_essencial(self, X, categorias: list[str]) -> list[bool]:
         previsto = self._essencial.predict(X.assign(categoria=categorias))
         return [
-            bool(p) and categoria not in NUNCA_ESSENCIAIS and saida > 0
-            for p, categoria, saida in zip(previsto, categorias, X["saida"], strict=True)
+            (bool(p) or (categoria == "MORADIA" and conhecidos.moradia_fixa(descricao)))
+            and categoria not in NUNCA_ESSENCIAIS
+            and saida > 0
+            for p, categoria, descricao, saida in zip(previsto, categorias, X["descricao"], X["saida"], strict=True)
         ]
 
 
