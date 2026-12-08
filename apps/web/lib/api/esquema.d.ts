@@ -5014,10 +5014,20 @@ export interface components {
              */
             salario_esperado_centavos?: number | null;
             /**
-             * Folga Prevista Centavos
-             * @description Salário esperado menos o Mínimo Existencial até agora; nulo sem salário esperado.
+             * Essencial Esperado Centavos
+             * @description Com salário esperado: média do essencial dos até três meses anteriores com lançamentos.
              */
-            folga_prevista_centavos?: number | null;
+            essencial_esperado_centavos?: number | null;
+            /**
+             * A Guardar Centavos
+             * @description Essencial esperado menos o já pago no mês, nunca negativo. Nulo sem essencial esperado.
+             */
+            a_guardar_centavos?: number | null;
+            /**
+             * Margem Folga Centavos
+             * @description Salário esperado menos todos os gastos do mês e menos o que guardar para o essencial. Pode ser negativa. Nula sem salário esperado.
+             */
+            margem_folga_centavos?: number | null;
             /**
              * Encargos Centavos
              * @description Do que saiu no mês, só juros, multa, IOF, anuidade e tarifas, reconhecidos pela descrição.

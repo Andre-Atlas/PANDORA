@@ -216,16 +216,23 @@ describe("Início", () => {
             minimo_existencial_centavos: 7_000,
             folga_centavos: -7_000,
             salario_esperado_centavos: 150_000,
-            folga_prevista_centavos: 143_000,
+            gastos_centavos: 19_000,
+            essencial_esperado_centavos: 50_000,
+            a_guardar_centavos: 43_000,
+            margem_folga_centavos: 88_000,
           }),
       });
       await renderizar();
 
       expect(await screen.findByText(/Salário esperado: R\$\s1\.500,00/)).toBeInTheDocument();
       expect(screen.getByText(/Recebido até agora: R\$\s0,00/)).toBeInTheDocument();
-      expect(screen.getByText("Folga prevista")).toBeInTheDocument();
-      expect(screen.getByText(/R\$\s1\.430,00/)).toBeInTheDocument();
-      expect(screen.queryByText("Folga até agora")).not.toBeInTheDocument();
+      expect(screen.getByText("Já gasto no mês")).toBeInTheDocument();
+      expect(screen.getByText("A guardar para o essencial")).toBeInTheDocument();
+      expect(screen.getByText("Margem de folga")).toBeInTheDocument();
+      expect(screen.getByText(/^R\$\s880,00$/)).toBeInTheDocument();
+      expect(screen.getByText(/Guarde R\$\s430,00 para o essencial que ainda vem/)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Essenciais deste mês" })).toBeInTheDocument();
+      expect(screen.queryByText("Protegido")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

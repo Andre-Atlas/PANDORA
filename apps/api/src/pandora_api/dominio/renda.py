@@ -60,14 +60,14 @@ def salario_esperado(transacoes: Iterable[Transacao], mes: str) -> tuple[int, tu
     for t in todas:
         if t.id in do_salario:
             por_mes[t.mes] = por_mes.get(t.mes, 0) + t.valor_centavos
-    anteriores = _meses_antes(mes, MESES_DO_HISTORICO)
+    anteriores = meses_antes(mes, MESES_DO_HISTORICO)
     usados = tuple(m for m in anteriores if m in por_mes)
     if len(usados) < MESES_PARA_REPETIR or anteriores[-1] not in por_mes:
         return None
     return _mediana([por_mes[m] for m in usados]), usados
 
 
-def _meses_antes(mes: str, quantos: int) -> list[str]:
+def meses_antes(mes: str, quantos: int) -> list[str]:
     ano, numero = (int(p) for p in mes.split("-"))
     indice = ano * 12 + numero - 1
     return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(indice - quantos, indice)]

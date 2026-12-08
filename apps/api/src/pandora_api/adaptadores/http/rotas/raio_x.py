@@ -70,12 +70,24 @@ def _do_salario_esperado(r: dominio.RaioX) -> list[EntradaCalculo]:
     if r.salario_esperado_centavos is None:
         return []
     meses = ", ".join(r.meses_do_salario_esperado)
-    return [
-        EntradaCalculo(nome=f"Salário esperado (mediana de {meses})", valor=_reais(r.salario_esperado_centavos)),
+    linhas = [EntradaCalculo(nome=f"Salário esperado (mediana de {meses})", valor=_reais(r.salario_esperado_centavos))]
+    if r.essencial_esperado_centavos is not None:
+        meses_ess = ", ".join(r.meses_do_essencial_esperado)
+        linhas += [
+            EntradaCalculo(
+                nome=f"Essencial esperado (média de {meses_ess})", valor=_reais(r.essencial_esperado_centavos)
+            ),
+            EntradaCalculo(
+                nome="A guardar = essencial esperado − essencial já pago", valor=_reais(r.a_guardar_centavos or 0)
+            ),
+        ]
+    linhas.append(
         EntradaCalculo(
-            nome="Folga prevista = salário esperado − essencial até agora", valor=_reais(r.folga_prevista_centavos)
-        ),
-    ]
+            nome="Margem de folga = salário esperado − gastos do mês − a guardar",
+            valor=_reais(r.margem_folga_centavos or 0),
+        )
+    )
+    return linhas
 
 
 def _raio_x(r: dominio.RaioX) -> RaioX:
@@ -88,7 +100,9 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
         folga_centavos=r.folga_centavos,
         gastos_centavos=r.gastos_centavos,
         salario_esperado_centavos=r.salario_esperado_centavos,
-        folga_prevista_centavos=r.folga_prevista_centavos,
+        essencial_esperado_centavos=r.essencial_esperado_centavos,
+        a_guardar_centavos=r.a_guardar_centavos,
+        margem_folga_centavos=r.margem_folga_centavos,
         fatura_sem_detalhe_centavos=r.fatura_sem_detalhe_centavos,
         encargos_centavos=r.encargos_centavos,
         negocio=r.negocio and NegocioDoMesSaida.model_validate(r.negocio),
