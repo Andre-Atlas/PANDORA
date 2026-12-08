@@ -126,7 +126,8 @@ def test_golpes_conhecidos_aparecem_mesmo_com_valor_baixo_e_de_dia():
 
 def test_desconto_de_associacao_todo_mes_continua_suspeito():
     mensal = [
-        Lancamento(f"m{i}", _quando(30 * i + 5, 7, 30), -4_500, "DIRECT_DEBIT", "DESCONTO ASSOCIACAO X") for i in range(4)
+        Lancamento(f"m{i}", _quando(30 * i + 5, 7, 30), -4_500, "DIRECT_DEBIT", "DESCONTO ASSOCIACAO X")
+        for i in range(4)
     ]
 
     resultados = avaliar(_historico() + mensal, frozenset({"m3"}))

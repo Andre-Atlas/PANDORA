@@ -27,15 +27,16 @@ PALAVRA_CURTA = 2
 _RUIDO = re.compile(r"\b(?:PIX ENVIADO|PIX RECEBIDO|PIX|PREMIO|COMPRA DEBITO|COMPRA CARTAO|OPERADORA|LTDA|PAG)\b")
 _REFERENCIA = re.compile(r"\bREF\d+\b")
 _SO_PIX_OU_PAGADOR = re.compile(r"PIX|\*|\bPAG\b")
-# "Transferência enviada pelo Pix|MARIA EDUARDA ..." (Open Finance) e "... Pix *** - *** - NU PAGAMENTOS" (extrato, com a
-# pessoa mascarada): quem recebe vem depois da frase, e a frase nunca é a contraparte.
+# "Transferência enviada pelo Pix|MARIA EDUARDA ..." (Open Finance) e "... Pix *** - *** - NU PAGAMENTOS" (extrato,
+# com a pessoa mascarada): quem recebe vem depois da frase, e a frase nunca é a contraparte.
 _TRANSFERENCIA_POR_PIX = re.compile(r"^\s*TRANSFER.NCIA\s+(?:ENVIADA|RECEBIDA)(?:\s+PELO\s+PIX)?\s*[|:\-]?\s*(.*)$")
 
 
 def chave_da_contraparte(descricao: str) -> str:
     """Primeira palavra do nome da contraparte: `PAGBET*X`, `X *REF12` e `PIX ENVIADO X LTDA` viram `X`.
 
-    Transferência para pessoa (`Transferência enviada pelo Pix|NOME SOBRENOME`) usa nome e sobrenome; mascarada, fica vazia."""
+    Transferência para pessoa (`Transferência enviada pelo Pix|NOME SOBRENOME`) usa nome e sobrenome;
+    mascarada, fica vazia."""
     texto = str(descricao or "").upper()
     transferencia = _TRANSFERENCIA_POR_PIX.match(texto)
     if transferencia:
@@ -57,7 +58,7 @@ def chave_da_contraparte(descricao: str) -> str:
 
 
 PREFIXO_MINIMO = 8
-"""Nome cortado pelo banco: chave de 2+ termos com 8+ caracteres, cuja última palavra é começo da mesma palavra de outra."""
+"""Nome cortado pelo banco: chave de 2+ termos e 8+ caracteres cuja última palavra começa a mesma palavra de outra."""
 
 
 def _e_nome_cortado(curta: str, longa: str) -> bool:
@@ -68,7 +69,9 @@ def _e_nome_cortado(curta: str, longa: str) -> bool:
 
 
 def _unificar_chaves(chaves: Iterable[str]) -> dict[str, str]:
-    """Liga cada chave à mais longa de que ela é o nome cortado: `LEGACY GAMI` (recebido) e `LEGACY GAMING` (enviado)."""
+    """Liga cada chave à mais longa de que ela é o nome cortado.
+
+    Exemplo: `LEGACY GAMI` (recebido) e `LEGACY GAMING` (enviado)."""
     unicas = sorted(set(chaves), key=len, reverse=True)
     return {c: next((o for o in unicas if _e_nome_cortado(c, o)), c) for c in unicas}
 
@@ -136,7 +139,8 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
         for chave, momentos in retornos.items()
         if chave not in pessoas
         and len(pequenos.get(chave, ())) >= ENVIOS_PEQUENOS_NO_CICLO
-        and sum(any(timedelta(0) <= r - e <= JANELA_DO_PREMIO for e in pequenos[chave]) for r in momentos) >= RETORNOS_NO_CICLO
+        and sum(any(timedelta(0) <= r - e <= JANELA_DO_PREMIO for e in pequenos[chave]) for r in momentos)
+        >= RETORNOS_NO_CICLO
     }
     suspeitas = com_ciclo | com_retorno
     for chave, momentos in envios.items():
@@ -188,7 +192,8 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
     Uma contraparte pega numa rajada leva junto os outros envios pequenos e redondos dela.
 
     `lancamentos` traz (momento, valor, descrição), com valor negativo na saída. Só contam Pix a empresa:
-    o nome de pessoa chega mascarado e não forma chave; contato da agenda e CPF mascarado também ficam de fora. Vários envios à mesma contraparte
+    o nome de pessoa chega mascarado e não forma chave; contato da agenda e CPF mascarado também ficam de fora.
+    Vários envios à mesma contraparte
     (racha de conta) não bastam. Devolve as posições na sequência recebida.
     """
     candidatos: list[tuple[datetime, str, int]] = []
@@ -220,7 +225,9 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
 
 
 def e_retorno_de_pix(valor: int, descricao: str) -> bool:
-    """Pix recebido que não é devolução nem estorno: candidato a retorno de aposta quando vem de uma contraparte suspeita."""
+    """Pix recebido que não é devolução nem estorno.
+
+    Candidato a retorno de aposta quando vem de uma contraparte suspeita."""
     texto = normalizar_texto(descricao)
     return valor > 0 and "PIX" in texto.split() and _DEVOLUCAO.search(texto) is None
 

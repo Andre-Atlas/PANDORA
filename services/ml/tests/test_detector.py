@@ -232,7 +232,14 @@ def test_endereco_bet_br_na_descricao_e_aposta_mesmo_sem_a_operadora_na_lista():
 
 @pytest.mark.parametrize(
     "descricao",
-    ["PAGBET*LUCKYNOVA", "BETX PAG", "PIX ENVIADO REDBETPLUS.COM", "PIX ENVIADO PIXSORTE.COM", "PAG*ARENABETS", "PIX ENVIADO JOGAMAIS777.COM"],
+    [
+        "PAGBET*LUCKYNOVA",
+        "BETX PAG",
+        "PIX ENVIADO REDBETPLUS.COM",
+        "PIX ENVIADO PIXSORTE.COM",
+        "PAG*ARENABETS",
+        "PIX ENVIADO JOGAMAIS777.COM",
+    ],
 )
 def test_nome_no_formato_de_casa_de_aposta_fora_da_lista_e_reconhecido(descricao):
     resultado = detectar_aposta(5999, descricao, operadoras=[])

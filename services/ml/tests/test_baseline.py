@@ -2,10 +2,11 @@
 import pytest
 
 from pandora_ml.classificador.baseline import (
+    VERSAO,
     classificar_transacao,
     normalizar,
-    VERSAO,
 )
+
 
 def test_normalizar_remove_acentos_e_caracteres_especiais():
     resultado = normalizar("Farmácia São João!")
@@ -107,9 +108,14 @@ def test_estrutura_da_resposta():
     ],
 )
 def test_pedaco_do_nome_nao_vira_aposta(descricao):
-    assert classificar_transacao({"description_masked": descricao, "mcc": "0000"})["saida"]["categoria"] != "APOSTAS_BETS"
+    saida = classificar_transacao({"description_masked": descricao, "mcc": "0000"})["saida"]
+    assert saida["categoria"] != "APOSTAS_BETS"
 
 
-@pytest.mark.parametrize("descricao", ["PIX ENVIADO BETANO BET", "PAG*SUPERBET", "APOSTAS ONLINE", "CASA DE APOSTA", "BET365", "SITE.BET.BR"])
+@pytest.mark.parametrize(
+    "descricao",
+    ["PIX ENVIADO BETANO BET", "PAG*SUPERBET", "APOSTAS ONLINE", "CASA DE APOSTA", "BET365", "SITE.BET.BR"],
+)
 def test_palavra_de_aposta_continua_marcando(descricao):
-    assert classificar_transacao({"description_masked": descricao, "mcc": "0000"})["saida"]["categoria"] == "APOSTAS_BETS"
+    saida = classificar_transacao({"description_masked": descricao, "mcc": "0000"})["saida"]
+    assert saida["categoria"] == "APOSTAS_BETS"
