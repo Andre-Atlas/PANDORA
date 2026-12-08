@@ -562,3 +562,18 @@ def test_contrato_fora_do_formato_vira_indisponivel(servidor, contrato):
 
     with pytest.raises(OpenFinanceIndisponivel):
         _cliente(servidor).dividas(ITEM)
+
+
+def test_ramo_do_comerciante_e_documento_de_quem_recebeu(servidor):
+    pagamento = {
+        "paymentMethod": "PIX",
+        "payer": {"documentNumber": {"type": "CPF", "value": "11111111111"}},
+        "receiver": {"documentNumber": {"type": "CNPJ", "value": "22222222000122"}},
+    }
+    _com_contas(servidor, [_lancamento("1", -30, merchant={"cnae": "4771701"}, paymentData=pagamento)])
+
+    [lida] = _ler(servidor).transacoes
+
+    assert lida.mcc == "5912"
+    assert lida.documento_da_contraparte == "22222222000122"
+    assert "22222222000122" not in repr(lida)

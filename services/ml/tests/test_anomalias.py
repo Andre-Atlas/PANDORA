@@ -113,9 +113,12 @@ def test_golpes_conhecidos_aparecem_mesmo_com_valor_baixo_e_de_dia():
     taxa = Lancamento("t", _quando(96, 14, 0), -11_000, "PIX", "PIX ENVIADO TAXA LIBERACAO CREDITO")
     plataforma = Lancamento("p", _quando(97, 15, 0), -9_000, "PIX", "PIX ENVIADO PLATAFORMA RENTABILIDADE")
 
-    resultados = _avaliar(associacao, taxa, plataforma)
+    beneficio = Lancamento("b", _quando(98, 11, 0), -7_000, "PIX", "PIX ENVIADO TAXA CADASTRO BENEFÍCIO")
 
-    assert all(resultados[i].pontuacao >= LIMIAR for i in "atp")
+    resultados = _avaliar(associacao, taxa, plataforma, beneficio)
+
+    assert all(resultados[i].pontuacao >= LIMIAR for i in "atpb")
+    assert "de graça" in resultados["b"].motivos[0]
     assert "aposentados" in resultados["a"].motivos[0]
     assert "adiantado" in resultados["t"].motivos[0]
     assert "CVM" in resultados["p"].motivos[0]

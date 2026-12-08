@@ -53,9 +53,9 @@ As sementes 42, 7 e 2026 já foram usadas para ajustar regras. A 99 foi a medida
 | PR | O que muda | Estado em 08/12 |
 |---|---|---|
 | [#180](https://github.com/Andre-Atlas/PANDORA/pull/180) | MLflow e Optuna (extra `rastreio`), `avaliar --ouro --mlflow --rapido`, `rastreio.py`, `ouro.py` | na `develop` |
-| [#182](https://github.com/Andre-Atlas/PANDORA/pull/182) | Classificador `lightgbm-0.4.0`: lojas e MCC conhecidos (`conhecidos.py`) valem mais que o modelo nas categorias de consumo; `pandora-ml ajustar` (Optuna) | aberto, CI verde |
-| [#183](https://github.com/Andre-Atlas/PANDORA/pull/183) | Apostas: MCC 7995/7801/7802, ciclo envio → prêmio em 24 h, chave de pessoa fora da rajada noturna | aberto, CI verde |
-| [#184](https://github.com/Andre-Atlas/PANDORA/pull/184) | Anomalias: golpes conhecidos (desconto de associação, taxa de liberação, rendimento garantido); aposta não vira anomalia | aberto; a falha do web é o teste instável `Busca.test.tsx` |
+| [#182](https://github.com/Andre-Atlas/PANDORA/pull/182) | Classificador `lightgbm-0.4.0`: lojas e MCC conhecidos (`conhecidos.py`) valem mais que o modelo nas categorias de consumo; `pandora-ml ajustar` (Optuna) | na `develop` |
+| [#183](https://github.com/Andre-Atlas/PANDORA/pull/183) | Apostas: MCC 7995/7801/7802, ciclo envio → prêmio em 24 h, chave de pessoa fora da rajada noturna | na `develop` |
+| [#184](https://github.com/Andre-Atlas/PANDORA/pull/184) | Anomalias: golpes conhecidos (desconto de associação, taxa de liberação, rendimento garantido); aposta não vira anomalia | na `develop` |
 
 ### Números medidos
 
@@ -99,9 +99,55 @@ Projeto **PANDORA · Desempenho dos modelos** no Linear (equipe AND). Cada issue
 
 1. **AND-28** (feito em 08/12) — Revisar e juntar #182, #183, #184 e #185 na `develop`. CI da `develop` verde.
 2. **AND-29** (feito em 08/12) — Pilha local com `lightgbm-0.4.0`: 1.081 lançamentos de modelo reclassificados (72 mudaram de categoria); os 157 de `origem = pessoa` ficaram idênticos (mesma contagem e mesmo hash). Run "depois" no MLflow no ouro local: acerto 0,8585 (todos) e 0,8759 (corrigidos pela pessoa). Há 16 casos em que regras novas discordam de correções da pessoa, listados fora do repo para o dono decidir.
-3. **AND-30** (em andamento, falta o Gate 2 e o PR) — Lista "Para revisar": lançamentos com confiança < 0,9 (API e web). Registro em `docs/atlas/2026-12-08-and-30-lista-para-revisar/`.
-4. **AND-31** — Anomalias: recall ≥ 0,80 numa semente nova, com falsos positivos ≤ 5% em todas as personas.
-5. **AND-32** — Apostas: os erros que sobram numa semente nova, mantendo precisão ≥ 0,98.
-6. **AND-33** — Classificador: categoria ou CNAE do comerciante vindo do Open Finance, se a Pluggy entregar; chave do destinatário do Pix para as correções não colidirem.
+3. **AND-30** (feito em 08/12, [#186](https://github.com/Andre-Atlas/PANDORA/pull/186)) — Lista "Para revisar": lançamentos com confiança < 0,9 (API e web). Registro em `docs/atlas/2026-12-08-and-30-lista-para-revisar/`.
+4. **AND-31** (feito em 08/12, [#187](https://github.com/Andre-Atlas/PANDORA/pull/187)) — Anomalias: recall ≥ 0,80 em 7 de 8 sementes novas, falsos positivos ≤ 5% em todas as personas. Detalhe na seção 8.
+5. **AND-32** (feito em 08/12, [#188](https://github.com/Andre-Atlas/PANDORA/pull/188)) — Apostas: metas atingidas nas sementes novas; corrigido um falso alarme em Pix à família. Detalhe na seção 9.
+6. **AND-33** (implementado em 08/12) — CNAE do comerciante e pseudônimo da contraparte do Pix. Detalhe na seção 10.
 7. **AND-34** — Sincronização periódica do Open Finance.
 8. **AND-35** — Limpeza de lint em `services/ml` (ISC004 em `conhecidos.py`) e ruff no CI do `services/ml`.
+
+## 8. Anomalias em sementes novas (AND-31)
+
+A semente 99 (recall 0,564) era um caso ruim, não o retrato do detector. Medido em oito sementes nunca usadas antes (314, 101, 202, 303, 404, 505, 606, 707):
+
+| | Antes | Depois |
+|---|---|---|
+| recall mediano | 0,862 | **0,891** |
+| recall mínimo (semente 202) | 0,651 | 0,651 |
+| sementes com recall ≥ 0,80 | 7 de 8 | 7 de 8 |
+| pior persona, falsos positivos | 4,6% | 4,6% |
+
+- **Mudou:** "taxa de cadastro de benefício/auxílio" entrou nos golpes conhecidos. O padrão segue o texto do gerador sintético; em extrato real o ganho não foi medido.
+- **Descartado:** baixar o percentil do limiar (95,5 → 94,5 ou 93,5) ou o múltiplo de "muito acima do comum", e um piso para Pix a destino novo a partir de 3x ou 4x. Ganham pouco recall e levam a pior persona acima de 5%.
+- **O que sobra:** Pix de valor baixo, de dia, para destino novo, com texto que não diz nada (loja falsa e falsa central). Sem outro sinal (dado do destinatário), não há como separar de um Pix comum.
+- Nas sementes 42 e 7, usadas no ajuste, a pior persona fica em 5,1% antes e depois.
+- Runs no MLflow, experimento `anomalias`.
+
+## 9. Apostas em sementes novas (AND-32)
+
+O gate media as regras de nome e a rajada noturna, mas **não** o depósito fracionado, que o produto também aplica. Medindo o conjunto completo, Pix pequeno e redondo a contato da família virava aposta (de 120 a 180 lançamentos por semente em várias delas).
+
+Oito sementes novas para apostas (314, 101, 202, 303, 404, 505, 606, 707), conjunto que a pessoa vê:
+
+| | Antes | Depois |
+|---|---|---|
+| recall (mínimo – máximo) | 0,970 – 0,993 | igual |
+| precisão (mínimo) | 0,761 | **0,997** |
+
+- **Corrigido:** contato da agenda e CPF mascarado não contam como depósito fracionado. O gate passou a incluir essa regra.
+- **Meta da issue** (recall ≥ 0,96, precisão ≥ 0,98): atingida em todas as sementes novas, então o Optuna sobre os limiares não foi rodado.
+- **O que sobra:** envios a intermediadoras sem rajada (recall) e um ou dois pagamentos em lotérica por semente (precisão).
+- **Dados reais locais:** nenhum alarme antes nem depois.
+- **Não coberto:** um nome de pessoa escrito por extenso (Open Finance) ainda pode contar no depósito fracionado, porque o mesmo formato é usado por empresas.
+
+## 10. Sinais do Open Finance (AND-33)
+
+Pela documentação pública da Pluggy, o lançamento pode trazer `merchant.cnae` e o documento de quem pagou ou recebeu (`paymentData`). Ela não diz em quais lançamentos esses campos vêm preenchidos.
+
+- **CNAE:** sem MCC do cartão, um CNAE de leitura única vira o MCC equivalente (`dominio/cnae.py`) e segue o caminho de sempre: abaixo da marca conhecida, acima do modelo.
+- **Contraparte:** o CPF ou CNPJ vira um HMAC com `PANDORA_CHAVE_CREDENCIAIS`, separado por usuário (migração 15). O documento não é guardado e o pseudônimo não sai pela API. Com o texto mascarado (`***`), a correção só vale para a mesma contraparte. Sem a chave, nada é guardado.
+- **Categoria da Pluggy:** não usada, porque a documentação não lista as categorias possíveis.
+- **Não medido:** o ganho no ouro real. O ouro e o banco local não têm CNAE nem documento, e a pilha local está sem credencial da Pluggy para ler uma resposta real. O classificador não mudou.
+- **Efeito na próxima sincronização:** lançamento já salvo que ganhar MCC é classificado de novo (a correção da pessoa permanece); os demais só recebem o pseudônimo.
+- Correções antigas de Pix mascarado (sem pseudônimo) deixam de valer para lançamentos novos que tenham pseudônimo.
+- Trocar a chave muda os pseudônimos.

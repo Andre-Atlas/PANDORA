@@ -188,13 +188,15 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
     Uma contraparte pega numa rajada leva junto os outros envios pequenos e redondos dela.
 
     `lancamentos` traz (momento, valor, descrição), com valor negativo na saída. Só contam Pix a empresa:
-    o nome de pessoa chega mascarado, não forma chave e nunca entra. Vários envios à mesma contraparte
+    o nome de pessoa chega mascarado e não forma chave; contato da agenda e CPF mascarado também ficam de fora. Vários envios à mesma contraparte
     (racha de conta) não bastam. Devolve as posições na sequência recebida.
     """
     candidatos: list[tuple[datetime, str, int]] = []
     for posicao, (momento, valor, descricao) in enumerate(lancamentos):
         if not _deposito_pequeno_e_redondo(valor) or "PIX" not in normalizar_texto(descricao).split():
             continue
+        if _PESSOA.search(descricao):
+            continue  # contato da agenda ou CPF mascarado é pessoa, não empresa de pagamento
         chave = chave_da_contraparte(descricao)
         if chave:
             candidatos.append((momento, chave, posicao))

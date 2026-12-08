@@ -266,3 +266,13 @@ def test_devolucao_e_estorno_nao_sao_retorno_de_aposta():
     assert not e_retorno_de_pix(-3000, "PIX ENVIADO ZETA PAGAMENTOS")
     assert not e_retorno_de_pix(3000, "COMPRA CARTAO ZETA PAGAMENTOS")
 
+
+
+def test_pix_pequeno_e_redondo_a_contato_da_familia_nao_e_deposito_fracionado():
+    def envio(dia, hora, minuto, quem):
+        return (datetime(2026, 10, dia, hora, minuto), -2000, f"PIX ENVIADO {quem}")
+
+    familia = [envio(dia, 12, 20 * i, f"CONTATO 0{i + 1}") for dia in (11, 12) for i in range(3)]
+    empresas = [envio(dia, 12, 50, "LOJA A") for dia in (11, 12)]
+
+    assert depositos_fracionados(familia + empresas) == frozenset()
