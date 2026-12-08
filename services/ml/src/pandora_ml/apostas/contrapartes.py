@@ -54,20 +54,48 @@ def _de_madrugada(momento: datetime) -> bool:
     return momento.hour >= NOITE_DE or momento.hour < NOITE_ATE
 
 
+JANELA_DO_PREMIO = timedelta(hours=24)
+"""Prêmio devolvido pela mesma contraparte até 24 horas depois de um envio fecha o ciclo da aposta."""
+_PESSOA = re.compile(r"\bCONTATO\b|[*•x]{3}\.?\d{3}\.?\d{3}-?[*•x]{2}", re.IGNORECASE)
+
+
+def _parece_pessoa(descricao: str) -> bool:
+    """Pix a pessoa: nome depois de "Transferência enviada pelo Pix", CPF mascarado ou contato da agenda."""
+    return bool(_TRANSFERENCIA_POR_PIX.match(str(descricao or "").upper()) or _PESSOA.search(str(descricao or "")))
+
+
 def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, str]]) -> frozenset[str]:
-    """Contrapartes com pelo menos 3 envios em 3 horas, a maioria de madrugada, em 2 dias ou mais (ou 4 envios
-    quase todos de madrugada, num dia só).
+    """Contrapartes que se comportam como casa de aposta. Dois comportamentos bastam:
+
+    - rajada noturna: pelo menos 3 envios em 3 horas, a maioria de madrugada, em 2 dias ou mais (ou 4 envios
+      quase todos de madrugada, num dia só);
+    - ciclo do prêmio: um envio e, em até 24 horas, um "prêmio" pago pela mesma contraparte, a qualquer hora.
+
+    Pessoa (Pix a um contato ou a um CPF) só entra com o ciclo do prêmio: madrugada de Pix para a família
+    não é aposta.
 
     `lancamentos` traz (momento, valor, descrição); valor negativo é saída. Só entram envios por Pix,
     por carteira ou intermediadora: compra de cartão na mesma loja não conta.
     """
     envios: dict[str, list[datetime]] = defaultdict(list)
+    premios: dict[str, list[datetime]] = defaultdict(list)
+    pessoas: set[str] = set()
     for momento, valor, descricao in lancamentos:
-        if valor < 0 and _SO_PIX_OU_PAGADOR.search(normalizar_texto(descricao) + ("*" if "*" in descricao else "")):
-            chave = chave_da_contraparte(descricao)
-            if chave:
-                envios[chave].append(momento)
-    suspeitas = set()
+        chave = chave_da_contraparte(descricao)
+        if not chave:
+            continue
+        if valor > 0 and e_premio_recebido(valor, descricao):
+            premios[chave].append(momento)
+        elif valor < 0 and _SO_PIX_OU_PAGADOR.search(normalizar_texto(descricao) + ("*" if "*" in descricao else "")):
+            envios[chave].append(momento)
+            if _parece_pessoa(descricao):
+                pessoas.add(chave)
+    com_ciclo = {
+        chave
+        for chave, momentos in premios.items()
+        if any(timedelta(0) <= p - e <= JANELA_DO_PREMIO for p in momentos for e in envios.get(chave, ()))
+    }
+    suspeitas = set(com_ciclo)
     for chave, momentos in envios.items():
         momentos.sort()
         dias = set()
@@ -82,7 +110,7 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
                 rajada_longa = rajada_longa or (
                     len(janela) >= ENVIOS_NA_RAJADA_LONGA and sum(_de_madrugada(m) for m in janela) >= len(janela) - 1
                 )
-        if len(dias) >= DIAS_COM_RAJADA or rajada_longa:
+        if (len(dias) >= DIAS_COM_RAJADA or rajada_longa) and chave not in pessoas:
             suspeitas.add(chave)
     return frozenset(suspeitas)
 
