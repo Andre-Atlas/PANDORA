@@ -28,7 +28,7 @@ import {
 import type { Categoria, RaioX, Score, Transacao } from "@/lib/api/tipos";
 import { retirarPedidoDeBanco } from "@/lib/conta/sessao";
 import { entregarAElpis } from "@/lib/elpis/entrega";
-import { diaEMes, mesDaData, nomeDoMes, reais } from "@/lib/formato";
+import { diaEMes, mesAtual, mesDaData, nomeDoMes, reais } from "@/lib/formato";
 import { ROTA_CONTA, ROTA_DIVIDAS, ROTA_METAS } from "@/lib/navegacao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -134,7 +134,7 @@ export function Inicio() {
             <ResumoDaSemana key={`semana-${dados}`} />
             <CartaoScore key={`score-${dados}`} />
             <div className="app-largura-toda">
-              <CartaoRaioX raioX={mes.raioX} />
+              <CartaoRaioX raioX={mes.raioX} ultimoLancamento={mes.transacoes[0]?.data_hora} />
             </div>
             <div className="app-largura-toda">
               <TransacoesDoMes mes={mes.raioX.mes} transacoes={mes.transacoes} onCorrigida={atualizar} />
@@ -244,14 +244,29 @@ function Lembretes() {
   );
 }
 
-function CartaoRaioX({ raioX }: { raioX: RaioX }) {
+/**
+ * `ultimoLancamento` é o mais recente do mês. No mês que ainda corre, o salário pode não ter entrado: a renda e
+ * a folga valem só até esse dia, e uma folga negativa não é o retrato do mês.
+ */
+function CartaoRaioX({ raioX, ultimoLancamento }: { raioX: RaioX; ultimoLancamento?: string }) {
+  const emAndamento = raioX.mes === mesAtual();
+  const ate = emAndamento && ultimoLancamento ? diaEMes(ultimoLancamento) : null;
   const { Cartao, Trilho, SeloCalculado, BlocoCalculado } = usePandora();
   const protegido = raioX.minimo_existencial_centavos;
   const folga = raioX.folga_centavos;
 
   return (
-    <Cartao sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`} titulo={`Renda de ${reais(raioX.renda_centavos)}`}>
+    <Cartao
+      sobre={`Raio-X de ${nomeDoMes(raioX.mes)}`}
+      titulo={emAndamento ? `Renda até agora: ${reais(raioX.renda_centavos)}` : `Renda de ${reais(raioX.renda_centavos)}`}
+    >
       <SeloCalculado />
+      {emAndamento ? (
+        <p className="pd-apoio">
+          O mês ainda está correndo{ate ? `: os lançamentos vão até ${ate}` : ""}. A conta fecha quando o salário e o
+          resto do mês entrarem.
+        </p>
+      ) : null}
       {raioX.salario_centavos > 0 && raioX.outras_entradas_centavos > 0 ? (
         <p className="pd-apoio">
           {reais(raioX.salario_centavos)} de salário e {reais(raioX.outras_entradas_centavos)} de outras entradas. A
@@ -278,7 +293,7 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
             <div className="pd-legenda-item">
               <span className="pd-apoio">
                 <i className="pd-legenda-marca pd-tom-vaso" />
-                Folga real
+                {emAndamento ? "Folga até agora" : "Folga real"}
               </span>
               <strong className="pd-num">{reais(folga)}</strong>
             </div>
@@ -291,7 +306,7 @@ function CartaoRaioX({ raioX }: { raioX: RaioX }) {
           na lista, corrija a categoria.
         </p>
       )}
-      {folga < 0 ? (
+      {folga < 0 && !emAndamento ? (
         <p className="pd-apoio">
           O essencial passou da renda em {reais(-folga)}. Não é falha sua: é o ponto de partida do plano.
         </p>
