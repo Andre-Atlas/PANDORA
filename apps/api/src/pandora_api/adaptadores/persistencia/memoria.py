@@ -194,6 +194,9 @@ class ConexoesEmMemoria:
     def do_usuario(self, usuario_id: UUID) -> list[ConexaoOpenFinance]:
         return [c for c in self.dados.values() if c.usuario_id == usuario_id]
 
+    def todas(self) -> list[ConexaoOpenFinance]:
+        return list(self.dados.values())
+
     def remover(self, usuario_id: UUID, conexao_id: UUID) -> None:
         if self.por_id(usuario_id, conexao_id):
             del self.dados[conexao_id]

@@ -97,6 +97,8 @@ class OpenFinance:
         self._trava_clientes = Lock()
         self._clientes_pessoais: OrderedDict[UUID, tuple[datetime, BancoAberto]] = OrderedDict()
         self._maximo_clientes = 128
+        self._tentativas: dict[UUID, datetime] = {}
+        """Última tentativa da sincronização periódica: sem isto, uma que falha voltaria a cada verificação."""
 
     def fechar(self) -> None:
         with self._trava_clientes:
@@ -249,6 +251,27 @@ class OpenFinance:
             self._conexoes.salvar(conexao)
             self._agendar(conexao)
 
+    def sincronizar_vencidas(self, intervalo: timedelta) -> int:
+        """Sincronização periódica: põe na fila as conexões paradas há mais que `intervalo`. Devolve quantas.
+
+        Fica de fora a que espera um passo da pessoa: insistir não resolve.
+        """
+        if self._agendador is None:
+            return 0
+        agora = self._relogio.agora()
+        enfileiradas = 0
+        for conexao in self._conexoes.todas():
+            if conexao.status in (StatusConexao.SINCRONIZANDO, StatusConexao.AGUARDANDO_PESSOA):
+                continue
+            marcos = (conexao.sincronizada_em, self._tentativas.get(conexao.id))
+            ultima = max((m for m in marcos if m is not None), default=None)
+            if ultima is not None and agora - ultima < intervalo:
+                continue
+            self._tentativas[conexao.id] = agora
+            self._agendador.agendar(partial(self._sincronizar_sozinha, conexao.usuario_id, conexao.id))
+            enfileiradas += 1
+        return enfileiradas
+
     def apagar_do_usuario(self, usuario_id: UUID) -> None:
         """Exclusão total (RNF01): encerra o compartilhamento no agregador e apaga tudo da pessoa.
 
@@ -326,6 +349,43 @@ class OpenFinance:
     def _agendar(self, conexao: ConexaoOpenFinance) -> None:
         assert self._agendador is not None
         self._agendador.agendar(partial(self._sincronizar, conexao.usuario_id, conexao.id))
+
+    def _sincronizar_sozinha(self, usuario_id: UUID, conexao_id: UUID) -> None:
+        """Sem a pessoa por perto: confere consentimento e situação antes de pedir uma busca nova.
+
+        Uma falha passageira não mexe na conexão: a próxima rodada tenta de novo.
+        """
+        try:
+            self._consentimentos.exigir(usuario_id, Finalidade.DIAGNOSTICO_FINANCEIRO)
+            banco = self._resolver_banco(usuario_id)
+            if banco is None:
+                return
+            with self._trava:
+                conexao = self._conexoes.por_id(usuario_id, conexao_id)
+                if conexao is None or conexao.status in (StatusConexao.SINCRONIZANDO, StatusConexao.AGUARDANDO_PESSOA):
+                    return
+                item = banco.item(conexao.item_id)
+                if item is None:
+                    self._conexoes.salvar(conexao.falhou(AVISO_REMOVIDA))
+                    return
+                if item.situacao == SituacaoNoBanco.RECUSADA:  # insistir com senha recusada pode bloquear a conta
+                    self._conexoes.salvar(conexao.falhou(AVISO_RECUSADA))
+                    return
+                if item.situacao == SituacaoNoBanco.AGUARDANDO_PESSOA or (
+                    item.situacao != SituacaoNoBanco.ATUALIZANDO and not banco.atualizar_item(conexao.item_id)
+                ):
+                    self._conexoes.salvar(conexao.aguardando_pessoa(AVISO_AGUARDANDO_PESSOA))
+                    return
+                self._conexoes.salvar(conexao.sincronizando())
+        except ConsentimentoNecessario:
+            return  # sem consentimento, nada é buscado
+        except OpenFinanceIndisponivel as erro:
+            logger.warning("sincronização periódica adiada: %s", erro)
+            return
+        except Exception as erro:  # só o tipo: a mensagem pode carregar dados da pessoa
+            logger.error("falha na sincronização periódica: %s", type(erro).__name__)
+            return
+        self._sincronizar(usuario_id, conexao_id)
 
     def _sincronizar(self, usuario_id: UUID, conexao_id: UUID) -> None:
         conexao = self._conexoes.por_id(usuario_id, conexao_id)

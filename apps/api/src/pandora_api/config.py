@@ -28,6 +28,8 @@ class Config:
     chave_credenciais: str | None = field(default=None, repr=False)
     """Chave usada para cifrar credenciais Pluggy pessoais em repouso (`PANDORA_CHAVE_CREDENCIAIS`)."""
     limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO
+    intervalo_sincronizacao: timedelta | None = timedelta(hours=6)
+    """De quanto em quanto tempo o Open Finance é buscado sozinho. `None` desliga."""
 
     @classmethod
     def do_ambiente(cls) -> Config:
@@ -58,6 +60,10 @@ class Config:
             raise RuntimeError(
                 f"PANDORA_LIMIAR_CONFIANCA_REVISAO inválida ({bruto_limiar!r}): informe número em (0.0, 1.0]."
             ) from exc
+        bruto_horas = os.environ.get("PANDORA_SINCRONIZACAO_HORAS", "").strip() or "6"
+        if not bruto_horas.isdigit():
+            raise RuntimeError(f"PANDORA_SINCRONIZACAO_HORAS inválida ({bruto_horas!r}): informe horas inteiras ou 0.")
+        horas_sincronizacao = int(bruto_horas)
         trilha = os.environ.get("PANDORA_TRILHA_JSON")
         return cls(
             url_banco=url,
@@ -75,4 +81,5 @@ class Config:
             origens_cors_regex=origens_regex,
             chave_credenciais=os.environ.get("PANDORA_CHAVE_CREDENCIAIS", "").strip() or None,
             limiar_confianca_revisao=limiar_confianca_revisao,
+            intervalo_sincronizacao=timedelta(hours=horas_sincronizacao) if horas_sincronizacao else None,
         )

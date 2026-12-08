@@ -213,6 +213,7 @@ def test_fluxo_completo_e_exclusao(banco):
     lida = conexoes.por_id(usuario.id, conexao.id)
     assert (lida.status, lida.transacoes_importadas) == (StatusConexao.ATUALIZADA, 2)
     assert lida.sincronizada_em.utcoffset() == timedelta(0)
+    assert lida in conexoes.todas(), "a sincronização periódica enxerga a conexão"
     assert conexoes.por_item(item).id == conexao.id
     do_banco = c.dividas.mapa(usuario.id)
     assert [(a.divida.saldo_centavos, a.divida.origem) for a in do_banco] == [(500_000, OrigemDivida.OPEN_FINANCE)]
