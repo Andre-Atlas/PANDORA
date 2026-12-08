@@ -25,7 +25,7 @@ type Peso = (typeof PESOS)[number][3];
 
 const MODOS = [
   ["upload", "Enviar fatura ou extrato", "CSV, OFX ou PDF. Nada é conectado ao seu banco."],
-  ["banco", "Conectar pelo Open Finance", "Ambiente de testes (sandbox), só leitura."],
+  ["banco", "Conectar pelo Open Finance", "Ambiente de testes (sandbox), só leitura. Depois, busca lançamentos novos sozinho."],
 ] as const;
 
 const COMBINADO = [

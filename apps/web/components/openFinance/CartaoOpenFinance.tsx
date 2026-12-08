@@ -208,6 +208,14 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
         Conecte sua conta bancária real (Open Finance) ou ambiente de testes (sandbox), só leitura. A senha do banco é
         digitada na tela da Pluggy e não passa pelo PANDORA.
       </p>
+      <p className="pd-apoio">
+        Com o banco conectado, o PANDORA busca lançamentos novos sozinho, em geral a cada 6 horas, sem você abrir o app.
+        Para parar, desconecte o banco (isso apaga o que veio dele) ou revogue a autorização em Minha conta.
+      </p>
+      <p className="pd-apoio">
+        O CPF ou CNPJ de quem pagou ou recebeu uma transferência não é guardado. No lugar dele pode ficar um código
+        embaralhado, para a categoria que você corrigir não passar para outra pessoa ou empresa.
+      </p>
       <p className="pd-apoio" aria-live="polite">
         {credenciais
           ? credenciais.origem === "pessoal"

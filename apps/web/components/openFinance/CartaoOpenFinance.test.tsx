@@ -35,6 +35,16 @@ afterEach(() => vi.unstubAllGlobals());
 const SERVIDOR = { configurada: true, origem: "servidor", client_id_dica: null, atualizada_em: null };
 
 describe("CartaoOpenFinance: atualizar", () => {
+  it("avisa antes de conectar que a busca é automática e o documento não é guardado", async () => {
+    simularApi({
+      "GET /open-finance/conexoes": () => json([]),
+      "GET /open-finance/credenciais": () => json(SERVIDOR),
+    });
+    await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
+    expect(screen.getByText(/busca lançamentos novos sozinho, em geral a cada 6 horas/)).toBeInTheDocument();
+    expect(screen.getByText(/CPF ou CNPJ .* não é guardado/)).toBeInTheDocument();
+  });
+
   it("pede a busca nova direto à API, sem abrir a tela da Pluggy", async () => {
     const api = simularApi({
       "GET /open-finance/conexoes": () => json([CONEXAO]),

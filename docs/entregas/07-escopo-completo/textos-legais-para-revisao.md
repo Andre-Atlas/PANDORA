@@ -1071,8 +1071,26 @@ Sem dívida parcelada cadastrada: “Para fazer a conta de antecipar, preciso da
 
 Nenhum: são textos do produto, sem citação. O texto do convite e a tomada de decisão apoiada (Código Civil, art. 1.783-A) aparecem na conversa (tema 27).
 
+## 29. Open Finance: busca automática e código da contraparte (telas)
+
+Texto das telas, sem citação. Escrito em 08/12/2026. **Aguardando revisão da equipe.**
+
+### Textos
+
+- **Cartão Open Finance (Início):** “Com o banco conectado, o PANDORA busca lançamentos novos sozinho, em geral a cada 6 horas, sem você abrir o app. Para parar, desconecte o banco (isso apaga o que veio dele) ou revogue a autorização em Minha conta.”
+- **Cartão Open Finance (Início):** “O CPF ou CNPJ de quem pagou ou recebeu uma transferência não é guardado. No lugar dele pode ficar um código embaralhado, para a categoria que você corrigir não passar para outra pessoa ou empresa.”
+- **Minha conta:** “Com um banco conectado, a autorização também vale para a busca automática de lançamentos. Revogar para a busca.”
+- **Perguntas da abertura:** “Ambiente de testes (sandbox), só leitura. Depois, busca lançamentos novos sozinho.”
+
+### O que o código faz
+
+- O intervalo vem de `PANDORA_SINCRONIZACAO_HORAS` (6 de fábrica; 0 desliga). As telas não leem esse valor: quem mudar o intervalo precisa rever o texto.
+- O código é um HMAC do documento com a chave do servidor, separado por usuário. É dado pseudonimizado, não anônimo.
+
 ## Pontos para a equipe decidir
 
+- **Dado de terceiro (tema 29).** O código vem do CPF ou CNPJ de outra pessoa, que não aceitou nada no PANDORA. Confirmar a base legal da LGPD.
+- **Versão do termo (tema 29).** O termo continua `2026-11`: quem já aceitou não é avisado nem aceita de novo. Decidir se a mudança pede novo aceite.
 - **Frases sem citação.** Os textos têm orientações práticas sem trecho próprio (por exemplo, não enviar Pix a site de aposta, conferir o extrato do FGTS, procurar a Defensoria Pública). Confirmar que podem ficar.
 - **Medida provisória.** A MP 1.394/2026 vale desde 25/09/2026 e o Congresso tem até 04/03/2027 para votar. O teste `test_respostas_revisadas.py` passa a falhar depois de 04/01/2027 para lembrar a conferência.
 - **Frases sem citação nos temas 5, 7 e 9.** Apagar aplicativos de aposta, ligar a Pausa Noturna, não enviar dinheiro a quem promete ganho alto e as orientações da tela do Pix.
