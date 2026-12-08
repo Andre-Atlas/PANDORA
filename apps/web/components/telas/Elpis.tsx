@@ -119,6 +119,13 @@ function Conversa({ mensagens, ocupada, perguntar, tentarDeNovo, anexo, setAnexo
                   <span className="app-linha-propria">Arquivo: {m.pedido.arquivo.name}</span>
                 ) : null}
               </Balao>
+            ) : m.estado === "enviando" && m.rascunho ? (
+              <Balao>
+                <p className="app-rascunho">{m.rascunho}</p>
+                <p className="app-consultando" role="status">
+                  Escrevendo e conferindo as fontes…
+                </p>
+              </Balao>
             ) : m.estado === "enviando" ? (
               <Balao>
                 <p className="app-consultando" role="status">

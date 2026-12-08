@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import wave
 from collections.abc import Callable
 from pathlib import Path
@@ -22,6 +24,11 @@ from pandora_rag.generate.pii import mascarar
 logger = logging.getLogger(__name__)
 
 _CACHE_WHISPER: dict[str, Any] = {}
+# O Whisper fica na memória só enquanto há fala chegando: parado por este tempo, sai, para não somar à RAM
+# do modelo de texto e do visual. Voltar custa ~1 s de carga, bem menos que o Ollama recarregar o 14b.
+MANTER_VOZ_S = float(os.environ.get("PANDORA_MANTER_VOZ_S", "300"))
+_TRAVA_WHISPER = threading.Lock()
+_DESCARTE_WHISPER: dict[str, threading.Timer] = {}
 VOCABULARIO_DA_FALA = (
     "Conversa sobre dinheiro: Pix, boleto, golpe, golpista, consignado, INSS, rotativo, cheque especial, "
     "fatura, apostas, Procon."
@@ -73,12 +80,27 @@ def normalizar_transcricao_financeira_ptbr(texto: str) -> str:
     return mascarado
 
 
-def _obter_whisper_model(modelo: str = "small") -> Any:
-    if modelo not in _CACHE_WHISPER:
-        from faster_whisper import WhisperModel
+def _descartar_whisper(modelo: str) -> None:
+    with _TRAVA_WHISPER:
+        _CACHE_WHISPER.pop(modelo, None)
+        _DESCARTE_WHISPER.pop(modelo, None)
 
-        _CACHE_WHISPER[modelo] = WhisperModel(modelo, device="cpu", compute_type="int8")
-    return _CACHE_WHISPER[modelo]
+
+def _obter_whisper_model(modelo: str = "small") -> Any:
+    with _TRAVA_WHISPER:
+        if modelo not in _CACHE_WHISPER:
+            from faster_whisper import WhisperModel
+
+            _CACHE_WHISPER[modelo] = WhisperModel(modelo, device="cpu", compute_type="int8")
+        anterior = _DESCARTE_WHISPER.pop(modelo, None)
+        if anterior is not None:
+            anterior.cancel()
+        if MANTER_VOZ_S > 0:
+            descarte = threading.Timer(MANTER_VOZ_S, _descartar_whisper, args=(modelo,))
+            descarte.daemon = True
+            descarte.start()
+            _DESCARTE_WHISPER[modelo] = descarte
+        return _CACHE_WHISPER[modelo]
 
 
 class TranscritorVoz:

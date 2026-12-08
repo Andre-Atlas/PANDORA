@@ -3,10 +3,15 @@
 Pede conta: a resposta usa dados pessoais. Nada da conversa nem dos arquivos é guardado.
 """
 
+import asyncio
 import base64
+import json
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 
 from pandora_api.adaptadores.http.dependencias import ConteinerDep, UsuarioDep, limite_de_chat, limite_de_preparo
 from pandora_api.adaptadores.http.esquemas import (
@@ -22,7 +27,7 @@ from pandora_api.adaptadores.http.esquemas import (
     SinalDaLojaSaida,
     VerificacaoSaida,
 )
-from pandora_api.adaptadores.http.problemas import respostas
+from pandora_api.adaptadores.http.problemas import Problema, problema_de, respostas
 from pandora_api.adaptadores.http.rotas.comum import simulacao
 from pandora_api.dominio.conversa import (
     TAMANHO_MAXIMO_DO_ANEXO,
@@ -41,6 +46,7 @@ router = APIRouter(tags=["chat"], responses=respostas(401, 429, 503), dependenci
 preparo = APIRouter(tags=["chat"], responses=respostas(401, 422, 429), dependencies=[Depends(limite_de_preparo)])
 
 _LIMITE_MB = TAMANHO_MAXIMO_DO_ANEXO // (1024 * 1024)
+_log = logging.getLogger(__name__)
 
 
 def saida_do_chat(r: RespostaElpis) -> RespostaChat:
@@ -108,6 +114,55 @@ def _anexo(arquivo: UploadFile) -> Anexo:
 )
 def perguntar(dados: PerguntaChat, usuario: UsuarioDep, c: ConteinerDep) -> RespostaChat:
     return saida_do_chat(c.chat.conversar(usuario.id, dados.pergunta, gerar_audio=dados.gerar_audio))
+
+
+@router.post(
+    "/chat/fluxo",
+    summary="Perguntar à Elpis vendo a resposta enquanto ela é escrita",
+    description=(
+        "O mesmo `/chat`, em Server-Sent Events (`text/event-stream`). `parcial` traz `{texto}`, um pedaço do "
+        "rascunho da resposta, assim que o modelo o escreve; `reinicio` pede para apagar o rascunho; `final` traz a "
+        "mesma `RespostaChat` do `/chat`, que substitui o rascunho (pode mudar depois da conferência das fontes e "
+        "do compliance); `erro` traz um problema RFC 9457. Crise, contas e documentos chegam direto no `final`."
+    ),
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "Eventos parcial, reinicio, final e erro."}},
+)
+async def perguntar_em_fluxo(dados: PerguntaChat, usuario: UsuarioDep, c: ConteinerDep) -> StreamingResponse:
+    laco = asyncio.get_running_loop()
+    fila: asyncio.Queue[tuple[str, str] | None] = asyncio.Queue()
+
+    def emitir(evento: str, dados_do_evento: dict) -> None:
+        laco.call_soon_threadsafe(fila.put_nowait, (evento, json.dumps(dados_do_evento, ensure_ascii=False)))
+
+    def ao_parcial(evento: str, texto: str) -> None:
+        emitir(evento, {"texto": texto} if evento == "parcial" else {})
+
+    def trabalhar() -> None:
+        try:
+            r = c.chat.conversar(usuario.id, dados.pergunta, gerar_audio=dados.gerar_audio, ao_parcial=ao_parcial)
+            emitir("final", saida_do_chat(r).model_dump(mode="json"))
+        except Exception as exc:  # noqa: BLE001 - a resposta já começou: o erro vira evento, como o tratador faria
+            problema = problema_de(exc)
+            if problema is None:
+                _log.warning("chat em fluxo falhou: %s", type(exc).__name__)
+                problema = Problema(
+                    type="urn:pandora:erro:elpis-indisponivel", title="A Elpis não está disponível agora.", status=503
+                )
+            emitir("erro", problema.model_dump(exclude_none=True))
+        finally:
+            laco.call_soon_threadsafe(fila.put_nowait, None)
+
+    tarefa = asyncio.ensure_future(run_in_threadpool(trabalhar))
+
+    async def eventos():
+        while (item := await fila.get()) is not None:
+            yield f"event: {item[0]}\ndata: {item[1]}\n\n"
+        await tarefa
+
+    return StreamingResponse(
+        eventos(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    )
 
 
 @router.post(

@@ -1,0 +1,187 @@
+{
+  "executado_em": "2026-12-08T09:58:29",
+  "rag": "http://127.0.0.1:8011",
+  "fluxo": false,
+  "descarregados_antes": [
+    "qwen2.5:14b"
+  ],
+  "resumo": {
+    "fria": {
+      "n": 23,
+      "mediana_s": 7.41,
+      "p95_s": 13.76,
+      "maximo_s": 14.42
+    },
+    "primeira_palavra": {
+      "n": 23,
+      "mediana_s": 7.41,
+      "p95_s": 13.76,
+      "maximo_s": 14.42
+    }
+  },
+  "fases": {
+    "fria": [
+      {
+        "pergunta": "Qual é o valor considerado como mínimo existencial para a renda mensal de um consumidor pessoa natural em casos de superendividamento?",
+        "segundos": 13.76,
+        "primeira_palavra_s": 13.76,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "O que o MPF alega sobre o valor do mínimo existencial de consumo estabelecido pelos decretos?",
+        "segundos": 8.2,
+        "primeira_palavra_s": 8.2,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "A partir de quando a Resolução CMN 5.112/2023 se aplica às operações de cartão de crédito?",
+        "segundos": 7.35,
+        "primeira_palavra_s": 7.35,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Qual documento a instituição credora original deve enviar à instituição proponente após a confirmação do recebimento dos recursos na portabilidade de crédito imobiliário?",
+        "segundos": 8.06,
+        "primeira_palavra_s": 8.06,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como é calculado o valor do crédito presumido em caso de falência ou liquidação extrajudicial de um agente financeiro?",
+        "segundos": 7.41,
+        "primeira_palavra_s": 7.41,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Qual é a penalidade para quem comete uma infração na lei das apostas de quota fixa?",
+        "segundos": 14.42,
+        "primeira_palavra_s": 14.42,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "O que acontece se uma denúncia sobre apostas de quota fixa tiver informações insuficientes ou defeitos?",
+        "segundos": 11.39,
+        "primeira_palavra_s": 11.39,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "O que é a finalidade das companhias securitizadoras de créditos imobiliários?",
+        "segundos": 5.28,
+        "primeira_palavra_s": 5.28,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Quem pode regulamentar a lei sobre alienação fiduciária de imóveis?",
+        "segundos": 4.31,
+        "primeira_palavra_s": 4.31,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "A Lei 14.015/2020 se aplica a quais serviços públicos?",
+        "segundos": 4.69,
+        "primeira_palavra_s": 4.69,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Um consultor de valores mobiliários pode pedir para suspender temporariamente suas atividades? Se sim, por quanto tempo?",
+        "segundos": 4.63,
+        "primeira_palavra_s": 4.63,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Quando um profissional de investimento não pode recomendar um produto ou serviço para um cliente?",
+        "segundos": 4.93,
+        "primeira_palavra_s": 4.93,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Quem pode promover uma execução coletiva de acordo com o Código de Defesa do Consumidor?",
+        "segundos": 3.24,
+        "primeira_palavra_s": 3.24,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "O que é considerado serviço no contexto do Código de Defesa do Consumidor?",
+        "segundos": 5.91,
+        "primeira_palavra_s": 5.91,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como posso planejar meus sonhos para a aposentadoria?",
+        "segundos": 7.03,
+        "primeira_palavra_s": 7.03,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como se compara a situação financeira de pessoas endividadas de risco (ER) com a de pessoas inadimplentes que não são ER em relação aos gastos e renda nos últimos 12 meses?",
+        "segundos": 6.49,
+        "primeira_palavra_s": 6.49,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Se eu declarar falência, o banco pode tirar os bens que já paguei?",
+        "segundos": 7.96,
+        "primeira_palavra_s": 7.96,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Diego, estou tentando me organizar financeiramente, mas sempre caio na tentação de fazer novas apostas para recuperar as perdas. Isso é prejudicial para o meu plano de pagamento?",
+        "segundos": 6.76,
+        "primeira_palavra_s": 6.76,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como posso aprender mais sobre educação financeira sem gastar dinheiro?",
+        "segundos": 7.54,
+        "primeira_palavra_s": 7.54,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como é que os bancos estão tentando atrair mais pessoas para usar serviços financeiros?",
+        "segundos": 8.99,
+        "primeira_palavra_s": 8.99,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como é que alguém é considerado endividado de risco? Preciso entender se é só um mês ou mais de um para ser marcado nessa categoria.",
+        "segundos": 7.98,
+        "primeira_palavra_s": 7.98,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Se uma empresa de análise de valores mobiliários não atender ao requisito de ter 80% de analistas credenciados, quanto tempo ela tem para corrigir essa situação?",
+        "segundos": 9.42,
+        "primeira_palavra_s": 9.42,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      },
+      {
+        "pergunta": "Como posso saber se estou em uma situação de endividamento de risco e o que isso significa?",
+        "segundos": 10.3,
+        "primeira_palavra_s": 10.3,
+        "abstencao": false,
+        "modelo": "qwen2.5:14b"
+      }
+    ]
+  }
+}

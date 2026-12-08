@@ -38,7 +38,7 @@ from pandora_rag.agents.tools import (
     sanitizar_documento_nao_confiavel,
 )
 from pandora_rag.agents.voz import TranscritorVoz
-from pandora_rag.config import OLLAMA_URL
+from pandora_rag.config import MANTER_VISUAL, OLLAMA_URL
 from pandora_rag.generate.pii import mascarar
 
 logger = logging.getLogger(__name__)
@@ -270,7 +270,7 @@ def _chamar_vlm_ollama(
         json={
             "model": modelo_id,
             "stream": False,
-            "keep_alive": "30m",
+            "keep_alive": MANTER_VISUAL,
             "format": _formato_da_leitura(),
             "messages": [
                 {"role": "system", "content": SYSTEM_PERCEIVER_QUARENTENA},

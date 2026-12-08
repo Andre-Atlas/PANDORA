@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCrise } from "@/components/crise/CriseProvider";
 import { comoErroApi } from "@/components/useCarregar";
-import { ErroApi, perguntarComArquivo, perguntarElpis } from "@/lib/api/cliente";
+import { ErroApi, perguntarComArquivo, perguntarElpisEmFluxo } from "@/lib/api/cliente";
 import type { RespostaChat } from "@/lib/api/tipos";
 
 /** O que a pessoa mandou: texto, arquivo (com ou sem texto) ou a pergunta falada. */
@@ -18,7 +18,8 @@ export interface Pedido {
 
 export type Mensagem =
   | { id: number; autor: "voce"; pedido: Pedido }
-  | { id: number; autor: "elpis"; estado: "enviando" }
+  /** `rascunho`: o texto que a Elpis já escreveu, antes da conferência final das fontes. */
+  | { id: number; autor: "elpis"; estado: "enviando"; rascunho?: string }
   | { id: number; autor: "elpis"; estado: "erro"; erro: string; status: number | null; pedido: Pedido }
   | { id: number; autor: "elpis"; estado: "ok"; resposta: RespostaChat; pedido: Pedido };
 
@@ -54,7 +55,11 @@ export function useConversa() {
               { arquivo: pedido.arquivo, pergunta: pedido.texto, gerarAudio: pedido.voz, audio: pedido.audio },
               sinal,
             )
-          : await perguntarElpis(pedido.texto ?? "", sinal);
+          : await perguntarElpisEmFluxo(
+              pedido.texto ?? "",
+              (rascunho) => trocar({ id: idElpis, autor: "elpis", estado: "enviando", rascunho }),
+              sinal,
+            );
         trocar({ id: idElpis, autor: "elpis", estado: "ok", resposta, pedido });
         if (resposta.crise) abrirCrise();
       } catch (falha) {

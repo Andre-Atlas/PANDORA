@@ -21,6 +21,7 @@ Uso, com o RAG (:8010) e o Ollama no ar:
 from __future__ import annotations
 
 import json
+import os
 import statistics
 import sys
 import time
@@ -30,7 +31,9 @@ from pathlib import Path
 import httpx
 
 AQUI = Path(__file__).parent
-RAG = "http://127.0.0.1:8010"
+RAG = os.environ.get("PANDORA_RAG_URL", "http://127.0.0.1:8010")
+SAIDA = os.environ.get("PANDORA_SAIDA", "resultado_fidelidade.json")
+K = int(os.environ.get("PANDORA_K", "3"))
 OLLAMA = "http://localhost:11434"
 JUIZ = "qwen2.5:14b"
 
@@ -89,7 +92,7 @@ def main() -> None:
     cliente = httpx.Client(timeout=600)
     saida = []
     for numero, caso in enumerate(casos, 1):
-        r = cliente.post(f"{RAG}/responder", json={"pergunta": caso["pergunta"], "k": 3}).json()
+        r = cliente.post(f"{RAG}/responder", json={"pergunta": caso["pergunta"], "k": K}).json()
         item = {"id": caso["id"], "pergunta": caso["pergunta"], "abstencao": r["abstencao"], "texto": r["texto"]}
         if not r["abstencao"] and r["citacoes"]:
             trechos = "\n\n".join(f"[{c['n']}] {c['norma']} {c.get('artigo') or ''}: {c['trecho']}" for c in r["citacoes"])
@@ -111,6 +114,8 @@ def main() -> None:
     resumo = {
         "executado_em": datetime.now().isoformat(timespec="seconds"),
         "juiz": JUIZ,
+        "rag": RAG,
+        "k": K,
         "conjunto": "dev.v1 (respondíveis)",
         "perguntas": len(casos),
         "respondidas": len(com_afirmacoes),
@@ -121,7 +126,7 @@ def main() -> None:
         "relevancia_da_resposta": round(statistics.mean(relevancias), 3) if relevancias else None,
         "casos": saida,
     }
-    (AQUI / "resultado_fidelidade.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=2), encoding="utf-8")
+    (AQUI / SAIDA).write_text(json.dumps(resumo, ensure_ascii=False, indent=2), encoding="utf-8")
     print({k: v for k, v in resumo.items() if k != "casos"})
 
 

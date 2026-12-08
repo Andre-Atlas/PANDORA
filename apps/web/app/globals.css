@@ -211,6 +211,11 @@ body {
 .app-aviso-web {
   margin-block: var(--espaco-2);
 }
+/* O rascunho da Elpis enquanto escreve: a resposta final, já conferida, substitui este texto. */
+.app-rascunho {
+  white-space: pre-wrap;
+  opacity: 0.85;
+}
 .app-consultando {
   display: flex;
   align-items: center;

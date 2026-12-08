@@ -34,7 +34,7 @@ from pandora_ingestion.pdf import PrecisaDeOcr
 from PIL import Image, ImageOps
 
 from pandora_rag.agents.models import ExtratoDocumentalVLM, TransacaoPersona
-from pandora_rag.config import OLLAMA_URL
+from pandora_rag.config import MANTER_VISUAL, OLLAMA_URL
 from pandora_rag.generate.pii import mascarar_menos_cnpj
 
 logger = logging.getLogger(__name__)
@@ -196,7 +196,7 @@ def _extrair_das_imagens(
         json={
             "model": modelo_vlm,
             "stream": False,
-            "keep_alive": "30m",
+            "keep_alive": MANTER_VISUAL,
             "format": esquema,
             "messages": [
                 {"role": "system", "content": SYSTEM_EXTRATOR_EXTRATO_VLM},
@@ -267,7 +267,7 @@ def transcrever_anuncio_ollama(
         json={
             "model": modelo_vlm,
             "stream": False,
-            "keep_alive": "30m",
+            "keep_alive": MANTER_VISUAL,
             "format": {"type": "object", "properties": {"texto": {"type": "string"}}, "required": ["texto"]},
             "messages": [
                 {"role": "system", "content": _SISTEMA_DO_ANUNCIO},

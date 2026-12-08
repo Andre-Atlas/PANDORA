@@ -1,8 +1,11 @@
 """Montagem dos componentes do RAG, compartilhada pela CLI e pelo serviço HTTP."""
 from __future__ import annotations
 
+import os
+
 MODELO_EMBEDDING = "BAAI/bge-m3"
-LLM_PADRAO = "qwen25-14b"
+# Chave do modelos.yaml que redige as respostas com fonte; PANDORA_LLM troca para medir outro modelo.
+LLM_PADRAO = os.environ.get("PANDORA_LLM") or "qwen25-14b"
 
 
 def reduzir_precisao(*modelos) -> bool:

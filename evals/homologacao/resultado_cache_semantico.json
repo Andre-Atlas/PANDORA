@@ -1,0 +1,17 @@
+{
+  "executado_em": "2026-12-08T10:06:02",
+  "lexical": {
+    "perguntas": 46,
+    "parafrases_acertadas": 0,
+    "parafrases_pct": 0.0,
+    "opostas_acertadas_por_engano": 0,
+    "opostas_por_engano": []
+  },
+  "semantico": {
+    "perguntas": 46,
+    "parafrases_acertadas": 9,
+    "parafrases_pct": 19.6,
+    "opostas_acertadas_por_engano": 0,
+    "opostas_por_engano": []
+  }
+}
