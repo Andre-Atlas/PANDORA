@@ -22,6 +22,8 @@ ENVIOS_NA_RAJADA_LONGA = 4
 """Uma rajada só, mas de 4 envios ou mais, também basta."""
 NOITE_DE = 22
 NOITE_ATE = 6
+PALAVRA_CURTA = 2
+"""Primeira palavra com até 2 caracteres ("V", "99") sozinha juntaria empresas sem relação; a chave leva a segunda."""
 _RUIDO = re.compile(r"\b(?:PIX ENVIADO|PIX RECEBIDO|PIX|PREMIO|COMPRA DEBITO|COMPRA CARTAO|OPERADORA|LTDA|PAG)\b")
 _REFERENCIA = re.compile(r"\bREF\d+\b")
 _SO_PIX_OU_PAGADOR = re.compile(r"PIX|\*|\bPAG\b")
@@ -47,7 +49,28 @@ def chave_da_contraparte(descricao: str) -> str:
         texto = antes if depois.strip().startswith("REF") else depois
     normal = _REFERENCIA.sub("", _RUIDO.sub(" ", normalizar_texto(texto)))
     palavras = normal.split()
-    return palavras[0] if palavras else ""
+    if not palavras:
+        return ""
+    if len(palavras[0]) <= PALAVRA_CURTA and len(palavras) > 1:
+        return f"{palavras[0]} {palavras[1]}"  # "V-CONNECT X" e "99 TECNOLOGIA": uma letra ou um número não identificam
+    return palavras[0]
+
+
+PREFIXO_MINIMO = 8
+"""Nome cortado pelo banco: chave de 2+ termos com 8+ caracteres, cuja última palavra é começo da mesma palavra de outra."""
+
+
+def _e_nome_cortado(curta: str, longa: str) -> bool:
+    """`LEGACY GAMI` é `LEGACY GAMING` cortado. Uma palavra só não vale: `PAGAMENTO` não é `PAGAMENTOS`."""
+    if " " not in curta or len(curta) < PREFIXO_MINIMO or len(longa) <= len(curta):
+        return False
+    return longa.startswith(curta) and longa.split()[: len(curta.split()) - 1] == curta.split()[:-1]
+
+
+def _unificar_chaves(chaves: Iterable[str]) -> dict[str, str]:
+    """Liga cada chave à mais longa de que ela é o nome cortado: `LEGACY GAMI` (recebido) e `LEGACY GAMING` (enviado)."""
+    unicas = sorted(set(chaves), key=len, reverse=True)
+    return {c: next((o for o in unicas if _e_nome_cortado(c, o)), c) for c in unicas}
 
 
 def _de_madrugada(momento: datetime) -> bool:
@@ -56,6 +79,11 @@ def _de_madrugada(momento: datetime) -> bool:
 
 JANELA_DO_PREMIO = timedelta(hours=24)
 """Prêmio devolvido pela mesma contraparte até 24 horas depois de um envio fecha o ciclo da aposta."""
+ENVIOS_PEQUENOS_NO_CICLO = 3
+RETORNOS_NO_CICLO = 2
+"""Ciclo de retorno: 3+ envios pequenos e redondos à mesma empresa e 2+ Pix recebidos dela em até 24 horas de um deles.
+O retorno não precisa dizer "prêmio": o extrato de conta corrente só traz "Pix - Recebido" e o nome."""
+_DEVOLUCAO = re.compile(r"DEVOLV|ESTORN|REEMBOLS")
 _PESSOA = re.compile(r"\bCONTATO\b|[*•x]{3}\.?\d{3}\.?\d{3}-?[*•x]{2}", re.IGNORECASE)
 
 
@@ -77,17 +105,25 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
     `lancamentos` traz (momento, valor, descrição); valor negativo é saída. Só entram envios por Pix,
     por carteira ou intermediadora: compra de cartão na mesma loja não conta.
     """
+    itens = [(m, v, d, chave_da_contraparte(d)) for m, v, d in lancamentos]
+    canonica = _unificar_chaves(c for *_, c in itens if c)
     envios: dict[str, list[datetime]] = defaultdict(list)
     premios: dict[str, list[datetime]] = defaultdict(list)
+    retornos: dict[str, list[datetime]] = defaultdict(list)
+    pequenos: dict[str, list[datetime]] = defaultdict(list)
     pessoas: set[str] = set()
-    for momento, valor, descricao in lancamentos:
-        chave = chave_da_contraparte(descricao)
-        if not chave:
+    for momento, valor, descricao, bruta in itens:
+        if not bruta:
             continue
+        chave = canonica[bruta]
         if valor > 0 and e_premio_recebido(valor, descricao):
             premios[chave].append(momento)
+        elif valor > 0 and e_retorno_de_pix(valor, descricao):
+            retornos[chave].append(momento)
         elif valor < 0 and _SO_PIX_OU_PAGADOR.search(normalizar_texto(descricao) + ("*" if "*" in descricao else "")):
             envios[chave].append(momento)
+            if _deposito_pequeno_e_redondo(valor):
+                pequenos[chave].append(momento)
             if _parece_pessoa(descricao):
                 pessoas.add(chave)
     com_ciclo = {
@@ -95,7 +131,14 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
         for chave, momentos in premios.items()
         if any(timedelta(0) <= p - e <= JANELA_DO_PREMIO for p in momentos for e in envios.get(chave, ()))
     }
-    suspeitas = set(com_ciclo)
+    com_retorno = {
+        chave
+        for chave, momentos in retornos.items()
+        if chave not in pessoas
+        and len(pequenos.get(chave, ())) >= ENVIOS_PEQUENOS_NO_CICLO
+        and sum(any(timedelta(0) <= r - e <= JANELA_DO_PREMIO for e in pequenos[chave]) for r in momentos) >= RETORNOS_NO_CICLO
+    }
+    suspeitas = com_ciclo | com_retorno
     for chave, momentos in envios.items():
         momentos.sort()
         dias = set()
@@ -112,7 +155,8 @@ def contrapartes_com_rajada_noturna(lancamentos: Iterable[tuple[datetime, int, s
                 )
         if (len(dias) >= DIAS_COM_RAJADA or rajada_longa) and chave not in pessoas:
             suspeitas.add(chave)
-    return frozenset(suspeitas)
+    # quem consulta pela chave bruta (a API) precisa achar também a grafia cortada
+    return frozenset(suspeitas | {bruta for bruta, chave in canonica.items() if chave in suspeitas})
 
 
 JANELA_DO_DEPOSITO = timedelta(hours=2)
@@ -173,6 +217,12 @@ def depositos_fracionados(lancamentos: Sequence[tuple[datetime, int, str]]) -> f
         if envios >= DEPOSITOS_NA_RAJADA_FORTE and len(contrapartes) >= CONTRAPARTES_NA_RAJADA_FORTE:
             chaves.update(contrapartes)
     return frozenset(posicao for _, chave, posicao in candidatos if chave in chaves)
+
+
+def e_retorno_de_pix(valor: int, descricao: str) -> bool:
+    """Pix recebido que não é devolução nem estorno: candidato a retorno de aposta quando vem de uma contraparte suspeita."""
+    texto = normalizar_texto(descricao)
+    return valor > 0 and "PIX" in texto.split() and _DEVOLUCAO.search(texto) is None
 
 
 def e_premio_recebido(valor: int, descricao: str) -> bool:

@@ -1,9 +1,11 @@
 from datetime import datetime, timedelta
 
 from pandora_ml.apostas.contrapartes import (
+    _unificar_chaves,
     chave_da_contraparte,
     contrapartes_com_rajada_noturna,
     depositos_fracionados,
+    e_retorno_de_pix,
 )
 
 
@@ -194,6 +196,76 @@ def test_premio_sem_envio_antes_nao_marca():
     )
 
     assert contrapartes_com_rajada_noturna(lancamentos) == frozenset()
+
+
+def test_nome_que_comeca_por_uma_letra_ou_numero_nao_vira_chave_de_uma_letra():
+    assert chave_da_contraparte("PIX ENVIADO Z-ARENAJOGOS BRASIL") == "Z ARENAJOGOS"
+    assert chave_da_contraparte("PIX ENVIADO 77 SERVICOS LTDA") == "77 SERVICOS"
+    assert chave_da_contraparte("PIX ENVIADO Z LAR DOS MOVEIS") != chave_da_contraparte("PIX ENVIADO Z-ARENAJOGOS BRASIL")
+    assert chave_da_contraparte("PIX ENVIADO PAYFAST INTERMEDIACAO") == "PAYFAST"
+
+
+def test_nome_cortado_pelo_banco_e_a_mesma_contraparte_mas_palavra_parecida_nao():
+    chaves = ["Z ARENAJOGOS", "Z ARENAJO", "PAGAMENTO", "PAGAMENTOS", "OMEGA GAMING", "OMEGA GAMI"]
+    destino = _unificar_chaves(chaves)
+
+    assert destino["Z ARENAJO"] == "Z ARENAJOGOS"
+    assert destino["OMEGA GAMI"] == "OMEGA GAMING"
+    assert destino["PAGAMENTO"] == "PAGAMENTO"  # uma palavra só: PAGAMENTO não é PAGAMENTOS cortado
+
+
+def _retornos(descricao, momentos, valor=3000):
+    return [(m, valor, descricao) for m in momentos]
+
+
+def test_envios_pequenos_e_retornos_em_24h_marcam_a_empresa_mesmo_sem_a_palavra_premio():
+    envios = _envios("PIX ENVIADO ZETA PAGAMENTOS", datetime(2026, 8, 3, 10, 0), 3, passo_min=40)
+    retornos = _retornos("PIX RECEBIDO ZETA PAGAMENTOS", [datetime(2026, 8, 3, 14, 0), datetime(2026, 8, 4, 9, 0)])
+
+    assert contrapartes_com_rajada_noturna(envios + retornos) == {"ZETA"}
+
+
+def test_o_ciclo_de_retorno_funciona_com_o_nome_cortado_no_recebido():
+    envios = _envios("PIX ENVIADO Z-ARENAJOGOS BRASIL", datetime(2026, 8, 3, 10, 0), 3, passo_min=40)
+    retornos = _retornos("PIX RECEBIDO Z-ARENAJO", [datetime(2026, 8, 3, 14, 0), datetime(2026, 8, 4, 9, 0)])
+
+    marcadas = contrapartes_com_rajada_noturna(envios + retornos)
+
+    assert {"Z ARENAJOGOS", "Z ARENAJO"} <= marcadas  # a API consulta pela chave bruta de cada lançamento
+
+
+def test_um_so_retorno_ou_retorno_fora_de_24h_nao_marca():
+    envios = _envios("PIX ENVIADO ZETA PAGAMENTOS", datetime(2026, 8, 3, 10, 0), 3, passo_min=40)
+
+    um_retorno = _retornos("PIX RECEBIDO ZETA PAGAMENTOS", [datetime(2026, 8, 3, 14, 0)])
+    assert contrapartes_com_rajada_noturna(envios + um_retorno) == frozenset()
+    tarde = _retornos("PIX RECEBIDO ZETA PAGAMENTOS", [datetime(2026, 8, 6, 14, 0), datetime(2026, 8, 7, 14, 0)])
+    assert contrapartes_com_rajada_noturna(envios + tarde) == frozenset()
+
+
+def test_poucos_envios_pequenos_ou_valores_quebrados_nao_formam_ciclo():
+    retornos = _retornos("PIX RECEBIDO ZETA PAGAMENTOS", [datetime(2026, 8, 3, 14, 0), datetime(2026, 8, 4, 9, 0)])
+    dois = _envios("PIX ENVIADO ZETA PAGAMENTOS", datetime(2026, 8, 3, 10, 0), 2, passo_min=40)
+    quebrados = [(datetime(2026, 8, 3, 10, 0) + timedelta(minutes=40 * i), -4783, "PIX ENVIADO ZETA PAGAMENTOS") for i in range(3)]
+
+    assert contrapartes_com_rajada_noturna(dois + retornos) == frozenset()
+    assert contrapartes_com_rajada_noturna(quebrados + retornos) == frozenset()
+
+
+def test_ida_e_volta_com_contato_da_agenda_nao_e_aposta():
+    envios = _envios("PIX ENVIADO CONTATO 07", datetime(2026, 8, 3, 10, 0), 3, passo_min=40)
+    retornos = _retornos("PIX RECEBIDO CONTATO 07", [datetime(2026, 8, 3, 14, 0), datetime(2026, 8, 4, 9, 0)])
+
+    assert contrapartes_com_rajada_noturna(envios + retornos) == frozenset()
+
+
+def test_devolucao_e_estorno_nao_sao_retorno_de_aposta():
+    assert e_retorno_de_pix(3000, "PIX RECEBIDO ZETA PAGAMENTOS")
+    assert not e_retorno_de_pix(3000, "Pix-Envio devolvido ZETA PAGAMENTOS")
+    assert not e_retorno_de_pix(3000, "PIX ESTORNO ZETA PAGAMENTOS")
+    assert not e_retorno_de_pix(-3000, "PIX ENVIADO ZETA PAGAMENTOS")
+    assert not e_retorno_de_pix(3000, "COMPRA CARTAO ZETA PAGAMENTOS")
+
 
 
 def test_pix_pequeno_e_redondo_a_contato_da_familia_nao_e_deposito_fracionado():
