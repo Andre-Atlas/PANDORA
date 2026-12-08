@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -19,7 +19,7 @@ from pandora_api.dominio.transacao import (
     OrigemCategoria,
     Transacao,
     TransacaoLida,
-    chave_mesma_descricao,
+    chave_de_aprendizado,
     mes_local,
 )
 from pandora_api.portas.ingestao import Classificacao, ClassificadorTransacoes
@@ -46,11 +46,14 @@ class Importador:
         classificador: ClassificadorTransacoes,
         detector: Detector | None = None,
         detector_de_contrapartes: DetectorDeContrapartes | None = None,
+        pseudonimo: Callable[[UUID, str], str | None] | None = None,
     ) -> None:
         self._transacoes = transacoes
         self._classificador = classificador
         self._detector = detector
         self._contrapartes = detector_de_contrapartes
+        self._pseudonimo = pseudonimo
+        """Sem chave no servidor, nada é guardado sobre a contraparte."""
 
     def de_arquivo(self, usuario_id: UUID, lidas: Sequence[TransacaoLida]) -> Resultado:
         """Arquivo não tem identificador confiável: descarta o que já está no app, contando repetições.
@@ -96,9 +99,20 @@ class Importador:
         classificacoes = self._classificador.classificar(list(mudadas.values()))
         for (i, lida), classificacao in zip(mudadas.items(), classificacoes, strict=True):
             nova = _atualizada(existentes[i], lida, classificacao)
+            nova = replace(nova, contraparte=self._contraparte(usuario_id, lida) or existentes[i].contraparte)
             if nova.origem_categoria == OrigemCategoria.MODELO:
                 nova = self._com_apostas(nova)
             self._transacoes.atualizar(usuario_id, nova)
+        # O que já estava salvo ganha só a contraparte, sem ser classificado de novo.
+        sem_contraparte = [
+            replace(existentes[i], contraparte=pseudonimo)
+            for i, lida in por_id.items()
+            if i in existentes
+            and i not in mudadas
+            and existentes[i].contraparte is None
+            and (pseudonimo := self._contraparte(usuario_id, lida))
+        ]
+        self._transacoes.atualizar_em_lote(usuario_id, sem_contraparte)
         return Resultado(len(novas), atualizadas=len(mudadas), parecidas_com_arquivo=parecidas)
 
     def esquecer_contas(self, usuario_id: UUID, prefixo: str) -> int:
@@ -109,17 +123,25 @@ class Importador:
             return
         classificacoes = self._classificador.classificar(lidas)
         aprendidas = {
-            chave_mesma_descricao(t): t
+            chave_de_aprendizado(t): t
             for t in self._transacoes.corrigidas_pela_pessoa(usuario_id)
             if t.ensina_regra()
         }
         transacoes = [
-            _como_a_pessoa_ensinou(self._com_apostas(_transacao(i, lida, c)), aprendidas)
+            _como_a_pessoa_ensinou(
+                self._com_apostas(replace(_transacao(i, lida, c), contraparte=self._contraparte(usuario_id, lida))),
+                aprendidas,
+            )
             for i, lida, c in zip(ids, lidas, classificacoes, strict=True)
         ]
         if self._contrapartes is not None:
             transacoes = marcar_contrapartes_de_aposta(transacoes, self._contrapartes)
         self._transacoes.adicionar(usuario_id, transacoes)
+
+    def _contraparte(self, usuario_id: UUID, lida: TransacaoLida) -> str | None:
+        if self._pseudonimo is None or not lida.documento_da_contraparte:
+            return None
+        return self._pseudonimo(usuario_id, lida.documento_da_contraparte)
 
     def _com_apostas(self, transacao: Transacao) -> Transacao:
         return transacao if self._detector is None else marcar_aposta(transacao, self._detector)
@@ -130,9 +152,11 @@ class Importador:
         return self._transacoes.dos_meses(usuario_id, sorted(meses)) if meses else []
 
 
-def _como_a_pessoa_ensinou(nova: Transacao, aprendidas: dict[tuple[bool, str], Transacao]) -> Transacao:
+def _como_a_pessoa_ensinou(
+    nova: Transacao, aprendidas: dict[tuple[bool, str, str | None], Transacao]
+) -> Transacao:
     """A correção de um lançamento vale para os próximos com a mesma descrição (RF02)."""
-    anterior = aprendidas.get(chave_mesma_descricao(nova))
+    anterior = aprendidas.get(chave_de_aprendizado(nova))
     if anterior is None or nova.categoria in NUNCA_APRENDIDAS:
         return nova
     return nova.corrigida_pela_pessoa(anterior.categoria, anterior.essencial)

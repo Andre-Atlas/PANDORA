@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
+from uuid import UUID
 
 from pandora_api.adaptadores.http.limite import Limite, Limites
 from pandora_api.adaptadores.persistencia.memoria import CartoesEmMemoria, CiclosDeTrilhaEmMemoria
@@ -190,6 +191,7 @@ def montar(
     ciclos_de_trilha: RepositorioCiclosDeTrilha | None = None,
     gerador_de_licoes: GeradorDeLicoes | None = None,
     limiar_confianca_revisao: float = LIMIAR_CONFIANCA_REVISAO_PADRAO,
+    pseudonimo_da_contraparte: Callable[[UUID, str], str | None] | None = None,
 ) -> Conteiner:
     """Sem `gerador_de_licoes`, o "Aprender mais" responde 503. Sem `ciclos_de_trilha`, os ciclos ficam em
     memória (testes e documentação)."""
@@ -212,7 +214,11 @@ def montar(
         agregador.conexoes,
         agregador.banco,
         Importador(
-            financeiro.transacoes, financeiro.classificador, motores.detector_apostas, motores.detector_contrapartes
+            financeiro.transacoes,
+            financeiro.classificador,
+            motores.detector_apostas,
+            motores.detector_contrapartes,
+            pseudonimo_da_contraparte,
         ),
         casos_consentimento,
         relogio,

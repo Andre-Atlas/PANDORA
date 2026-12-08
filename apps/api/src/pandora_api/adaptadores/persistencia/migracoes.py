@@ -393,6 +393,12 @@ INDICE_TRANSACOES_MODELO = Migracao(
     ),
 )
 
+CONTRAPARTE_DAS_TRANSACOES = Migracao(
+    15,
+    "pseudônimo da contraparte das transações",
+    ("ALTER TABLE transacoes ADD COLUMN IF NOT EXISTS contraparte text",),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -408,4 +414,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     CREDENCIAIS_OPEN_FINANCE,
     CICLOS_DE_TRILHA,
     INDICE_TRANSACOES_MODELO,
+    CONTRAPARTE_DAS_TRANSACOES,
 )
