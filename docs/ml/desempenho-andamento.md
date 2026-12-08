@@ -106,7 +106,7 @@ Projeto **PANDORA · Desempenho dos modelos** no Linear (equipe AND). Cada issue
 7. **AND-34** (feito em 08/12, [#190](https://github.com/Andre-Atlas/PANDORA/pull/190)) — Sincronização periódica do Open Finance. Detalhe na seção 11.
 8. **AND-35** (feito em 08/12, [#192](https://github.com/Andre-Atlas/PANDORA/pull/192)) — Lint do `services/ml` e `ruff check` no CI. Detalhe na seção 12.
 
-**Fila concluída em 08/12.** Ficaram em aberto: conferir com dados reais da Pluggy os sinais da AND-33 e a sincronização da AND-34; dizer nas telas e nos textos de privacidade que a busca é automática e que se guarda um pseudônimo da contraparte; decidir os 16 casos da AND-29.
+**Fila concluída em 08/12.** Ficaram em aberto: conferir com dados reais da Pluggy os sinais da AND-33 e a sincronização da AND-34; a equipe revisar os textos do tema 29 (já nas telas) e decidir base legal e novo aceite; decidir os 16 casos da AND-29.
 
 ## 8. Anomalias em sementes novas (AND-31)
 

@@ -170,6 +170,7 @@ function Autorizacao() {
         Sem a autorização, o PANDORA não recebe extratos, conexões de banco, dívidas nem perfil, e a Elpis não usa os
         seus números. O que já foi guardado continua até você apagar.
       </p>
+      <p>Com um banco conectado, a autorização também vale para a busca automática de lançamentos. Revogar para a busca.</p>
       {carga.tipo === "carregando" ? <Carregando texto="Conferindo a autorização…" /> : null}
       <Erro>{acao.erro}</Erro>
       {ativo ? (
