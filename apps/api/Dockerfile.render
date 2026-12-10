@@ -27,7 +27,9 @@ RUN uv sync --frozen --no-dev
 # O build do Render travava no treino: o modelo vem pronto do release, publicado pelo workflow modelo.yml.
 # O estágio `modelo` acima continua sendo o jeito de treinar (é ele que o workflow usa).
 ARG URL_MODELO=https://github.com/Andre-Atlas/PANDORA/releases/download/modelo-classificador/classificador.joblib
-ADD --chmod=644 ${URL_MODELO} /repo/modelo/classificador.joblib
+ADD ${URL_MODELO} /repo/modelo/classificador.joblib
+# O ADD pode criar a pasta sem leitura para outros usuários (foi o que aconteceu no build do Render).
+RUN chmod 755 /repo/modelo && chmod 644 /repo/modelo/classificador.joblib
 COPY --from=tailscale /usr/local/bin/tailscaled /usr/local/bin/tailscale /usr/local/bin/
 COPY apps/api/entrada-render.sh /usr/local/bin/entrada-render.sh
 ENV PANDORA_MODELO_CLASSIFICADOR=/repo/modelo/classificador.joblib
