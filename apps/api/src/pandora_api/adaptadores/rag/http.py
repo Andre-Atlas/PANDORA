@@ -30,9 +30,13 @@ TEMPO_MAXIMO_DO_PREPARO = httpx.Timeout(2.0, connect=1.0)
 
 
 class AssistenteHttp:
-    def __init__(self, url: str, cliente: httpx.Client | None = None, k: int = 3, token: str = "") -> None:
+    def __init__(
+        self, url: str, cliente: httpx.Client | None = None, k: int = 3, token: str = "", proxy: str = ""
+    ) -> None:
         cabecalhos = {"Authorization": f"Bearer {token}"} if token else {}
-        self._cliente = ligar_repasse(cliente or httpx.Client(base_url=url, timeout=TEMPO_MAXIMO, headers=cabecalhos))
+        self._cliente = ligar_repasse(
+            cliente or httpx.Client(base_url=url, timeout=TEMPO_MAXIMO, headers=cabecalhos, proxy=proxy or None)
+        )
         self._k = k
 
     def responder(self, pergunta: str, contexto: str | None = None) -> RespostaElpis:

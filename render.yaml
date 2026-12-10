@@ -1,0 +1,22 @@
+# Render Blueprint: API do PANDORA no plano gratuito. Os segredos ficam no painel do Render (sync: false), nunca aqui.
+services:
+  - type: web
+    name: pandora-api
+    runtime: docker
+    plan: free
+    dockerfilePath: apps/api/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /saude
+    envVars:
+      - key: PANDORA_DB_URL        # string de conexão do Neon (com sslmode=require)
+        sync: false
+      - key: PANDORA_ORIGENS_CORS  # endereço do front, ex.: https://pandora.vercel.app
+        sync: false
+      - key: PANDORA_RAG_URL       # http://<endereço do Tailscale do PC>:8010
+        sync: false
+      - key: PANDORA_RAG_TOKEN     # o mesmo de ~/.pandora/rag-token no PC
+        sync: false
+      - key: TS_AUTHKEY            # chave do Tailscale: reutilizável, temporária (ephemeral) e pré-autorizada
+        sync: false
+      - key: PANDORA_CHAVE_CREDENCIAIS
+        sync: false
