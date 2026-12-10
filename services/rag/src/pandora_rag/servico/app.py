@@ -18,7 +18,7 @@ from typing import Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pandora_ingestion.erros import ArquivoIlegivel
 from pandora_ingestion.esquema import Leitura
 from pydantic import BaseModel, Field
@@ -213,6 +213,23 @@ def pergunta_para_llm(pergunta: str, contexto: str | None) -> str:
     return f"CONTEXTO DA CONVERSA (não é fonte):\n{contexto.strip()}\n\n{pergunta}"
 
 
+def _exigir_token(app: FastAPI) -> None:
+    """Com PANDORA_RAG_TOKEN definido, todo pedido (menos /saude) precisa de `Authorization: Bearer <token>`.
+    Serve para o RAG rodar fora da rede local, atrás de uma VPN ou túnel; sem a variável, nada muda."""
+    token = os.environ.get("PANDORA_RAG_TOKEN", "").strip()
+    if not token:
+        return
+    esperado = f"Bearer {token}".encode()
+
+    @app.middleware("http")
+    async def _conferir(request, call_next):
+        if request.url.path != "/saude" and not hmac.compare_digest(
+            request.headers.get("authorization", "").encode(), esperado
+        ):
+            return JSONResponse({"detail": "não autorizado"}, status_code=401)
+        return await call_next(request)
+
+
 def criar_app(
     montar_retriever: Callable[[], object],
     montar_gateway: Callable[[], object],
@@ -298,6 +315,7 @@ def criar_app(
 
     app = FastAPI(title="PANDORA RAG", version="0.1.0", lifespan=ciclo)
     registrar_monitoramento(app)
+    _exigir_token(app)
 
     @app.get("/saude", response_model=Saude, response_model_exclude_none=True)
     def saude() -> Saude:
