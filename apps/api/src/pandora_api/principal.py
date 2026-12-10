@@ -101,7 +101,7 @@ def criar_app_padrao():
         HasherScrypt(),
         RelogioDoSistema(),
         config.duracao_sessao,
-        AssistenteHttp(config.url_rag),
+        AssistenteHttp(config.url_rag, token=config.token_rag),
         TrilhaEmArquivo(config.caminho_trilha or CAMINHO_PADRAO),
         Financeiro(
             extratos,

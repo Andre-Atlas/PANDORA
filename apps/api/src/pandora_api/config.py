@@ -17,6 +17,7 @@ class Config:
     url_rag: str
     caminho_trilha: Path | None
     caminho_modelo: Path
+    token_rag: str = field(default="", repr=False)
     limite_auth_por_minuto: int = 10
     limite_chat_por_minuto: int = 20
     limite_preparo_por_minuto: int = 60
@@ -70,6 +71,7 @@ class Config:
             duracao_sessao=timedelta(hours=horas),
             origens_cors=tuple(o.strip() for o in origens.split(",") if o.strip()),
             url_rag=os.environ.get("PANDORA_RAG_URL", "http://localhost:8010"),
+            token_rag=os.environ.get("PANDORA_RAG_TOKEN", "").strip(),
             caminho_trilha=Path(trilha) if trilha else None,
             caminho_modelo=Path(modelo),
             limite_auth_por_minuto=int(os.environ.get("PANDORA_LIMITE_AUTH_POR_MINUTO", "10")),
