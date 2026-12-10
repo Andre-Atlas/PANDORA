@@ -1,0 +1,44 @@
+name: Modelo do classificador
+
+# Treina o classificador com o dataset sintético (semente fixa) e publica o arquivo no release
+# `modelo-classificador`. O apps/api/Dockerfile.render baixa este arquivo em vez de treinar no build do Render,
+# que travava nesse passo. Nada de dado real entra aqui: o treino usa só services/ml/sintetico.
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - services/ml/**
+      - apps/api/uv.lock
+      - apps/api/Dockerfile.render
+      - .github/workflows/modelo.yml
+
+concurrency:
+  group: modelo
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    name: Treinar e publicar o classificador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Treinar (mesmo estágio da imagem da API)
+        run: |
+          docker build --target modelo -f apps/api/Dockerfile.render -t pandora-modelo .
+          id=$(docker create pandora-modelo)
+          docker cp "$id":/modelo/classificador.joblib classificador.joblib
+          docker rm "$id"
+          sha256sum classificador.joblib | tee classificador.joblib.sha256
+      - name: Publicar no release modelo-classificador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view modelo-classificador >/dev/null 2>&1 || \
+            gh release create modelo-classificador --title "Classificador (dataset sintético)" \
+              --notes "Gerado pelo workflow Modelo do classificador. Usado pela imagem do Render." --latest=false
+          gh release upload modelo-classificador classificador.joblib classificador.joblib.sha256 --clobber
+          echo "commit: ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
