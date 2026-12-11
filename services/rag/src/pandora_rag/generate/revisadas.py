@@ -236,6 +236,16 @@ def _sobre_saque_aniversario_na_demissao(pergunta: str) -> bool:
     return bool(_RE_FGTS_PRESO.search(pergunta) and (_RE_ACERTO.search(pergunta) or _RE_DEMISSAO.search(pergunta)))
 
 
+# Valor do mínimo existencial. Materiais de 2022 (a cartilha do CNJ) ainda trazem os 25% do salário mínimo da
+# primeira versão do decreto, e o modelo repetia esse número. Pergunta sobre a tela do PANDORA segue o caminho comum.
+_RE_MINIMO_EXISTENCIAL = re.compile(r"\bminimo\s+existencial\b")
+_RE_SOBRE_O_APP = re.compile(r"\b(?:raio[\s-]?x|pandora|aplicativo|app|tela)\b")
+
+
+def _sobre_minimo_existencial(pergunta: str) -> bool:
+    return bool(_RE_MINIMO_EXISTENCIAL.search(pergunta)) and not _RE_SOBRE_O_APP.search(pergunta)
+
+
 def _sobre_confianca_em_loja(pergunta: str) -> bool:
     return bool(
         _RE_LOJA.search(pergunta) and _RE_CONFIANCA.search(pergunta)
@@ -351,6 +361,33 @@ _TEMAS = (
             "Para saber se o acerto veio certo, abra Início e depois “Saí do emprego”: envie o termo de rescisão e "
             "o extrato do FGTS em PDF. A tela refaz o aviso prévio, o 13º, as férias e a multa e mostra cada "
             "diferença com a lei."
+        ),
+    )),
+    _Tema(_sobre_minimo_existencial, (
+        Paragrafo(
+            "O mínimo existencial é a parte da renda que fica protegida na negociação das dívidas, para você "
+            "conseguir pagar o básico. Hoje ele é de R$ 600,00 por mês (Decreto 11.150/2022, art. 3º, com a "
+            "redação do Decreto 11.567/2023) [{0}].",
+            (("decreto-11150", "equivalente a R$ 600,00"),),
+        ),
+        Paragrafo(
+            "Os 25% do salário mínimo que aparecem em materiais de 2022 eram da primeira versão do decreto; o "
+            "Decreto 11.567/2023 trocou esse valor por R$ 600 [{0}].",
+            (("mpf-adpf-1005", "aumentou o mínimo existencial para R$ 600"),),
+            essencial=False,
+        ),
+        Paragrafo(
+            "O STF decidiu que as parcelas do consignado também não podem comprometer esse valor [{0}] e que o "
+            "Conselho Monetário Nacional deve avaliar todo ano se ele precisa mudar [{1}].",
+            (
+                ("stf-adpf-1005", "as parcelas do crédito consignado não podem comprometer"),
+                ("stf-adpf-1005", "deverá avaliar anualmente os parâmetros"),
+            ),
+            essencial=False,
+        ),
+        Paragrafo(
+            "Se as parcelas deixam você com menos que isso para viver, procure o Procon ou a Defensoria Pública "
+            "para pedir a repactuação das dívidas."
         ),
     )),
     _Tema(_sobre_confianca_em_loja, (
