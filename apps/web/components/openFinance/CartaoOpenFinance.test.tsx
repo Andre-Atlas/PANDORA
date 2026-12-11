@@ -174,4 +174,21 @@ describe("CartaoOpenFinance: credenciais pessoais", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salvar chaves pessoais" }));
     expect(await screen.findByText(/Chaves inválidas/)).toBeInTheDocument();
   });
+
+  it("sem chave nenhuma, conectar abre o formulário de chaves em vez de pedir o token", async () => {
+    const api = simularApi({
+      "GET /open-finance/conexoes": () => json([]),
+      "GET /open-finance/credenciais": () =>
+        json({ configurada: false, origem: "nenhuma", client_id_dica: null, atualizada_em: null }),
+    });
+    await renderizar(<CartaoOpenFinance onMudanca={() => undefined} />);
+    await screen.findByText(/Configure sua conta Pluggy pessoal abaixo/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Conectar um banco" }));
+
+    expect(await screen.findByText(/salve primeiro o Client ID e o Client Secret/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Client ID da Pluggy")).toBeInTheDocument();
+    expect(api.chamadas.map((c) => c.rota)).not.toContain("POST /open-finance/token");
+    expect(tela.abrir).not.toHaveBeenCalled();
+  });
 });
