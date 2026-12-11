@@ -21,6 +21,9 @@ type Envio =
 const CONSULTAS = { arquivo: { vezes: 10, ms: 1000 }, imagem: { vezes: 100, ms: 3000 } };
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
 const emAndamento = (e: Extrato) => e.status === "recebido" || e.status === "processando";
+const ACEITOS =
+  ".csv,.ofx,.qfx,.xlsx,.pdf,text/csv,application/pdf,application/x-ofx," +
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,image/webp";
 
 /** Extrato ou fatura em arquivo, ou vários prints de uma vez (RF01). */
 export function EnvioExtrato({ primeiro, onConcluido }: { primeiro: boolean; onConcluido: () => void }) {
@@ -31,6 +34,7 @@ export function EnvioExtrato({ primeiro, onConcluido }: { primeiro: boolean; onC
   const [ocupado, setOcupado] = useState(false);
   // Muda a cada leva que trouxe lançamentos novos: o resumo das apostas é refeito.
   const [leva, setLeva] = useState(0);
+  const [arrastando, setArrastando] = useState(false);
   const naTela = useRef(true);
 
   useEffect(() => {
@@ -110,9 +114,10 @@ export function EnvioExtrato({ primeiro, onConcluido }: { primeiro: boolean; onC
       titulo={primeiro ? "Envie um extrato ou fatura" : "Enviar outro extrato"}
     >
       <p>
-        Em CSV, OFX ou PDF, ou prints e fotos da tela do banco (pode escolher vários). Nome, CPF e conta são
-        mascarados antes de qualquer análise.
+        Em OFX, CSV, planilha (XLSX) ou PDF, ou prints e fotos da tela do banco (pode escolher vários). Nome, CPF
+        e conta são mascarados antes de qualquer análise.
       </p>
+      <ComoBaixar />
       <label htmlFor={idEntrada} className="pd-oculto">
         Extrato ou fatura
       </label>
@@ -122,21 +127,39 @@ export function EnvioExtrato({ primeiro, onConcluido }: { primeiro: boolean; onC
         className="pd-oculto"
         type="file"
         multiple
-        accept=".csv,.ofx,.pdf,text/csv,application/pdf,application/x-ofx,image/png,image/jpeg,image/webp"
+        accept={ACEITOS}
         tabIndex={-1}
         onChange={(e) => {
           const arquivos = [...(e.target.files ?? [])];
           if (arquivos.length > 0) void enviar(arquivos);
         }}
       />
-      <Botao
-        variante={primeiro ? "primario" : "secundario"}
-        icone="upload"
-        desativado={ocupado}
-        onClick={() => entrada.current?.click()}
+      <div
+        className={`app-soltar-arquivo${arrastando ? " app-soltar-arquivo-ativo" : ""}`}
+        data-testid="soltar-arquivo"
+        onDragOver={(e) => {
+          if (ocupado) return;
+          e.preventDefault();
+          setArrastando(true);
+        }}
+        onDragLeave={() => setArrastando(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setArrastando(false);
+          const arquivos = [...(e.dataTransfer?.files ?? [])];
+          if (!ocupado && arquivos.length > 0) void enviar(arquivos);
+        }}
       >
-        {ocupado ? "Enviando…" : "Escolher arquivo"}
-      </Botao>
+        <Botao
+          variante={primeiro ? "primario" : "secundario"}
+          icone="upload"
+          desativado={ocupado}
+          onClick={() => entrada.current?.click()}
+        >
+          {ocupado ? "Enviando…" : "Escolher arquivo"}
+        </Botao>
+        <p className="pd-apoio">ou arraste o arquivo para cá</p>
+      </div>
       <div role="status" aria-live="polite">
         {enviando ? (
           <p className="pd-apoio app-consultando">
@@ -155,6 +178,28 @@ export function EnvioExtrato({ primeiro, onConcluido }: { primeiro: boolean; onC
       ))}
       {leva > 0 && !ocupado ? <ApostasEncontradas key={leva} /> : null}
     </Cartao>
+  );
+}
+
+/** Onde achar o arquivo no banco: o OFX é o que chega mais completo. */
+function ComoBaixar() {
+  return (
+    <details className="app-detalhes">
+      <summary>Como baixar o extrato do seu banco</summary>
+      <ol className="app-passos">
+        <li>No app ou no site do banco, abra o extrato da conta ou a fatura do cartão.</li>
+        <li>
+          Procure <strong>Exportar</strong>, <strong>Baixar</strong>, <strong>Salvar</strong> ou{" "}
+          <strong>Compartilhar</strong> e escolha o período. Três meses dão um retrato melhor do que um.
+        </li>
+        <li>
+          Se der para escolher o formato, prefira <strong>OFX</strong> (às vezes aparece como Money, Quicken ou
+          gerenciador financeiro). Depois, CSV ou Excel (XLSX). PDF também serve.
+        </li>
+        <li>PDF com senha não abre aqui: baixe de novo sem senha, ou mande prints da tela.</li>
+        <li>Planilha do Excel antigo (.xls): abra e salve como .xlsx ou .csv antes de enviar.</li>
+      </ol>
+    </details>
   );
 }
 

@@ -62,6 +62,20 @@ describe("Entrar", () => {
     await userEvent.type(screen.getByLabelText("Senha"), senha);
   }
 
+  it("mostra e oculta a senha digitada", async () => {
+    await renderizar();
+    const senha = screen.getByLabelText("Senha");
+    await userEvent.type(senha, "senha-segura-1");
+    expect(senha).toHaveAttribute("type", "password");
+
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
+    expect(senha).toHaveAttribute("type", "text");
+    expect(senha).toHaveValue("senha-segura-1");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar senha" }));
+    expect(senha).toHaveAttribute("type", "password");
+  });
+
   it("cria a conta, entra e registra o aceite dado nas perguntas", async () => {
     sessionStorage.setItem(CHAVE_CONSENTIMENTO_PENDENTE, "1");
     const api = simularApi({

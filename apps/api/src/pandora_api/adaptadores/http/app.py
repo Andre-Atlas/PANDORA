@@ -34,7 +34,7 @@ API do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.
 - **Sem token**: `/trilha*`, que não guarda dado pessoal, e o aviso da Pluggy em `/webhooks/pluggy`.
 - **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.
 - **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).
-- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.
+- **Extrato**: OFX, CSV, planilha XLSX ou PDF, ou direto do banco pelo Open Finance.
 """
 
 TAGS = [
