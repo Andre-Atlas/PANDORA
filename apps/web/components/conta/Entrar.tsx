@@ -24,6 +24,7 @@ export function Entrar() {
   const [modo, setModo] = useState(CRIAR);
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [senhaVisivel, setSenhaVisivel] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -90,18 +91,31 @@ export function Entrar() {
           <label className="app-rotulo" htmlFor={idSenha}>
             Senha
           </label>
-          <input
-            id={idSenha}
-            className="app-campo"
-            type="password"
-            autoComplete={criando ? "new-password" : "current-password"}
-            required
-            minLength={criando ? 8 : undefined}
-            maxLength={128}
-            aria-describedby={criando ? idDica : undefined}
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-          />
+          <div className="app-campo-senha">
+            <input
+              id={idSenha}
+              className="app-campo"
+              type={senhaVisivel ? "text" : "password"}
+              autoComplete={criando ? "new-password" : "current-password"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+              minLength={criando ? 8 : undefined}
+              maxLength={128}
+              aria-describedby={criando ? idDica : undefined}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+            />
+            <button
+              type="button"
+              className="app-mostrar-senha"
+              aria-controls={idSenha}
+              onClick={() => setSenhaVisivel((v) => !v)}
+            >
+              {senhaVisivel ? "Ocultar senha" : "Mostrar senha"}
+            </button>
+          </div>
           {criando ? (
             <p id={idDica} className="pd-apoio">
               Pelo menos 8 caracteres.
