@@ -466,3 +466,58 @@ def test_saude_lista_as_fontes_citadas_que_o_indice_nao_tem():
         esperar_pronto(c)
         faltam = c.get("/saude").json()["fontes_citadas_fora_do_indice"]
     assert "lei-8009" in faltam and "cpc" not in faltam and "mj-produto-2-cenario" not in faltam
+
+
+MINIMO_EXISTENCIAL = [
+    registro(
+        "decreto-11150",
+        "Art. 3º No âmbito da prevenção, considera-se mínimo existencial a renda mensal do consumidor pessoa natural "
+        "equivalente a R$ 600,00 (seiscentos reais).",
+        "Art. 3",
+    ),
+    registro("mpf-adpf-1005", "O Decreto 11.567/2023 aumentou o mínimo existencial para R$ 600, também em valor fixo."),
+    registro(
+        "stf-adpf-1005",
+        "o Conselho Monetário Nacional (CMN) deverá avaliar anualmente os parâmetros. Por maioria, o colegiado "
+        "também entendeu que as parcelas do crédito consignado não podem comprometer o valor do mínimo existencial.",
+    ),
+    registro("cnj-cartilha", "considera-se mínimo existencial a renda mensal equivalente a vinte e cinco por cento"),
+]
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "O que é o mínimo existencial na lei do superendividamento?",
+        "Qual o valor do mínimo existencial?",
+        "O mínimo existencial é 25% do salário mínimo?",
+        "O consignado entra no mínimo existencial?",
+    ],
+)
+def test_minimo_existencial_traz_o_valor_em_vigor(pergunta):
+    r = resposta_revisada(_acervo(MINIMO_EXISTENCIAL), pergunta)
+
+    assert r is not None and not r.abstencao
+    assert "R$ 600,00 por mês" in r.texto and "consignado" in r.texto and "Defensoria Pública" in r.texto
+    assert [c.n for c in r.citacoes] == [1, 2, 3, 4]
+    assert all("cnj" not in c.link for c in r.citacoes)
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    ["Por que o Raio-X mostra meu mínimo existencial assim?", "O que é superendividamento?"],
+)
+def test_outras_perguntas_nao_recebem_o_texto_do_minimo_existencial(pergunta):
+    r = resposta_revisada(_acervo(MINIMO_EXISTENCIAL), pergunta)
+    assert r is None or "R$ 600,00 por mês" not in r.texto
+
+
+def test_sem_o_decreto_no_acervo_ha_abstencao_sobre_o_minimo_existencial():
+    sem_decreto = [r for r in MINIMO_EXISTENCIAL if r.fonte_id != "decreto-11150"]
+    assert resposta_revisada(_acervo(sem_decreto), "Qual o valor do mínimo existencial?").abstencao
+
+
+def test_so_com_o_decreto_o_valor_sai_sem_os_paragrafos_complementares():
+    so_decreto = [r for r in MINIMO_EXISTENCIAL if r.fonte_id == "decreto-11150"]
+    r = resposta_revisada(_acervo(so_decreto), "Qual o valor do mínimo existencial?")
+    assert not r.abstencao and "R$ 600,00" in r.texto and "STF" not in r.texto and [c.n for c in r.citacoes] == [1]
