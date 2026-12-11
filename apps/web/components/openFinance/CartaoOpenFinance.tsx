@@ -33,6 +33,9 @@ export const INTERVALO_DA_IMPORTACAO_MS = 3000;
 const CONSULTAS_MAXIMAS = 60;
 
 /** Open Finance (RF01) pessoal (bancos reais) ou sandbox: conectar, acompanhar a importação e desconectar. */
+const SEM_CHAVES =
+  "Para conectar, salve primeiro o Client ID e o Client Secret da sua conta Pluggy no formulário abaixo.";
+
 export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
   const { Cartao, Botao, Selo } = usePandora();
   const { carga, recarregar, tentarDeNovo } = useCarregar(listarConexoes);
@@ -137,6 +140,12 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
   function abrir() {
     registro.setErro(null);
     credAcao.setErro(null);
+    if (credenciais?.origem === "nenhuma") {
+      // Sem chave nenhuma a API só responderia "indisponível": mostra o que falta e abre o formulário.
+      setConfigAberta(true);
+      acao.setErro(SEM_CHAVES);
+      return;
+    }
     void acao.executar(() => abrirTela());
   }
 
@@ -182,6 +191,7 @@ export function CartaoOpenFinance({ onMudanca }: { onMudanca: () => void }) {
     void credAcao.executar(async () => {
       const resumo = await salvarCredenciaisOpenFinance(cid, csec);
       setCredenciais(resumo);
+      acao.setErro(null);
       setClientId("");
       setClientSecret("");
       setConfigAberta(false);
