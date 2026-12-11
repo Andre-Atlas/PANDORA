@@ -76,7 +76,8 @@ def test_descricao_chega_sem_documento_cartao_nem_email(texto, segredo):
 @pytest.mark.parametrize(
     ("nome", "conteudo", "erro"),
     [
-        ("planilha.xlsx", b"PK", FormatoNaoSuportado),
+        ("planilha.xls", b"\xd0\xcf\x11\xe0", FormatoNaoSuportado),
+        ("planilha.xlsx", b"PK", ArquivoIlegivel),
         ("quebrado.pdf", b"%PDF-1.7", ArquivoIlegivel),
         ("campo.csv", b"data,valor,descricao\n2026-10-01,-1.00," + b"x" * 200_000 + b"\n", ArquivoIlegivel),
     ],

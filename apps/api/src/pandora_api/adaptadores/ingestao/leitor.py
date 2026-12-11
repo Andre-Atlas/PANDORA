@@ -1,4 +1,4 @@
-"""Leitor de OFX, CSV e PDF: o pacote `pandora_ingestion` (workers/ingestion), que mascara a PII.
+"""Leitor de OFX, CSV, XLSX e PDF: o pacote `pandora_ingestion` (workers/ingestion), que mascara a PII.
 
 Print e foto de extrato seguem para a leitura de imagem, como o PDF sem texto."""
 

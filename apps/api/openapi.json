@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PANDORA API",
-    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco\n  `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.\n- **Sem token**: `/trilha*`, que não guarda dado pessoal, e o aviso da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV ou PDF, ou direto do banco pelo Open Finance.\n",
+    "description": "\nAPI do PANDORA. Front, ingestão, modelos e agentes conversam por aqui.\n\n- **Valores** em centavos inteiros. **Taxas** em decimal, enviadas como texto para não perder precisão.\n- **Erros** em `application/problem+json`.\n- **Limite** (429, com `Retry-After`): cadastro, login e rotas que chamam o modelo, por endereço de quem chama.\n- **Cálculos** (dívidas, score, plano, previsão, reserva) são feitos por código determinístico e trazem o bloco\n  `calculo` com os valores usados. Sem dado suficiente, a resposta é **409** dizendo o que informar.\n- **Sem token**: `/trilha*`, que não guarda dado pessoal, e o aviso da Pluggy em `/webhooks/pluggy`.\n- **Autenticação**: `POST /auth/sessoes` devolve um token; envie `Authorization: Bearer <token>`.\n- **Transação**: esquema em **rascunho** (dataset da #51), a fechar com a ingestão (#57).\n- **Extrato**: OFX, CSV, planilha XLSX ou PDF, ou direto do banco pelo Open Finance.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -423,7 +423,7 @@
         "tags": [
           "raio-x"
         ],
-        "summary": "Enviar extrato ou fatura (OFX, CSV, PDF, print ou foto)",
+        "summary": "Enviar extrato ou fatura (OFX, CSV, XLSX, PDF, print ou foto)",
         "description": "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. Até 5 MB. PDF escaneado, print e foto (PNG, JPG ou WEBP) voltam com `status = processando` e são lidos em segundo plano: consulte a situação até mudar. Se não der para ler, `status = falhou` e o motivo em `avisos`. Linhas já importadas não entram de novo; envie um print por vez.",
         "operationId": "enviar_extrato",
         "requestBody": {

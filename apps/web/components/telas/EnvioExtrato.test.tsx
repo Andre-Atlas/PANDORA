@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TemaProvider } from "@/components/TemaProvider";
@@ -68,6 +68,26 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Envio de extrato", () => {
+  it("aceita a planilha arrastada para o cartão e explica como baixar o extrato", async () => {
+    const api = simularApi({
+      "POST /extratos": () => json(extrato("planilha", { nome_arquivo: "extrato.xlsx" }), 202),
+      "GET /apostas": () => json({ ...APOSTAS, quantidade: 0 }),
+    });
+    const onConcluido = await renderizar();
+    expect(screen.getByLabelText("Extrato ou fatura")).toHaveAttribute("accept", expect.stringContaining(".xlsx"));
+    expect(screen.getByText("Como baixar o extrato do seu banco")).toBeInTheDocument();
+    expect(screen.getByText(/prefira/)).toHaveTextContent(/OFX/);
+
+    const planilha = new File(["PK"], "extrato.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    fireEvent.drop(screen.getByTestId("soltar-arquivo"), { dataTransfer: { files: [planilha] } });
+
+    expect(await screen.findByText(/extrato\.xlsx: 4 transações lidas/)).toBeInTheDocument();
+    expect(api.chamadas.filter((c) => c.rota === "POST /extratos")).toHaveLength(1);
+    expect(onConcluido).toHaveBeenCalled();
+  });
+
   it("manda vários prints, um de cada vez, e pergunta sobre as apostas encontradas", async () => {
     let enviados = 0;
     const api = simularApi({

@@ -97,7 +97,11 @@ def test_arquivos_invalidos():
     with pytest.raises(ArquivoIlegivel):
         ler("x.pdf", b"%PDF")  # PDF tem testes próprios em test_pdf.py
     with pytest.raises(FormatoNaoSuportado):
-        ler("x.xlsx", b"")
+        ler("x.xls", b"")
+    with pytest.raises(FormatoNaoSuportado):
+        ler("x.docx", b"")
+    with pytest.raises(ArquivoIlegivel):
+        ler("x.xlsx", b"nao e planilha")
 
 
 # --- deduplicação ---

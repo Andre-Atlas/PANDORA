@@ -146,7 +146,7 @@ def _raio_x(r: dominio.RaioX) -> RaioX:
 @router.post(
     "/extratos",
     status_code=status.HTTP_202_ACCEPTED,
-    summary="Enviar extrato ou fatura (OFX, CSV, PDF, print ou foto)",
+    summary="Enviar extrato ou fatura (OFX, CSV, XLSX, PDF, print ou foto)",
     description=(
         "Exige consentimento ativo para `diagnostico_financeiro`. O conteúdo do arquivo é tratado só como dado. "
         f"Até {TAMANHO_MAXIMO_BYTES // (1024 * 1024)} MB. PDF escaneado, print e foto (PNG, JPG ou WEBP) voltam com "

@@ -159,8 +159,10 @@ def test_raio_x_sem_transacoes_vem_zerado(autenticado):
     [
         ("extrato.ofx", b"OFXHEADER:100", "não parece um OFX"),
         ("fatura.pdf", b"%PDF-1.7", "Não foi possível"),
-        ("planilha.xlsx", b"PK", "OFX, CSV ou PDF"),
-        ("extrato.csv", b"coluna_a,coluna_b\n1,2\n", "data, valor, descricao"),
+        ("planilha.xls", b"\xd0\xcf\x11\xe0", "salve como .xlsx ou .csv"),
+        ("planilha.xlsx", b"PK", "Não foi possível abrir a planilha"),
+        ("documento.docx", b"PK", "OFX, CSV, XLSX ou PDF"),
+        ("extrato.csv", b"coluna_a,coluna_b\n1,2\n", "data, descrição e valor"),
         ("extrato.csv", b"data,valor,descricao\nontem,abc,LOJA\n", "Nenhuma transação"),
     ],
 )
