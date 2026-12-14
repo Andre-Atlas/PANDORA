@@ -28,6 +28,9 @@ export function mensagemDaFalha(erro: { message?: string } | undefined): string 
   if (/pop-?up|blocked/.test(texto)) {
     return "O navegador bloqueou a janela do banco. Libere os pop-ups deste site e tente de novo.";
   }
+  if (/already_exists|already exists/.test(texto)) {
+    return "Esta conta já tem uma conexão no agregador. Apague a conexão antiga no painel da Pluggy e tente de novo.";
+  }
   if (/consent|authoriz|expired|expir/.test(texto)) {
     return "A autorização com o banco venceu. Toque em Conectar um banco para autorizar de novo.";
   }
