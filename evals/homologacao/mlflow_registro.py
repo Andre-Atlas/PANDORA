@@ -8,6 +8,7 @@ Uso, de services/rag com o servidor no ar:
     uv run --frozen --extra train python ../../evals/homologacao/mlflow_registro.py baseline
     uv run --frozen --extra train python ../../evals/homologacao/mlflow_registro.py arquivo \
         --nome "1-streaming" --fase 1 --item streaming --latencia resultado_latencia.json
+    uv run --frozen --extra train python ../../evals/homologacao/mlflow_registro.py tudo
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -80,10 +82,35 @@ def metricas_de_fidelidade(caminho: Path) -> dict[str, float]:
     }
 
 
+def numeros(valor, prefixo: str = "") -> dict[str, float]:
+    """Todo número de um resultado, com o caminho no nome (`resumo.fria.p95_s`). Listas ficam de fora: são os casos."""
+    if isinstance(valor, dict):
+        saida: dict[str, float] = {}
+        for chave, v in valor.items():
+            saida |= numeros(v, f"{prefixo}.{chave}" if prefixo else re.sub(r"[^\w\-. /]", "_", chave))
+        return saida
+    return {prefixo: float(valor)} if isinstance(valor, (int, float)) and prefixo else {}
+
+
+def registrar_tudo(pasta: Path = AQUI) -> list[str]:
+    """Uma execução por arquivo `resultado_*.json`. O par `x` e `x_antes` fica com o mesmo item, para comparar."""
+    nomes = []
+    for caminho in sorted(pasta.glob("resultado_*.json")):
+        nome = caminho.stem.removeprefix("resultado_")
+        metricas = numeros(json.loads(caminho.read_text(encoding="utf-8")))
+        if not metricas:
+            continue
+        item = nome.removesuffix("_antes")
+        registrar(nome, metricas, "antes" if nome != item else "medido", item, artefatos=[caminho])
+        nomes.append(nome)
+    return nomes
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("baseline")
+    sub.add_parser("tudo", help="registra todos os resultado_*.json desta pasta")
     a = sub.add_parser("arquivo")
     a.add_argument("--nome", required=True)
     a.add_argument("--fase", required=True)
@@ -98,6 +125,9 @@ def main() -> None:
                         [AQUI / "resultado_latencia.json", AQUI / "resultado_fidelidade.json"])
         registrar("metas", METAS, "0", "metas")
         print(run)
+        return
+    if args.cmd == "tudo":
+        print("\n".join(registrar_tudo()))
         return
     metricas: dict[str, float] = {}
     arquivos = []
