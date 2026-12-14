@@ -113,6 +113,13 @@ preparar_docker() {
   fi
 }
 
+sem_internet() { ! curl -s --max-time 5 -o /dev/null https://registry-1.docker.io/v2/; }
+
+aviso_sem_modelo() {
+  echo "AVISO: $1"
+  echo "O PANDORA sobe assim mesmo: a Elpis responde em modo de consulta, com trechos do acervo."
+}
+
 preparar_ollama() {
   local url="${OLLAMA_URL:-http://localhost:11434}" instalados modelo
   if ! curl -fsS --max-time 3 "$url/api/tags" >/dev/null 2>&1; then
@@ -122,20 +129,26 @@ preparar_ollama() {
       nohup ollama serve >"$LOG_OLLAMA" 2>&1 &
       local inicio=$SECONDS
       while ! curl -fsS --max-time 2 "$url/api/tags" >/dev/null 2>&1; do
-        ((SECONDS - inicio < 30)) || falha "o Ollama não respondeu em $url (veja $LOG_OLLAMA)."
+        if ((SECONDS - inicio >= 30)); then
+          aviso_sem_modelo "o Ollama não respondeu em $url (veja $LOG_OLLAMA)."
+          return
+        fi
         sleep 1
       done
     else
-      falha "o Ollama não está instalado nem respondendo em $url. Instale com 'brew install ollama' (ou https://ollama.com)."
+      aviso_sem_modelo "o Ollama não está instalado nem respondendo em $url ('brew install ollama' ou https://ollama.com)."
+      return
     fi
   fi
 
   instalados="$(curl -fsS --max-time 5 "$url/api/tags")"
   for modelo in "${MODELOS_OLLAMA[@]}"; do
     if ! grep -Fq "\"name\":\"$modelo\"" <<<"$instalados"; then
-      command -v ollama >/dev/null 2>&1 || falha "modelo '$modelo' faltando e CLI 'ollama' indisponível."
       echo "Baixando modelo '$modelo' (primeira execução)..."
-      ollama pull "$modelo"
+      if ! command -v ollama >/dev/null 2>&1 || ! ollama pull "$modelo"; then
+        aviso_sem_modelo "não consegui baixar o modelo '$modelo'."
+        return
+      fi
     fi
   done
   echo "Modelos do Ollama prontos: ${MODELOS_OLLAMA[*]}"
@@ -156,7 +169,9 @@ trechos_indexados() {
 }
 
 preparar_indice() {
-  uv sync --quiet --frozen --directory services/rag
+  uv sync --quiet --frozen --directory services/rag ||
+    { [[ -x services/rag/.venv/bin/pandora-rag ]] && echo "AVISO: não atualizei o ambiente do RAG; uso o que já existe."; } ||
+    falha "não foi possível preparar o ambiente do RAG (a primeira execução precisa de internet)."
   local n
   n="$(trechos_indexados)"
   if ((n > 0)); then
@@ -167,6 +182,14 @@ preparar_indice() {
   uv run --frozen --directory services/rag pandora-rag coletar
   uv run --frozen --directory services/rag pandora-rag extrair
   uv run --frozen --directory services/rag pandora-rag indexar
+}
+
+# A cópia do acervo no banco do app é o que responde quando o modelo não pode.
+copiar_acervo() {
+  local senha="${POSTGRES_PASSWORD:-pandora_local}"
+  PANDORA_DB_URL="postgresql://pandora:$senha@localhost:5434/pandora" \
+    uv run --quiet --frozen --directory apps/api python ../../scripts/exportar_acervo.py ||
+    echo "AVISO: não copiei o acervo para o banco do app; sem o modelo, a conversa fica indisponível."
 }
 
 campo_saude() { curl -fsS --max-time 3 "$URL_RAG/saude" 2>/dev/null || true; }
@@ -261,6 +284,9 @@ subir() {
   conferir_ferramentas
   carregar_env
   preparar_docker
+  if sem_internet; then
+    export HF_HUB_OFFLINE=1
+  fi
   diz "Modelos locais (Ollama)"
   preparar_ollama
   diz "Bancos"
@@ -271,7 +297,14 @@ subir() {
   subir_rag
   diz "API, web e HTTPS"
   definir_enderecos_do_proxy
-  compose up -d --build --wait api web proxy
+  if sem_internet; then
+    echo "Sem internet: uso as imagens já construídas."
+    compose up -d --wait api web proxy
+  else
+    compose up -d --build --wait api web proxy
+  fi
+  diz "Acervo do modo de consulta"
+  copiar_acervo
   diz "Conferindo as ligações"
   conferir_ligacoes
   mostrar_enderecos
