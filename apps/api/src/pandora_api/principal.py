@@ -42,6 +42,7 @@ from pandora_api.adaptadores.persistencia.postgres import (
     UsuariosPostgres,
     VinculosPostgres,
 )
+from pandora_api.adaptadores.rag.acervo import AcervoPostgres, AssistenteComReserva
 from pandora_api.adaptadores.rag.http import AssistenteHttp, GeradorDeLicoesHttp
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.cifra import CifradorFernet
@@ -101,7 +102,10 @@ def criar_app_padrao():
         HasherScrypt(),
         RelogioDoSistema(),
         config.duracao_sessao,
-        AssistenteHttp(config.url_rag, token=config.token_rag, proxy=config.proxy_rag),
+        AssistenteComReserva(
+            AssistenteHttp(config.url_rag, token=config.token_rag, proxy=config.proxy_rag),
+            AcervoPostgres(banco),
+        ),
         TrilhaEmArquivo(config.caminho_trilha or CAMINHO_PADRAO),
         Financeiro(
             extratos,
