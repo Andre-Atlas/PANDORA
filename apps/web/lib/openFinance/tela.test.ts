@@ -10,6 +10,10 @@ describe("mensagemDaFalha", () => {
     expect(mensagemDaFalha({ message })).toMatch(esperado);
   });
 
+  it("conexão repetida pede para apagar a antiga", () => {
+    expect(mensagemDaFalha({ message: "ITEM_USER_ALREADY_EXISTS" })).toMatch(/Apague a conexão antiga/);
+  });
+
   it("sem motivo conhecido, volta ao texto padrão", () => {
     expect(mensagemDaFalha({ message: "An unexpected error occurred" })).toBe(MENSAGEM_PADRAO_DA_FALHA);
     expect(mensagemDaFalha(undefined)).toBe(MENSAGEM_PADRAO_DA_FALHA);
