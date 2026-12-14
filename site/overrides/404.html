@@ -1,0 +1,7 @@
+{% extends "main.html" %}
+
+{% block content %}
+  <h1>Página não encontrada (404)</h1>
+  <p>O endereço acessado não existe nesta documentação.</p>
+  <p><a class="md-button md-button--primary" href="{{ config.site_url | default('/') }}">Voltar para a página inicial</a></p>
+{% endblock %}
