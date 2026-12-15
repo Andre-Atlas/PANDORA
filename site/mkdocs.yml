@@ -1,0 +1,178 @@
+site_name: PANDORA
+site_description: Copiloto financeiro com IA — documentação técnica, arquitetura, RAG, ML, agentes e entregas.
+site_url: https://andre-atlas.github.io/PANDORA/
+repo_url: https://github.com/Andre-Atlas/PANDORA
+repo_name: Andre-Atlas/PANDORA
+
+docs_dir: .build_docs
+site_dir: _site
+hooks:
+  - hooks.py
+
+theme:
+  name: material
+  custom_dir: overrides
+  language: pt-BR
+  logo: ativos-ds/Marca/caixa-esperanca.svg
+  favicon: ativos-ds/Marca/elpis-medalhao.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Mudar para tema escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Mudar para tema claro
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search:
+      lang: pt
+
+markdown_extensions:
+  - tables
+  - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+      permalink_title: Link permanente
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+copyright: PANDORA · Documentação do projeto
+
+extra:
+  generator: false
+
+extra_css:
+  - estilos/pandora.css
+
+extra_javascript:
+  - https://unpkg.com/mermaid@11.4.1/dist/mermaid.min.js
+
+nav:
+  - Visão geral: index.md
+  - Problema e escopo:
+      - Problema e Pergunta Essencial: 01-problema-e-essential-question.md
+      - Escopo CBL: escopo/README.md
+      - Cenário e problema: escopo/01-cenario-e-problema.md
+      - Essential e Guiding Questions: escopo/02-essential-e-guiding-questions.md
+      - Stakeholders e personas: escopo/03-stakeholders-e-personas.md
+      - Requisitos (4 graus): escopo/04-requisitos-4-graus.md
+      - Riscos e premissas: escopo/05-riscos-e-premissas.md
+      - Métricas e validações: escopo/06-metricas-e-validacoes.md
+      - Documento completo: escopo/documento-completo-cbl.md
+      - Documento enxuto (5 páginas): escopo/documento-enxuto-5-paginas.md
+  - Arquitetura:
+      - Arquitetura geral: arquitetura-geral.md
+      - ADRs:
+          - Índice de ADRs: adr/README.md
+          - ADR-0001 · Multiagente: adr/0001-arquitetura-multiagente-pandora.md
+          - ADR-0002 · LangGraph e Tool Calling: adr/0002-orquestracao-langgraph-tool-calling.md
+          - ADR-0003 · Arquitetura geral em 6 camadas: adr/0003-arquitetura-geral-sistema-pandora.md
+          - ADR-0004 · Agentes multimodais: adr/0004-agentes-multimodais-perceiver-quarentena.md
+  - RAG:
+      - Visão geral do RAG: rag/README.md
+      - Arquitetura: rag/01-arquitetura.md
+      - Pipeline de ingestão: rag/02-pipeline-ingestao.md
+      - Chunking: rag/03-chunking.md
+      - Embeddings: rag/04-embeddings.md
+      - Banco vetorial: rag/05-banco-vetorial.md
+      - Golden set: rag/06-golden-set.md
+      - Métricas e resultados: rag/07-metricas-e-resultados.md
+      - Treinamento: rag/08-treinamento.md
+      - Decisão LLM: rag/09-decisao-llm.md
+      - Inventário de fontes: rag/10-inventario-fontes.md
+      - LLM × RAG: rag/10-llm-x-rag.md
+      - Guia de operação: rag/11-guia-operacao.md
+      - Changelog: rag/CHANGELOG.md
+  - Machine Learning:
+      - Visão geral: ml/index.md
+      - Modelos auxiliares: ml/modelos-auxiliares.md
+      - Forecast de fluxo de caixa: ml/forecast.md
+      - Desempenho e andamento: ml/desempenho-andamento.md
+  - Agentes:
+      - Visão geral: agentes/README.md
+      - Arquitetura: agentes/01-arquitetura.md
+      - Responsabilidades: agentes/02-responsabilidades.md
+      - Fluxo de interação: agentes/03-fluxo-interacao.md
+      - Demonstração: agentes/04-demonstracao.md
+      - Revisão humana: agentes/05-revisao-humana.md
+      - Arquitetura multimodal: agentes/06-arquitetura-multimodal.md
+      - Integração na aplicação: agentes/07-integracao-na-aplicacao.md
+      - Log da demonstração: agentes/runs/demonstracao_multiagente.md
+  - Entregas:
+      - Índice das entregas (02 a 09): entregas/index.md
+      - Entrega 02 · Base e RAG:
+          - Resumo: entregas/02-base-conhecimento-e-prototipo-rag/README.md
+          - Base de conhecimento: entregas/02-base-conhecimento-e-prototipo-rag/01-base-de-conhecimento.md
+          - Estratégia de chunking: entregas/02-base-conhecimento-e-prototipo-rag/02-estrategia-de-chunking.md
+          - Estratégia de embeddings: entregas/02-base-conhecimento-e-prototipo-rag/03-estrategia-de-embeddings.md
+          - Banco vetorial: entregas/02-base-conhecimento-e-prototipo-rag/04-banco-vetorial.md
+          - Arquitetura e pipeline: entregas/02-base-conhecimento-e-prototipo-rag/05-arquitetura-e-pipeline.md
+          - Demonstração: entregas/02-base-conhecimento-e-prototipo-rag/06-demonstracao.md
+          - Qualidade e limitações: entregas/02-base-conhecimento-e-prototipo-rag/07-qualidade-e-limitacoes.md
+          - Fontes: entregas/02-base-conhecimento-e-prototipo-rag/fontes.md
+      - Entrega 03 · LLM × RAG: entregas/03-llm-x-rag/README.md
+      - Entrega 04 · Protótipo Multiagente:
+          - Resumo: entregas/04-primeiro-prototipo-multiagente/README.md
+          - Demonstração: entregas/04-primeiro-prototipo-multiagente/demo/demonstracao_multiagente.md
+      - Entrega 05 · Agentes Multimodais:
+          - Resumo: entregas/05-agentes-multimodais/README.md
+          - Demonstração: entregas/05-agentes-multimodais/demo/demonstracao_multimodal.md
+      - Entrega 06 · Homologação: entregas/06-homologacao/README.md
+      - Entrega 07 · Escopo completo:
+          - Resumo: entregas/07-escopo-completo/README.md
+          - Textos legais para revisão: entregas/07-escopo-completo/textos-legais-para-revisao.md
+      - Entrega 08 · Relatório final: entregas/08-relatorio-final/README.md
+      - Entrega 09 · Aplicação End-to-End: entregas/09-aplicacao-end-to-end/README.md
+  - Personas:
+      - Visão geral: personas/README.md
+      - 01 · Carla: personas/01-carla-superendividamento.md
+      - 02 · Diego: personas/02-diego-compulsao-bets.md
+      - 03 · Antônio: personas/03-antonio-golpes-e-consignado.md
+      - 04 · Mariana: personas/04-mariana-impulso-e-cartoes.md
+      - 05 · Júlia: personas/05-julia-reconstrucao-e-reserva.md
+      - 06 · Rosângela: personas/06-rosangela-beneficio-e-bets-na-familia.md
+      - 07 · Rafael: personas/07-rafael-cheque-especial-cronico.md
+      - 08 · Lucas: personas/08-lucas-primeiro-cartao-e-golpes-digitais.md
+      - 09 · Fernanda: personas/09-fernanda-demissao-e-rescisao.md
+      - 10 · Patrícia: personas/10-patricia-cuidadora-e-financas-da-mae.md
+  - Evidências:
+      - Visão geral: evidencias/README.md
+      - Catálogo de fontes: evidencias/01-catalogo-fontes-uso-finalidade-e-implementacao.md
+      - Coletânea de datasets e documentos: evidencias/coletanea-datasets-documentos-rag-superendividamento.md
+      - Artigos: evidencias/artigos/README.md
+      - Notícias: evidencias/noticias/README.md
+      - Datasets: evidencias/datasets/README.md
+  - Operação:
+      - Hospedagem gratuita: hospedagem-gratuita.md
+      - Alternativas Open Finance: open-finance/alternativas.md
+  - Apresentação: apresentacao.md

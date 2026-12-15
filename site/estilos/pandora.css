@@ -1,0 +1,191 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Ysabeau+Office:ital,wght@0,400;0,600;0,700;1,400&display=swap");
+
+/* Tema PANDORA para MkDocs Material — alinhado a frontend/design-system/tokens.json */
+
+:root {
+  --pandora-tinta: #1a1410;
+  --pandora-papiro: #fbf5ea;
+  --pandora-papiro-2: #f6e7cf;
+  --pandora-cartao-claro: #ffffff;
+  --pandora-texto-2-claro: #5c4f44;
+  --pandora-texto-suave-claro: #705f50;
+  --pandora-laranja-vaso: #f0792b;
+  --pandora-laranja-claro: #ff9a55;
+  --pandora-acao-claro: #a8430f;
+  --pandora-base-escuro: #0e0a07;
+  --pandora-cartao-escuro: #241c16;
+  --pandora-superficie-2-escuro: #2a211a;
+  --pandora-texto-2-escuro: #d6c9b8;
+  --pandora-linha-claro: #e3d3ba;
+  --pandora-linha-forte-claro: #857261;
+  --pandora-linha-escuro: #43372c;
+  --pandora-linha-forte-escuro: #a08e7c;
+  --pandora-fonte-marca: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --pandora-fonte-texto: "Ysabeau Office", Optima, system-ui, sans-serif;
+  --md-text-font: var(--pandora-fonte-texto);
+}
+
+[data-md-color-scheme="default"],
+[data-md-color-scheme="default"][data-md-color-primary],
+[data-md-color-scheme="default"][data-md-color-accent] {
+  --md-default-bg-color: var(--pandora-papiro);
+  --md-default-fg-color: var(--pandora-tinta);
+  --md-default-fg-color--light: var(--pandora-texto-2-claro);
+  --md-default-fg-color--lighter: var(--pandora-texto-suave-claro);
+  --md-default-fg-color--lightest: var(--pandora-linha-claro);
+  --md-primary-fg-color: var(--pandora-laranja-vaso);
+  --md-primary-fg-color--light: var(--pandora-laranja-claro);
+  --md-primary-fg-color--dark: var(--pandora-acao-claro);
+  --md-primary-bg-color: var(--pandora-tinta);
+  --md-primary-bg-color--light: rgba(26, 20, 16, 0.9);
+  --md-accent-fg-color: var(--pandora-acao-claro);
+  --md-accent-fg-color--transparent: rgba(168, 67, 15, 0.12);
+  --md-accent-bg-color: var(--pandora-cartao-claro);
+  --md-accent-bg-color--light: rgba(255, 255, 255, 0.9);
+  --md-typeset-a-color: var(--pandora-acao-claro);
+  --md-typeset-table-color: var(--pandora-linha-claro);
+  --md-code-bg-color: var(--pandora-papiro-2);
+  --md-code-fg-color: var(--pandora-tinta);
+  --md-code-hl-keyword-color: #1f5c7a;
+  --md-code-hl-string-color: #2f6b4f;
+  --md-admonition-bg-color: var(--pandora-cartao-claro);
+  --md-footer-bg-color: var(--pandora-tinta);
+  --md-footer-bg-color--dark: var(--pandora-base-escuro);
+  --md-footer-fg-color: var(--pandora-papiro);
+  --md-footer-fg-color--light: var(--pandora-texto-2-escuro);
+  --md-footer-fg-color--lighter: var(--pandora-linha-forte-escuro);
+}
+
+[data-md-color-scheme="slate"],
+[data-md-color-scheme="slate"][data-md-color-primary],
+[data-md-color-scheme="slate"][data-md-color-accent] {
+  --md-default-bg-color: var(--pandora-tinta);
+  --md-default-fg-color: var(--pandora-papiro);
+  --md-default-fg-color--light: var(--pandora-texto-2-escuro);
+  --md-default-fg-color--lighter: var(--pandora-linha-forte-escuro);
+  --md-default-fg-color--lightest: var(--pandora-linha-escuro);
+  --md-primary-fg-color: var(--pandora-base-escuro);
+  --md-primary-fg-color--light: var(--pandora-laranja-vaso);
+  --md-primary-fg-color--dark: var(--pandora-base-escuro);
+  --md-primary-bg-color: var(--pandora-laranja-vaso);
+  --md-primary-bg-color--light: var(--pandora-laranja-claro);
+  --md-accent-fg-color: var(--pandora-laranja-claro);
+  --md-accent-fg-color--transparent: rgba(255, 154, 85, 0.16);
+  --md-accent-bg-color: var(--pandora-tinta);
+  --md-accent-bg-color--light: rgba(26, 20, 16, 0.88);
+  --md-typeset-a-color: var(--pandora-laranja-claro);
+  --md-typeset-table-color: var(--pandora-linha-escuro);
+  --md-code-bg-color: var(--pandora-cartao-escuro);
+  --md-code-fg-color: var(--pandora-papiro);
+  --md-admonition-bg-color: var(--pandora-cartao-escuro);
+  --md-footer-bg-color: var(--pandora-base-escuro);
+  --md-footer-bg-color--dark: #070504;
+  --md-footer-fg-color: var(--pandora-papiro);
+  --md-footer-fg-color--light: var(--pandora-texto-2-escuro);
+  --md-footer-fg-color--lighter: var(--pandora-linha-forte-escuro);
+}
+
+/* Cabeçalho e abas no registro do mito */
+[data-md-color-scheme="default"] .md-header,
+[data-md-color-scheme="default"] .md-tabs {
+  background-color: var(--pandora-laranja-vaso);
+  color: var(--pandora-tinta);
+}
+
+[data-md-color-scheme="default"] .md-header {
+  border-bottom: 3px solid var(--pandora-tinta);
+}
+
+[data-md-color-scheme="default"] .md-nav__source {
+  background-color: var(--pandora-laranja-vaso);
+  color: var(--pandora-tinta);
+}
+
+[data-md-color-scheme="slate"] .md-header,
+[data-md-color-scheme="slate"] .md-tabs {
+  background-color: var(--pandora-base-escuro);
+  color: var(--pandora-laranja-vaso);
+}
+
+[data-md-color-scheme="slate"] .md-header {
+  border-bottom: 3px solid var(--pandora-laranja-vaso);
+}
+
+.md-tabs__link,
+.md-source__facts {
+  opacity: 0.96;
+}
+
+.md-tabs__item--active .md-tabs__link {
+  opacity: 1;
+  font-weight: 700;
+  border-bottom: 3px solid currentColor;
+  padding-bottom: 0.35rem;
+}
+
+/* Campo de busca legível nos dois temas */
+[data-md-color-scheme="default"] .md-search__form {
+  background-color: rgba(251, 245, 234, 0.94);
+  border: 1px solid var(--pandora-tinta);
+  color: var(--pandora-tinta);
+}
+
+[data-md-color-scheme="default"] .md-search__input::placeholder {
+  color: var(--pandora-texto-2-claro);
+  opacity: 1;
+}
+
+[data-md-color-scheme="slate"] .md-search__form {
+  background-color: var(--pandora-cartao-escuro);
+  border: 1px solid var(--pandora-linha-forte-escuro);
+  color: var(--pandora-papiro);
+}
+
+[data-md-color-scheme="slate"] .md-search__input::placeholder {
+  color: var(--pandora-texto-2-escuro);
+  opacity: 1;
+}
+
+/* Foco visível WCAG 2.2 */
+.md-header :focus-visible,
+.md-tabs :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.md-main :focus-visible,
+.md-search-result__link:focus-visible,
+.md-top:focus-visible {
+  outline: 3px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+/* Tipografia do Design System: Cinzel Decorative nos títulos principais */
+.md-typeset h1 {
+  font-family: var(--pandora-fonte-marca);
+  letter-spacing: 0.02em;
+}
+
+.md-typeset table:not([class]) {
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--pandora-papiro-2);
+  color: var(--pandora-tinta);
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  background-color: var(--pandora-superficie-2-escuro);
+  color: var(--pandora-papiro);
+}
+
+.md-typeset img {
+  border-radius: 8px;
+  outline: 1px solid rgba(0, 0, 0, 0.1);
+  outline-offset: -1px;
+}
+
+[data-md-color-scheme="slate"] .md-typeset img {
+  outline-color: rgba(255, 255, 255, 0.14);
+}
