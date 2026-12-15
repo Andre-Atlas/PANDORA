@@ -6,19 +6,23 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type AnimationEvent,
   type ReactNode,
 } from "react";
 import { useCrise } from "@/components/crise/CriseProvider";
 import {
+  economizaDados,
   introVista,
   marcarIntroVista,
   prefereMovimentoReduzido,
 } from "@/lib/intro/sessao";
-import { CaixaPandoraSvg } from "./CaixaPandoraSvg";
 import estilos from "./IntroPandora.module.css";
 
-const DURACAO_INTRO_MS = 4150;
+/** Duração do vídeo (7 s) mais folga para buffer lento. */
+export const LIMITE_INTRO_MS = 8500;
+/** Se o vídeo não começar a tocar nesse prazo, a abertura entra direto. */
+export const PRAZO_PARA_TOCAR_MS = 2500;
+/** Esmaecimento do fim do vídeo para a abertura. */
+export const SAIDA_MS = 450;
 
 const assinarNada = () => () => {};
 const obterVerdadeiro = () => true;
@@ -29,25 +33,28 @@ interface IntroPandoraProps {
 }
 
 /**
- * Envolve a Abertura com a animação inicial da caixa de Pandora (~4s).
- * Só roda na primeira visita da sessão (`sessionStorage`), respeita
- * `prefers-reduced-motion: reduce`, cede lugar imediatamente ao fluxo de crise
- * e pode ser pulada a qualquer instante por clique, toque, Esc, Enter ou botão "Pular".
+ * Vídeo curto (7 s, ~1 MB) antes da Abertura: a luz da caixa revela a cena,
+ * os males saem e fica a esperança. Roda só na primeira visita da sessão,
+ * não roda com `prefers-reduced-motion`, com economia de dados nem no fluxo de crise,
+ * e pode ser pulado por clique, toque, Esc, Enter ou pelo botão "Pular".
+ * Se o vídeo falhar, não tocar ou travar, a Abertura entra direto.
  */
 export function IntroPandora({ children }: IntroPandoraProps) {
   const { ativa: emCrise } = useCrise();
   const montado = useSyncExternalStore(assinarNada, obterVerdadeiro, obterFalso);
   const [estado, setEstado] = useState<"inicial" | "ativa" | "dispensada">("inicial");
+  const [saindo, setSaindo] = useState(false);
   const palcoRef = useRef<HTMLDivElement>(null);
-  const camadaVisualRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const botaoPularRef = useRef<HTMLButtonElement>(null);
   const rafRef = useRef<number | null>(null);
+  const prazoTocarRef = useRef<number | null>(null);
 
   const mostrando =
     montado &&
     !emCrise &&
     estado !== "dispensada" &&
-    (estado === "ativa" || (!introVista() && !prefereMovimentoReduzido()));
+    (estado === "ativa" || (!introVista() && !prefereMovimentoReduzido() && !economizaDados()));
 
   const encerrar = useCallback((forcarFocoNaAbertura = false) => {
     const focoEstavaNaIntro =
@@ -95,7 +102,7 @@ export function IntroPandora({ children }: IntroPandoraProps) {
 
     if (estado !== "inicial") return;
 
-    if (prefereMovimentoReduzido()) {
+    if (prefereMovimentoReduzido() || economizaDados()) {
       marcarIntroVista();
       return;
     }
@@ -118,9 +125,15 @@ export function IntroPandora({ children }: IntroPandoraProps) {
 
     botaoPularRef.current?.focus({ preventScroll: true });
 
-    const temporizador = window.setTimeout(() => {
-      encerrar(false);
-    }, DURACAO_INTRO_MS);
+    const video = videoRef.current;
+    const tentativa = video?.play();
+    if (tentativa && typeof tentativa.catch === "function") {
+      // Autoplay recusado pelo navegador: não prende a pessoa numa tela parada.
+      tentativa.catch(() => encerrar(false));
+    }
+
+    prazoTocarRef.current = window.setTimeout(() => encerrar(false), PRAZO_PARA_TOCAR_MS);
+    const limite = window.setTimeout(() => encerrar(false), LIMITE_INTRO_MS);
 
     const aoPressionarTecla = (evento: KeyboardEvent) => {
       if (evento.ctrlKey || evento.altKey || evento.metaKey) return;
@@ -138,14 +151,22 @@ export function IntroPandora({ children }: IntroPandoraProps) {
 
     window.addEventListener("keydown", aoPressionarTecla);
     return () => {
-      window.clearTimeout(temporizador);
+      if (prazoTocarRef.current !== null) window.clearTimeout(prazoTocarRef.current);
+      window.clearTimeout(limite);
       window.removeEventListener("keydown", aoPressionarTecla);
     };
   }, [mostrando, encerrar]);
 
-  const aoTerminarAnimacao = (evento: AnimationEvent<HTMLDivElement>) => {
-    if (evento.target === camadaVisualRef.current) {
-      encerrar(false);
+  useEffect(() => {
+    if (!saindo) return;
+    const temporizador = window.setTimeout(() => encerrar(false), SAIDA_MS);
+    return () => window.clearTimeout(temporizador);
+  }, [saindo, encerrar]);
+
+  const aoTocar = () => {
+    if (prazoTocarRef.current !== null) {
+      window.clearTimeout(prazoTocarRef.current);
+      prazoTocarRef.current = null;
     }
   };
 
@@ -156,50 +177,29 @@ export function IntroPandora({ children }: IntroPandoraProps) {
         <div
           ref={palcoRef}
           data-testid="intro-pandora"
+          data-saindo={saindo ? "true" : undefined}
           className={estilos.palco}
           role="presentation"
           onClick={() => encerrar(false)}
         >
-          <div
-            ref={camadaVisualRef}
-            className={estilos.camadaVisual}
-            onAnimationEnd={aoTerminarAnimacao}
+          <video
+            ref={videoRef}
+            className={estilos.video}
+            aria-hidden="true"
+            tabIndex={-1}
+            muted
+            playsInline
+            autoPlay
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            onPlaying={aoTocar}
+            onEnded={() => setSaindo(true)}
+            onError={() => encerrar(false)}
           >
-            <div className={estilos.faixaTopo} aria-hidden="true" />
-
-            <div className={estilos.quadro}>
-              <div className={estilos.colunaEsquerda} aria-hidden="true">
-                <div className={estilos.capitel} />
-                <div className={estilos.fuste} />
-                <div className={estilos.baseColuna} />
-              </div>
-              <div className={estilos.colunaDireita} aria-hidden="true">
-                <div className={estilos.capitel} />
-                <div className={estilos.fuste} />
-                <div className={estilos.baseColuna} />
-              </div>
-
-              <div className={estilos.volutaEsquerda} aria-hidden="true" />
-              <div className={estilos.volutaDireita} aria-hidden="true" />
-
-              <p className={estilos.titulo} aria-hidden="true">
-                PANDORA
-              </p>
-
-              <div className={estilos.palcoCena}>
-                <CaixaPandoraSvg
-                  className={estilos.svg}
-                  tampaClassName={estilos.tampa}
-                  fendaClassName={estilos.fenda}
-                  espiritosClassName={estilos.espiritos}
-                />
-              </div>
-            </div>
-
-            <div className={estilos.faixaBase} aria-hidden="true" />
-            <div className={estilos.clarao} aria-hidden="true" />
-            <div className={estilos.veuClarao} aria-hidden="true" />
-          </div>
+            <source src="/intro/pandora-intro.webm" type="video/webm" />
+            <source src="/intro/pandora-intro.mp4" type="video/mp4" onError={() => encerrar(false)} />
+          </video>
 
           <div className={estilos.acoes}>
             <button

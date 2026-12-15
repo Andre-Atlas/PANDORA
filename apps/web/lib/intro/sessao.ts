@@ -33,3 +33,13 @@ export function prefereMovimentoReduzido(): boolean {
     return false;
   }
 }
+
+/** "Economizar dados" ligado no navegador: a intro não baixa o vídeo. */
+export function economizaDados(): boolean {
+  try {
+    const conexao = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    return Boolean(conexao?.saveData);
+  } catch {
+    return false;
+  }
+}

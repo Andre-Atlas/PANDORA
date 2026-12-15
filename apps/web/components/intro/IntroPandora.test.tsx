@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CascaApp } from "@/components/CascaApp";
 import { Abertura } from "@/components/abertura/Abertura";
+import { LIMITE_INTRO_MS, PRAZO_PARA_TOCAR_MS, SAIDA_MS } from "@/components/intro/IntroPandora";
 import { CHAVE_CRISE, CriseProvider } from "@/components/crise/CriseProvider";
 import {
   CHAVE_INTRO,
@@ -78,6 +79,7 @@ describe("sessao da intro", () => {
 describe("IntroPandora", () => {
   beforeEach(() => {
     sessionStorage.clear();
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -95,9 +97,12 @@ describe("IntroPandora", () => {
     expect(botaoPular).toBeVisible();
     expect(botaoPular).toHaveFocus();
 
-    const svgs = palco.querySelectorAll("svg");
-    expect(svgs.length).toBeGreaterThan(0);
-    svgs.forEach((svg) => expect(svg).toHaveAttribute("aria-hidden", "true"));
+    const video = palco.querySelector("video");
+    expect(video).not.toBeNull();
+    expect(video).toHaveAttribute("aria-hidden", "true");
+    expect(video?.muted).toBe(true);
+    const fontes = [...(video?.querySelectorAll("source") ?? [])].map((f) => f.getAttribute("type"));
+    expect(fontes).toEqual(["video/webm", "video/mp4"]);
 
     // Não duplica o <h1> principal da Abertura.
     expect(screen.getAllByRole("heading", { level: 1, name: "PANDORA" })).toHaveLength(1);
@@ -168,17 +173,71 @@ describe("IntroPandora", () => {
     expect(sessionStorage.getItem(CHAVE_INTRO)).toBe("1");
   });
 
-  it("encerra automaticamente após a duração da animação (~4s)", async () => {
+  it("esmaece e entra na abertura quando o vídeo termina", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await renderizarAbertura();
+    const palco = screen.getByTestId("intro-pandora");
+    const video = palco.querySelector("video") as HTMLVideoElement;
+
+    fireEvent.playing(video);
+    act(() => {
+      vi.advanceTimersByTime(PRAZO_PARA_TOCAR_MS + 100);
+    });
+    expect(screen.getByTestId("intro-pandora")).toBeInTheDocument();
+
+    fireEvent.ended(video);
+    expect(screen.getByTestId("intro-pandora")).toHaveAttribute("data-saindo", "true");
+    act(() => {
+      vi.advanceTimersByTime(SAIDA_MS + 10);
+    });
+
+    expect(screen.queryByTestId("intro-pandora")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "PANDORA" })).toBeInTheDocument();
+  });
+
+  it("entra direto na abertura se o vídeo não começar a tocar", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await renderizarAbertura();
     expect(screen.getByTestId("intro-pandora")).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(4200);
+      vi.advanceTimersByTime(PRAZO_PARA_TOCAR_MS + 10);
     });
-
     expect(screen.queryByTestId("intro-pandora")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "PANDORA" })).toBeInTheDocument();
+  });
+
+  it("nunca passa do limite, mesmo com o vídeo travado depois de começar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await renderizarAbertura();
+    fireEvent.playing(screen.getByTestId("intro-pandora").querySelector("video") as HTMLVideoElement);
+
+    act(() => {
+      vi.advanceTimersByTime(LIMITE_INTRO_MS + 10);
+    });
+    expect(screen.queryByTestId("intro-pandora")).not.toBeInTheDocument();
+  });
+
+  it("entra direto na abertura quando o vídeo dá erro", async () => {
+    await renderizarAbertura();
+    fireEvent.error(screen.getByTestId("intro-pandora").querySelector("video") as HTMLVideoElement);
+    expect(screen.queryByTestId("intro-pandora")).not.toBeInTheDocument();
+  });
+
+  it("entra direto na abertura quando o navegador recusa o autoplay", async () => {
+    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValue(new DOMException("bloqueado", "NotAllowedError"));
+    await renderizarAbertura();
+    await waitFor(() => expect(screen.queryByTestId("intro-pandora")).not.toBeInTheDocument());
+  });
+
+  it("não baixa o vídeo com economia de dados ligada", async () => {
+    Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true });
+    try {
+      await renderizarAbertura();
+      expect(screen.queryByTestId("intro-pandora")).not.toBeInTheDocument();
+      expect(sessionStorage.getItem(CHAVE_INTRO)).toBe("1");
+    } finally {
+      Reflect.deleteProperty(navigator, "connection");
+    }
   });
 
   it("não mostra a intro quando o fluxo de crise está ativo", async () => {
