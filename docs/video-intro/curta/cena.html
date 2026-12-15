@@ -1,0 +1,155 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&display=swap">
+<style>
+  html,body{margin:0;background:#0e0a07;width:1080px;height:1080px;overflow:hidden}
+  #palco{position:relative;width:1080px;height:1080px}
+  svg{position:absolute;inset:0;width:1080px;height:1080px}
+  .legenda{position:absolute;left:0;right:0;bottom:96px;text-align:center;
+    font-family:"Cinzel Decorative",Georgia,serif;font-weight:700;font-size:40px;letter-spacing:.04em;
+    color:#fbf5ea;text-shadow:0 2px 18px rgba(14,10,7,.95),0 0 4px rgba(14,10,7,.9);opacity:0}
+</style></head>
+<body><div id="palco">
+<svg id="svg" viewBox="0 0 2000 2000" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="gLuz">
+      <stop offset="0" stop-color="#fff"/><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <mask id="mLuz" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="12000" height="12000">
+      <circle id="luzCirc" cx="0" cy="0" r="1" fill="url(#gLuz)"/>
+    </mask>
+    <radialGradient id="gFum">
+      <stop offset="0" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <mask id="mFum" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="12000" height="12000">
+      <circle id="fumCirc" cx="0" cy="0" r="1" fill="url(#gFum)"/>
+    </mask>
+    <radialGradient id="gBrasa">
+      <stop offset="0" stop-color="#ffe2a8" stop-opacity="1"/>
+      <stop offset=".25" stop-color="#ffb35c" stop-opacity=".75"/>
+      <stop offset=".6" stop-color="#f0792b" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#f0792b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gEsperanca">
+      <stop offset="0" stop-color="#fffaf0" stop-opacity="1"/>
+      <stop offset=".18" stop-color="#ffe7a6" stop-opacity=".95"/>
+      <stop offset=".5" stop-color="#ffc861" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffc861" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gVinheta" cx="1000" cy="1000" r="1420" gradientUnits="userSpaceOnUse">
+      <stop offset=".55" stop-color="#0e0a07" stop-opacity="0"/>
+      <stop offset=".86" stop-color="#0e0a07" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#0e0a07" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="gRodape" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e0a07" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0e0a07" stop-opacity=".85"/>
+    </linearGradient>
+  </defs>
+  <rect width="2000" height="2000" fill="#0e0a07"/>
+  <g id="camera">
+    <g mask="url(#mLuz)" id="cena"></g>
+    <circle id="brasa" r="1" fill="url(#gBrasa)" style="mix-blend-mode:screen"/>
+    <g id="esperanca" style="mix-blend-mode:screen">
+      <circle id="espHalo" r="1" fill="url(#gEsperanca)"/>
+      <path id="espEstrela" fill="#fffaf0" d="M0-1C.08-.2.2-.08 1 0 .2.08.08.2 0 1-.08.2-.2.08-1 0-.2-.08-.08-.2 0-1Z"/>
+    </g>
+  </g>
+  <rect id="rodape" x="0" y="1380" width="2000" height="620" fill="url(#gRodape)" opacity="0"/>
+  <rect width="2000" height="2000" fill="url(#gVinheta)"/>
+  <rect id="fim" width="2000" height="2000" fill="#0e0a07" opacity="0"/>
+</svg>
+<div class="legenda" id="leg1">Da caixa saíram os males.</div>
+<div class="legenda" id="leg2">No fundo, ficou a esperança.</div>
+</div>
+<script>
+const CAIXA = [1165, 548];          // a caixa, no espaço 2000×2000 da cena
+const clamp = (v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const fase = (t,a,b)=>clamp((t-a)/(b-a));
+const suave = x=>x*x*(3-2*x);
+const easeInOut = x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const easeOut = x=>1-Math.pow(1-x,3);
+const lerp=(a,b,x)=>a+(b-a)*x;
+
+function montar(svgFonte){
+  const doc = new DOMParser().parseFromString(svgFonte.replace(/var\(--[\w-]+,\s*(#[0-9a-fA-F]+)\)/g,'$1'),'image/svg+xml');
+  const cena = document.getElementById('cena');
+  for (const n of [...doc.documentElement.childNodes]) {
+    if (n.nodeType!==1 || n.tagName==='title') continue;
+    cena.appendChild(document.importNode(n,true));
+  }
+  // cada espírito ganha um grupo próprio para sair da caixa em sua direção
+  const fum = document.getElementById('fumaca');
+  fum.setAttribute('mask','url(#mFum)');
+  window.espiritos = [...fum.children].map(c=>{
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    fum.insertBefore(g,c); g.appendChild(c);
+    const bb = c.getBBox(); const m = c.transform.baseVal.consolidate()?.matrix;
+    const cx = ((m?m.e:0)+bb.x+bb.width/2)/3, cy=((m?m.f:0)+bb.y+bb.height/2)/3;
+    let dx=cx-CAIXA[0], dy=cy-CAIXA[1]; const d=Math.hypot(dx,dy)||1;
+    return {g, dx:dx/d, dy:dy/d - .35, bb:[(m?m.e:0)+bb.x,(m?m.f:0)+bb.y,bb.width,bb.height], c};
+  });
+  // detalhes de tinta (olhos e bocas) que ficam dentro de cada espírito vão junto com ele
+  const tinta = document.getElementById('tinta'); let levados = 0;
+  for (const k of [...tinta.children]) {
+    const kb = k.getBBox(); const km = k.transform.baseVal.consolidate()?.matrix;
+    const x=(km?km.e:0)+kb.x, y=(km?km.f:0)+kb.y;
+    if (kb.width*kb.height > 90*90*9) continue;
+    // a caixa e a mão ficam: nada que toque o retângulo da caixa sai
+    if (x < 1290*3 && x+kb.width > 1040*3 && y < 620*3 && y+kb.height > 380*3) continue;
+    const e = espiritos.find(e=>x>=e.bb[0]-6 && y>=e.bb[1]-6 && x+kb.width<=e.bb[0]+e.bb[2]+6 && y+kb.height<=e.bb[1]+e.bb[3]+6);
+    if (e) { k.setAttribute('fill','#1a0d12'); e.g.appendChild(k); levados++; }
+  }
+  window.levados = levados;
+  // a máscara da fumaça fica no espaço do grupo (escala 1/3)
+  document.getElementById('fumCirc').setAttribute('cx',CAIXA[0]*3);
+  document.getElementById('fumCirc').setAttribute('cy',CAIXA[1]*3);
+}
+
+window.quadro = function(t){
+  // câmera: começa colada na caixa e abre até a cena inteira
+  const z = easeInOut(fase(t,.2,4.9));
+  const s = lerp(3.1,1,z);
+  const fx = lerp(CAIXA[0],1000,z), fy = lerp(CAIXA[1],1000,z);
+  document.getElementById('camera').setAttribute('transform',
+    `translate(${1000-fx*s+ (fx-fx)} ${1000-fy*s}) scale(${s})`);
+  // luz da caixa revela a cena
+  const r = lerp(0,3000,Math.pow(easeInOut(fase(t,.4,3.8)),1.3));
+  const lc = document.getElementById('luzCirc');
+  lc.setAttribute('cx',CAIXA[0]); lc.setAttribute('cy',CAIXA[1]); lc.setAttribute('r',Math.max(r,1));
+  // brasa: acende, cresce e se apaga quando os males saem
+  const brasaIn = suave(fase(t,0,.9)), brasaOut = 1-suave(fase(t,2.4,3.6));
+  const br = document.getElementById('brasa');
+  br.setAttribute('cx',CAIXA[0]); br.setAttribute('cy',CAIXA[1]);
+  br.setAttribute('r', 90+260*suave(fase(t,.2,2.2)) + 14*Math.sin(t*9));
+  br.setAttribute('opacity', (brasaIn*brasaOut*.95).toFixed(3));
+  // fumaça: brota da caixa, se espalha e vai embora
+  const fr = lerp(0,1500*3,easeOut(fase(t,.9,2.9)));
+  document.getElementById('fumCirc').setAttribute('r',Math.max(fr,1));
+  const sai = easeInOut(fase(t,2.9,4.5));
+  for (const e of espiritos){
+    const deriva = 40*easeOut(fase(t,.9,2.9)) + 520*sai;
+    const ondula = 10*Math.sin(t*2.3 + e.dx*3);
+    e.g.setAttribute('transform',`translate(${(e.dx*deriva+ondula)*3} ${(e.dy*deriva)*3})`);
+    e.g.setAttribute('opacity',(1-suave(fase(t,3.1,4.5))).toFixed(3));
+  }
+  // Elpis: a luz que fica
+  const esp = suave(fase(t,3.7,4.7));
+  const pulso = 1+.08*Math.sin((t-3.7)*4.2);
+  const eg = document.getElementById('esperanca');
+  eg.setAttribute('transform',`translate(${CAIXA[0]} ${CAIXA[1]-70-30*esp})`);
+  eg.setAttribute('opacity',esp.toFixed(3));
+  document.getElementById('espHalo').setAttribute('r',(190*pulso*(.6+.4*esp)).toFixed(1));
+  const est = document.getElementById('espEstrela');
+  est.setAttribute('transform',`rotate(${(t-3.7)*12}) scale(${(56*pulso).toFixed(1)})`);
+  // legendas
+  const l1 = suave(fase(t,1.7,2.3))*(1-suave(fase(t,3.4,3.9)));
+  const l2 = suave(fase(t,4.3,4.9))*(1-suave(fase(t,6.2,6.6)));
+  document.getElementById('leg1').style.opacity=l1;
+  document.getElementById('leg2').style.opacity=l2;
+  document.getElementById('rodape').setAttribute('opacity',Math.max(l1,l2).toFixed(3));
+  // saída suave para a abertura
+  document.getElementById('fim').setAttribute('opacity',suave(fase(t,6.5,7.0)).toFixed(3));
+};
+</script>
+</body></html>

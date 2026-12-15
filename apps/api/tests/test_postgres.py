@@ -19,6 +19,7 @@ from pandora_api.adaptadores.deteccao.apostas import DetectorSpa
 from pandora_api.adaptadores.http.conteiner import Agregador, Apoio, Financeiro, Motores, montar
 from pandora_api.adaptadores.ingestao.documento import LeitorDePdf
 from pandora_api.adaptadores.ingestao.leitor import LeitorPandora
+from pandora_api.adaptadores.rag.acervo import AcervoPostgres, normalizar
 from pandora_api.adaptadores.relatorios.dossie_pdf import DossiePdf
 from pandora_api.adaptadores.seguranca.scrypt import HasherScrypt, RelogioDoSistema
 from pandora_api.aplicacao.contas import hash_do_token
@@ -590,3 +591,26 @@ def test_contraparte_vai_e_volta_do_postgres(banco):
     finally:
         transacoes.apagar_do_usuario(eu)
         usuarios.apagar_do_usuario(eu)
+
+
+def test_busca_no_acervo(banco):
+    acervo = AcervoPostgres(banco)
+    with banco.conexao() as con:
+        con.execute("DELETE FROM acervo_trecho")
+        for ident, texto in (
+            ("a", "O superendividamento é a impossibilidade de pagar as dívidas de consumo."),
+            ("b", "O cheque especial tem limite de juros ao mês."),
+        ):
+            con.execute(
+                "INSERT INTO acervo_trecho (id, norma, link, texto, busca) VALUES (%s, %s, %s, %s, %s)",
+                (ident, "Norma", "https://exemplo.gov.br", texto, normalizar(texto)),
+            )
+    try:
+        assert [t.texto[:19] for t in acervo.buscar("Estou com dívidas, o que é superendividamento?", 3)] == [
+            "O superendividament"
+        ]
+        assert acervo.buscar("qual a receita de bolo?", 3) == []
+        assert acervo.buscar("de a o", 3) == []
+    finally:
+        with banco.conexao() as con:
+            con.execute("DELETE FROM acervo_trecho")

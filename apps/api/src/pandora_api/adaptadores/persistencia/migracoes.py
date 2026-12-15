@@ -399,6 +399,28 @@ CONTRAPARTE_DAS_TRANSACOES = Migracao(
     ("ALTER TABLE transacoes ADD COLUMN IF NOT EXISTS contraparte text",),
 )
 
+ACERVO_DE_CONSULTA = Migracao(
+    16,
+    "cópia do acervo oficial para responder sem o modelo",
+    (
+        """
+        CREATE TABLE acervo_trecho (
+            id TEXT PRIMARY KEY,
+            norma TEXT NOT NULL,
+            artigo TEXT,
+            link TEXT NOT NULL,
+            pagina INTEGER,
+            ressalva TEXT,
+            data_coleta TEXT,
+            texto TEXT NOT NULL,
+            busca TEXT NOT NULL,
+            tsv tsvector GENERATED ALWAYS AS (to_tsvector('portuguese', busca)) STORED
+        )
+        """,
+        "CREATE INDEX acervo_trecho_tsv ON acervo_trecho USING GIN (tsv)",
+    ),
+)
+
 MIGRACOES: tuple[Migracao, ...] = (
     ESQUEMA_INICIAL,
     CONEXOES_OPEN_FINANCE,
@@ -415,4 +437,5 @@ MIGRACOES: tuple[Migracao, ...] = (
     CICLOS_DE_TRILHA,
     INDICE_TRANSACOES_MODELO,
     CONTRAPARTE_DAS_TRANSACOES,
+    ACERVO_DE_CONSULTA,
 )

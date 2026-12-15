@@ -1,0 +1,4 @@
+.build_docs/*
+!.build_docs/.gitkeep
+_site/
+__pycache__/

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect } from "react";
 import cena from "@pandora/design-system/assets/Cena/pandora-cena.svg";
 import { BotaoLink } from "@/components/BotaoLink";
+import { IntroPandora } from "@/components/intro/IntroPandora";
 import { marcarAberturaVista } from "@/lib/abertura/portao";
 import { usePandora } from "@/lib/pandora/PandoraProvider";
 
@@ -56,7 +57,8 @@ export function Abertura() {
   }, []);
 
   return (
-    <div className="abertura">
+    <IntroPandora>
+      <div className="abertura">
       <section className="pd-abertura pd-base abertura-heroi" aria-labelledby="abertura-nome">
         {/* Fundo: a mesma cena, esfumada pelo design system. Decorativa. */}
         <Image src={cena} width={2000} height={2000} sizes="100vw" alt="" aria-hidden className="pd-abertura-fundo" />
@@ -120,6 +122,7 @@ export function Abertura() {
           </BotaoLink>
         </div>
       </div>
-    </div>
+      </div>
+    </IntroPandora>
   );
 }

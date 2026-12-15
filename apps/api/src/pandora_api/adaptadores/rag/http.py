@@ -25,6 +25,8 @@ TEMPO_MAXIMO = httpx.Timeout(60.0, connect=3.0)
 TEMPO_MAXIMO_DA_CONVERSA = httpx.Timeout(120.0, connect=3.0)
 # Uma lição nova é explicação e perguntas: duas gerações seguidas no modelo local.
 TEMPO_MAXIMO_DA_LICAO = httpx.Timeout(240.0, connect=3.0)
+# Só para saber se o RAG está no ar antes de esperar por uma resposta longa.
+TEMPO_MAXIMO_DA_SONDA = httpx.Timeout(4.0, connect=2.0)
 # O RAG aceita o adiantamento e trabalha depois de responder: não há por que esperar.
 TEMPO_MAXIMO_DO_PREPARO = httpx.Timeout(2.0, connect=1.0)
 
@@ -38,6 +40,12 @@ class AssistenteHttp:
             cliente or httpx.Client(base_url=url, timeout=TEMPO_MAXIMO, headers=cabecalhos, proxy=proxy or None)
         )
         self._k = k
+
+    def vivo(self) -> bool:
+        try:
+            return self._cliente.get("/saude", timeout=TEMPO_MAXIMO_DA_SONDA).status_code == 200
+        except httpx.HTTPError:
+            return False
 
     def responder(self, pergunta: str, contexto: str | None = None) -> RespostaElpis:
         corpo: dict = {"pergunta": pergunta, "k": self._k}

@@ -3,6 +3,8 @@
 > Challenge 2 · CBL · Big Idea **Qualidade de Vida**: *"Empoderando pessoas com IA para compreender melhor, decidir melhor e viver melhor."*
 > Tema do grupo: **Finanças**.
 
+> **Teste o app:** [pandora-web-wheat.vercel.app](https://pandora-web-wheat.vercel.app) · [QR code para abrir no celular](docs/apresentacao/README.md#teste-o-app) · [MLflow público](https://pandora-mlflow.onrender.com) (só leitura).
+
 > **Comece em 1 comando:** na raiz do repositório, rode `./pandora` (ou `npm run pandora`). Ele cria o `.env`, inicia o Ollama e baixa os modelos faltantes, sobe os bancos, indexa o RAG na primeira vez, constrói API + Web e exibe o link pronto para este computador e para outros dispositivos na mesma rede local (`http://<seu-ip>:3000`). Use `./pandora parar`, `./pandora status` e `./pandora logs` no dia a dia.
 
 ## Essential Question

@@ -21,13 +21,24 @@ A API usa token Bearer (não cookie), então o front e a API podem ficar em dom�
 3. `scripts/rag-tailscale.sh token` mostra `PANDORA_RAG_URL` e `PANDORA_RAG_TOKEN` para o Render.
 4. No painel do Tailscale, crie uma chave (Settings → Keys) **reutilizável, temporária e pré-autorizada** e restrinja, nas regras de acesso, o que esse dispositivo alcança à porta 8010 do PC.
 
+## Sem o PC: modo de consulta
+Com o PC desligado (ou o Tailscale/Ollama fora), a conversa não some: a API procura no acervo copiado para o
+Neon e mostra os trechos oficiais, avisando que não há texto gerado. Foto, áudio e conferência de documento
+continuam precisando do PC.
+
+Copie o acervo (uma vez, e de novo quando o corpus mudar), com o banco do RAG local no ar:
+
+```bash
+cd apps/api && PANDORA_DB_URL='<string de conexão do Neon>' uv run python ../../scripts/exportar_acervo.py
+```
+
 ## 3. API (Render)
 O build do Render não treina o classificador: ele baixa o arquivo do release `modelo-classificador`, publicado pelo workflow **Modelo do classificador** (roda sozinho quando `services/ml` muda na develop, ou pela aba Actions). Rode o workflow uma vez antes do primeiro deploy.
 
 1. New → Blueprint, apontando para este repositório (usa `render.yaml`) e a branch `develop`.
 2. Preencha as variáveis marcadas no painel: `PANDORA_DB_URL`, `PANDORA_ORIGENS_CORS`, `PANDORA_RAG_URL`, `PANDORA_RAG_TOKEN`, `TS_AUTHKEY`, `PANDORA_CHAVE_CREDENCIAIS`.
 3. O plano gratuito dorme após 15 min sem tráfego e tem 512 MB de memória (a API usa cerca de 280 MB). Um agendamento no GitHub Actions chamando `/saude` mantém a API acordada.
-4. Se o Tailscale não conectar, a API sobe sem a Elpis (a conversa avisa que o assistente está indisponível).
+4. Se o Tailscale não conectar, a API sobe sem a Elpis e a conversa fica em modo de consulta.
 
 ## 4. Front (Vercel)
 1. Importe o repositório, com **Root Directory** `apps/web`.

@@ -23,3 +23,17 @@ afterEach(() => {
   document.title = "";
   delete document.documentElement.dataset.theme;
 });
+
+// O jsdom não toca mídia: play/pause viram promessas vazias (a intro usa <video>).
+if (typeof HTMLMediaElement !== "undefined") {
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    writable: true,
+    value: () => Promise.resolve(),
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "pause", {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
+}
