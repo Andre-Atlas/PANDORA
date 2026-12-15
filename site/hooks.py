@@ -133,8 +133,6 @@ def on_config(config):  # noqa: ANN001, ANN201
     estilos_dest = STAGING_DIR / "estilos"
     estilos_dest.mkdir(parents=True, exist_ok=True)
     shutil.copy2(SITE_DIR / "estilos" / "pandora.css", estilos_dest / "pandora.css")
-    # Ícone do app (o mesmo favicon do apps/web) no cabeçalho e na aba
-    shutil.copy2(SITE_DIR / "estilos" / "icone-pandora.png", estilos_dest / "icone-pandora.png")
 
     return config
 
