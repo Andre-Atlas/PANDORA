@@ -16,17 +16,17 @@ Render e dorme quando ninguém usa: o primeiro acesso leva cerca de 1 minuto par
 
 ### Traces
 
-- [Os 147 traces da Elpis](https://pandora-mlflow.onrender.com/#/experiments/2/traces): cada pergunta, com tempo, entrada e saída.
-- [Um trace só do RAG](https://pandora-mlflow.onrender.com/#/experiments/2/traces?selectedEvaluationId=tr-d180234188b73bb30bad8994765604b7): busca no acervo, rerank, modelo e checagem de citações.
+- [Os 147 traces da Elpis](https://pandora-mlflow.onrender.com/#/experiments/2/traces?startTimeLabel=ALL): cada pergunta, com tempo, entrada e saída.
+- [Um trace só do RAG](https://pandora-mlflow.onrender.com/#/experiments/2/traces?startTimeLabel=ALL&selectedEvaluationId=tr-d180234188b73bb30bad8994765604b7): busca no acervo, rerank, modelo e checagem de citações.
 
 ### Agentes e fluxos
 
-Cada link abre um trace do grafo LangGraph com um caminho diferente:
+Cada link abre um trace do grafo LangGraph com um caminho diferente (a lista mostra todo o período; o filtro padrão do MLflow, "Últimos 7 dias", esconderia os traces mais antigos):
 
-- [Só o Educador](https://pandora-mlflow.onrender.com/#/experiments/2/traces?selectedEvaluationId=tr-c7e5d7565a8bc09a93c4bf661398896e): Orquestrador, Educador, síntese e Compliance (o caminho mais comum).
-- [Com o Estrategista](https://pandora-mlflow.onrender.com/#/experiments/2/traces?selectedEvaluationId=tr-f596fb4db8b00ab9e5b1fc06feb659b0): pergunta sobre dívida.
-- [Com o Coach](https://pandora-mlflow.onrender.com/#/experiments/2/traces?selectedEvaluationId=tr-44391dc19008d3531494419f1edf5e4a): pergunta sobre hábitos e apostas.
-- [Com o Guardião](https://pandora-mlflow.onrender.com/#/experiments/2/traces?selectedEvaluationId=tr-1dfcf3d074b2f9bc77dda15b49a440fc): pergunta sobre golpe.
+- [Só o Educador](https://pandora-mlflow.onrender.com/#/experiments/2/traces?startTimeLabel=ALL&selectedEvaluationId=tr-c7e5d7565a8bc09a93c4bf661398896e): Orquestrador, Educador, síntese e Compliance (o caminho mais comum).
+- [Com o Estrategista](https://pandora-mlflow.onrender.com/#/experiments/2/traces?startTimeLabel=ALL&selectedEvaluationId=tr-f596fb4db8b00ab9e5b1fc06feb659b0): pergunta sobre dívida.
+- [Com o Coach](https://pandora-mlflow.onrender.com/#/experiments/2/traces?startTimeLabel=ALL&selectedEvaluationId=tr-44391dc19008d3531494419f1edf5e4a): pergunta sobre hábitos e apostas.
+- [Com o Guardião](https://pandora-mlflow.onrender.com/#/experiments/2/traces?startTimeLabel=ALL&selectedEvaluationId=tr-1dfcf3d074b2f9bc77dda15b49a440fc): pergunta sobre golpe.
 
 ### Testes e avaliações
 
