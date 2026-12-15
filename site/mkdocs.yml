@@ -13,8 +13,8 @@ theme:
   name: material
   custom_dir: overrides
   language: pt-BR
-  logo: ativos-ds/Marca/caixa-esperanca.svg
-  favicon: ativos-ds/Marca/elpis-medalhao.svg
+  logo: estilos/icone-pandora.png
+  favicon: estilos/icone-pandora.png
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
