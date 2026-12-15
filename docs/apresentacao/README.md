@@ -1,5 +1,13 @@
 # Material da apresentação: medições e traces
 
+## Teste o app
+
+O app no ar: **[pandora-web-wheat.vercel.app](https://pandora-web-wheat.vercel.app)**. Aponte a câmera do celular para o QR code para abrir.
+
+![QR code que abre o app em pandora-web-wheat.vercel.app](qr-app.png){ width="220" }
+
+A Elpis responde em modo de consulta (trechos do acervo, sem explicação gerada) quando o modelo local não está ligado.
+
 ## MLflow aberto, por tópico
 
 As medições e os traces estão num [MLflow público, só de leitura](https://pandora-mlflow.onrender.com/#/experiments). É uma cópia: nada ali pode ser
