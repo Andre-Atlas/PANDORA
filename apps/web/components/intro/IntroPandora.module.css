@@ -26,12 +26,12 @@
   pointer-events: none;
 }
 
+/* No canto, para não cobrir as legendas do vídeo. */
 .acoes {
   position: absolute;
-  inset-inline: 0;
+  right: max(var(--espaco-6, 24px), env(safe-area-inset-right));
   bottom: max(var(--espaco-6, 24px), env(safe-area-inset-bottom));
   display: flex;
-  justify-content: center;
 }
 
 .botaoPular {
